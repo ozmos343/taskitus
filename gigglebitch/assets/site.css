@@ -1,0 +1,194 @@
+/* assets/site.css — gigglebitch layout (was the inline <style> in
+   index.html). Tokens stay inline per page; living-background layers
+   come from /assets/shared/css/living-background.css; per-property
+   living overrides live in the tiny inline <style>.
+   No Google Fonts, system stacks only. */
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, select, input:not([type="range"]) { min-height: 2.25rem; }
+      button {
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.35rem 0.7rem;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      button:hover { border-color: var(--ink-dim); }
+      button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 2px solid var(--focus); outline-offset: 1px;
+      }
+      button.primary { background: var(--green); border-color: var(--green); color: #050505; }
+      button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      select, input[type="number"], input[type="text"], textarea {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.35rem 0.5rem;
+      }
+      input[type="range"] { min-height: 2.25rem; accent-color: var(--green); }
+
+      .topbar {
+        display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center;
+        padding: 0.7rem 1rem; border-bottom: 1px solid var(--line);
+        position: sticky; top: 0; background: var(--bg); z-index: 20;
+      }
+      .brand {
+        font-family: var(--font-display); font-weight: 400; font-size: 1.5rem;
+        letter-spacing: .02em; text-transform: uppercase; margin-right: auto; white-space: nowrap;
+        position: relative;
+      }
+      .brand .r { color: var(--green); }
+      .brand .c { color: var(--cyan); }
+      .brand .cursor { animation: blink 1.1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .brand .cursor { animation: none; } }
+      .top-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+      .layout {
+        display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 1rem;
+        padding: 1rem; max-width: 100rem; margin: 0 auto; align-items: start;
+        position: relative; z-index: 1;
+      }
+      @media (max-width: 62rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+      .stage-wrap {
+        position: relative; border: var(--border); border-radius: 8px; overflow: hidden;
+        background: conic-gradient(var(--stage-a) 25%, var(--stage-b) 0 50%, var(--stage-a) 0 75%, var(--stage-b) 0) 0 0 / 24px 24px;
+      }
+      #stage { display: block; width: 100%; height: auto; }
+      #busy {
+        position: absolute; inset: auto 0.6rem 0.6rem auto; display: none;
+        background: var(--ink); color: var(--bg); border-radius: 6px;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; padding: 0.3rem 0.6rem;
+      }
+      #busy.on { display: block; }
+      .transport {
+        display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center;
+        padding: 0.6rem 0.1rem 0;
+      }
+      .transport .grp { display: flex; gap: 0.4rem; align-items: center; }
+      .transport label { font-size: 0.82rem; font-weight: 700; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+      #seedInput { width: 6.5rem; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .readout { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; color: var(--ink-dim); margin-left: auto; }
+
+      .panel {
+        background: var(--panel); border: var(--border); border-radius: 8px;
+        margin-top: 1rem; overflow: hidden;
+      }
+      .panel-head {
+        display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+        padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); background: var(--panel2);
+      }
+      .panel-head h2 {
+        font-family: var(--font-display); font-size: 0.82rem; margin: 0; text-transform: uppercase; letter-spacing: 0.09em; font-weight: 900;
+      }
+      .panel-head .spacer { flex: 1; }
+      .panel-body { padding: 0.8rem; }
+      .hint { color: var(--ink-dim); font-size: 0.88rem; margin: 0 0 0.6rem; }
+
+      #dslText {
+        width: 100%; min-height: 9.5rem; resize: vertical;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.83rem; line-height: 1.55;
+      }
+      #dslName { width: 11rem; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      #dslError { color: var(--red); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; min-height: 1.1em; margin-top: 0.4rem; white-space: pre-wrap; }
+
+      #layerList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+      .layer { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+      .layer.off { opacity: 0.55; }
+      .layer.dragging { opacity: 0.4; }
+      .layer-head { display: flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.45rem; }
+      .layer-head .idx {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--ink-dim);
+        min-width: 1.4rem; text-align: right;
+      }
+      .layer-head .lname {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 700; font-size: 0.92rem;
+        flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        background: none; border: none; text-align: left; padding: 0.3rem 0.2rem; cursor: pointer;
+      }
+      .icon-btn {
+        min-width: 2.25rem; padding: 0.2rem 0.35rem; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 0.85rem; line-height: 1;
+      }
+      .layer.sel { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+      .layer-body { border-top: 1px dashed var(--line); padding: 0.65rem 0.7rem 0.75rem; display: none; }
+      .layer.sel .layer-body { display: block; }
+      .blurb { font-size: 0.85rem; color: var(--ink-dim); margin: 0 0 0.6rem; }
+      .param { display: grid; grid-template-columns: 6.8rem 1fr 4.6rem; gap: 0.5rem; align-items: center; margin-bottom: 0.15rem; }
+      .param label { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; }
+      .param .num { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.82rem; width: 100%; }
+      .param select { width: 100%; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85rem; }
+      .param.wide { grid-template-columns: 6.8rem 1fr; }
+      .range-chip {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.7rem; background: var(--chip);
+        border-radius: 4px; padding: 0.1rem 0.35rem; color: var(--amber); white-space: nowrap;
+      }
+      .auto-chip {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.7rem; border-radius: 4px;
+        padding: 0.15rem 0.4rem; min-height: 1.6rem; background: var(--chip); border: 1px solid var(--line);
+      }
+      .blend-row {
+        display: grid; grid-template-columns: 6.8rem 1fr 4.6rem; gap: 0.5rem; align-items: center;
+        margin-top: 0.55rem; padding-top: 0.55rem; border-top: 1px dashed var(--line);
+      }
+      .blend-row label { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; }
+      .blend-sel { display: flex; gap: 0.4rem; align-items: center; }
+      .blend-sel select { flex: 1; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85rem; }
+      .move-row { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+      .move-row button { flex: 1; font-size: 0.82rem; }
+
+      #fxPicker { display: none; padding: 0.8rem; border-bottom: 1px solid var(--line); }
+      #fxPicker.on { display: block; }
+      .fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.45rem; }
+      .fx-grid button { text-align: left; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.82rem; font-weight: 400; padding: 0.45rem 0.6rem; }
+      .fx-grid button b { display: block; font-size: 0.88rem; }
+      .fx-grid button span { color: var(--ink-dim); font-size: 0.74rem; line-height: 1.3; display: block; margin-top: 0.15rem; font-family: var(--font-mono); }
+
+      .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.45rem; }
+      .preset-grid button { text-align: left; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; font-weight: 400; padding: 0.45rem 0.6rem; overflow: hidden; }
+      .preset-grid button b { display: block; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .preset-grid button span { color: var(--ink-dim); font-size: 0.72rem; }
+      #presetSearch { width: 100%; margin-bottom: 0.6rem; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .empty-note { color: var(--ink-dim); font-size: 0.88rem; padding: 0.4rem 0; }
+
+      #toast {
+        position: fixed; left: 50%; bottom: 1.1rem; transform: translateX(-50%) translateY(200%);
+        background: var(--ink); color: var(--bg); padding: 0.55rem 1rem; border-radius: 8px;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85rem; z-index: 50;
+        transition: transform 0.25s ease; max-width: min(92vw, 34rem); text-align: center;
+      }
+      #toast.on { transform: translateX(-50%) translateY(0); }
+      @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+      footer { padding: 0 1rem 1.4rem; max-width: 100rem; margin: 0 auto; color: var(--ink-dim); font-size: 0.85rem; position: relative; z-index: 1; }
+      footer .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; }
+    
+/* ---- shared phase-2 chrome: scanlines, selection, links, focus ---- */
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.030) 0 1px,transparent 1px 3px);opacity:.55}
+::selection{background:var(--green);color:var(--accent-ink)}
+a{color:var(--green)} a:hover{color:var(--pink)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+/* ---- measured glitch engine ---- */
+.fx-rgb{text-shadow:2px 0 0 var(--chroma-p),-2px 0 0 var(--chroma-c)!important}
+.fx-jitter{transform:translate(1px,-1px) skewX(-3deg)}
+.fx-band{background-image:linear-gradient(180deg,transparent 40%,rgba(0,255,102,.13) 40%,rgba(0,255,102,.13) 60%,transparent 60%)!important}
+.glitching{transition:none!important}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+/* headings as glitched objects: displacement bands on the wordmark */
+.banded{position:relative;display:inline-block}
+.banded::before,.banded::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;white-space:pre}
+.banded::before{color:var(--magenta);clip-path:inset(12% 0 68% 0);transform:translateX(-7px);animation:bandtear 8s steps(1) infinite}
+.banded::after{color:var(--cyan);clip-path:inset(58% 0 18% 0);transform:translateX(6px);animation:bandtear 8s steps(1) infinite reverse}
+@keyframes bandtear{0%,91.9%,96.1%,100%{transform:translateX(0);opacity:0}92%{transform:translateX(-9px);opacity:.9}94%{transform:translateX(7px);opacity:.9}96%{transform:translateX(-4px);opacity:.7}}
+/* glyph shrapnel in panel headings */
+.panel-head h2::after{content:" ▓▒";color:var(--faint);letter-spacing:.1em}
+:root[data-theme="light"] body::after{background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(84,72,28,.08) 3px 4px)}

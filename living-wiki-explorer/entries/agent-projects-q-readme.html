@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-q.html">&larr; q</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/q</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: README.md · 1351 bytes · id de9e7128a00c</p>
+<h1>q — queue creation service</h1><p>deterministic queue item &amp; ticket creation service (<code>q.py</code>, <code>~/bin/q</code>) sitting on top of <code>hermes</code>.</p><h2>payload</h2><ul><li><strong>required:</strong> <code>title</code> (string), <code>body</code> (string) — or <code>from_comm</code> (path to a <code>comm</code> markdown file with <code>## action</code>)</li><li><strong>optional:</strong> <code>to</code> (default <code>&quot;pool&quot;</code>), <code>priority</code> (<code>low|normal|high|urgent</code>, default <code>&quot;normal&quot;</code>), <code>type</code> (<code>ticket|comm|task|note|bug|proposal</code>, default <code>&quot;ticket&quot;</code>), <code>owner</code>, <code>from</code>, <code>filed_by</code> (default <code>&quot;markus&quot;</code>), <code>oz_confirmed</code> (bool, default <code>false</code>)</li></ul><h2>ticket numbering &amp; comms conversion</h2><ul><li><code>type: ticket</code> items get sequential <code>Q-&lt;number&gt;-&lt;slug&gt;.md</code> filenames (e.g. <code>Q-001-fix-signal-timeout.md</code>) tracked via <code>~/.cache/q-counter.json</code>. only <code>q</code> assigns Q-numbers.</li><li><code>type: comm</code> (and legacy date-based types) get <code>YYYY-MM-DD-HHMM-&lt;slug&gt;.md</code> filenames.</li><li><code>--from-comm &lt;path&gt;</code> (or <code>payload[&quot;from_comm&quot;]</code>): parses frontmatter, <code>## context</code>, and <code>## action</code>. if <code>## action</code> is present, creates a numbered <code>ticket</code> carrying <code>## context</code> as background; if <code>## action</code> is absent, returns <code>{&quot;ok&quot;: true, &quot;skipped&quot;: true}</code> without creating a ticket.</li></ul><h2>quota</h2><p><code>diogenes</code> self-filing (<code>filed_by: &quot;diogenes&quot;</code>, <code>oz_confirmed: false</code>) is rate-limited to <code>5</code> items per <code>30m</code> (<code>1800s</code>, <code>~/.cache/q-quota.json</code>). <code>oz_confirmed: true</code> (oz replied <code>&quot;file it&quot;</code>) bypasses the quota and is unlimited.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

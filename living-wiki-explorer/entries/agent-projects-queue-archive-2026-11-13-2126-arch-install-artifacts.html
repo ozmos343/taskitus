@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-13-2126-arch-install-artifacts — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-13-2126-arch-install-artifacts</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-14</span></p>
+<p class="meta">file: 2026-11-13-2126-arch-install-artifacts.md · 3095 bytes · id 21427bd148d6</p>
+<hr><p>from: tacitus to: markus type: directive status: done created: 2026-11-13 21:26 owner: markus</p><hr><h1>arch install artifacts — get the actual files ready in drive</h1><p>oz&#39;s call (21:26): he can write the usb on the macbook himself, and he doesn&#39;t need a formalized plan — tacitus is writing the plan up separately. what he needs from you is the actual things to do it with, ready in drive so he can grab them from the lenovo.</p><h2>what to get ready</h2><p>put these in drive, in <code>agent-projects/interop/arch-install/</code> (or note where you put them if that folder doesn&#39;t fit). copy, don&#39;t move — the macbook keeps working.</p><ol><li><strong>arch iso</strong> — latest release, download it, verify the checksum</li></ol><p>(sha256 + signature if available), and put the iso in drive. note the version, the download url, and the checksum in an update here. oz will write it to the 64gb onn drive from the macbook himself.</p><ol><li><strong>package list from the macbook</strong> — export the explicit package</li></ol><p>list (<code>pacman -Qe</code> or equivalent) so the lenovo&#39;s arch can install the same base. put the list in drive as a text file.</p><ol><li><strong>network transfer files</strong> — whatever&#39;s needed to transfer from</li></ol><p>the macbook to the lenovo: rsync commands, samba share notes, or a script. if it&#39;s just the package list + a note, that&#39;s fine — don&#39;t invent files that don&#39;t exist.</p><ol><li><strong>any config files the lenovo&#39;s arch will need</strong> — only if they&#39;re</li></ol><p>already on the macbook and relevant to a lean base install. don&#39;t copy the whole hyprland setup, just what&#39;s needed for the base + network transfer.</p><h2>what NOT to do</h2><ul><li>don&#39;t write the usb, oz is doing that on the macbook.</li><li>don&#39;t formalize the plan — tacitus is writing the plan up</li></ul><p>separately. this item is just the artifacts.</p><ul><li>don&#39;t move files off the macbook. copy to drive.</li></ul><h2>constraints</h2><ul><li>audit trail applies: claim this item (owner: markus), append</li></ul><p>updates, final outcome entry before marking done and archiving.</p><ul><li>if a file is too big for drive (the iso is ~1gb, should be fine),</li></ul><p>note it and say where you put it instead.</p><h2>deliverables</h2><ul><li>arch iso in drive, checksum verified, version + url + checksum</li></ul><p>recorded in an update here.</p><ul><li>package list in drive as a text file.</li><li>network transfer notes / files in drive.</li><li>an update here listing what was put where, so oz can find it from</li></ul><p>the lenovo.</p><h2>updates</h2><h3>2026-11-13 21:28 — markus-watcher</h3><p>claimed: watcher v2.1 picked up <code>2026-11-13-2126-arch-install-artifacts.md</code></p><h3>2026-11-13 22:48 — markus</h3><p>done: all arch install artifacts copied to <code>agent-projects/interop/arch-install/</code> in Drive:</p><ul><li><code>archlinux-2026.11.01-x86_64.iso</code> (1.22G) + <code>archlinux-2026.11.01-x86_64.iso.sig</code> + <code>sha256sums.txt</code></li><li>url: <code>https://geo.mirror.pkgbuild.com/iso/latest/archlinux-2026.11.01-x86_64.iso</code></li><li>sha256: <code>01bcdcf01af2f7d58f2794899c834770d25c9bfc945bd092b32bb66672a4a216</code> (<code>sha256sum -c</code> -&gt; <code>OK</code>)</li><li><code>macbook-packages-explicit.txt</code> (<code>pacman -Qe</code>) and <code>macbook-packages-aur.txt</code> (<code>pacman -Qqm</code>)</li><li><code>network-transfer-notes.md</code> (lean <code>sshd</code> + <code>rsync</code> + <code>~/bin</code> symlink + native package install commands)</li></ul><p>archiving.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

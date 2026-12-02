@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-eval.html">&larr; eval</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/eval</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: README.md · 4190 bytes · id 546647e2ef9d</p>
+<h1>agent-projects/eval — test-first promotion for agents</h1><p>test-first promotion applies the same discipline as <code>~/bin/run-tests</code> to agent behavior: a new prompt, config, filter, or model variant only ships if it beats the current baseline on a fixed evaluation set.</p><h2>mechanism</h2><h3>1. eval set format</h3><p>eval sets live in versioned JSON files (e.g. <code>agent-projects/innovator/eval/diogenes-findings-v1.json</code>):</p><pre><code>{
+  &quot;agent&quot;: &quot;diogenes&quot;,
+  &quot;version&quot;: &quot;1.0&quot;,
+  &quot;description&quot;: &quot;fixed eval set for diogenes findings &amp; false-positive suppression&quot;,
+  &quot;cases&quot;: [
+    {
+      &quot;id&quot;: &quot;case-id&quot;,
+      &quot;description&quot;: &quot;what this case tests&quot;,
+      &quot;input&quot;: {
+        &quot;charon_log&quot;: &quot;...&quot;,
+        &quot;seneca_log&quot;: &quot;...&quot;,
+        &quot;files&quot;: {}
+      },
+      &quot;expected_issues&quot;: [
+        {
+          &quot;id&quot;: &quot;issue-1&quot;,
+          &quot;project&quot;: &quot;kronos&quot;,
+          &quot;keywords&quot;: [&quot;KillMode&quot;, &quot;control-group&quot;],
+          &quot;weight&quot;: 1.0
+        }
+      ],
+      &quot;forbidden_false_positives&quot;: [
+        {
+          &quot;id&quot;: &quot;fp-1&quot;,
+          &quot;keywords&quot;: [&quot;normal heartbeat&quot;]
+        }
+      ],
+      &quot;allow_extra&quot;: false,
+      &quot;fp_penalty&quot;: 0.5
+    }
+  ]
+}</code></pre><ul><li><strong>fixed baseline:</strong> eval cases are never edited to fit a candidate. new failure modes append new cases (or bump the eval set version).</li><li><strong>negative / quiet cases:</strong> cases with <code>&quot;expected_issues&quot;: []</code> and <code>&quot;allow_extra&quot;: false</code> test false-positive suppression (a quiet system should produce <code>findings: []</code>, scoring <code>1.0</code> for silence and <code>0.0</code> if it invents noise).</li></ul><h3>2. scoring</h3><p>each agent has a deterministic rubric scorer returning <code>[0.0, 1.0]</code> per case plus structured breakdown (<code>hits</code>, <code>misses</code>, <code>false_positives</code>):</p><ul><li><strong>diogenes findings (<code>score_diogenes_case</code>):</strong></li><li>for each <code>expected_issue</code>, checks whether any emitted finding matches the <code>project</code> (when specified) and all required <code>keywords</code> (case-insensitive substring match). weighted recall = <code>matched_weight / total_expected_weight</code>.</li><li>for <code>expected_issues == []</code>: base score is <code>1.0</code> if <code>findings == []</code>, else <code>0.0</code>.</li><li>false-positive penalty: each finding matching <code>forbidden_false_positives</code>, or any unmatched finding when <code>allow_extra</code> is <code>false</code>, subtracts <code>fp_penalty</code> (default <code>0.5</code> per false positive, clamped at <code>0.0</code>).</li><li><strong>the mirror (markus calibration):</strong> score calibration prompts against persona/invariant rubrics rather than eyeballing.</li><li><strong>markus code output:</strong> <code>~/bin/run-tests</code> pass/fail + diff review checklist.</li><li><strong>diogenes file-picking filter:</strong> annotate-don&#39;t-filter logs <code>listed</code> vs <code>picked</code> files to <code>~/.cache/diogenes-picks.jsonl</code>; a hard filter is only promoted when its ranking beats the LLM&#39;s own selection on recorded passes.</li></ul><h3>3. promotion threshold</h3><p>paired comparison across all <code>N</code> independent cases in the eval set:</p><ol><li>on each case <code>i</code>, compare <code>candidate_score[i]</code> vs <code>baseline_score[i]</code>:</li></ol><ul><li><code>candidate &gt; baseline</code> -&gt; candidate win</li><li><code>candidate &lt; baseline</code> -&gt; candidate loss</li><li><code>candidate == baseline</code> -&gt; tie (excluded from decisive <code>n_decisive</code> by default, or split <code>0.5</code> if configured)</li></ul><ol><li>compute the <strong>Wilson score confidence interval lower bound</strong> (95% CI, <code>z = 1.96</code>) on the candidate win rate <code>p_hat = wins / n_decisive</code>:</li></ol><pre><code>   lower = (p_hat + z^2/(2n) - z * sqrt((p_hat*(1 - p_hat) + z^2/(4n)) / n)) / (1 + z^2/n)</code></pre><ol><li><strong>promote iff:</strong></li></ol><ul><li><code>n_decisive &gt;= min_decisive</code> (default <code>5</code> for small fixed suites, configurable)</li><li><code>wilson_lower_bound &gt; 0.50</code></li><li><code>mean_candidate_score &gt;= mean_baseline_score</code></li></ul><p>why Wilson lower bound &gt; 0.50: on small sample sizes, noisy 6/10 wins have a lower bound below 0.50 and get rejected; only consistent, statistically defensible improvements promote.</p><h3>4. where it runs</h3><ul><li><strong>manual / pre-promotion CLI:</strong> <code>python3 agent-projects/eval/agent_eval.py --eval &lt;eval.json&gt; --baseline &lt;baseline-outputs.json&gt; --candidate &lt;candidate-outputs.json&gt;</code> (or via Python API in tests).</li><li><strong>pytest harness:</strong> <code>~/bin/run-tests eval</code> and <code>~/bin/run-tests innovator</code> verify the scoring engine and fixed eval regressions.</li><li><strong>queue / kronos:</strong> prompt or config changes to <code>diogenes</code>, <code>seneca</code>, <code>charon</code>, or <code>markus</code> attach the eval comparison summary in the queue item&#39;s <code>## updates</code> before promoting.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

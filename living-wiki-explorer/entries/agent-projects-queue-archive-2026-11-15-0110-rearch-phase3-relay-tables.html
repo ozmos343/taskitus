@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase3-relay-tables — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase3-relay-tables</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase3-relay-tables.md · 2439 bytes · id 76fd3f47dd53</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 3 — dispatch tables in the relay</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 3 and §3b. depends on phases 1–2 and 2.5.</p><p><strong>what:</strong> replace the <code>if/elif</code> chain in <code>process_inbound_envelopes</code> with the inbound table from §3b (a data structure at the top of the script, evaluated top to bottom, first match wins, default = discourse log, no reply). the <code>cmd:</code> handler becomes a table too (command name → handler function). the exclusion list comes from the <code>tags</code> registry, not a literal buried in code. the auto-go guard from 2.5 becomes a table row with a state precondition (a pending preview with a matching token). the table rows match on shape only (prefix, frontmatter field, state flag the layer itself owns), never on meaning. add the <code>[innovator]</code> prefix and the <code>ask:</code> question path as table rows, not branches.</p><p><strong>files:</strong> <code>signal-relay.py</code> (routing section only); the <code>tags</code> registry file (first version — the relay&#39;s tags; the full registry including doma and readme tags comes in phase 6). <strong>unblocks:</strong> the innovator&#39;s <code>[innovator]</code> prefix (one table row instead of another branch), and the <code>ask:</code> question path (one more row). <strong>test:</strong> replay the nov 13/14 incident messages through the table (doma&#39;s &quot;sent to your sms.&quot;, a bare &quot;go&quot; with nothing pending, a <code>[for oz]</code> line, an untagged free-text message) and confirm: no bogus item is created, no spurious <code>go</code> is sent, the <code>[for oz]</code> line is posted once with no wrapper, and the untagged text lands in the discourse log with no reply. then test the token: two previews in flight, a <code>go</code> with the wrong token (or no token) is rejected, and a <code>go</code> with the matching token confirms only that preview.</p><h2>updates</h2><h3>2026-11-15 02:18 — markus</h3><p>claimed — replacing <code>process_inbound_envelopes</code> and <code>run_doma_command</code> <code>if/elif</code> chains with dispatch tables (<code>INBOUND_TABLE</code>, <code>CMD_TABLE</code>) and loading the exclusion list from <code>agent-projects/tags.md</code>.</p><h3>2026-11-15 02:27 — markus</h3><p>done — created <code>agent-projects/lib/tags.py</code> (<code>load_tag_registry()</code> reading <code>agent-projects/tags.md</code>), replaced <code>run_doma_command</code> and <code>process_inbound_envelopes</code> <code>if/elif</code> chains with <code>CMD_TABLE</code> and <code>INBOUND_TABLE</code> in <code>signal-relay.py</code>. <code>py_compile</code> and Phase 3 Nov 13/14 + two-preview token replay tests passed. moved to <code>archive/</code>.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

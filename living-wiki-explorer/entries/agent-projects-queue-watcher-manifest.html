@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>manifest — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-watcher.html">&larr; queue-watcher</a></p>
+<div class="reader"><h1>manifest</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue-watcher</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: manifest.md · 654 bytes · id 9a73c528795e</p>
+<h1>manifest — agent-projects/queue-watcher (seneca)</h1><ul><li><strong>reads:</strong> <code>agent-projects/queue/*.md</code>, <code>agent-projects/innovator/inbox.md</code>, <code>agent-projects/tags.md</code></li><li><strong>writes:</strong> queue item status/updates, <code>agent-projects/queue/watcher-log/</code>, <code>agent-projects/innovator/feedback.md</code>, <code>~/.cache/seneca.log</code>, <code>[for oz]</code> via <code>~/bin/signal-send</code></li><li><strong>provides:</strong> deterministic queue router (<code>seneca.py</code>, <code>NAMED_ROUTES</code>, <code>WATCHER_DISPATCH_TABLE</code>) &amp; <code>[innovator]</code> routing</li><li><strong>needs:</strong> <code>agent-projects/lib/</code>, <code>agent-projects/bin/</code>, <code>agent-projects/charon/</code>, <code>agent-projects/eitri/</code>, <code>agent-projects/agy-router/</code> (<code>janus.py</code>)</li><li><strong>tests:</strong> <code>~/bin/run-tests queue-watcher</code></li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

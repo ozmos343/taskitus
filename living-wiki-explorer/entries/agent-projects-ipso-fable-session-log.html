@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SESSION-LOG — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-ipso-fable.html">&larr; ipso-fable</a></p>
+<div class="reader"><h1>SESSION-LOG</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/ipso-fable</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SESSION-LOG.md · 1241 bytes · id f0f56dd73a37</p>
+<h1>Session Log: ipso-fable</h1><p><em>Note: Initial entries reconstructed retroactively from legacy session chats in <code>~/.gemini/tmp/ipso-fable/chats/</code> on 2026-11-12.</em></p><h2>[RECONSTRUCTED] 2026-06-01T08:00:00-05:00 — LLM Wiki Compiler &amp; Notion Ingestion Architecture</h2><ul><li><strong>action:</strong> Established Karpathy-style compiled LLM wiki (&quot;Stop Retrieving, Start Compiling&quot;) bridging local Markdown notes with Notion database.</li><li><strong>changed:</strong> <code>GEMINI.md</code>, <code>pull_from_notion.py</code>, <code>sync_hierarchy.py</code>, <code>flatten_and_dedupe.py</code>, <code>segregate_media.py</code>.</li><li><strong>why:</strong> User needed automated pipeline to ingest Notion raw dumps, segregate images/audio, compile conceptual interlinks, and sync back to Notion.</li><li><strong>result:</strong> Built Python pipeline with local caching, MD deduplication, and hierarchical syncing via Notion API.</li></ul><h2>[RECONSTRUCTED] 2026-06-16T17:30:00-05:00 — PDF Extraction &amp; Media Processing</h2><ul><li><strong>action:</strong> Added PDF download, conversion, and text extraction scripts to ingest external research documents into <code>raw/</code>.</li><li><strong>changed:</strong> <code>download_pdfs.py</code>, <code>convert_pdfs.py</code>, <code>sync_manifest.json</code>.</li><li><strong>why:</strong> Expand raw source corpus with research literature without manual copy-pasting.</li><li><strong>result:</strong> Automated ingestion flow supporting research corpus expansion.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

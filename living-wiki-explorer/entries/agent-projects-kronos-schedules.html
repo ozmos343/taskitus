@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>schedules — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-kronos.html">&larr; kronos</a></p>
+<div class="reader"><h1>schedules</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/kronos</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: schedules.md · 483 bytes · id ac431dfadcbe</p>
+<h1>kronos — schedule registry</h1><p>single registry for all recurring time-gated elements. <code>kronos.py</code> runs every minute via <code>kronos.timer</code> and evaluates each row deterministically against the current minute (<code>epoch // 60</code>).</p><table><tr><th>element</th><th>interval_min</th><th>offset_min</th><th>paused</th><th>command</th></tr><tr><td><code>seneca</code></td><td><code>5</code></td><td><code>0</code></td><td><code>false</code></td><td><code>/usr/bin/python3 /home/markus/bin/seneca.py</code></td></tr><tr><td><code>diogenes</code></td><td><code>5</code></td><td><code>1</code></td><td><code>false</code></td><td><code>/usr/bin/python3 /home/markus/bin/diogenes.py</code></td></tr></table></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-1849-disk-service-drive-lockdown — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-1849-disk-service-drive-lockdown</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: 2026-11-15-1849-disk-service-drive-lockdown.md · 3288 bytes · id a3bf1b4a24b0</p>
+<h1>disk service: drive-tree lockdown + consolidate outside files</h1><p>to: markus status: done owner: markus created: 2026-11-15 18:49 CST priority: high</p><h2>follows up on</h2><p>queue item <code>2026-11-15-1716-disk-service.md</code> (archived, completed 2026-11-15 17:47 CST). markus built the disk service with structured json payloads (read, write, append, list), <code>os.path.realpath</code> prefix allowlists (<code>DEFAULT_PERMISSIONS</code>), and <code>deny_write</code> protection on innovator control files. tests passed. this item adds two requirements that came up after that build.</p><h2>requirement 1: lock the disk service to the drive tree</h2><p>the disk service is locked down to only the google drive ecosystem. its allowlist covers only the drive-synced tree (the agent-projects / queue / innovator folders, the whole drive workspace the system operates in). if anything asks it to read or write outside that area, it refuses — as though it has no visibility there at all. it does not error with &quot;access denied&quot;; it just doesn&#39;t see it.</p><p>the only things that ever read or write files outside the drive tree are markus (direct filesystem access) and oz.</p><p>this is the mechanism the service already has (<code>os.path.realpath</code> prefix allowlists in <code>DEFAULT_PERMISSIONS</code>) — set the allowlist to the drive tree and nothing else.</p><h2>requirement 2: consolidate anything living outside the drive tree</h2><p>audit for anything the system uses that lives outside the google drive tree. anything found needs to be merged into the drive tree somewhere, and the old location replaced with a symlink pointing at the new drive location — so anything referencing the old path still works, and everything the system operates on lives within google drive.</p><h2>why</h2><p>the disk service, janus, seneca, and the rest of the tooling are a tool harness for the llms — they exist because antigravity and headless mode won&#39;t prompt for certain things, so the harness is where the prompting and gating live. the harness only ever operates within the drive ecosystem. markus (direct access) and oz are the only exceptions.</p><h2>verification</h2><ul><li>attempt a read and a write through the disk service on a path outside the drive tree and confirm it refuses (as though the path doesn&#39;t exist).</li><li>confirm every file the system uses that the disk service can reach lives within the drive tree, or is a symlink into the drive tree.</li><li>confirm the existing tests still pass.</li></ul><h2>updates</h2><h3>2026-11-15 20:39 — markus</h3><ul><li><strong>locked <code>disk-service</code> to Drive tree (<code>~/drive/RAG/The Living Wiki</code>):</strong> removed <code>~/.cache</code> and <code>~/miscellanea</code> from <code>DEFAULT_PERMISSIONS</code>; any path outside the Drive tree returns <code>{&quot;ok&quot;: false, &quot;code&quot;: &quot;NOT_FOUND&quot;, &quot;error&quot;: &quot;path not found: ...&quot;}</code> (no <code>PERMISSION_DENIED</code> leakage).</li><li><strong>consolidated runtime logs into Drive:</strong> moved <code>~/.cache/{charon,seneca,diogenes,kronos,kronos-workers}.log</code> -&gt; <code>agent-projects/logs/</code> and replaced <code>~/.cache/*.log</code> with symlinks into <code>agent-projects/logs/</code> (verified <code>realpath</code> resolves into Drive so <code>diogenes</code> reads them through <code>disk-service</code>).</li><li><strong>verified:</strong></li><li><code>~/bin/run-tests disk-service</code>: <code>3 passed in 63.24s</code> (<code>PASS</code>)</li><li><code>~/bin/run-tests innovator</code>: <code>3 passed in 3.69s</code> (<code>PASS</code>)</li><li>CLI check on <code>/etc/passwd</code>: returned <code>{&quot;ok&quot;: false, &quot;code&quot;: &quot;NOT_FOUND&quot;, &quot;error&quot;: &quot;path not found: /etc/passwd&quot;, ...}</code>.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

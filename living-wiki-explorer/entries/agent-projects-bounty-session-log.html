@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SESSION-LOG — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-bounty.html">&larr; bounty</a></p>
+<div class="reader"><h1>SESSION-LOG</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/bounty</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SESSION-LOG.md · 1476 bytes · id 6fc784969afd</p>
+<h1>Session Log: bounty</h1><p><em>Note: Initial entries reconstructed retroactively from session history <code>c8397711</code> on 2026-11-12.</em></p><h2>[RECONSTRUCTED] 2026-11-09T22:30:00-06:00 — Bug Bounty Training &amp; Practice Scoping</h2><ul><li><strong>action:</strong> Established deliberate bug bounty practice environment focused on web/API security fundamentals.</li><li><strong>changed:</strong> <code>practice_target/</code> created.</li><li><strong>why:</strong> User wanted structured, low-overhead security practice tailored to hardware limits.</li><li><strong>result:</strong> Chose interactive hands-on exploitation walk-throughs over theoretical reading.</li></ul><h2>[RECONSTRUCTED] 2026-11-10T04:45:00-06:00 — Path Traversal &amp; Absolute Path Resolution</h2><ul><li><strong>action:</strong> Analyzed Python <code>os.path.join(DATA_STORE, user_input)</code> vulnerability.</li><li><strong>changed:</strong> Exploit test cases in <code>practice_target/</code>.</li><li><strong>why:</strong> Diagnosed how <code>os.path.join</code> treats absolute paths (<code>/arbitrary/path</code>) by discarding previous components.</li><li><strong>result:</strong> Successfully demonstrated path traversal and arbitrary file read bypass.</li></ul><h2>[RECONSTRUCTED] 2026-11-10T12:45:00-06:00 — Insecure Deserialization &amp; SSRF Defense</h2><ul><li><strong>action:</strong> Analyzed <code>pickle.load</code> and unsafe PyYAML loaders (<code>yaml.load</code> vs <code>SafeLoader</code>), followed by SSRF IP range validation.</li><li><strong>changed:</strong> Practice targets and notes.</li><li><strong>why:</strong> Evaluated vulnerability mechanisms and hardening strategies (CIDR range filtering, private IP blocking).</li><li><strong>result:</strong> Successfully audited SSRF filter bypasses and learned strict network validation patterns.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

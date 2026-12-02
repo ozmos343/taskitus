@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SESSION-LOG — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-hypr-harness.html">&larr; hypr-harness</a></p>
+<div class="reader"><h1>SESSION-LOG</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/hypr-harness</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SESSION-LOG.md · 1494 bytes · id 24f83b724cfa</p>
+<h1>Session Log: hypr-harness</h1><p><em>Note: Initial entries reconstructed retroactively from session history <code>c30f1b25</code> on 2026-11-12.</em></p><h2>[RECONSTRUCTED] 2026-11-08T19:00:00-06:00 — Zero-Latency Operator Harness Design</h2><ul><li><strong>action:</strong> Built lightweight operator bar / Quake-style dropdown console for Arch Linux / Hyprland.</li><li><strong>changed:</strong> <code>agent.ts</code>, <code>cli.ts</code>, <code>quake_console.ts</code>, <code>executor.ts</code>, <code>install.sh</code>.</li><li><strong>why:</strong> User wanted low-latency, system-level AI orchestration triggered via global keybinds (<code>Super+Space</code>, <code>Super+\</code>`).</li><li><strong>result:</strong> Implemented floating launcher with streaming agent responses and tool dispatch.</li></ul><h2>[RECONSTRUCTED] 2026-11-09T12:00:00-06:00 — Multi-Turn Tool Loop &amp; Quake Console</h2><ul><li><strong>action:</strong> Enhanced Quake console dropdown with readline navigation, slash command parsing, and command execution streaming.</li><li><strong>changed:</strong> <code>quake_console.ts</code>, <code>executor.ts</code>.</li><li><strong>why:</strong> Prevented silent hangs, ensured clean toggle behavior, and allowed interactive multi-turn shell execution.</li><li><strong>result:</strong> Integrated visual Yad popups for oversized outputs and safe command verification.</li></ul><h2>[RECONSTRUCTED] 2026-11-09T19:30:00-06:00 — Voice Input &amp; VAD Integration</h2><ul><li><strong>action:</strong> Added push-to-talk voice recording (<code>cmd+shift+space</code>) with voice activity detection (VAD).</li><li><strong>changed:</strong> <code>vad_record.ts</code>, <code>voice.ts</code>.</li><li><strong>why:</strong> Allow hands-free operator instructions that automatically terminate on silence.</li><li><strong>result:</strong> Implemented automatic audio silence threshold detection.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

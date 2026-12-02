@@ -1,0 +1,27 @@
+# agent-projects — index & provides/needs registry
+
+single index of what each project in `agent-projects/` reads, writes, provides, and needs, plus its **ozmos project complex** registration status (`agent-projects/ozmos-complex.md`).
+
+| project | reads | writes | provides | needs | ozmos complex |
+| --- | --- | --- | --- | --- | --- |
+| `agent-projects/lib/` | `agent-projects/tags.md`, queue items | queue item frontmatter/updates, heartbeat lines | `queue_item`, `status_codes`, `sms_shorten`, `backoff`, `tags`, `teach_doma`, `drive_io`, `heartbeat` | `tags.md` | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/bin/` | `~/.config/signal-relay/config.json`, stdin | signal-cli stdout/group | `~/bin/signal-send`, `~/bin/signal-receive` | signal-cli + config | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/shared/test-harness/` | `agent-projects/*/test/` | stdout/stderr test summary | `~/bin/run-tests` pytest wrapper | `pytest` (`pip`) | registered (`manifest.md`, `README.md`) |
+| `agent-projects/kronos/` | `kronos/schedules.md`, `~/.cache/kronos-state.json` | `~/.cache/kronos-state.json`, `~/.cache/kronos.log`, `kronos/heartbeat.md` | unified 1-minute scheduler (`~/bin/kronos`) for `signal-relay`, `seneca`, `diogenes` | `systemd --user` (`kronos.timer`) | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/agy-router/` (`janus`) | caller identity, prompt, `--add-dir` list | delegates to `agy` under caller's mode | permission-enforcing `agy` chokepoint (`janus.py`: `diogenes` read-only, `eitri`/`seneca` write) | `agy` CLI | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/disk-service/` (`hermes`) | JSON payload (`caller`, `op`, `path`, `content`) | allowed target files under `DEFAULT_PERMISSIONS` | unified permission-enforcing disk IO chokepoint (`hermes.py`, `~/bin/hermes`) | python 3 | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/eitri/` | queue items addressed `to: eitri` / `to: markus` | target files & queue updates via `agy-router` | headless markus worker (`~/bin/eitri`) | `agent-projects/agy-router/`, `agent-projects/lib/` | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/charon/` | queue items addressed `to: charon` | signal group via `~/bin/signal-send`, queue item audit updates & `archive/` | signal channel worker (`~/bin/charon`) | `agent-projects/lib/`, `agent-projects/bin/signal-send` | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/queue-watcher/` | `agent-projects/queue/*.md`, `innovator/inbox.md`, `agent-projects/tags.md` | queue status/updates, `queue/watcher-log/`, `innovator/feedback.md`, `~/bin/signal-send` | unattended queue execution & `[innovator]` routing | `agent-projects/lib/`, `agent-projects/bin/` | registered (`manifest.md`, `test/`) |
+| `agent-projects/signal-relay/` | `~/bin/signal-receive`, `agent-projects/queue/*.md`, `agent-projects/tags.md` | queue items, `innovator/inbox.md`, `discourse-*.md`, `~/bin/signal-send` | signal/sms <-> queue/doma bridge | `agent-projects/lib/`, `agent-projects/bin/`, `tags.md` | registered (`manifest.md`, `test/`) |
+| `agent-projects/innovator/` | `innovator/config.md`, `instructions.md`, `feedback.md`, local logs | `innovator/<project>.md`, `innovator/index.md` heartbeat, `[for oz]` via `~/bin/signal-send` | periodic log review & improvement ideas | `agent-projects/lib/`, `agent-projects/bin/`, `agent-projects/disk-service/` | registered (`manifest.md`, `test/`) |
+| `agent-projects/queue/` | — | queue items, `archive/`, `index.md` | async agent coordination protocol & history | — | core infra (`README.md`, `index.md`) |
+| `agent-projects/q/` | JSON payload (`title`, `body`, `to`, `priority`, `type`, `filed_by`, `oz_confirmed`), `~/.cache/q-quota.json` | `queue/YYYY-MM-DD-HHMM-<slug>.md` via `hermes` | validated queue item creation (`q.py`, `~/bin/q`) with provenance & self-filing quota | `agent-projects/disk-service/`, `agent-projects/lib/` | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/interop/` | — | — | `ARCHITECTURE.md` routing & protocol spec | — | core infra (`ARCHITECTURE.md`) |
+| `agent-projects/udp/` | `udp/planning.md`, `udp/README.md`, `GEMINI_API_KEY`, `data/world-state.json` | `data/world-state.json` | `udp: half duplex` v1 text-interface BBS technomancy game (`src/core/`, `src/cli/main.js`) | `bun`, `GEMINI_API_KEY` (`gemini-3.5-flash-lite`) | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/paradox-engine/` | `state.json`, `GEMINI_API_KEY`, `sandbox/` outputs | `state.json`, `state.md`, `transcript.md`, `game-log.jsonl`, `observer.html`, `systems/` | Paradox Engine v2 (Genesis) foreground terminal game (`paradox_engine.py`, `sandbox/`) | Python 3, `GEMINI_API_KEY` (`gemini-3.5-flash-lite`) | registered (`manifest.md`, `README.md`, `test/`) |
+| `agent-projects/eval/` | eval set JSONs (`innovator/eval/*.json`), variant outputs | stdout promotion report | test-first agent eval & Wilson-LB promotion gate (`agent_eval.py`) | Python 3 stdlib | registered (`manifest.md`, `README.md`, `test/`) |
+
+## external / google-side retention notes
+
+- `~/workspace/goals/*/` and tacitus's chat artifact URLs (`agentic-queue`, `suno-essay-chunks`, `voice-cloning-options`) are not present on the macbook filesystem; tacitus retains the live URLs and mirrors their artifact sub-projects on the google-side pass.

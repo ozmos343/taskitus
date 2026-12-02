@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ipa playground</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<main class="wrap">
+  <header>
+    <span class="glyphs head-glyphs" aria-hidden="true"><span class="g">Æ &amp; #</span> 01 <span class="m">Ø ß</span> % <span class="c">{?}</span></span>
+    <h1 class="banded" data-text="Play with how English sounds.">Play with how English sounds.</h1>
+    <button id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+    <button id="bgToggle" type="button" aria-pressed="true">Living background · on</button>
+    <p class="sub" id="statsLine">the v1 toy — pattern search, rhyme, slant, assonance</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Playground mode">
+    <button type="button" id="tabPattern" role="tab" aria-selected="true">Pattern builder</button>
+    <button type="button" id="tabWord" role="tab" aria-selected="false">Word play</button>
+  </div>
+
+  <section id="patternSec" aria-label="Pattern builder">
+    <div class="card">
+      <label class="label" for="patternInput">IPA pattern</label>
+      <div class="input-row">
+        <input id="patternInput" class="font-ipa" value="*ɪdʒ$" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="IPA pattern">
+        <button type="button" id="patternBtn" class="run-btn" aria-label="Run pattern">Run</button>
+      </div>
+
+      <div class="kb" aria-label="Phoneme keyboard">
+        <div class="kb-row" id="kbOps"></div>
+        <div>
+          <h3 class="vowels">Vowels</h3>
+          <div class="kb-row" id="kbVowels"></div>
+        </div>
+        <div>
+          <h3 class="cons">Consonants</h3>
+          <div class="kb-row" id="kbCons"></div>
+        </div>
+      </div>
+
+      <div class="try-row"><span class="try-label">try:</span><span id="tryPills" style="display:contents"></span></div>
+      <p class="hint">* any run · ? one phoneme · ^ start · $ end · {vowel} {consonant} {voiced} {voiceless} are classes. Unanchored patterns match anywhere in a word.</p>
+    </div>
+    <div class="results" id="patternOut"></div>
+  </section>
+
+  <section id="wordSec" aria-label="Word play" hidden>
+    <div class="card">
+      <label class="label" for="wordInput">Word</label>
+      <div class="input-row">
+        <input id="wordInput" value="cartilage" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Word to look up">
+        <button type="button" id="wordBtn" class="run-btn" aria-label="Look up word">Look up</button>
+      </div>
+      <button type="button" id="randomBtn" class="surprise" aria-label="Surprise me with a random word">🎲 Surprise me</button>
+      <div id="lookupOut" style="margin-top:16px"></div>
+      <div id="kindGrid" class="kind-grid" hidden></div>
+    </div>
+    <div class="results" id="relatedOut"></div>
+  </section>
+
+  <section class="saved-sec" aria-label="Saved words">
+    <h2>Saved finds</h2>
+    <p class="empty" id="savesEmpty" style="padding:0">Nothing saved yet. Star a word you like and it&rsquo;ll wait for you here.</p>
+    <ul class="list" id="savesList" hidden></ul>
+  </section>
+
+  <footer>
+    v1 toy: CMU Pronouncing Dictionary converted from ARPAbet to IPA. American English only,
+    no vowel-length marks — stress lives in the stress digits. Weird results that satisfy the
+    pattern are the system working as specified.
+  </footer>
+</main>
+<script src="ipa-core.js"></script>
+<script src="app.js"></script>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel=".card, .tabs, .list, .saved-sec, header, footer, .results"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+</body>
+</html>

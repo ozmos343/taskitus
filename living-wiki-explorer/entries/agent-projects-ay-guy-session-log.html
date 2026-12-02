@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SESSION-LOG — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-ay-guy.html">&larr; ay-guy</a></p>
+<div class="reader"><h1>SESSION-LOG</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/ay-guy</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SESSION-LOG.md · 1496 bytes · id 009cc80215c0</p>
+<h1>Session Log: ay-guy</h1><p><em>Note: Initial entries reconstructed retroactively from session history <code>c30a36a9</code> and <code>c30f1b25</code> on 2026-11-12.</em></p><h2>[RECONSTRUCTED] 2026-11-08T16:26:00-06:00 — Project Scoping &amp; Node/Bun Runtime Decision</h2><ul><li><strong>action:</strong> Reviewed <code>spec.md</code> for <code>ay-guy</code> (AI CLI assistant / TUI client). Evaluated whether to run under Bun or Node.js on Core 2 Duo.</li><li><strong>changed:</strong> <code>package.json</code>, environment setup.</li><li><strong>why:</strong> Bun had compilation/glibc or instruction frictions on the vintage machine, prompting fallback to Node.js.</li><li><strong>result:</strong> Standardized on Node.js / TypeScript.</li></ul><h2>[RECONSTRUCTED] 2026-11-08T17:18:00-06:00 — Gemini API Integration &amp; TUI Layout</h2><ul><li><strong>action:</strong> Implemented Gemini API call handling with <code>gemini-3.8-flash</code> and <code>gemini-3.5-flash-lite</code>, static bottom input bar, and status line.</li><li><strong>changed:</strong> <code>src/</code>, <code>package.json</code>.</li><li><strong>why:</strong> Needed clear display of errors, responsive input loop, and visual indicator of token/context usage.</li><li><strong>result:</strong> Handled ESC cancellation during API requests and set up prompt anchoring.</li></ul><h2>[RECONSTRUCTED] 2026-11-08T21:52:00-06:00 — Packaging and Environment Configuration</h2><ul><li><strong>action:</strong> Extracted config to <code>.env.example</code>, configured <code>.gitignore</code>, and initialized git repository.</li><li><strong>changed:</strong> <code>.env.example</code>, <code>.gitignore</code>, <code>git init</code>.</li><li><strong>why:</strong> Prepared repository for version control and clean deployment without leaking API keys.</li><li><strong>result:</strong> Clean repo state with build script <code>npm run build</code> targeting <code>dist/</code>.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

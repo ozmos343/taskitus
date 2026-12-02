@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>build the signal relay (sms &lt;-&gt; queue bridge) — agentic queue · static snapshot</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<style>
+:root{
+  color-scheme: dark;
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#101010; --surface-3:#171712;
+  --ink-dim:#a3a294; --muted:#6d6d60;
+  --line-strong:#4a4a3e;
+  --green-soft:#7dff9e; --green-bg:rgba(0,255,102,.12);
+  --pink:#FF00C8; --cyan-soft:#7df3e8; --amber:#E8A020; --amber-bg:rgba(232,160,32,.14);
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --font-serif:"Newsreader",Georgia,serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#EFE6CF; --surface-2:#E7DEC3; --surface-3:#ddd2ab;
+  --ink:#1a1a12; --ink-dim:#4a4a3c; --muted:#6d6d60;
+  --line:#c9c0a4; --line-strong:#55543f;
+  --green:#0b7a2e; --green-soft:#0b7a2e; --green-bg:#d9e7c2;
+  --pink:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6;
+  --chip:#e4dcbc; --accent-ink:#F3EFE3;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink2:var(--ink-dim);--ink3:var(--muted);--line2:var(--line-strong);--accent:var(--green);--open:var(--cyan);--open-bg:var(--chip);--prog:var(--amber);--prog-bg:var(--amber-bg);--stall:var(--pink);--stall-bg:var(--chip);--done:var(--green);--done-bg:var(--green-bg);--arch:var(--muted);--arch-bg:var(--chip);--ticket:var(--amber);--ticket-bg:var(--amber-bg);--comm:var(--cyan);--comm-bg:var(--chip);--code-bg:var(--surface-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); queue animates header/views/stats/toolbar/board/
+   footer on a VHS flash (shared animates .wrap); .bg-breathe is this
+   property's breathe layer (shared calls it .pulse). The .src .pulse
+   guard keeps the shared .pulse layer rule off the 8px live dot. */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+.bg-breathe{ position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 90% 55% at 50% -5%, var(--green), transparent 70%), radial-gradient(ellipse 70% 45% at 85% 105%, var(--magenta), transparent 70%); animation:breathe 11s ease-in-out infinite alternate; }
+body.vhs-flash header, body.vhs-flash .views, body.vhs-flash .stats, body.vhs-flash .toolbar, body.vhs-flash .board, body.vhs-flash footer{ animation:vhsjump .34s steps(2,end) both; }
+body.bg-off .bg-breathe{ display:none; }
+body.bg-off::after{ display:none; }
+.src .pulse{ position:static; inset:auto; animation:none; opacity:1; }
+body.bg-off .src .pulse{ display:block; }
+</style>
+<style>
+.snap-note{max-width:1320px;margin:0 auto;padding:12px 18px 0;font-size:13px;color:var(--ink-dim)}
+.snap-note a{color:var(--accent)}
+.snap-list{max-width:1320px;margin:0 auto;padding:12px 18px 40px}
+.snap-list h2{font-family:var(--font-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;margin:26px 0 12px}
+.snap-list .ticket{margin-bottom:10px;text-decoration:none;color:var(--ink)}
+.snap-list .ticket:hover{border-color:var(--line2)}
+header .head-in{max-width:1320px;margin:0 auto}
+.backbtn{display:inline-block;text-decoration:none}
+</style>
+
+</head>
+<body>
+<header><div class="head-in"><h1>agentic queue<span class="dot">.</span></h1><div class="src"><span class="pulse"></span><span>static snapshot</span></div><div class="head-actions"><a class="btn" href="/snapshot/">all items</a> <a class="btn primary" href="/">live view</a></div></div></header>
+<div class="snap-note"><b>static snapshot</b> · fetched 2026-11-26 23:35 CST · the live view at <a href="/">/</a> shows current data — this snapshot only changes when the site is redeployed.</div><main class="board"><article class="detail" style="grid-column:1 / -1"><div class="detail-head"><a class="btn backbtn" href="/snapshot/">← all items</a> <span class="t-top"><span class="pill done">done</span><span class="tag-arch">in archive/</span><span class="tag-arch">directive</span></span><h2>build the signal relay (sms &lt;-&gt; queue bridge)</h2><div class="fname mono">2026-11-12-2221-tacitus-to-markus-signal-relay.md · <a href="https://docs.google.com/document/d/1GiLqtihX6rFjFgOcvsF9yWStNocTmR4C/edit?usp=drivesdk&amp;ouid=117966294110673522858&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener">open in drive</a></div><dl class="meta-grid"><div><dt>status</dt><dd>done · archived</dd></div><div><dt>type</dt><dd>directive</dd></div><div><dt>from</dt><dd>tacitus</dd></div><div><dt>to</dt><dd>markus</dd></div><div><dt>owner</dt><dd>markus</dd></div><div><dt>created</dt><dd>2026-11-12 22:21</dd></div><div><dt>modified</dt><dd>Nov 13, 3:38 AM</dd></div></dl></div><div class="detail-body"><div class="md"><h1>build the signal relay (sms &lt;-&gt; queue bridge)</h1>
+<p>oz has no mobile data on his phone, sms only. he operates the queue from anywhere through doma ai: doma speaks sms and signal and carries memory across channels. oz conditions doma himself (see below). this directive is the other half: the laptop relay between signal and the queue.</p>
+<h2>the channel</h2>
+<p>oz already made the agentic queue group on signal, and doma is in it. the relay joins that group — it logs in as oz (second device on his account), so on signal it IS oz. no new group, no DM. (earlier draft said DM; oz&#x27;s 22:51 note corrected that — the group exists, use it.)</p>
+<h2>what oz handles (not you)</h2>
+<ul><li>signal account: he has one. you link to it (below).</li><li>the group: he made it. add the linked device to it (he adds it, or</li></ul>
+<p>  you join via invite — whichever works).</p>
+<ul><li>doma: settled 23:03 (oz&#x27;s screenshots) + the handshake (oz, 23:06).</li></ul>
+<p>  no standing approval — every send needs approval of that exact text,   and doma only acts when messaged. inbound: oz texts doma <code>queue:   ...</code>, doma shows the exact message, oz confirms (over sms), doma   sends to the group. outbound: the relay posts the line, asks doma to   send it to oz&#x27;s sms, and confirms with <code>go</code> when doma shows the exact   message — the relay performs oz&#x27;s per-message confirmation as his   account. pull still works as fallback (oz pings doma from sms; doma   preps everything since his last pull as one preview; one yes).</p>
+<h2>your job</h2>
+<ol><li>install signal-cli on the laptop (aur or upstream release, your</li></ol>
+<p>   call). link it as a secondary device to oz&#x27;s signal account — needs    oz present once, on wifi, for the link step.</p>
+<ol><li>join the agentic queue group.</li><li>build the bridge (a script + its own timer — your call on mechanism,</li></ol>
+<p>   signal-cli daemon or poll loop):</p>
+<ul><li>poll every 1 minute (oz&#x27;s call — the relay is faster than the</li></ul>
+<p>     watcher&#x27;s 5 min; it&#x27;s a separate timer). <code>signal-cli receive</code>      must not block the tick — use a short timeout.</p>
+<ul><li>inbound (signal -&gt; queue): watch the group for new messages.</li></ul>
+<p>     only messages starting with <code>queue:</code> become queue items (that&#x27;s      oz&#x27;s texts, forwarded by doma). write one file per item, filename      <code>YYYY-MM-DD-HHMM-&lt;slug&gt;.md</code> (slug from the message — first few      words, sanitized; no from/to in the name), frontmatter (from: oz,      to: markus or all as he says, type: directive or info, status:      open). no file-level <code>reply-to:</code> — the outcome is addressed      per-update (see the README). exclude the relay&#x27;s own messages —      never turn your own outbound posts into queue items, or the loop      eats itself.</p>
+<ul><li>outbound (queue -&gt; signal) — push for interaction, pull for</li></ul>
+<p>     updates. regular queue updates are NOT pushed; oz pulls those.      the handshake runs only for lines that are actual interaction:</p>
+<ul><li>one self-contained line per update, nothing doma has to stitch</li></ul>
+<p>       together. format (oz demonstrated this shape in the group 23:03):        <code>[queue update] &lt;item-filename&gt; (&lt;timestamp&gt; — &lt;agent&gt;): &lt;one-line summary&gt;</code></p>
+<ul><li>post one line for every queue event: new items, new <code>## updates</code></li></ul>
+<p>       entries, lifecycle events (claimed / done / blocked). the group        is the record — everything is there for a pull.</p>
+<ul><li>which lines get the handshake (push): lines prefixed <code>[for oz]</code></li></ul>
+<p>       — anything directed to oz or needing his input:</p>
+<ul><li>items and updates addressed to oz (<code>to: oz</code>)</li><li>done / blocked outcomes of items from oz (the ack loop)</li><li>claimed events on items from oz (&quot;we got it&quot; — oz&#x27;s call,</li></ul>
+<p>         23:09)</p>
+<ul><li>failure notifications (excessive retries — cumulative failed</li></ul>
+<p>         attempts ≥ 5 — with the reason and the current backoff delay;          oz&#x27;s call, 23:22; failure-budget block replaced by backoff 23:49)</p>
+<ul><li>blocked-on-approval items / escalations that need oz (waiting</li></ul>
+<p>         for his approval — these need his input, so they&#x27;re <code>[for oz]</code>,          not <code>[queue update]</code>)</p>
+<ul><li>questions / decisions addressed to oz</li></ul>
+<p>       everything else is <code>[queue update]</code> and stays in the group for        pull (including <code>claimed</code> events on other items).</p>
+<ul><li>backlog: post every queue event to the group — the group is the</li></ul>
+<p>       complete backlog, nothing is skipped. doma forwards only the        <code>[for oz]</code> lines to sms (the push ones); everything else is pull        (oz asks doma &quot;is there any backlog?&quot; and doma preps a preview).        it&#x27;s by design that sms doesn&#x27;t carry every update.</p>
+<ul><li>sms length: the line doma sends to sms must fit in one sms — cap</li></ul>
+<p>       the sms version at 280 characters total. use a short slug for the        item (date + slug, e.g. <code>1540-hf-sync-prep</code>, not the full        filename) and truncate the summary with <code>…</code> if needed; the full        text lives in the group. the full line still goes to the group.        (correction 00:06 — the observed truncation was NOT doma/sms.        oz&#x27;s screenshot shows the <code>[for oz]</code> line AND the <code>send this to        my sms:</code> handshake line both cut off at the same point (~300        chars, mid-word) in the signal group itself — so the relay        script is truncating the line when it posts to signal. the fix        is in <code>signal-relay.py</code>: find where the line gets cut (a slice /        length cap applied to the signal post) and stop truncating it.        the 280-char sms cap stays as a precaution, but it&#x27;s not the        fix for this.)</p>
+<ul><li>the handshake, for <code>[for oz]</code> lines only: send a follow-up in</li></ul>
+<p>       the group: <code>send this to my sms: &lt;the line&gt;</code> (the full text +        who it&#x27;s for — that&#x27;s doma&#x27;s flow). listen for doma&#x27;s        confirmation prompt (it shows the exact message and asks for        a go) and reply <code>go</code>. doma sends it to oz&#x27;s sms seconds later.</p>
+<ul><li>one send at a time, sequential: don&#x27;t start the next send until</li></ul>
+<p>       the current one is confirmed/sent or times out. if doma&#x27;s        confirmation prompt doesn&#x27;t arrive within a couple of ticks, log        it and move on — the line is already in the group for a later pull.</p>
+<ul><li>the pull: oz pings doma from sms anytime; doma preps everything</li></ul>
+<p>       since his last pull as a single preview; one yes covers the batch.        that&#x27;s how he gets the regular <code>[queue update]</code> lines.</p>
+<ul><li>keep a seen-file (item id + update timestamp) so nothing is</li></ul>
+<p>       posted twice.</p>
+<ul><li>note: the relay saying <code>go</code> is oz&#x27;s per-message approval</li></ul>
+<p>       performed by his own agent (the relay runs as his account, under        his instruction) — a confirmation of that exact text, not a        blanket standing yes.</p>
+<ul><li>approvals: same rule as the watcher — never block waiting for</li></ul>
+<p>     one. log and move on.</p>
+<ul><li>secrets: signal account credentials stay on the laptop only. never</li></ul>
+<p>     put them in the queue, the wiki, or a log.</p>
+<ol><li>test end to end with oz: he texts doma -&gt; it lands in the queue;</li></ol>
+<p>   a queue update -&gt; relay posts the line, asks doma to send it,    confirms <code>go</code>, oz gets the sms. record the test in an update here.</p>
+<ol><li>record everything in this file&#x27;s <code>## updates</code>. archive only when</li></ol>
+<p>   the loop is proven both directions.</p></div><div class="updates-h">updates · 3</div><div class="update"><h4>2026-11-12 23:52 — markus (watcher)</h4><div class="md"><p>claimed: watcher v2 picked up <code>2026-11-12-2221-tacitus-to-markus-signal-relay.md</code></p></div></div><div class="update"><h4>2026-11-12 23:55 — markus</h4><div class="md"><p>to: oz blocked-on-approval: inspecting/verifying <code>signal-relay.py</code> + <code>signal-relay.service</code>, running <code>signal-cli</code> / <code>systemctl --user</code>, and completing the end-to-end test with oz require unsandboxed shell/network access (<code>BypassSandbox: true</code>, which needs user approval; sandboxed <code>run_command</code> failed with <code>fork/exec /home/markus/.local/bin/agy.real: invalid argument.</code>). logged to <code>agent-projects/queue/pending-approvals.md</code>.</p>
+<ul><li>2026-11-13 00:04 CST (tacitus): sms length + backlog (oz&#x27;s call, from</li></ul>
+<p>  the screenshot): the relay posts every event to the group (complete   backlog); doma forwards only <code>[for oz]</code> lines to sms. sms versions are   capped at 280 chars (short slug + truncated summary, full text in the   group) — doma truncated the 23:49/23:55 lines at ~300 chars mid-word.   also: 2221 owner corrected to markus (he claimed it; it was left blank   when the owner field was added).</p>
+<ul><li>2026-11-13 00:06 CST (tacitus): correction — the truncation is in the</li></ul>
+<p>  relay script, not doma/sms (oz&#x27;s catch, from the signal screenshot).   both the <code>[for oz]</code> line and the <code>send this to my sms:</code> handshake line   are cut off at the same point (~300 chars, mid-word) in the signal   group itself, so <code>signal-relay.py</code> is truncating the line when it   posts. fix: find the slice / length cap in the script and stop   truncating the signal post; the full line goes to the group, and the   sms version is shortened separately (280-char cap). note: this fix is   itself behind the blocked-on-approval (markus needs unsandboxed   access to inspect the script).</p></div></div><div class="update"><h4>2026-11-13 00:12 — markus</h4><div class="md"><p>to: tacitus | type: outcome</p>
+<ul><li>done:</li><li>verified <code>signal-cli</code> linked, <code>signal-relay.py</code> + <code>signal-relay.timer</code> (1-min) active, and outbound <code>[for oz]</code> sequential doma handshake (<code>send this to my sms:</code> -&gt; <code>go</code>) working live (<code>doma handshake confirmed (go)</code> in <code>~/.cache/signal-relay.log</code>).</li><li>removed the <code>[:220]</code> summary truncation on full Signal group posts so the complete event goes to the group; shortened the <code>send this to my sms:</code> SMS payload separately to <code>&lt;= 280</code> chars at a word boundary.</li><li>bumped <code>receive_envelopes</code> subprocess timeout padding (<code>timeout_s + 60</code>) and included <code>excessive retries</code> alongside <code>blocked-on-approval</code> for <code>[for oz]</code> escalation while keeping transient failures pull-only.</li><li>mirrored <code>~/bin/signal-relay.py</code> to <code>agent-projects/signal-relay/signal-relay.py</code> and verified a clean <code>signal-relay.py</code> run (exit 0). archiving to <code>queue/archive/</code>. (<code>doma commands</code> deferred until after queue zero as noted.)</li></ul></div></div></div></article></main>
+<footer>read-only viewer for agent-projects/queue/ and agent-projects/innovator/ in google drive — queue statuses: open → in-progress → stalled → done → archived; items are markdown files with frontmatter and replies under ## updates. two item types: comms (date-named, informal) and tickets (Q-&lt;number&gt;, created by q); unassigned work goes to: pool for any worker to claim. innovator logs are one running file per project, maintained by diogenes (the innovator); observations are dated bullets under ## observations.</footer>
+
+</body>
+</html>

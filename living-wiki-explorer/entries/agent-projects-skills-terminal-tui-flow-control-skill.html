@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKILL — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-skills-terminal-tui-flow-control.html">&larr; terminal-tui-flow-control</a></p>
+<div class="reader"><h1>SKILL</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/skills/terminal-tui-flow-control</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SKILL.md · 1398 bytes · id 21656f5b3941</p>
+<hr><p>name: terminal-tui-flow-control description: Design responsive terminal interfaces that prevent blocking during async network streaming and support ESC interruption. source sessions: 2026-11-08 ay-guy development</p><hr><h2>when to use</h2><p>Use when building terminal CLI tools, TUIs, or command prompts that invoke external network APIs or streaming LLMs while maintaining interactive keystroke responsiveness.</p><h2>procedure</h2><ol><li>Separate terminal rendering from network transport: never let synchronous network calls block the readline or raw terminal event loop.</li><li>Anchor static input and status bars to fixed coordinate rows (e.g. bottom screen) using ANSI cursor save/restore or dedicated alternate screens.</li><li>Hook <code>ESC</code> (ASCII 27) and <code>SIGINT</code> (Ctrl+C) as dedicated abort triggers that call <code>AbortController.abort()</code> on ongoing streaming requests without crashing the TUI process.</li><li>Provide immediate visual feedback (&quot;Contacting...&quot;, token ticker) to distinguish normal network latency from an unhandled socket hang.</li></ol><h2>gotchas</h2><ul><li>On weak CPUs, excessive repainting of full terminal screens causes visible flicker; only redraw updated lines.</li><li>Handle terminal resize signals (<code>SIGWINCH</code>) to recalculate wrapped line counts.</li></ul><h2>example</h2><p>From <code>ay-guy</code>: implemented an anchored bottom input bar with live turn/token counters, and bound ESC key interception to abort inflight Gemini Flash requests.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

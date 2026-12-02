@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>presets — gigglebitch presets</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<style>
+:root{
+  color-scheme: dark;
+  /* direction 04 tokens */
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --acc:var(--green);
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#111110; --surface-3:#1c1c17;
+  --ink-dim:#a3a294; --muted:#a3a294;
+  --line-strong:#4d4d40;
+  --green-soft:#8dffb0; --green-bg:#0a2412;
+  --pink:#FF00C8; --amber:#E8A020; --amber-bg:#2b1f04;
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,sans-serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#F6F1DF; --surface-2:#EFE6CF; --surface-3:#E2D8B4;
+  --ink:#1e281b; --ink-dim:#3c4a33; --muted:#5f6d52; --dim:#5f6d52; --faint:#8a8468;
+  --line:#b0a37f; --line-strong:#4d5f3a;
+  --green:#0a7a30; --green-soft:#0a7a30; --green-bg:#d9e7c2;
+  --pink:#bc145c; --magenta:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6; --gold:#96600a; --red:#c22a00;
+  --chip:#e4dcbc; --accent-ink:#f4efdb;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink-dim:var(--dim);--focus:var(--cyan);--stage-a:var(--surface-2);--stage-b:var(--bg-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); gigglebitch animates .layout/.topbar on a
+   VHS flash (shared animates .wrap). */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,end) both; }
+</style>
+<style>
+.static-wrap{max-width:1100px;margin:0 auto;padding:1rem}
+.static-wrap .preset-grid a{display:block;text-decoration:none;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.45rem .6rem;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.8rem}
+.static-wrap .preset-grid a:hover{border-color:var(--ink-dim)}
+.static-wrap .preset-grid a b{display:block;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.static-wrap .preset-grid a span{color:var(--ink-dim);font-size:.72rem}
+.static-wrap pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;overflow-x:auto;white-space:pre;font-size:.85rem;line-height:1.5}
+.static-wrap .hint{color:var(--ink-dim)}
+</style>
+
+</head>
+<body>
+<header class="topbar"><b>gigglebitch</b><span class="hint">glitch layer composer</span><a href="/">open the tool</a></header>
+<main class="static-wrap">
+<h1>presets</h1>
+<p class="hint">all 77 built-in presets. each one is a stack of effect layers in .glitch DSL — the exact text the tool unpacks when you load it. open a preset to read its stack, or copy the text into the tool's DSL box or save it as a .glitch file.</p>
+<div class="preset-grid">
+<a href="apostle_static.html"><b>apostle_static</b><span>3 layers</span></a>
+<a href="bad_reception_mass.html"><b>bad_reception_mass</b><span>3 layers</span></a>
+<a href="baroque_machine.html"><b>baroque_machine</b><span>3 layers</span></a>
+<a href="braille_seance.html"><b>braille_seance</b><span>2 layers</span></a>
+<a href="cathedral_of_broken_transmissions.html"><b>cathedral_of_broken_transmissions</b><span>5 layers</span></a>
+<a href="choir_malfunction.html"><b>choir_malfunction</b><span>2 layers</span></a>
+<a href="concrete_psalm.html"><b>concrete_psalm</b><span>3 layers</span></a>
+<a href="concrete_tide.html"><b>concrete_tide</b><span>2 layers</span></a>
+<a href="currency_rot.html"><b>currency_rot</b><span>2 layers</span></a>
+<a href="damp_palindrome.html"><b>damp_palindrome</b><span>3 layers</span></a>
+<a href="dim_palindrome.html"><b>dim_palindrome</b><span>3 layers</span></a>
+<a href="dot_matrix_requiem.html"><b>dot_matrix_requiem</b><span>3 layers</span></a>
+<a href="eight_layers_of_accountable_damp.html"><b>eight_layers_of_accountable_damp</b><span>8 layers</span></a>
+<a href="esophagus_of_light.html"><b>esophagus_of_light</b><span>3 layers</span></a>
+<a href="faint_watermark.html"><b>faint_watermark</b><span>3 layers</span></a>
+<a href="feedback_chapel.html"><b>feedback_chapel</b><span>3 layers</span></a>
+<a href="five_fathoms_below_the_typeface.html"><b>five_fathoms_below_the_typeface</b><span>6 layers</span></a>
+<a href="fog_numerals.html"><b>fog_numerals</b><span>2 layers</span></a>
+<a href="fungal_ledger.html"><b>fungal_ledger</b><span>2 layers</span></a>
+<a href="grave_transmission.html"><b>grave_transmission</b><span>3 layers</span></a>
+<a href="halftone_autopsy.html"><b>halftone_autopsy</b><span>2 layers</span></a>
+<a href="heat_stroke_noir.html"><b>heat_stroke_noir</b><span>3 layers</span></a>
+<a href="hush_of_the_archives.html"><b>hush_of_the_archives</b><span>3 layers</span></a>
+<a href="inventory_of_haunted_frequencies.html"><b>inventory_of_haunted_frequencies</b><span>6 layers</span></a>
+<a href="inverse_psalter.html"><b>inverse_psalter</b><span>3 layers</span></a>
+<a href="jpeg_last_rites.html"><b>jpeg_last_rites</b><span>3 layers</span></a>
+<a href="ledger_of_worms.html"><b>ledger_of_worms</b><span>2 layers</span></a>
+<a href="low_tide_vigil.html"><b>low_tide_vigil</b><span>3 layers</span></a>
+<a href="matrix_funeral.html"><b>matrix_funeral</b><span>2 layers</span></a>
+<a href="meat_fax.html"><b>meat_fax</b><span>3 layers</span></a>
+<a href="mildew_sonata.html"><b>mildew_sonata</b><span>3 layers</span></a>
+<a href="nine_forms_of_signal_rot.html"><b>nine_forms_of_signal_rot</b><span>7 layers</span></a>
+<a href="omega_drowning.html"><b>omega_drowning</b><span>3 layers</span></a>
+<a href="oracle_indigestion.html"><b>oracle_indigestion</b><span>2 layers</span></a>
+<a href="pale_transmission.html"><b>pale_transmission</b><span>3 layers</span></a>
+<a href="petri_elegy.html"><b>petri_elegy</b><span>3 layers</span></a>
+<a href="pressure_gauge_heaven.html"><b>pressure_gauge_heaven</b><span>3 layers</span></a>
+<a href="printer_possession.html"><b>printer_possession</b><span>3 layers</span></a>
+<a href="procession_of_the_unprintable.html"><b>procession_of_the_unprintable</b><span>8 layers</span></a>
+<a href="projector_heat_death.html"><b>projector_heat_death</b><span>3 layers</span></a>
+<a href="quiet_misprint.html"><b>quiet_misprint</b><span>3 layers</span></a>
+<a href="riso_misprint.html"><b>riso_misprint</b><span>3 layers</span></a>
+<a href="roman_static.html"><b>roman_static</b><span>2 layers</span></a>
+<a href="schwa_mirage.html"><b>schwa_mirage</b><span>2 layers</span></a>
+<a href="seven_sorrows_of_the_color_wheel.html"><b>seven_sorrows_of_the_color_wheel</b><span>6 layers</span></a>
+<a href="seven_transmissions_from_the_omega_sea.html"><b>seven_transmissions_from_the_omega_sea</b><span>8 layers</span></a>
+<a href="six_movements_for_dying_projector.html"><b>six_movements_for_dying_projector</b><span>6 layers</span></a>
+<a href="six_psalms_for_broken_halftone.html"><b>six_psalms_for_broken_halftone</b><span>6 layers</span></a>
+<a href="slight_tide.html"><b>slight_tide</b><span>3 layers</span></a>
+<a href="slow_tv_riot.html"><b>slow_tv_riot</b><span>3 layers</span></a>
+<a href="soft_static_litany.html"><b>soft_static_litany</b><span>3 layers</span></a>
+<a href="spectral_receipt.html"><b>spectral_receipt</b><span>2 layers</span></a>
+<a href="spore_accounting.html"><b>spore_accounting</b><span>3 layers</span></a>
+<a href="stained_glass_funeral.html"><b>stained_glass_funeral</b><span>2 layers</span></a>
+<a href="stutter_evangelism.html"><b>stutter_evangelism</b><span>2 layers</span></a>
+<a href="the_automata_eat_the_city.html"><b>the_automata_eat_the_city</b><span>7 layers</span></a>
+<a href="the_bureau_of_decay.html"><b>the_bureau_of_decay</b><span>5 layers</span></a>
+<a href="the_bureaucrat_of_broken_glass.html"><b>the_bureaucrat_of_broken_glass</b><span>9 layers</span></a>
+<a href="the_cathedral_eats_its_own_echo.html"><b>the_cathedral_eats_its_own_echo</b><span>10 layers</span></a>
+<a href="the_choir_inverts_at_midnight.html"><b>the_choir_inverts_at_midnight</b><span>7 layers</span></a>
+<a href="the_city_remembers_its_static.html"><b>the_city_remembers_its_static</b><span>7 layers</span></a>
+<a href="the_fog_files_its_report.html"><b>the_fog_files_its_report</b><span>8 layers</span></a>
+<a href="the_inventory_of_unquiet_vowels.html"><b>the_inventory_of_unquiet_vowels</b><span>7 layers</span></a>
+<a href="the_ledger_grows_teeth.html"><b>the_ledger_grows_teeth</b><span>8 layers</span></a>
+<a href="the_mildew_writes_a_symphony.html"><b>the_mildew_writes_a_symphony</b><span>10 layers</span></a>
+<a href="the_palindrome_eats_its_own_tail.html"><b>the_palindrome_eats_its_own_tail</b><span>7 layers</span></a>
+<a href="the_projector_learns_to_grieve.html"><b>the_projector_learns_to_grieve</b><span>10 layers</span></a>
+<a href="the_receipt_becomes_the_ghost.html"><b>the_receipt_becomes_the_ghost</b><span>6 layers</span></a>
+<a href="the_spores_hold_a_census.html"><b>the_spores_hold_a_census</b><span>7 layers</span></a>
+<a href="transmission_erosion.html"><b>transmission_erosion</b><span>3 layers</span></a>
+<a href="transmission_from_the_mildew_garden.html"><b>transmission_from_the_mildew_garden</b><span>7 layers</span></a>
+<a href="two_bit_apocalypse.html"><b>two_bit_apocalypse</b><span>3 layers</span></a>
+<a href="veil_of_minor_spores.html"><b>veil_of_minor_spores</b><span>3 layers</span></a>
+<a href="vhs_ghost.html"><b>vhs_ghost</b><span>3 layers</span></a>
+<a href="vowel_collapse.html"><b>vowel_collapse</b><span>2 layers</span></a>
+<a href="wet_socks.html"><b>wet_socks</b><span>3 layers</span></a>
+<a href="whisper_ledger.html"><b>whisper_ledger</b><span>3 layers</span></a>
+</div>
+</main>
+<footer><p><span class="mono">gigglebitch</span> — a layer composer over the glitche engine's effects: the same 18 effects, 7 blend modes and .glitch format as the Python pipeline, re-implemented for the browser.</p></footer>
+
+</body>
+</html>

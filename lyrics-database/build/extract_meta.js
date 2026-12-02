@@ -1,0 +1,17 @@
+const fs = require('fs');
+const html = fs.readFileSync('/home/hatch/workspace/vercel-apps/art-plates/index.html','utf8');
+const start = html.indexOf('var META = ') + 'var META = '.length;
+const end = html.indexOf('</script>', start);
+let lit = html.slice(start, end).trim();
+if (lit.endsWith(';')) lit = lit.slice(0, -1);
+const META = JSON.parse(lit);
+console.log('META keys:', Object.keys(META).length, Object.keys(META).join(','));
+const s = html.indexOf('function esc(s)');
+const e = html.indexOf('function isGroup');
+eval(html.slice(s, e));
+const out = {};
+for (const k of Object.keys(META)) out[k] = renderMeta(META[k]);
+fs.writeFileSync('/tmp/staticgen/meta_rendered.json', JSON.stringify(out));
+fs.writeFileSync('/tmp/staticgen/meta.json', JSON.stringify(META));
+console.log('rendered all; plate28 head:', out['28'].slice(0,200));
+console.log('plate06 has File?', META['06'].includes('File:'));

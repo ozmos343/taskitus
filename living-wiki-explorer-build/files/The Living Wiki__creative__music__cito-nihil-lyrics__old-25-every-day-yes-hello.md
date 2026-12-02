@@ -1,0 +1,9 @@
+# every day (yes hello)
+
+- **piece:** 25 of 91, in file order from `old.log.txt`
+- **era:** cito nihil / early suno (text-prompt era, before audio-seed uploads)
+- **dates:** undated
+- **provenance:** no source found in the cito nihil posts scrape (2020-01-15 to 2024-06-18) — no lines from this piece appear verbatim in the scraped posts
+
+
+every day every every day every day every every yes hello every day every ever day rff# rocks that roll confirmed by direct experiment $&&) 5v re% 5evr ever day every day every fdau dayc eenk every day every every day ever every day everyday all night every day every night all day every day every every All Day all every day every day every night every day every day every ever day every day every every day every day ever day ever every day every every every day every day every day every day every day every every day lol tuff boi :^] ever every day ever day every every day all day every day all night every day every night every every day ever every day ever night all day every All Day. All All Day All All All All Day All All zDay NUL Da¬Y (:! almost :^] All DAT DAY EVER NIGHT NAY NEVER DAY NOR Never NonEXI-:=%!# OK ROCKS CAN ROLL EQUALLY EFFECTIVE DURING ALL HOURS OF THE DAY, THOUGH THEY DO TEND TO DO SO A LITTLE MORE EFFECTIVELY BETWEEN HOURS OF 1600 AND 1700 *&&& ##::(party research pending..)] ÷^eb:-) day every day every day every day every day every day all day every day all day every day all every day ever every day every day all day every day every every gay ever every day ever "0% lol joy gottem%" ¿€{° day every all day every day every day ever im rly gr8 day every day ever every day smoke ever every day ever day every day every every day ever day every day Smoke Weed Every Day Smoke Weed Every Day Smoke Every Weed Today Smoke Weed Today Smoke Weed Every Day Smoke Weed Every Day Smoke All Weed Today Smoke Weed Yesterday Smoke Weed Next Tuesday I Think Smoke Weed Every Day Smoke Weed Last Tuesday

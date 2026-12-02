@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>interop — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-innovator.html">&larr; innovator</a></p>
+<div class="reader"><h1>interop</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/innovator</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: interop.md · 1575 bytes · id babece615a4c</p>
+<h1>innovator — interop</h1><p>observed problems and improvement ideas for <code>agent-projects/interop/</code>. record-only; no designs or implementations.</p><h2>observations</h2><ul><li><strong>2026-11-14 — <code>interop</code> missing from <code>agent-projects/index.md</code>:</strong></li><li>observed in <code>agent-projects/index.md</code> vs <code>agent-projects/queue/index.md</code>: <code>agent-projects/interop/</code> was created for the Lenovo/Arch handoff (<code>2026-11-13-2105-interop-copy-to-drive.md</code> and <code>2026-11-13-2126-arch-install-artifacts.md</code>), but <code>interop</code> is not yet listed in the master <code>agent-projects/index.md</code> projects table.</li></ul><ul><li><strong>2026-11-14 — <code>settings.json</code> cannot be mirrored automatically into <code>interop/</code>:</strong></li><li>observed in <code>signal-relay.log</code> (<code>2026-11-13 21:30:19</code>) and <code>queue/index.md</code>: copying <code>~/.gemini/antigravity-cli/settings.json</code> directly to <code>agent-projects/interop/</code> was blocked by the system protection boundary rule, requiring manual documentation in <code>interop/README.md</code> instead.</li></ul><ul><li><strong>2026-11-15 — <code>interop/</code> handoff bundle stale after <code>2323</code> innovator redesign (and missing <code>interop/index.md</code>):</strong></li><li>observed comparing <code>agent-projects/interop/README.md</code> against <code>queue/archive/2026-11-14-2323-innovator-redesign-standalone-hourly-feedback.md</code>: the <code>23:45</code> redesign added <code>~/miscellanea/bin/innovator.py</code>, <code>~/miscellanea/bin/innovator-launcher.py</code>, <code>innovator.service</code>, and <code>innovator.timer</code>, and updated <code>queue-watcher.py</code> and <code>signal-relay.py</code>, but <code>agent-projects/interop/</code> still reflects the pre-redesign snapshot (no <code>innovator.py</code> in <code>interop/bin/</code>, no <code>innovator.*</code> in <code>interop/README.md</code>, and no <code>interop/index.md</code>).</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Suno Explorer — ozmos, the full Suno catalog</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<style>
+  :root{
+  color-scheme: dark;
+  /* direction 04 tokens */
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --acc:var(--magenta);
+  /* property mappings onto the direction tokens */
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#121210; --surface-3:#1b1b17;
+  --ink-dim:#cfcdc0; --muted:#a3a294;
+  --line-strong:#3d3d33;
+  --green-soft:#8dffb6; --green-bg:#0e2a15;
+  --pink:#FF00C8; --amber:#E8A020; --amber-bg:#2b1f04;
+  --chip:#121210; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(255,0,200,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono", ui-monospace, monospace;
+  --font-display:"Anton", Impact, sans-serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --black:#050505; --panel:#EFE6CF;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#FBF9F2; --surface-2:#EFE6CF; --surface-3:#E2D9BC;
+  --ink:#171713; --ink-dim:#3c3a30; --muted:#5f5d4e; --dim:#5f5d4e; --faint:#8a8778;
+  --line:#C9BFA4; --line-strong:#171713;
+  --green:#0B7A2E; --green-soft:#0B7A2E; --green-bg:#D9E7C2;
+  --magenta:#A8008F; --pink:#A8008F; --cyan:#0B7285; --red:#C22A00; --gold:#96600A; --blue:#1F4ED8;
+  --amber:#96600A; --amber-bg:#F2E2B6;
+  --chip:#E7DFC8; --accent-ink:#F3EFE3;
+  --chroma-p:rgba(168,0,143,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(23,23,19,.05); --halftone:rgba(23,23,19,.06);
+  --shadow:6px 6px 0 rgba(23,23,19,.28);
+}
+:root{--surface2:var(--surface-2);--accent:var(--magenta);--accent-soft:rgba(255,0,200,.14);--yt:var(--pink);--good:var(--green);--warn:var(--amber);--chip:var(--chip);}
+  
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--font-mono);line-height:1.55;overflow-x:hidden}
+  button,select,input:not([type="checkbox"]){min-height:2.75rem;font:inherit}
+  a{color:var(--accent)}
+  .wrap{max-width:1140px;margin:0 auto;padding:28px 16px 72px;position:relative;z-index:1}
+  .mono{font-family:ui-monospace, "sf mono", menlo, consolas, monospace}
+  h1,h2{font-family:var(--font-display);letter-spacing:.01em;text-transform:uppercase}
+  h1{font-size:clamp(38px,7vw,64px);line-height:.98;margin:0 0 12px;font-weight:900}
+  h2{font-size:22px;margin:0 0 12px;font-weight:700}
+  h3{font-size:15px;margin:0 0 6px}
+  p{margin:0}
+  .lede{color:var(--muted);max-width:68ch;font-size:17px}
+  .lede strong{color:var(--ink)}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:26px 0 8px}
+  @media(min-width:700px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:1000px){.kpis{grid-template-columns:repeat(6,1fr)}}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .kpi b{display:block;font-size:30px;line-height:1;font-family:system-ui, -apple-system, "segoe ui", sans-serif;font-weight:900;font-variant-numeric:tabular-nums}
+  .kpi span{display:block;margin-top:6px;font-size:12.5px;color:var(--muted)}
+  section{margin-top:40px}
+  .feat{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:700px){.feat{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:1000px){.feat{grid-template-columns:repeat(6,1fr)}}
+  .feat a{display:block;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .feat img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--surface2)}
+  .feat .ft{padding:10px 12px 12px}
+  .feat .ft b{display:block;font-size:14px;line-height:1.3}
+  .feat .ft span{font-size:12px;color:var(--muted)}
+  .grid2{display:grid;gap:12px}
+  @media(min-width:860px){.grid2{grid-template-columns:1fr 1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h2{font-size:19px}
+  .bar-row{display:grid;grid-template-columns:74px 1fr 44px;gap:10px;align-items:center;font-size:13px;margin:8px 0}
+  .bar-track{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent)}
+  .bar-row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .months{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:8px}
+  .month{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+  .month .col{width:100%;max-width:42px;background:var(--accent);border-radius:5px 5px 2px 2px;min-height:3px}
+  .month small{font-size:11px;color:var(--muted)}
+  .month b{font-size:11px;font-variant-numeric:tabular-nums}
+  ul.tight{margin:8px 0 0;padding-left:18px} ul.tight li{margin:4px 0}
+  /* tabs + explorer (ported from the full database explorer) */
+  .tabs{display:flex;gap:8px;margin:28px 0 12px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .tab .cnt{font-family:ui-monospace, "sf mono", menlo, consolas, monospace;font-weight:400;font-size:13px;opacity:.75}
+  .controls{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  @media(min-width:860px){.controls{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:1100px){.controls{grid-template-columns:2fr 1fr 1fr 1fr}}
+  @media(min-width:860px){.controls.c3{grid-template-columns:2fr 1fr 1fr}.controls.c2{grid-template-columns:2fr 1fr}}
+  .controls label{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+  .controls input,.controls select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+  .result-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 2px 10px;align-items:center;font-size:13.5px;color:var(--muted)}
+  .list{display:grid;gap:8px}
+  .row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer}
+  .row:hover{border-color:var(--accent)}
+  .tile{width:44px;height:44px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;overflow:hidden}
+  .tile img{width:44px;height:44px;object-fit:cover;display:block}
+  .row .title{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  .row .sub{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+  .row .right{text-align:right;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;background:var(--chip);border-radius:99px;padding:2px 8px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .pill.linked{color:var(--good)} .pill.warn{color:var(--warn)} .pill.yt{color:var(--yt)}
+  .yt-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid var(--line);background:var(--surface2)}
+  .yt-strip .yt-label{font-size:11.5px;font-weight:800;color:var(--yt);letter-spacing:.03em}
+  .yt-strip a{display:inline-flex;align-items:center;min-height:36px;padding:5px 11px;border-radius:8px;background:var(--surface);color:var(--ink);border:1px solid var(--line);text-decoration:none;font-size:12.5px;font-weight:700;overflow-wrap:anywhere}
+  .yt-strip a:hover{border-color:var(--yt)}
+  .row.ytrow{cursor:default}
+  .row.ytrow:hover{border-color:var(--line)}
+  .yt-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .yt-actions a,.yt-actions button{display:inline-flex;align-items:center;min-height:36px;padding:5px 11px;border-radius:8px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);text-decoration:none;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .yt-actions a.yt-watch{color:var(--yt)}
+  .yt-actions button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .loadmore{display:block;width:100%;margin-top:12px;padding:12px 26px;border-radius:var(--radius);border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;min-height:3rem}
+  .group{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .group:hover{border-color:var(--accent)}
+  .ghead{display:flex;align-items:stretch}
+  .gmain{flex:1;min-width:0;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:none;border:0;padding:10px 12px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+  .gmain .title{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  .gmain .sub{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+  .gmain .right{text-align:right;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .gtoggle{flex:none;border:0;border-left:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap;min-height:44px}
+  .takes{border-top:1px solid var(--line);background:var(--bg);padding:10px 12px;display:grid;gap:8px}
+  .take{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .take .tid{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+  .take .tid code{font-size:11px}
+  .take-links{display:flex;gap:6px;flex-wrap:wrap}
+  .take-links a,.take-links button{display:inline-flex;align-items:center;min-height:36px;padding:5px 11px;border-radius:8px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);text-decoration:none;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+  .take-links button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  dialog{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;max-width:720px;width:calc(100% - 24px);max-height:88vh;padding:0}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  .dlg{padding:20px;overflow:auto;max-height:88vh}
+  .dlg h2{font-family:system-ui, -apple-system, "segoe ui", sans-serif}
+  .dlg pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13.5px;line-height:1.55;max-height:50vh;overflow:auto}
+  .dlg .cover{width:120px;height:120px;border-radius:8px;object-fit:cover;background:var(--surface2);display:block;margin-bottom:12px}
+  .closebtn{float:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .actions a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;font-size:14px}
+  .actions a.secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px;margin-top:12px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere}
+  .empty{padding:28px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
+  .err{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .sheet-sec{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-top:12px;background:var(--bg)}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+  .sec-head h3{margin:0}
+  .copy-toggle{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;min-height:36px}
+  .copy-toggle[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .sec-kv{display:grid;grid-template-columns:132px 1fr;gap:5px 12px;font-size:14px;margin:0}
+  .sec-kv dt{color:var(--muted)} .sec-kv dd{margin:0;overflow-wrap:anywhere}
+  .sec-body p{margin:0 0 8px;font-size:14.5px} .sec-body p:last-child{margin-bottom:0}
+  .sec-body ul{margin:0;padding-left:18px;font-size:14.5px} .sec-body li{margin:3px 0}
+  .sec-body code,.sec-kv code{font-size:.92em}
+  .lyric-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.6}
+  .copybox{margin-top:18px}
+  .copybox textarea{width:100%;min-height:170px;font-family:ui-monospace, "sf mono", menlo, consolas, monospace;font-size:13px;line-height:1.55;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+  .lyric-card{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-top:12px;background:var(--bg)}
+  .lyric-card .snippet{border-left:3px solid var(--line);padding-left:12px;color:var(--ink)}
+  .lyric-open{margin-top:12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;min-height:44px}
+  .tagrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .tagchip{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;color:var(--accent);line-height:1.5;white-space:nowrap}
+  span.tagchip[data-tag]{cursor:pointer}
+  span.tagchip[data-tag]:hover{border-color:var(--accent)}
+  .tagchip.plain{color:var(--muted);font-weight:600;cursor:default}
+  .tagchip .tagn{font-size:10px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+  .tagmore{font-size:11.5px;color:var(--muted);align-self:center}
+  .tagbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13.5px}
+  .tagbar button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;min-height:36px}
+  footer{margin-top:52px;border-top:1px solid var(--line);padding-top:16px;font-size:13px;color:var(--muted);max-width:72ch}
+  .hidden{display:none!important}
+::selection{background:var(--magenta);color:var(--bg)}
+a{color:var(--magenta)} a:hover{color:var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#themeToggle,#bgToggle{font-family:var(--font-mono);background:var(--surface);color:var(--ink);border:2px solid var(--line-strong);padding:6px 12px;cursor:pointer;font-size:13px;white-space:nowrap}
+#themeToggle:hover,#bgToggle:hover{border-color:var(--magenta)}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+body{font-family:var(--font-mono)}
+h1,h2{font-family:var(--font-display)}
+.kpi b{font-family:var(--font-display)}
+.kpi,.card,.group{border:2px solid var(--line-strong);box-shadow:var(--shadow)}
+
+
+/* ——— headings as glitched objects ——— */
+.banded{position:relative;display:inline-block;color:var(--ink)}
+.banded::before,.banded::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;white-space:pre}
+.banded::before{color:var(--magenta);clip-path:inset(12% 0 68% 0);transform:translateX(-7px);animation:bandtear 8s steps(1) infinite}
+.banded::after{color:var(--cyan);clip-path:inset(58% 0 18% 0);transform:translateX(6px);animation:bandtear 8s steps(1) infinite reverse}
+@keyframes bandtear{0%,91.9%,96.1%,100%{transform:translateX(0);opacity:0}92%{transform:translateX(-9px);opacity:.9}94%{transform:translateX(7px);opacity:.9}96%{transform:translateX(-4px);opacity:.7}}
+.ht-fade{color:transparent;background-image:radial-gradient(circle, var(--acc) 1.6px, transparent 2.1px),linear-gradient(100deg, var(--acc) 30%, rgba(0,0,0,0) 95%);background-size:6px 6px, 100% 100%;-webkit-background-clip:text;background-clip:text}
+.glyphs{position:absolute;top:6px;right:0;font-size:13px;letter-spacing:.5em;line-height:2;color:var(--faint);opacity:.75;pointer-events:none;user-select:none;white-space:nowrap}
+.glyphs .g{color:var(--green)} .glyphs .m{color:var(--magenta)} .glyphs .c{color:var(--cyan)}
+header{position:relative}
+
+</style>
+</head>
+<body data-mode="magenta">
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="edge-noise" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div id="fx" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <p class="mono" style="font-size:13px;color:var(--accent);font-weight:600">ozmos · Suno catalog</p>
+    <button id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+    <button id="bgToggle" type="button" aria-pressed="true">Living background · on</button>
+    <span class="glyphs" aria-hidden="true">0 1 Æ &amp; { } ? Ø ß £ <span class="g">0 1</span> <span class="m">Æ &amp;</span> <span class="c">{ ? }</span></span>
+    <h1><span class="banded" data-text="SUNO">SUNO</span> <span class="ht-fade">EXPLORER</span></h1>
+    <p class="lede">Every track in <strong>ozmos</strong>’s Suno library — the AI music platform where he writes the lyrics and style prompts and directs the takes — cross-linked to the lyric sheets he wrote in Drive and the videos he posted to YouTube. That means the 590 tracks he published <em>and</em> the 2,291 he never posted: “unpublished” on Suno only means unlisted, and every one of them still opens and plays from its link here. Deathcore collides with big-band jazz, phonk, plunderphonics and chopped-and-screwed hip-hop; almost nothing here sits in one genre for long. Search the whole catalog, compare alternate takes, read the original lyric sheets and style prompts, and listen on Suno or YouTube.</p>
+    <p class="small" style="margin-top:12px">no javascript? <a href="/tracks/">browse all 2,881 tracks — plain index</a> · every track also has its own static page.</p>
+    <div class="kpis" aria-label="Catalog totals">
+      <div class="kpi"><b>2,881</b><span>tracks in the full catalog</span></div>
+      <div class="kpi"><b>194.2 hrs</b><span>of audio, published + unpublished</span></div>
+      <div class="kpi"><b>2,291</b><span>unpublished tracks (the other 590 are published)</span></div>
+      <div class="kpi"><b>252</b><span>Drive lyric sheets</span></div>
+      <div class="kpi"><b>1,090</b><span>clips linked to a lyric sheet</span></div>
+      <div class="kpi"><b>109</b><span>tracks also posted as YouTube videos</span></div>
+    </div>
+  </header>
+
+  <section aria-label="Latest in the OC series">
+    <h2 class="banded" data-text="Latest in the OC series">Latest in the OC series</h2>
+    <p style="color:var(--muted);font-size:14.5px;max-width:66ch;margin-bottom:14px">The numbered OC tracks are the current run — each one a new collision of styles built on the last. Newest first; tap a cover to listen on Suno.</p>
+    <div class="feat">
+      <a href="https://suno.com/song/e7776b88-076c-48a6-b6d8-a0f38453eeea" target="_blank" rel="noopener"><img src="assets/covers/feat0.jpg" alt="Cover art for OC#19: apotheosis" loading="lazy" /><div class="ft"><b>OC#19: apotheosis</b><span class="mono">Nov 10, 2026 · 5:06</span></div></a>
+      <a href="https://suno.com/song/12b64caf-c0d9-42d0-8610-becf68506745" target="_blank" rel="noopener"><img src="assets/covers/feat1.jpg" alt="Cover art for OC#18: in tension" loading="lazy" /><div class="ft"><b>OC#18: in tension</b><span class="mono">Nov 6, 2026 · 4:35</span></div></a>
+      <a href="https://suno.com/song/673f53df-bbb9-414a-adfe-cb8daa3154b5" target="_blank" rel="noopener"><img src="assets/covers/feat2.jpg" alt="Cover art for OC#17: eye dr." loading="lazy" /><div class="ft"><b>OC#17: eye dr.</b><span class="mono">Nov 4, 2026 · 4:32</span></div></a>
+      <a href="https://suno.com/song/4b8e8e24-0510-4fa3-86b6-eafeacf82a03" target="_blank" rel="noopener"><img src="assets/covers/feat3.jpg" alt="Cover art for OC#16: spec(tac)ular" loading="lazy" /><div class="ft"><b>OC#16: spec(tac)ular</b><span class="mono">Nov 3, 2026 · 5:35</span></div></a>
+      <a href="https://suno.com/song/1802274b-6da7-46ab-b922-5684148036a7" target="_blank" rel="noopener"><img src="assets/covers/feat4.jpg" alt="Cover art for OC#15: demarcation [sacred coupon]" loading="lazy" /><div class="ft"><b>OC#15: demarcation [sacred coupon]</b><span class="mono">Oct 30, 2026 · 5:02</span></div></a>
+      <a href="https://suno.com/song/f990d984-1665-4e36-9df9-dcf433eeae57" target="_blank" rel="noopener"><img src="assets/covers/feat5.jpg" alt="Cover art for OC#14: ex post facto" loading="lazy" /><div class="ft"><b>OC#14: ex post facto</b><span class="mono">Oct 29, 2026 · 4:20</span></div></a>
+    </div>
+  </section>
+
+  <section aria-label="Catalog shape">
+    <div class="grid2">
+      <div class="card">
+        <h2 class="banded" data-text="Tracks by Suno model">Tracks by Suno model</h2>
+        <div class="bar-row"><span class="mono">v5.5</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="n">1,515</span></div>
+        <div class="bar-row"><span class="mono">v6</span><div class="bar-track"><div class="bar-fill" style="width:35.7%"></div></div><span class="n">541</span></div>
+        <div class="bar-row"><span class="mono">no model</span><div class="bar-track"><div class="bar-fill" style="width:29.1%"></div></div><span class="n">441</span></div>
+        <div class="bar-row"><span class="mono">v6-wild</span><div class="bar-track"><div class="bar-fill" style="width:13.5%"></div></div><span class="n">204</span></div>
+        <div class="bar-row"><span class="mono">v4.5-all</span><div class="bar-track"><div class="bar-fill" style="width:9.5%"></div></div><span class="n">144</span></div>
+        <div class="bar-row"><span class="mono">v5</span><div class="bar-track"><div class="bar-fill" style="width:1.4%"></div></div><span class="n">21</span></div>
+        <div class="bar-row"><span class="mono">v6-mini</span><div class="bar-track"><div class="bar-fill" style="width:0.6%"></div></div><span class="n">9</span></div>
+        <div class="bar-row"><span class="mono">v4.5+ / v4.5</span><div class="bar-track"><div class="bar-fill" style="width:0.4%"></div></div><span class="n">6</span></div>
+        <p style="font-size:13px;color:var(--muted);margin-top:10px">v5.5 is still the workhorse, but the unpublished bulk is where the v6 and v6-wild experiments live — only 48 of the 754 v6-family tracks (v6, v6-wild, v6-mini) were ever published. The 441 “no model” tracks are mostly the 429 uploads, which carry no model tag.</p>
+      </div>
+      <div class="card">
+        <h2 class="banded" data-text="Tracks by month created">Tracks by month created</h2>
+        <div class="months" id="monthBars"></div>
+        <p style="font-size:13px;color:var(--muted);margin-top:10px">The catalog starts in late February 2026 and barely pauses — October is the biggest month, almost all of it unpublished takes.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="How the cross-links work">
+    <div class="grid2">
+      <div class="card">
+        <h2 class="banded" data-text="How the matching worked">How the matching worked</h2>
+        <p class="small">Each Drive lyric sheet was matched against the full Suno library. Across all 2,881 tracks that makes 1,092 links covering 1,090 clips:</p>
+        <ul class="tight small">
+          <li><strong>920</strong> — title match, confident</li>
+          <li><strong>168</strong> — lyrics-only match, confident</li>
+          <li><strong>3</strong> — confirmed via a Suno link inside the Drive file</li>
+          <li><strong>1</strong> — title match with weak lyric overlap</li>
+        </ul>
+        <p class="small" style="margin-top:10px">Drive side: 161 ozmos tracks + 91 older cito-nihil pieces. A single lyric often has many clips — alternate takes and remixes all link back to the same sheet. Every track also carries an <strong>origin</strong> tag from Suno’s own library filter: <strong>1,274 covers</strong>, 216 extensions, 59 remasters and 429 uploads against 903 plain generations. Filter by origin — or by published vs. unpublished — in the Songs tab below.</p>
+      </div>
+      <div class="card">
+        <h2 class="banded" data-text="Known gaps — nothing hidden">Known gaps — nothing hidden</h2>
+        <ul class="tight small">
+          <li><strong>Only 4 lyric sheets have no clip at all</strong> — likely drafts never generated: <em>wtf am this!?</em>, <em>locked inside of this mind</em>, <em>Entry unfinished: stand together</em>, <em>Entry unfinished: metapathos</em>. Five more sheets — among them <em>life-long lifehack</em> and <em>/op dem Eyez</em> — exist only as unpublished clips, which is why they looked unmatched before this catalog went full.</li>
+          <li><strong>1,791 clips are unlinked</strong> — experiments, alternate takes, uploads and covers with no Drive lyric sheet. 1,500 of them are unpublished.</li>
+          <li><strong>320 tracks carry no lyrics text</strong> — instrumentals and takes generated without a lyric sheet on Suno’s side.</li>
+          <li><strong>4 unpublished clips came back metadata-only</strong> — two takes of <em>life long life hack</em>, <em>Concrete Hymn</em> and <em>10,000 Dollar Bike</em>: Suno’s detail endpoint refused them (401) during the library pull, so they list with title, date and links but no style, lyrics or cover.</li>
+          <li><strong>Origins are tagged, sources aren’t</strong> — Suno says which clips are covers, but never which source clip one was made from: no source clip id or reference audio id exists in the retrieved metadata.</li>
+          <li><strong>46 YouTube videos never matched a clip</strong> — talks, edits, and alternate versions. They’re all listed in the YouTube tab, marked “no Suno match.” A few clips matched more than one video — originals plus Alt uploads — which is why 114 videos land on 109 tracks.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Explorer views">
+    <button class="tab" role="tab" id="tabSongs" aria-selected="true">Songs <span class="cnt" id="songCountTab"></span></button>
+    <button class="tab" role="tab" id="tabLyrics" aria-selected="false">Drive Lyrics <span class="cnt" id="lyricCountTab"></span></button>
+    <button class="tab" role="tab" id="tabYt" aria-selected="false">YouTube <span class="cnt" id="ytCountTab"></span></button>
+  </div>
+
+  <!-- SONGS VIEW -->
+  <section id="viewSongs" style="margin-top:0">
+    <div class="controls">
+      <div><label for="q">Search title, style or lyrics</label><input id="q" type="search" placeholder="e.g. apotheosis, phonk, throat singing…" autocomplete="off"></div>
+      <div><label for="fModel">Model</label><select id="fModel"><option value="">All models</option></select></div>
+      <div><label for="fOrigin">Origin</label><select id="fOrigin"><option value="">All origins</option><option value="cover">Cover (1,274)</option><option value="extension">Extension (216)</option><option value="remaster">Remaster (59)</option><option value="upload">Upload (429)</option><option value="__plain">Plain generation (903)</option></select></div>
+      <div><label for="fVis">Visibility</label><select id="fVis"><option value="">Published + unpublished</option><option value="public">Published only (590)</option><option value="private">Unpublished only (2,291)</option></select></div>
+      <div><label for="fLink">Lyric link</label><select id="fLink"><option value="">All tracks</option><option value="linked">Linked to a Drive lyric</option><option value="unlinked">Unlinked</option><option value="liked">♥ Liked only</option></select></div>
+      <div><label for="fYt">YouTube</label><select id="fYt"><option value="">All tracks</option><option value="yes">▶ On YouTube (109 tracks)</option><option value="no">Not on YouTube</option></select></div>
+      <div><label for="fSort">Sort</label><select id="fSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option><option value="long">Longest first</option><option value="takes">Most takes first</option></select></div>
+    </div>
+    <div class="result-meta"><span id="songMeta">Loading tracks…</span><span>Every clip with the same title shares one entry — expand “takes” under it to compare them, oldest first. Tap an entry for its style prompt, lyrics &amp; links.</span></div>
+    <div id="tagBarSongs"></div>
+    <div class="list" id="songList"></div>
+    <button class="loadmore hidden" id="moreSongs" type="button">Show more songs</button>
+    <div class="err hidden" id="loadErr" style="margin-top:12px">The catalog file couldn't be loaded. Check your connection and reload the page.</div>
+  </section>
+
+  <!-- LYRICS VIEW -->
+  <section id="viewLyrics" class="hidden" style="margin-top:0">
+    <div class="controls c3">
+      <div><label for="lq">Search lyric title or text</label><input id="lq" type="search" placeholder="Search inside the lyric sheets…" autocomplete="off"></div>
+      <div><label for="fColl">Collection</label><select id="fColl"><option value="">All collections</option><option value="ozmos">ozmos (161)</option><option value="cito-nihil-old">cito-nihil old (91)</option></select></div>
+      <div><label for="fLMatch">Match status</label><select id="fLMatch"><option value="">All lyrics</option><option value="matched">Has clips (248)</option><option value="unmatched">No clips yet (4)</option></select></div>
+    </div>
+    <div class="result-meta"><span id="lyricMeta">Loading lyrics…</span><span>Tap any lyric to read the full sheet. Tags under each sheet come from its Metadata Tags section — tap a numbered tag to filter both lists to everything sharing it.</span></div>
+    <div id="tagBarLyrics"></div>
+    <div class="list" id="lyricList"></div>
+    <button class="loadmore hidden" id="moreLyrics" type="button">Show more lyrics</button>
+  </section>
+
+  <!-- YOUTUBE VIEW -->
+  <section id="viewYt" class="hidden" style="margin-top:0">
+    <div class="controls c2">
+      <div><label for="yq">Search video or song title</label><input id="yq" type="search" placeholder="Search the YouTube videos…" autocomplete="off"></div>
+      <div><label for="fYtMatch">Match status</label><select id="fYtMatch"><option value="">All videos (160)</option><option value="matched">Matched to a Suno clip (114)</option><option value="unmatched">No Suno match (46)</option></select></div>
+    </div>
+    <div class="result-meta"><span id="ytMeta">Loading videos…</span><span>Every video on the channel, in channel order. Matched ones open their Suno clip; the rest never matched a clip in this catalog.</span></div>
+    <div class="list" id="ytList"></div>
+    <button class="loadmore hidden" id="moreYt" type="button">Show more videos</button>
+  </section>
+
+  <footer>
+    <p>Most-duplicated titles: <span id="dupLine">—</span></p>
+    <p style="margin-top:6px">Snapshot taken November 22, 2026, from ozmos's Suno library (tracks created February 24 – November 16, 2026); lyric-sheet links and YouTube matches cross-checked against the full library database built November 17–19, 2026. This page lists the whole library — published and unpublished alike. Unpublished tracks were never posted to his public profile, but Suno still serves them to anyone holding the link, and every entry here links to the live track, where it can be played in full. Direct audio/video files follow Suno’s predictable CDN pattern (<code>cdn1.suno.ai/{id}.mp3</code> / <code>.mp4</code>) from each track’s detail view. Published tracks also carry a local copy on Drive, which plays right in the track’s detail view with no Suno app needed.</p>
+  </footer>
+</div>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script>
+var DATA=null, songs=[], lyrics=[], matchesByDrive={}, matchesBySuno={}, titleCounts={};
+var ytBySuno={}, ytAll=[], songById={}, lyricById={};
+var tagsByLyric={}, tagSheets={}, tagClips={}, activeTag=null;
+var PAGE=60, songShown=PAGE, lyricShown=PAGE, ytShown=PAGE;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtDur(sec){if(!sec&&sec!==0)return '—';sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function fmtDate(iso){if(!iso)return '—';var d=new Date(iso);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
+function initials(t){var w=String(t||'?').replace(/[^a-zA-Z0-9 ]/g,' ').trim().split(/\s+/);return ((w[0]||'?')[0]+((w[1]||'')[0]||'')).toUpperCase()}
+function originLabel(o){return {'cover':'Cover','remaster':'Remaster','extension':'Extension','upload':'Upload'}[o]||'Plain generation'}
+function ytUrl(id){return 'https://www.youtube.com/watch?v='+id}
+function ytFor(id){return ytBySuno[id]||[]}
+function drivePreviewUrl(fid){return 'https://drive.google.com/file/d/'+fid+'/preview'}
+function driveFileUrl(fid){return 'https://drive.google.com/file/d/'+fid+'/view'}
+function driveLink(t){return t.drive_audio?'<a href="'+esc(driveFileUrl(t.drive_audio))+'" target="_blank" rel="noopener">Drive ↗</a>':''}
+
+/* month chart for the full catalog (Feb–Nov 2026) */
+(function(){
+  var months=[["Feb",22],["Mar",306],["Apr",503],["May",186],["Jun",352],["Jul",386],["Aug",295],["Sep",199],["Oct",523],["Nov",109]];
+  var maxM=523;
+  $('monthBars').innerHTML = months.map(function(m){
+    var h=Math.max(3, Math.round(m[1]/maxM*84));
+    return '<div class="month"><b>'+m[1]+'</b><div class="col" style="height:'+h+'px"></div><small>'+m[0]+'</small></div>';
+  }).join('');
+})();
+
+fetch('assets/data.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(d){
+  DATA=d; songs=d.songs||[]; lyrics=d.drive_lyrics||[];
+  (d.matches||[]).forEach(function(m){
+    (matchesByDrive[m.drive_source_id]=matchesByDrive[m.drive_source_id]||[]).push(m);
+    (matchesBySuno[m.suno_id]=matchesBySuno[m.suno_id]||[]).push(m);
+  });
+  songs.forEach(function(s){titleCounts[s.title]=(titleCounts[s.title]||0)+1; songById[s.id]=s});
+  lyrics.forEach(function(l){lyricById[l.source_file_drive_id]=l});
+  lyrics.forEach(function(l){
+    var ts=extractTags(l.lyric_text); tagsByLyric[l.source_file_drive_id]=ts;
+    ts.forEach(function(t){(tagSheets[t]=tagSheets[t]||[]).push(l.source_file_drive_id)});
+  });
+  Object.keys(tagSheets).forEach(function(t){
+    var set={};
+    tagSheets[t].forEach(function(did){(matchesByDrive[did]||[]).forEach(function(m){set[m.suno_id]=true})});
+    tagClips[t]=set;
+  });
+  (d.youtube_matched||[]).forEach(function(m){
+    (ytBySuno[m.suno_id]=ytBySuno[m.suno_id]||[]).push(m);
+    ytAll.push({yt_id:m.yt_id, yt_title:m.yt_title, duration:m.yt_duration, suno_id:m.suno_id, suno_title:m.suno_title});
+  });
+  (d.youtube_unmatched||[]).forEach(function(u){
+    ytAll.push({yt_id:u.yt_id, yt_title:u.title, duration:u.duration, suno_id:null, suno_title:null});
+  });
+  var models={}; songs.forEach(function(s){if(s.model)models[s.model]=(models[s.model]||0)+1});
+  Object.keys(models).sort(function(a,b){return models[b]-models[a]}).forEach(function(m){
+    var o=document.createElement('option');o.value=m;o.textContent=m+' ('+models[m]+')';$('fModel').appendChild(o);
+  });
+  $('songCountTab').textContent='('+songs.length.toLocaleString()+')';
+  $('lyricCountTab').textContent='('+lyrics.length+')';
+  $('ytCountTab').textContent='('+ytAll.length+')';
+  var dups=Object.keys(titleCounts).map(function(t){return [t,titleCounts[t]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,5);
+  $('dupLine').textContent=dups.map(function(x){return x[0]+' ×'+x[1]}).join(' · ');
+  renderSongs(); renderLyrics(); renderYt();
+}).catch(function(e){
+  $('loadErr').classList.remove('hidden');
+  $('songMeta').textContent='Could not load the catalog export. '+e.message;
+  $('lyricMeta').textContent='Could not load the catalog export.';
+  $('ytMeta').textContent='Could not load the catalog export.';
+});
+
+/* ---------- Songs ---------- */
+function filteredSongs(){
+  var q=$('q').value.trim().toLowerCase(), model=$('fModel').value, origin=$('fOrigin').value, vis=$('fVis').value, link=$('fLink').value, yt=$('fYt').value;
+  return songs.filter(function(s){
+    if(activeTag && !(tagClips[activeTag]||{})[s.id]) return false;
+    if(vis && s.visibility!==vis) return false;
+    if(q && !(String(s.title||'').toLowerCase().indexOf(q)>-1 || String(s.style||'').toLowerCase().indexOf(q)>-1 || String(s.lyrics||'').toLowerCase().indexOf(q)>-1 || ytFor(s.id).some(function(v){return v.yt_title.toLowerCase().indexOf(q)>-1}))) return false;
+    if(model && s.model!==model) return false;
+    if(origin==='__plain' && s.origin) return false;
+    if(origin && origin!=='__plain' && s.origin!==origin) return false;
+    if(link==='linked' && !(s.match_count>0)) return false;
+    if(link==='unlinked' && s.match_count>0) return false;
+    if(link==='liked' && !s.liked) return false;
+    if(yt==='yes' && !ytFor(s.id).length) return false;
+    if(yt==='no' && ytFor(s.id).length) return false;
+    return true;
+  });
+}
+/* A "take" group = every clip sharing the same title, case-insensitive,
+   no matter when it was made. Takes inside list oldest first. */
+function groupTakes(list){
+  var map={}, order=[];
+  list.forEach(function(s){
+    var k=String(s.title||'').toLowerCase();
+    if(!map[k]){map[k]=[];order.push(k)}
+    map[k].push(s);
+  });
+  var groups=order.map(function(k){
+    var takes=map[k].slice().sort(function(a,b){return String(a.created_at||'').localeCompare(String(b.created_at||''))});
+    var casing={}, best=takes[0].title, bestN=0;
+    takes.forEach(function(t){casing[t.title]=(casing[t.title]||0)+1; if(casing[t.title]>bestN){bestN=casing[t.title];best=t.title}});
+    var primary=takes.filter(function(t){return t.liked})[0]||takes[takes.length-1];
+    return {key:k, title:best, first_at:takes[0].created_at, last_at:takes[takes.length-1].created_at, takes:takes, primary:primary};
+  });
+  var sort=$('fSort').value;
+  function maxDur(g){return Math.max.apply(null,g.takes.map(function(t){return t.duration||0}))}
+  if(sort==='new') groups.sort(function(a,b){return String(b.last_at).localeCompare(String(a.last_at))});
+  if(sort==='old') groups.sort(function(a,b){return String(a.first_at).localeCompare(String(b.first_at))});
+  if(sort==='title') groups.sort(function(a,b){return String(a.title).toLowerCase().localeCompare(String(b.title).toLowerCase())});
+  if(sort==='long') groups.sort(function(a,b){return maxDur(b)-maxDur(a)});
+  if(sort==='takes') groups.sort(function(a,b){return (b.takes.length-a.takes.length) || String(b.last_at).localeCompare(String(a.last_at))});
+  return groups;
+}
+function dateRange(g){
+  var a=fmtDate(g.first_at), b=fmtDate(g.last_at);
+  return a===b? a : a+' – '+b;
+}
+function takeRow(t,i){
+  var ytLinks=ytFor(t.id).map(function(v){return '<a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener" style="color:var(--yt)">▶ YouTube</a>'}).join('');
+  return '<div class="take"><div><strong>Take '+(i+1)+'</strong>'+(t.liked?' ♥ liked':'')+(t.visibility!=='public'?' · unpublished':'')+' · '+esc(fmtDate(t.created_at))+' · '+esc(t.model||'no model')+' · '+fmtDur(t.duration)+'<br><span class="tid">Clip ID <code>'+esc(t.id)+'</code></span></div>'
+    +'<div class="take-links"><a href="'+esc(t.song_url)+'" target="_blank" rel="noopener">Suno ↗</a>'+ytLinks+'<a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp3" target="_blank" rel="noopener">MP3</a><a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp4" target="_blank" rel="noopener">MP4</a>'+driveLink(t)+'<button data-song="'+esc(t.id)+'">Details</button></div></div>';
+}
+function renderSongs(){
+  var flat=filteredSongs();
+  var out=groupTakes(flat);
+  $('songMeta').textContent=out.length.toLocaleString()+' entr'+(out.length===1?'y':'ies')+' · '+flat.length.toLocaleString()+' clip'+(flat.length===1?'':'s')+' match your filters';
+  var slice=out.slice(0,songShown);
+  if(!slice.length){$('songList').innerHTML='<div class="empty">No tracks match. Try clearing the search or a filter.</div>'}
+  else{
+    $('songList').innerHTML=slice.map(function(g,gi){
+      var s=g.primary;
+      var linkedTake=g.takes.filter(function(t){return t.match_count>0})[0];
+      var anyLiked=g.takes.some(function(t){return t.liked});
+      var models={}; g.takes.forEach(function(t){models[t.model||'no model']=true});
+      var modelTxt=Object.keys(models).join(' / ');
+      var origins={}; g.takes.forEach(function(t){origins[originLabel(t.origin)]=true});
+      var originTxt=Object.keys(origins).join(' / ');
+      var ytSeen={}, ytVideos=[];
+      g.takes.forEach(function(t){ytFor(t.id).forEach(function(v){if(!ytSeen[v.yt_id]){ytSeen[v.yt_id]=true;ytVideos.push(v)}})});
+      var pubN=g.takes.filter(function(t){return t.visibility==='public'}).length;
+      var visPill=pubN===g.takes.length? '' : pubN===0? ' <span class="pill warn">unpublished</span>' : ' <span class="pill warn">+ unpublished takes</span>';
+      var ytStrip=ytVideos.length? '<div class="yt-strip"><span class="yt-label">▶ YOUTUBE</span>'+ytVideos.map(function(v){return '<a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener">'+esc(v.yt_title)+' ↗</a>'}).join('')+'</div>' : '';
+      var multi=g.takes.length>1;
+      var tile=s.cover_image_url? '<span class="tile"><img src="'+esc(s.cover_image_url)+'" alt="" loading="lazy" onerror="this.parentNode.textContent=\''+esc(initials(g.title))+'\'"></span>' : '<span class="tile">'+esc(initials(g.title))+'</span>';
+      return '<div class="group"><div class="ghead"><button class="gmain" data-song="'+esc(s.id)+'">'+tile+'<span><span class="title">'+esc(g.title||'(untitled)')+(anyLiked?' ♥':'')+'</span><br><span class="sub">'+g.takes.length+' take'+(multi?'s':'')+' · '+esc(dateRange(g))+' · '+esc(modelTxt)+'</span><br><span class="pill '+(linkedTake?'linked':'')+'">'+(linkedTake?'linked · '+esc((linkedTake.matched_drive_titles||[])[0]||''):'unlinked')+'</span> <span class="pill">'+esc(originTxt)+'</span>'+visPill+(ytVideos.length?' <span class="pill yt">▶ YouTube'+(ytVideos.length>1?' ×'+ytVideos.length:'')+'</span>':'')+tagChips(linkedTake?tagsForSong(linkedTake.id):[],10)+'</span><span class="right">'+esc(fmtDur(s.duration))+'</span></button>'
+        +(multi?'<button class="gtoggle" data-takes="'+gi+'" aria-expanded="false">'+g.takes.length+' takes ▾</button>':'')
+        +'</div>'
+        +ytStrip
+        +(multi?'<div class="takes hidden" id="takes-'+gi+'">'+g.takes.map(function(t,i){return takeRow(t,i)}).join('')+'</div>':'')
+        +'</div>';
+    }).join('');
+  }
+  $('moreSongs').classList.toggle('hidden', out.length<=songShown);
+  $('moreSongs').textContent='Show more entries ('+(out.length-songShown).toLocaleString()+' remaining)';
+}
+function driveLyricCard(m){
+  var l=lyricById[m.drive_source_id];
+  if(!l) return '<p class="small">Linked: '+esc(m.drive_title)+' <span class="muted">('+esc(m.method)+', '+esc(m.verdict)+')</span></p>';
+  var parts=sheetParts(l);
+  var metaHtml='';
+  if(parts.meta){
+    var want=['Track Number','Source Context / Date','Log Line Range','File Slug'];
+    var showAll=parts.meta.title!=='Header Metadata';
+    var rows=[];
+    parts.meta.body.split('\n').forEach(function(ln){
+      var kv=kvMatch(ln);
+      if(kv && (showAll || want.indexOf(kv[0])>-1)) rows.push('<dt>'+esc(kv[0])+'</dt><dd>'+mdInline(kv[1])+'</dd>');
+    });
+    if(rows.length) metaHtml='<dl class="sec-kv" style="margin-top:10px">'+rows.join('')+'</dl>';
+  }
+  var synHtml='';
+  if(parts.synopsis){
+    var syn=parts.synopsis.body.replace(/\s+/g,' ').trim();
+    if(syn) synHtml='<p class="small" style="margin-top:10px">'+esc(syn.length>260?syn.slice(0,260).replace(/\s+\S*$/,'')+'…':syn)+'</p>';
+  }
+  var lyrHtml='';
+  if(parts.lyrics){
+    var allLines=stripFences(parts.lyrics.body).split('\n');
+    var nonEmpty=allLines.filter(function(x){return x.trim()!==''});
+    var snip=nonEmpty.slice(0,5).join('\n');
+    var more=nonEmpty.length-5;
+    lyrHtml='<div class="lyric-pre snippet" style="margin-top:12px">'+esc(snip)+'</div>'
+      +(more>0?'<p class="small muted" style="margin-top:6px">…and '+more+' more line'+(more===1?'':'s')+' in the full sheet</p>':'');
+  }
+  return '<div class="lyric-card"><h3 style="margin:0">From the Drive lyric sheet</h3>'
+    +'<p class="small" style="margin-top:4px"><strong>'+esc(l.title)+'</strong> <span class="muted">· '+esc(l.collection)+(l.track_number?' · track '+l.track_number:'')+' · matched by '+esc(m.method)+' ('+esc(m.verdict)+')</span></p>'
+    +tagChips(tagsByLyric[l.source_file_drive_id])
+    +metaHtml+synHtml+lyrHtml
+    +'<button class="lyric-open" data-viewlyric="'+esc(l.source_file_drive_id)+'">View full lyric sheet →</button></div>';
+}
+function openSong(id){
+  var s=songs.filter(function(x){return x.id===id})[0]; if(!s)return;
+  var ms=matchesBySuno[id]||[];
+  var matchHtml=ms.length? '<h3 style="margin-top:16px">Linked Drive lyric'+(ms.length>1?'s':'')+'</h3>'+ms.map(driveLyricCard).join('') : '<p class="small muted" style="margin-top:14px">No Drive lyric linked to this clip — it sits in the 1,791 unlinked experiments / takes / uploads / covers.</p>';
+  var yts=ytFor(id);
+  var ytHtml=yts.length? '<h3 style="margin-top:16px">On YouTube</h3>'+yts.map(function(v){return '<p class="small"><span style="color:var(--yt)">▶</span> <a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener">'+esc(v.yt_title)+' ↗</a> <span class="muted">('+fmtDur(v.yt_duration)+' video)</span></p>'}).join('') : '';
+  var sibs=songs.filter(function(x){return String(x.title||'').toLowerCase()===String(s.title||'').toLowerCase()})
+    .sort(function(a,b){return String(a.created_at||'').localeCompare(String(b.created_at||''))});
+  var takesHtml='';
+  if(sibs.length>1){
+    takesHtml='<h3 style="margin-top:16px">All takes with this title ('+sibs.length+')</h3><div class="takes" style="border:1px solid var(--line);border-radius:8px;margin-top:6px">'+sibs.map(function(t,i){
+      return '<div class="take"><div><strong>Take '+(i+1)+'</strong>'+(t.id===s.id?' · <em>viewing</em>':'')+(t.liked?' ♥ liked':'')+(t.visibility!=='public'?' · unpublished':'')+' · '+esc(fmtDate(t.created_at))+' · '+esc(t.model||'no model')+' · '+fmtDur(t.duration)+'<br><span class="tid">Clip ID <code>'+esc(t.id)+'</code></span></div><div class="take-links"><a href="'+esc(t.song_url)+'" target="_blank" rel="noopener">Suno ↗</a>'+ytFor(t.id).map(function(v){return '<a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener" style="color:var(--yt)">▶ YouTube</a>'}).join('')+'<a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp3" target="_blank" rel="noopener">MP3</a><a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp4" target="_blank" rel="noopener">MP4</a>'+driveLink(t)+(t.id===s.id?'':'<button data-song="'+esc(t.id)+'">Details</button>')+'</div></div>';
+    }).join('')+'</div>';
+  }
+  $('dlgBody').innerHTML='<button class="closebtn" onclick="document.getElementById(\'dlg\').close()">Close ✕</button>'
+    +(s.cover_image_url?'<img class="cover" src="'+esc(s.cover_image_url)+'" alt="Cover art for '+esc(s.title)+'" onerror="this.style.display=\'none\'">':'')
+    +'<h2 style="padding-right:90px">'+esc(s.title||'(untitled)')+(s.liked?' ♥':'')+'</h2>'
+    +'<p class="small muted">'+esc(fmtDate(s.created_at))+' · '+fmtDur(s.duration)+(s.visibility==='public'?' · published':' · unpublished — never posted publicly; this link is the way in')+'</p>'
+    +'<dl class="kv"><dt>Model</dt><dd>'+esc(s.model||'—')+'</dd><dt>Origin</dt><dd>'+esc(originLabel(s.origin))+'</dd><dt>Visibility</dt><dd>'+(s.visibility==='public'?'Published on Suno':'Unpublished — opens with the direct link')+'</dd><dt>Status</dt><dd>'+esc(s.status||'—')+'</dd><dt>Clip ID</dt><dd><code>'+esc(s.id)+'</code></dd><dt>Same title</dt><dd>'+sibs.length+' clip'+(sibs.length>1?'s':'')+' share this title</dd></dl>'
+    +(s.drive_audio?'<h3 style="margin-top:16px">Listen</h3><iframe src="'+esc(drivePreviewUrl(s.drive_audio))+'" style="width:100%;height:90px;border:0" allow="autoplay" title="Listen: '+esc(s.title||'track')+'"></iframe><p class="small muted" style="margin-top:4px">Local copy — plays here with no Suno app. <a href="'+esc(driveFileUrl(s.drive_audio))+'" target="_blank" rel="noopener">Open the file on Drive ↗</a>'+(s.drive_video?' · <a href="'+esc(driveFileUrl(s.drive_video))+'" target="_blank" rel="noopener">Video copy on Drive ↗</a>':'')+'</p>':'')
+    +(s.origin==='cover'?'<p class="small muted" style="margin-top:12px">Suno tags this clip as a cover but never returns which source clip it was made from — no source clip id or reference audio id exists anywhere in the retrieved metadata.</p>':'')
+    +(s.style?'<h3 style="margin-top:16px">Style prompt</h3><pre>'+esc(s.style)+'</pre>':'')
+    +(s.lyrics?'<h3 style="margin-top:16px">Lyrics</h3><pre>'+esc(s.lyrics)+'</pre>':'')
+    +takesHtml
+    +matchHtml
+    +ytHtml
+    +'<div class="actions"><a href="'+esc(s.song_url)+'" target="_blank" rel="noopener">Open on Suno ↗</a>'
+    +(s.drive_audio?'<a class="secondary" href="'+esc(driveFileUrl(s.drive_audio))+'" target="_blank" rel="noopener">Listen copy on Drive ↗</a>':'')
+    +(yts.length?'<a href="'+esc(ytUrl(yts[0].yt_id))+'" target="_blank" rel="noopener" style="background:var(--yt);color:#fff">▶ Watch on YouTube ↗</a>':'')
+    +'<a class="secondary" href="https://cdn1.suno.ai/'+esc(s.id)+'.mp4" target="_blank" rel="noopener">Lyric video (.mp4) ↗</a>'
+    +'<a class="secondary" href="https://cdn1.suno.ai/'+esc(s.id)+'.mp3" target="_blank" rel="noopener">Audio (.mp3) ↗</a></div>';
+  if(!$('dlg').open)$('dlg').showModal();
+}
+
+/* ---------- Lyric sheet parsing ---------- */
+/* Sheets come in three shapes: standard sheets split by "## Section" headers,
+   a few with the same section names as bare lines, and old sheets with no
+   headers at all (leading detail bullets, then raw lyrics). parseSheet
+   normalizes all three into [{title, body, raw}] in document order; raw is the
+   section's original text, header line included, for the copy area. */
+var KNOWN_SECTIONS=['Header Metadata','Prompt Metadata','LLM-Focused Synopsis','Metadata Tags','Technical & Stylistic Notes','Full Lyrical Text','Provenance','Lyrics'];
+function isLyricTitle(t){return /lyric/i.test(t||'')}
+function parseSheet(text){
+  var lines=String(text||'').split('\n');
+  var rawSecs=[]; var cur={title:null,start:0}; var inFence=false; var inLyrics=false;
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i];
+    if(/^\s*```/.test(ln)) inFence=!inFence;
+    if(!inFence && !inLyrics){
+      var m=ln.match(/^##\s+(.+?)\s*$/);
+      var title=m?m[1]:null;
+      if(!title && KNOWN_SECTIONS.indexOf(ln.trim())>-1) title=ln.trim();
+      if(title){
+        cur.end=i; rawSecs.push(cur);
+        cur={title:title,start:i};
+        if(isLyricTitle(title)) inLyrics=true;
+      }
+    }
+  }
+  cur.end=lines.length; rawSecs.push(cur);
+  var out=[];
+  rawSecs.forEach(function(s){
+    var body=lines.slice(s.title==null?s.start:s.start+1,s.end).join('\n').replace(/^\n+|\n+$/g,'');
+    var raw=lines.slice(s.start,s.end).join('\n').replace(/^\n+|\n+$/g,'');
+    if(!body) return;
+    out.push({title:s.title, body:body, raw:raw});
+  });
+  var splitOut=[];
+  out.forEach(function(s){
+    splitOut.push(s);
+    if(/metadata tags/i.test(s.title||'')){
+      var bl=s.body.split('\n'); var j=0;
+      while(j<bl.length && (bl[j].trim()==='' || /^\s*[-*]\s+/.test(bl[j]) || kvMatch(bl[j]))) j++;
+      if(j<bl.length){
+        var tagBody=bl.slice(0,j).join('\n').replace(/\n+$/g,'');
+        var rest=bl.slice(j).join('\n');
+        s.body=tagBody; s.raw=s.raw.split('\n')[0]+'\n'+tagBody;
+        splitOut.push({title:'Lyrics', body:rest, raw:rest});
+      }
+    }
+  });
+  out=splitOut;
+  if(out.length===1 && !out[0].title){
+    var bl=out[0].body.split('\n'); var j=0; var kv=[];
+    while(j<bl.length && kvMatch(bl[j])){kv.push(bl[j]); j++}
+    while(j<bl.length && bl[j].trim()==='') j++;
+    if(kv.length && j<bl.length){
+      var rest=bl.slice(j).join('\n');
+      out=[{title:'Sheet details',body:kv.join('\n'),raw:kv.join('\n')},
+           {title:'Lyrics',body:rest,raw:rest}];
+    } else out[0].title='Lyrics';
+  }
+  out.forEach(function(s){if(!s.title) s.title='Notes'});
+  return out;
+}
+function kvMatch(ln){
+  var m=ln.match(/^\s*-\s+\*\*(.+?):\*\*\s*(.*)$/); if(m) return [m[1],m[2]];
+  m=ln.match(/^\s*-\s+\*\*(.+?)\*\*:?\s*(.*)$/); if(m) return [m[1],m[2]];
+  m=ln.match(/^([A-Z][^:.\n]{1,45}):\s+(.+)$/); if(m) return [m[1],m[2]];
+  return null;
+}
+function mdInline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>')}
+function stripFences(body){return body.split('\n').filter(function(ln){return !/^\s*```/.test(ln)}).join('\n').replace(/^\n+|\n+$/g,'')}
+function renderRich(body){
+  var lines=body.split('\n'); var html=''; var i=0;
+  while(i<lines.length){
+    var ln=lines[i];
+    if(ln.trim()===''){i++;continue}
+    if(/^\s*```/.test(ln)){
+      var buf=[]; i++;
+      while(i<lines.length && !/^\s*```/.test(lines[i])){buf.push(lines[i]); i++}
+      i++;
+      html+='<div class="lyric-pre">'+esc(buf.join('\n'))+'</div>'; continue;
+    }
+    if(kvMatch(ln)){
+      var rows=[];
+      while(i<lines.length && kvMatch(lines[i])){var kv=kvMatch(lines[i]); rows.push('<dt>'+esc(kv[0])+'</dt><dd>'+mdInline(kv[1])+'</dd>'); i++}
+      html+='<dl class="sec-kv">'+rows.join('')+'</dl>'; continue;
+    }
+    if(/^\s*[-*]\s+/.test(ln)){
+      var items=[];
+      while(i<lines.length && /^\s*[-*]\s+/.test(lines[i])){items.push('<li>'+mdInline(lines[i].replace(/^\s*[-*]\s+/,''))+'</li>'); i++}
+      html+='<ul>'+items.join('')+'</ul>'; continue;
+    }
+    var para=[];
+    while(i<lines.length && lines[i].trim()!=='' && !/^\s*[-*]\s+/.test(lines[i]) && !kvMatch(lines[i]) && !/^\s*```/.test(lines[i])){para.push(lines[i]); i++}
+    html+='<p>'+mdInline(para.join(' '))+'</p>';
+  }
+  return html;
+}
+function sheetParts(l){
+  var secs=parseSheet(l.lyric_text||'');
+  var parts={sections:secs, lyrics:null, meta:null, synopsis:null};
+  secs.forEach(function(s){
+    if(isLyricTitle(s.title) && !parts.lyrics) parts.lyrics=s;
+    if(s.title==='Header Metadata' && !parts.meta) parts.meta=s;
+    if(/synopsis/i.test(s.title||'') && !parts.synopsis) parts.synopsis=s;
+  });
+  if(!parts.meta && secs.length && (secs[0].title==='Sheet details' || secs[0].title==='Notes')) parts.meta=secs[0];
+  return parts;
+}
+
+/* ---------- Tags ---------- */
+/* Tags come from each sheet's "Metadata Tags" section. Sheets write them two
+   ways: "- **Group:** #a #b" bullets or bare "Group: #a #b" lines, so both
+   shapes are scanned. The block ends at the next section header or the first
+   line that is neither shape. */
+function extractTags(text){
+  var tags=[]; var lines=String(text||'').split('\n'); var inTags=false;
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i];
+    if(/^\s*##\s+/.test(ln) || KNOWN_SECTIONS.indexOf(ln.trim())>-1){ inTags=/metadata tags/i.test(ln); continue; }
+    if(!inTags) continue;
+    if(ln.trim()==='') continue;
+    if(!/^\s*[-*]\s+/.test(ln) && !kvMatch(ln)){ inTags=false; continue; }
+    var found=ln.match(/#[A-Za-z0-9][A-Za-z0-9\-]*/g)||[];
+    found.forEach(function(t){if(tags.indexOf(t)===-1) tags.push(t)});
+  }
+  return tags;
+}
+function tagsForSong(id){
+  var ms=matchesBySuno[id]||[];
+  for(var i=0;i<ms.length;i++){ var t=tagsByLyric[ms[i].drive_source_id]; if(t&&t.length) return t; }
+  return [];
+}
+/* A tag on more than one sheet renders as a filter link with its sheet
+   count; a one-sheet tag stays plain text. Chips are spans, not buttons —
+   list rows are <button> elements and a nested <button> would break them. */
+function tagChips(tags,cap){
+  if(!tags||!tags.length) return '';
+  var list=cap?tags.slice(0,cap):tags;
+  var html=list.map(function(t){
+    var n=(tagSheets[t]||[]).length;
+    if(n>1) return '<span class="tagchip" data-tag="'+esc(t)+'" role="button" title="On '+n+' lyric sheets — tap to filter both lists to this tag">'+esc(t)+'<span class="tagn">'+n+'</span></span>';
+    return '<span class="tagchip plain" title="Only on this one sheet">'+esc(t)+'</span>';
+  }).join('');
+  if(cap&&tags.length>cap) html+='<span class="tagmore">+'+(tags.length-cap)+' more</span>';
+  return '<span class="tagrow">'+html+'</span>';
+}
+function renderTagBars(){
+  var html='';
+  if(activeTag){
+    var ns=(tagSheets[activeTag]||[]).length, nc=Object.keys(tagClips[activeTag]||{}).length;
+    html='<div class="tagbar"><span>Filtering by tag <strong>'+esc(activeTag)+'</strong> — on '+ns+' lyric sheet'+(ns===1?'':'s')+' · '+nc+' linked clip'+(nc===1?'':'s')+'. The filter applies to both lists.</span><button data-cleartag="1">Clear tag ✕</button></div>';
+  }
+  $('tagBarSongs').innerHTML=html; $('tagBarLyrics').innerHTML=html;
+}
+function setTagFilter(t){
+  activeTag=t; songShown=PAGE; lyricShown=PAGE;
+  if($('dlg').open) $('dlg').close();
+  renderTagBars(); renderSongs(); renderLyrics();
+}
+
+/* ---------- Lyrics ---------- */
+function filteredLyrics(){
+  var q=$('lq').value.trim().toLowerCase(), coll=$('fColl').value, ms=$('fLMatch').value;
+  return lyrics.filter(function(l){
+    if(activeTag && (tagsByLyric[l.source_file_drive_id]||[]).indexOf(activeTag)===-1) return false;
+    var n=(matchesByDrive[l.source_file_drive_id]||[]).length;
+    if(coll && l.collection!==coll) return false;
+    if(ms==='matched' && n===0) return false;
+    if(ms==='unmatched' && n>0) return false;
+    if(q && !(String(l.title||'').toLowerCase().indexOf(q)>-1 || String(l.lyric_text||'').toLowerCase().indexOf(q)>-1)) return false;
+    return true;
+  }).sort(function(a,b){
+    if(a.collection!==b.collection) return a.collection==='ozmos'?-1:1;
+    return (a.track_number||9999)-(b.track_number||9999) || String(a.title).localeCompare(String(b.title));
+  });
+}
+function renderLyrics(){
+  var out=filteredLyrics();
+  $('lyricMeta').textContent=out.length+' lyric sheet'+(out.length===1?'':'s');
+  var slice=out.slice(0,lyricShown);
+  if(!slice.length){$('lyricList').innerHTML='<div class="empty">No lyric sheets match. Try a different search.</div>'}
+  else{
+    $('lyricList').innerHTML=slice.map(function(l){
+      var n=(matchesByDrive[l.source_file_drive_id]||[]).length;
+      return '<button class="row" data-lyric="'+esc(l.source_file_drive_id)+'"><span class="tile">'+esc(initials(l.title))+'</span><span><span class="title">'+esc(l.title)+'</span><br><span class="sub">'+esc(l.collection==='ozmos'?'ozmos':'cito-nihil (old)')+(l.track_number?' · track '+l.track_number:'')+' · '+esc(l.source_file_name||'')+'</span><br><span class="pill '+(n?'linked':'warn')+'">'+(n?n+' clip'+(n>1?'s':''):'no clips yet')+'</span>'+tagChips(tagsByLyric[l.source_file_drive_id],10)+'</span><span class="right">'+((l.lyric_text||'').length/1000).toFixed(1)+'k<br>chars</span></button>';
+    }).join('');
+  }
+  $('moreLyrics').classList.toggle('hidden', out.length<=lyricShown);
+  $('moreLyrics').textContent='Show more lyrics ('+(out.length-lyricShown)+' remaining)';
+}
+var sheetState=null;
+function updateCopyArea(){
+  if(!sheetState) return;
+  var parts=[];
+  sheetState.sections.forEach(function(s,i){if(sheetState.included[i]) parts.push(s.raw)});
+  var ta=$('copyArea'); if(ta) ta.value=parts.join('\n\n');
+}
+function openLyric(id){
+  var l=lyricById[id]; if(!l)return;
+  var ms=matchesByDrive[id]||[];
+  var sections=parseSheet(l.lyric_text||'');
+  sheetState={sections:sections, included:{}};
+  sections.forEach(function(s,i){if(isLyricTitle(s.title)) sheetState.included[i]=true});
+  var secsHtml=sections.length? sections.map(function(s,i){
+    var on=!!sheetState.included[i];
+    return '<section class="sheet-sec"><div class="sec-head"><h3>'+esc(s.title)+'</h3><button class="copy-toggle" data-copysec="'+i+'" aria-pressed="'+(on?'true':'false')+'">'+(on?'✓ In copy text':'Include in copy')+'</button></div>'
+      +(isLyricTitle(s.title)? '<div class="lyric-pre">'+esc(stripFences(s.body))+'</div>' : '<div class="sec-body">'+renderRich(s.body)+'</div>')
+      +'</section>';
+  }).join('') : '<pre>'+esc(l.lyric_text||'(no text)')+'</pre>';
+  var copyHtml=sections.length? '<div class="copybox"><div class="sec-head"><h3>Copyable text</h3><button class="copy-toggle" data-copytext="1" aria-pressed="false">Copy text</button></div><textarea id="copyArea" rows="9" aria-label="Copyable text assembled from the sections you include"></textarea><p class="small muted" style="margin-top:6px">Starts with just the lyrics. Flip “Include in copy” on any section above to add its raw text here, in sheet order — flip it off to take it back out.</p></div>' : '';
+  var clips=ms.length? '<h3 style="margin-top:18px">Suno clips from this lyric ('+ms.length+')</h3>'+ms.slice(0,30).map(function(m){var sg=songById[m.suno_id];var ytl=ytFor(m.suno_id).map(function(v){return ' · <a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener" style="color:var(--yt)">▶ YouTube ↗</a>'}).join('');return '<p class="small"><a href="https://suno.com/song/'+esc(m.suno_id)+'" target="_blank" rel="noopener">'+esc(m.suno_title)+' ↗</a> <span class="muted">('+esc(m.method)+(sg&&sg.visibility!=='public'?' · unpublished':'')+')</span>'+ytl+'</p>'}).join('')+(ms.length>30?'<p class="small muted">…and '+(ms.length-30)+' more</p>':'') : '<p class="small" style="margin-top:14px;color:var(--warn)"><strong>No clips yet.</strong> Nothing from this sheet exists anywhere in the Suno library — a draft or fragment that was never generated.</p>';
+  $('dlgBody').innerHTML='<button class="closebtn" onclick="document.getElementById(\'dlg\').close()">Close ✕</button>'
+    +'<h2 style="padding-right:90px">'+esc(l.title)+'</h2>'
+    +'<p class="small muted">'+esc(l.collection)+(l.track_number?' · track '+l.track_number:'')+' · '+esc(l.source_file_name||'')+'</p>'
+    +tagChips(tagsByLyric[id])
+    +secsHtml
+    +copyHtml
+    +clips;
+  updateCopyArea();
+  if(!$('dlg').open)$('dlg').showModal();
+}
+
+/* ---------- YouTube ---------- */
+function filteredYt(){
+  var q=$('yq').value.trim().toLowerCase(), ms=$('fYtMatch').value;
+  return ytAll.filter(function(v){
+    if(ms==='matched' && !v.suno_id) return false;
+    if(ms==='unmatched' && v.suno_id) return false;
+    if(q && !(v.yt_title.toLowerCase().indexOf(q)>-1 || String(v.suno_title||'').toLowerCase().indexOf(q)>-1)) return false;
+    return true;
+  });
+}
+function renderYt(){
+  var out=filteredYt();
+  $('ytMeta').textContent=out.length+' video'+(out.length===1?'':'s');
+  var slice=out.slice(0,ytShown);
+  if(!slice.length){$('ytList').innerHTML='<div class="empty">No videos match. Try a different search.</div>'}
+  else{
+    $('ytList').innerHTML=slice.map(function(v){
+      var song=v.suno_id?songById[v.suno_id]:null;
+      return '<div class="row ytrow"><span class="tile" style="color:var(--yt)">▶</span><span><span class="title">'+esc(v.yt_title)+'</span><br><span class="sub">'+fmtDur(v.duration)+' video'+(song?' · Suno: '+esc(song.title)+' · '+esc(fmtDate(song.created_at))+' · '+esc(song.model||'no model'):' · No Suno clip in this catalog')+'</span><br>'+(song?'<span class="pill linked">matched to a Suno clip</span>':'<span class="pill warn">no Suno match</span>')+'</span><span class="yt-actions"><a class="yt-watch" href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener">▶ YouTube ↗</a>'+(song?'<button data-song="'+esc(song.id)+'">Suno details</button>':'')+'</span></div>';
+    }).join('');
+  }
+  $('moreYt').classList.toggle('hidden', out.length<=ytShown);
+  $('moreYt').textContent='Show more videos ('+(out.length-ytShown)+' remaining)';
+}
+
+/* wiring */
+function closeOpenTakes(){
+  document.querySelectorAll('.takes[id^="takes-"]:not(.hidden)').forEach(function(panel){
+    panel.classList.add('hidden');
+    var btn=document.querySelector('[data-takes="'+panel.id.slice(6)+'"]');
+    if(btn){btn.setAttribute('aria-expanded','false');btn.textContent=btn.textContent.replace('▴','▾')}
+  });
+}
+document.addEventListener('click',function(e){
+  var dlgEl=$('dlg');
+  if(dlgEl && dlgEl.open && e.target!==dlgEl && !dlgEl.contains(e.target)){ dlgEl.close(); return; }
+  var onToggle=e.target.closest?e.target.closest('[data-takes]'):null;
+  var inTakes=e.target.closest?e.target.closest('.takes'):null;
+  if(!onToggle && !inTakes) closeOpenTakes();
+  var tagEl=e.target.closest?e.target.closest('[data-tag]'):null;
+  if(tagEl){ setTagFilter(tagEl.getAttribute('data-tag')); return; }
+  var clrEl=e.target.closest?e.target.closest('[data-cleartag]'):null;
+  if(clrEl){ activeTag=null; songShown=PAGE; lyricShown=PAGE; renderTagBars(); renderSongs(); renderLyrics(); return; }
+  var cs=e.target.closest?e.target.closest('[data-copysec]'):null;
+  if(cs && sheetState){
+    var idx=+cs.getAttribute('data-copysec');
+    sheetState.included[idx]=!sheetState.included[idx];
+    cs.setAttribute('aria-pressed',sheetState.included[idx]?'true':'false');
+    cs.textContent=sheetState.included[idx]?'✓ In copy text':'Include in copy';
+    updateCopyArea();
+    return;
+  }
+  var ct=e.target.closest?e.target.closest('[data-copytext]'):null;
+  if(ct){
+    var ta=$('copyArea');
+    if(ta){
+      ta.focus(); ta.select();
+      var done=function(){ct.textContent='Copied ✓'; setTimeout(function(){ct.textContent='Copy text'},1600)};
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done,function(){try{document.execCommand('copy')}catch(_){} done()});
+      else {try{document.execCommand('copy')}catch(_){} done()}
+    }
+    return;
+  }
+  var vl=e.target.closest?e.target.closest('[data-viewlyric]'):null;
+  if(vl){openLyric(vl.getAttribute('data-viewlyric')); var db=$('dlgBody'); if(db) db.scrollTop=0; return}
+  var tg=e.target.closest?e.target.closest('[data-takes]'):null;
+  if(tg){
+    var panel=$('takes-'+tg.getAttribute('data-takes'));
+    if(panel){
+      var open=panel.classList.toggle('hidden')===false;
+      tg.setAttribute('aria-expanded',open?'true':'false');
+      tg.textContent=tg.textContent.replace(open?'▾':'▴',open?'▴':'▾');
+    }
+    return;
+  }
+  var sg=e.target.closest?e.target.closest('[data-song]'):null;
+  if(sg){openSong(sg.getAttribute('data-song'));return}
+  var ly=e.target.closest?e.target.closest('[data-lyric]'):null;
+  if(ly){openLyric(ly.getAttribute('data-lyric'))}
+});
+['q','fModel','fOrigin','fVis','fLink','fYt','fSort'].forEach(function(id){$(id).addEventListener('input',function(){songShown=PAGE;renderSongs()})});
+['lq','fColl','fLMatch'].forEach(function(id){$(id).addEventListener('input',function(){lyricShown=PAGE;renderLyrics()})});
+['yq','fYtMatch'].forEach(function(id){$(id).addEventListener('input',function(){ytShown=PAGE;renderYt()})});
+$('moreSongs').addEventListener('click',function(){songShown+=PAGE;renderSongs()});
+$('moreLyrics').addEventListener('click',function(){lyricShown+=PAGE;renderLyrics()});
+$('moreYt').addEventListener('click',function(){ytShown+=PAGE;renderYt()});
+function showTab(which){
+  var map={songs:['tabSongs','viewSongs'],lyrics:['tabLyrics','viewLyrics'],yt:['tabYt','viewYt']};
+  for(var k in map){var on=k===which;$(map[k][0]).setAttribute('aria-selected',on?'true':'false');$(map[k][1]).classList.toggle('hidden',!on)}
+}
+$('tabSongs').addEventListener('click',function(){showTab('songs')});
+$('tabLyrics').addEventListener('click',function(){showTab('lyrics')});
+$('tabYt').addEventListener('click',function(){showTab('yt')});
+$('dlg').addEventListener('click',function(e){
+  var dlg=$('dlg'); if(!dlg.open) return;
+  if(e.target===dlg){ dlg.close(); return; }
+  var r=dlg.getBoundingClientRect();
+  if(typeof e.clientX==='number' && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) dlg.close();
+});
+</script>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel=".controls, .card, .kpi, .group, .row, .feat, .tabs, .tagbar, .lede, .result-meta, footer, .empty, .err"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+<script>
+/* per-property bridge: redraw the glyph field after a theme switch, so the
+   pale glyph colour follows the new theme at once. shared theme-toggle.js
+   does not know about the glyph field (shared gap, reported separately);
+   without this the field would keep the old theme's colours until resize. */
+document.getElementById("themeToggle").addEventListener("click", function(){
+  setTimeout(function(){ if(window.__glyph) window.__glyph.redraw(); }, 0);
+});
+</script>
+</body>
+</html>

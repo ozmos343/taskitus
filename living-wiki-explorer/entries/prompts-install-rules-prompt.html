@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>install-rules-prompt — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/prompts.html">&larr; prompts</a></p>
+<div class="reader"><h1>install-rules-prompt</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/prompts</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: install-rules-prompt.md · 1544 bytes · id db56b2fdcfc5</p>
+<h1>install rules prompt — for anti-gravity</h1><p>paste this whole block into anti-gravity as one prompt. it installs every rule file in the prompts directory as a global always-on rule, so future sessions pick them up automatically. run it whenever a new rule file appears in the prompts folder.</p><p>oz&#39;s drive mount point is <code>~/drive</code>, so the prompts directory is <code>~/drive/RAG/The Living Wiki/prompts/</code>.</p><pre><code>install the rule files in the prompts directory as global anti-gravity rules.
+
+the prompts directory is: ~/drive/RAG/The Living Wiki/prompts/
+
+## what to do
+1. list the prompts directory. find every file whose name ends in `-rule.md`.
+   those are rule files. (other files — `*-prompt.md`, `bootstrap-prompt.md` —
+   are prompts, not rules. do not install those as rules.)
+2. for each rule file:
+   - read it. it names its own install location in its header
+     (e.g. `~/.gemini/config/rules/living-wiki.md`).
+   - check whether that file already exists with identical content.
+     if yes, skip it and say so.
+   - if no, copy it to the install location. create the directory first if
+     it doesn&#39;t exist: `mkdir -p ~/.gemini/config/rules/`.
+   - verify: the installed file is under the 24,000-byte per-file limit, and
+     it starts with the expected frontmatter (`trigger: always_on`).
+3. do not install anything else. do not modify the rule files&#39; contents.
+
+## report
+- for each rule file: installed, skipped (already installed), or failed (with the error).
+- end with a short summary of which rules are now active globally.</code></pre></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

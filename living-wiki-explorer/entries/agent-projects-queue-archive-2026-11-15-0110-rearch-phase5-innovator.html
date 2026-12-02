@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase5-innovator — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase5-innovator</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase5-innovator.md · 2600 bytes · id b704f16ba4da</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 5 — innovator finished on the new primitives</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 5. depends on phases 1–4. this completes the 2323 innovator redesign, built on the new primitives instead of the old code.</p><p><strong>what:</strong> build the standalone <code>innovator.py</code> + 1-min launcher (the launcher reads config each tick — interval, paused, last run — and only starts the headless AntiGravity session when enough time has passed and it&#39;s not paused; otherwise it exits without starting anything). the innovator reads items through the <code>queue-item</code> library, texts oz through the relay (which routes <code>[for oz]</code>), writes its heartbeat through the <code>heartbeat</code> helper, and reads its config/instructions/inbox through <code>drive-io</code>. the interpreter (watcher, phase 4) routes <code>[innovator]</code> messages through its table and confirms back to oz (default-yes). remove <code>run_innovator_pass</code> / <code>read_new_log_tail</code> from <code>queue-watcher.py</code> if they&#39;re still in the live copy, and syntax-check the file after removal (that check is still outstanding from the 1629 follow-ups).</p><p><strong>files:</strong> <code>innovator.py</code>, the launcher script, <code>agent-projects/innovator/config.md</code> / <code>instructions.md</code> / <code>inbox.md</code> / <code>feedback.md</code> (these four already exist), plus the interpreter rows in the watcher&#39;s table. <strong>note:</strong> the file structure (config/inbox/instructions/feedback) already exists in drive as of nov 14 23:44, but the standalone loop had not run yet and no <code>innovator.py</code> was visible — verify before assuming. <strong>test:</strong> the launcher starts the innovator only when the interval has elapsed and it&#39;s not paused; the innovator reads a log, finds a new idea, logs it to <code>agent-projects/innovator/&lt;project&gt;.md</code>, updates the heartbeat, and texts oz only when it found something new; <code>queue-watcher.py</code> passes a syntax check after the removal.</p><h2>updates</h2><h3>2026-11-15 02:41 — markus</h3><p>claimed — building <code>heartbeat.py</code> and <code>drive_io.py</code> in <code>agent-projects/lib/</code>, and updating <code>innovator.py</code> to use <code>drive_io</code>, <code>heartbeat</code>, and <code>~/bin/signal-send</code>.</p><h3>2026-11-15 03:16 — markus</h3><p>done.</p><ul><li>wired <code>innovator.py</code> (<code>read_text_or</code> -&gt; <code>drive_io.read_text</code>, <code>send_for_oz_signal</code> -&gt; <code>~/bin/signal-send</code>, <code>update_heartbeat</code> -&gt; <code>heartbeat.update_heartbeat</code>).</li><li>verified <code>queue-watcher.py</code> no longer has <code>run_innovator_pass</code> (<code>read_new_log_tail</code> remains for <code>process_innovator_inbox</code>).</li><li>harness run (<code>~/bin/run-tests innovator queue-watcher</code>): <code>3 passed in 58.76s</code> (<code>=== run-tests: PASS ===</code>).</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

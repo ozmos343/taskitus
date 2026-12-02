@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-1259-eitri-headless-worker — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-1259-eitri-headless-worker</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-1259-eitri-headless-worker.md · 2455 bytes · id 509cf0a115a8</p>
+<p>to: markus from: oz type: task status: done owner: markus</p><h1>eitri — the headless markus worker</h1><h2>summary</h2><p>the headless markus is a worker in its own right. it is the thing that does work. give it its own name — eitri — and build it into the structure so seneca can route to it. when seneca sees an item addressed to eitri, it knows that means spawn an agy (antigravity) instance.</p><h2>the name</h2><ul><li><strong>eitri.</strong> markus is partially derivative of marcus aurelius. aurelius has the same root as aurum (latin, gold), and gold tends to glimmer. eitri has a translation along the lines of &quot;the glimmering one.&quot;</li><li>eitri is also the norse dwarf smith who forged mjolnir. the smith, the one who makes things.</li></ul><h2>the mechanism</h2><ul><li>seneca is the router. it sees an item addressed to a name and routes it.</li><li>when seneca sees an item addressed to eitri, it knows that means spawn an agy instance (a headless antigravity instance running markus) to do the work.</li><li>build the name → &quot;spawn agy&quot; mapping into seneca&#39;s dispatch table, the same shape as the other workers — just a different action behind it.</li></ul><h2>the picture</h2><ul><li>seneca (router) sees <code>to: eitri</code> → spawns an agy instance → eitri does the work.</li><li>eitri is a worker like charon and diogenes, but its action is &quot;spawn agy&quot; rather than a channel or a read-only pass.</li><li>eitri has write privileges (unlike diogenes, which is read-only). the antigravity router (separate item) enforces that permission.</li></ul><h2>deliverables</h2><ol><li>eitri as a named worker in the structure, with its own place in seneca&#39;s routing.</li><li>seneca&#39;s dispatch table maps <code>to: eitri</code> to &quot;spawn an agy instance.&quot;</li><li>queue items can be addressed to eitri by name (<code>to: eitri</code>).</li></ol><h2>updates</h2><h3>2026-11-15 12:59 — tacitus</h3><p>filed from oz&#39;s direction. the headless worker (eitri) is its own item, separate from the antigravity router, per oz&#39;s queue-item granularity rule.</p><h3>2026-11-15 13:25 — markus</h3><p>done.</p><ul><li>created <code>agent-projects/eitri/</code> (<code>eitri.py</code>, <code>README.md</code>, <code>manifest.md</code>, <code>test/test_eitri.py</code>) + wrapper <code>~/miscellanea/bin/eitri</code> -&gt; <code>~/bin/eitri</code>.</li><li><code>seneca.py</code> <code>NAMED_ROUTES</code> maps <code>to: eitri</code> (and <code>markus</code>, <code>markus-watcher</code>, <code>antigravity</code>, <code>all</code>) to <code>route == &quot;eitri&quot;</code>, executing <code>eitri.run_queue_item</code> via <code>agy-router</code> (<code>caller=&quot;eitri&quot;</code>, write permission).</li><li>harness runs (<code>~/bin/run-tests</code>): <code>eitri</code> (<code>1 passed in 2.73s</code>), <code>queue-watcher</code> (<code>3 passed in 43.26s</code>), <code>shared/agy-router</code> (<code>2 passed in 11.57s</code>) — all <code>PASS</code>.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>antigravity-prompts — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/the-living-wiki.html">&larr; about the wiki</a></p>
+<div class="reader"><h1>antigravity-prompts</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: antigravity-prompts.md · 11352 bytes · id b4dbf8f0ec31</p>
+<h1>anti-gravity prompt pack — fleshing out the markus dossier</h1><p>how to use this: run the prompts in order, one per turn, and check the output file before running the next one. each prompt builds on the previous prompt&#39;s output. paths in angle brackets <code>&lt;like this&gt;</code> are placeholders — point them at your real folders before pasting.</p><p>the core idea behind the whole pack: <strong>the dossier needs three separate layers, not one.</strong> right now the narrative modules mix claims, evidence, and conclusions together, which is why nothing can explain itself. split them:</p><ul><li><code>CLAIMS.md</code> — what you said about yourself. one claim per row, with a source.</li><li><code>EVIDENCE.md</code> — what the artifacts show. one artifact per entry, with what it demonstrates.</li><li><code>ALIGNMENT.md</code> — the join. claim × evidence → verdict, with reasoning. this is the file that explains why the dossier says what it says.</li><li>the narrative modules (01–05, characterography) become the readable layer on top: they state conclusions and cite alignment rows, they don&#39;t re-argue them.</li><li>the conversation history becomes a distilled <code>SESSION-LOG.md</code> (question → answer → inference → did it hold up), not a raw paste. the raw transcript lives in an archive folder, referenced, never inlined.</li></ul><hr><h2>prompt 0 — ground rules (paste first, before anything else)</h2><pre><code>you are working on the markus self-assessment dossier. these rules hold for every file you touch in this project:
+
+1. house register: the subject (markus / oz) writes in lowercase. when you quote him or write in his voice, stay lowercase. analysis prose is normal case.
+2. never invent evidence. every factual claim about him needs a source id pointing at the conversation log, an artifact file, or a drive path. if there is no source, label the claim UNGROUNDED, don&#39;t dress it up.
+3. distinguish three categories in every file and never blur them: CLAIM (something he said about himself), EVIDENCE (something an artifact shows), VERDICT (your judgment about whether the evidence supports the claim).
+4. do not paste the raw conversation transcript into any dossier file. distill it — see prompt 1.
+5. do not use generic blue-collar / car-mechanic analogies. his real reference pool is: street and addiction mechanics, systems / computation / data flows, music / songwriting, language / semiotics, recovery culture.
+6. when a file path is wrong, say so and fix it. known wrong path: the dossier cites the lyric catalog at `writings/lyrics/` — the real location is `creative/music/` in the living wiki.
+7. after writing any file, end your reply with a short changelog: what you added, what you changed, what you left out and why.</code></pre><hr><h2>prompt 1 — inventory (no analysis yet)</h2><pre><code>inventory everything we have for the markus dossier. read:
+- the full conversation history in &lt;assessment/conversation-history/&gt; (the assessment sessions: every question you asked, every answer he gave)
+- all artifacts in &lt;assessment/artifacts/&gt;: the 5 domain profiles, the characterography, the summary, the system spec, plus the essays and the 161-track lyric catalog at creative/music/ in the living wiki
+
+produce INVENTORY.md with three sections:
+1. sources: every input file, one line each — path, type, size / length, date.
+2. conversation map: the assessment sessions in order — session, date if known, topic, how many questions, and a one-line summary of what that session established. no answers pasted in full.
+3. gaps: what we reference but don&#39;t have (missing files, truncated items, claims whose source is a session we don&#39;t have a transcript for).
+
+do not analyze, judge, or rewrite anything yet. inventory only. if something is missing or unreadable, list it under gaps instead of guessing.</code></pre><hr><h2>prompt 2 — extract the claims</h2><pre><code>from the conversation history in &lt;assessment/conversation-history/&gt;, extract every load-bearing claim markus made about himself — traits, abilities, values, failure modes, cognitive style, anything the dossier currently asserts about him.
+
+write CLAIMS.md. one claim per row in a table with these columns:
+| id | claim (his words where possible, quoted) | domain (technical / cognition / communication / character / creative) | source (session + turn, e.g. S2-T14) | self-reported confidence (his words: &quot;definitely&quot;, &quot;i think&quot;, &quot;maybe&quot; — quote the hedge if there is one) |
+
+rules:
+- if he said the same thing twice, merge it into one row and list both sources.
+- if a claim is stated in the current dossier modules but you cannot find it in the conversation history, add it with source DOSSIER-ONLY and flag it.
+- do not add claims from the essays or lyrics here — those are evidence, not claims. they come in prompt 3.
+- aim for completeness over elegance. a claim you&#39;re unsure about goes in with a &quot;?&quot; flag, it doesn&#39;t get dropped.</code></pre><hr><h2>prompt 3 — build the evidence index</h2><pre><code>build EVIDENCE.md: an index of every artifact that can speak to a claim in CLAIMS.md. cover:
+- the essays (all 19 in essays &amp; compendiums, plus the friction/traction essay and the ELS_2+1_BDE validation piece — note which model led each, gemini vs claude)
+- the 161-track lyric catalog (creative/music/): group by era — chaos phase tracks 1–110, recovery chronicles 127–161, diary entries, remixes — and note the recurring motifs with counts (kayos memorial, phonemic stuttering, DBT skills, dual-vocalist AI duets)
+- the deviantart archive (2005–2012, photoshopphreek) and the cito nihil posts (2020–2024) where they bear on character claims
+- the conversation history itself, only where he demonstrated something live (e.g. reasoning through a problem in-session) rather than just asserting it
+
+format: one entry per artifact or artifact group:
+| artifact | date / era | what it shows (one or two sentences, specific, not flattering) | claims it could bear on (claim ids from CLAIMS.md, or NONE) |
+
+rules:
+- &quot;what it shows&quot; must be observable: quote a line, cite a track number, name the behavior. no paraphrase that adds a trait the artifact doesn&#39;t show.
+- if an artifact is frequently cited by the dossier but actually shows nothing relevant, say so — that&#39;s a finding.
+- the 12 truncated deviantart items (cut at 650 chars) get flagged TRUNCATED, not summarized as if complete.</code></pre><hr><h2>prompt 4 — run the alignment audit</h2><pre><code>this is the core of the dossier. using CLAIMS.md and EVIDENCE.md, write ALIGNMENT.md: for every claim in CLAIMS.md, a verdict.
+
+format, one section per claim:
+### [C-##] &lt;claim, short form&gt;
+- **verdict:** SUPPORTED / PARTIALLY SUPPORTED / CONTRADICTED / UNGROUNDED (no artifact evidence either way)
+- **evidence:** the specific artifacts and what they show, with file / track / line references. quote, don&#39;t summarize, where the wording matters.
+- **reasoning:** why this evidence supports or fails to support the claim, in two to four sentences.
+- **confidence:** your confidence in the verdict (high / medium / low) and what would change it.
+
+rules:
+- a claim is SUPPORTED only if at least one artifact demonstrates the trait in action, not just repeats the claim in different words. an essay asserting &quot;i am X&quot; is not evidence for &quot;i am X&quot; — it&#39;s the same claim in a second place.
+- a claim the artifacts contradict gets CONTRADICTED, plainly, with the quote. do not soften it.
+- UNGROUNDED is not a failure — it&#39;s the honest label for &quot;he says this, nothing in the artifacts confirms or denies it.&quot; roughly a third of the claims will probably land here, and that&#39;s fine.
+- end the file with a summary table: claim id, verdict, confidence. and a short section, &quot;strongest claims&quot; (top 5 by evidence) and &quot;weakest claims&quot; (top 5 by lack of evidence or contradiction).</code></pre><hr><h2>prompt 5 — rewrite the narrative layer on top of the audit</h2><pre><code>rewrite the five domain profiles (01-TECHNICAL.md through 05-CREATIVE-CANON-AND-PSYCHIC-TOPOLOGY.md), CHARACTEROGRAPHY.md, and SUMMARY-RESUME-POSITIONING.md so that every substantive assertion cites its alignment row.
+
+rules:
+- keep the structure and the voice. you are not dumbing anything down, you are grounding it.
+- every paragraph that states a trait or ability ends with a citation like `(→ ALIGNMENT.md#C-07, SUPPORTED)` or `(→ ALIGNMENT.md#C-12, UNGROUNDED)`.
+- anything currently asserted that the audit marked CONTRADICTED gets rewritten to state what the evidence actually shows, or cut, with a note in your changelog.
+- anything UNGROUNDED stays in the dossier but gets one honest sentence: &quot;he reports this; the artifacts neither confirm nor deny it.&quot;
+- fix the known defects: lyric catalog path `writings/lyrics/` → `creative/music/`; version drift (program header says kernel v2.7.0, spec says v3.0 — pick one and make them agree); remove `__pycache__/` from the shipped tree.
+- do not touch CLAIMS.md, EVIDENCE.md, or ALIGNMENT.md in this step.</code></pre><hr><h2>prompt 6 — resume extraction (downstream only)</h2><pre><code>write RESUME-EXTRACTION.md, derived strictly from ALIGNMENT.md. this is a downstream product, not a new assessment.
+
+rules:
+- only SUPPORTED and PARTIALLY SUPPORTED claims may appear, and only the supported part of a partial claim. UNGROUNDED and CONTRADICTED claims are excluded entirely — list them at the bottom under &quot;excluded, and why&quot; so the omission is visible and deliberate.
+- format: role-targeted competency bullets (solutions architect / systems architect / architecture auditor / knowledge architect), each bullet followed by its evidence in parentheses — the artifact, not the adjective. e.g. &quot;diagnosed X in Y (track-126, ozmos.log)&quot;.
+- keep it to one page of bullets plus the exclusion list. this file is allowed to sound like a resume. the rest of the dossier is not.</code></pre><hr><h2>prompt 7 — mirror calibration (after the audit, not before)</h2><pre><code>now update the mirror. read ALIGNMENT.md and MARKUS_SYSTEM_SPEC.md together, and:
+
+1. list every place the spec instructs the mirror to perform a trait the audit marked UNGROUNDED or CONTRADICTED. for each, propose a spec edit: either soften the instruction to match the evidence (&quot;he reports X&quot; instead of &quot;he does X&quot;) or add the contradicting evidence as a constraint on the persona.
+2. draft a 12-prompt calibration battery for testing the mirror, in four groups of three: technical reasoning (including one code-reading probe in a language he doesn&#39;t know), values under pressure, humor / voice, grief and loyalty. each prompt gets: the prompt text, what a faithful answer would demonstrate, and what a caricature answer would look like.
+3. do not edit the spec file yet — propose the edits and the battery, and wait for approval.</code></pre><hr><h2>the session log (do this alongside prompt 2, same turn if it fits)</h2><pre><code>also write SESSION-LOG.md from &lt;assessment/conversation-history/&gt;: a distilled record of the assessment, not a transcript.
+
+one entry per question he was asked, in order:
+| turn | question (his assessor&#39;s words, shortened to one line if long) | answer (his words, shortened to the operative sentence — keep his exact phrasing for the load-bearing part) | inference drawn (what the assessor concluded from this answer) | held up? (yes / no / untested — filled in after prompt 4, leave blank for now) |
+
+the raw transcript stays in &lt;assessment/conversation-history/&gt; as the archive. this file is the map to it, not a copy of it.</code></pre></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

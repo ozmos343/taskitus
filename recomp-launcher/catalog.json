@@ -1,0 +1,432 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-28T23:56:08.669Z",
+  "games": [
+    {
+      "id": "2ship2harkinian",
+      "title": "2 Ship 2 Harkinian (MM Port)",
+      "source_system": "N64",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/HarbourMasters/2ship2harkinian",
+      "latest_version": "5.0.1",
+      "published_at": "2026-08-25T17:54:43Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires valid Majora's Mask US/EU/JP ROM to generate 2s2h.o2r asset archive.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/2ship2harkinian/2ship2harkinian/releases/download/5.0.1/2Ship-Battler-Bravo-Win64.zip",
+          "filename": "2Ship-Battler-Bravo-Win64.zip",
+          "size": 44976935,
+          "sha256": "",
+          "executable_relpath": "2ship.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/2ship2harkinian/2ship2harkinian/releases/download/5.0.1/2Ship-Battler-Bravo-Linux.zip",
+          "filename": "2Ship-Battler-Bravo-Linux.zip",
+          "size": 16262941,
+          "sha256": "",
+          "executable_relpath": "2ship.elf"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/2Ship2Harkinian/saves",
+          "./Save"
+        ],
+        "linux": [
+          "~/.local/share/2ship/saves",
+          "./Save"
+        ]
+      },
+      "tags": [
+        "n64",
+        "action-adventure",
+        "zelda",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "augustus",
+      "title": "Augustus (Caesar 3)",
+      "source_system": "PC",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/Keriew/augustus",
+      "latest_version": "v4.0.0",
+      "published_at": "2023-12-28T13:18:10Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires Caesar 3 installation data files (from original CD, GOG, or Steam).",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/Keriew/augustus/releases/download/v4.0.0/augustus-4.0.0-windows.zip",
+          "filename": "augustus-4.0.0-windows.zip",
+          "size": 25743052,
+          "sha256": "",
+          "executable_relpath": "augustus.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Keriew/augustus/releases/download/v4.0.0/augustus-4.0.0-linux.AppImage",
+          "filename": "augustus-4.0.0-linux.AppImage",
+          "size": 21001408,
+          "sha256": "",
+          "executable_relpath": "augustus"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/Augustus/saves",
+          "./saves"
+        ],
+        "linux": [
+          "~/.local/share/augustus/saves",
+          "./saves"
+        ]
+      },
+      "tags": [
+        "pc",
+        "strategy",
+        "city-builder",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "daggerfall-unity",
+      "title": "Daggerfall Unity",
+      "source_system": "PC",
+      "port_type": "source-port",
+      "repo_url": "https://github.com/Interkarma/daggerfall-unity",
+      "latest_version": "v1.1.1-cve-2025",
+      "published_at": "2025-10-05T01:34:39Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires free Daggerfall game data from Bethesda or Steam/GOG installation path.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/Interkarma/daggerfall-unity/releases/download/v1.1.1-cve-2025/dfu_windows_64bit-v1.1.1.zip",
+          "filename": "dfu_windows_64bit-v1.1.1.zip",
+          "size": 50240819,
+          "sha256": "",
+          "executable_relpath": "DaggerfallUnity.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Interkarma/daggerfall-unity/releases/download/v1.1.1-cve-2025/dfu_linux_64bit-v1.1.1.zip",
+          "filename": "dfu_linux_64bit-v1.1.1.zip",
+          "size": 58809717,
+          "sha256": "",
+          "executable_relpath": "DaggerfallUnity.x86_64"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/../LocalLow/Daggerfall Workshop/Daggerfall Unity/Saves"
+        ],
+        "linux": [
+          "~/.config/unity3d/Daggerfall Workshop/Daggerfall Unity/Saves"
+        ]
+      },
+      "tags": [
+        "pc",
+        "rpg",
+        "elder-scrolls",
+        "unity-port"
+      ]
+    },
+    {
+      "id": "devilutionx",
+      "title": "DevilutionX (Diablo 1 Port)",
+      "source_system": "PC",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/diasurgical/devilutionX",
+      "latest_version": "1.5.5",
+      "published_at": "2025-10-30T17:00:17Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires DIABDAT.MPQ from the original CD or GOG Diablo release placed in the application directory.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/diasurgical/DevilutionX/releases/download/1.5.5/devilutionx-windows-x86_64.zip",
+          "filename": "devilutionx-windows-x86_64.zip",
+          "size": 10482049,
+          "sha256": "",
+          "executable_relpath": "devilutionx.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/diasurgical/DevilutionX/releases/download/1.5.5/devilutionx-linux-x86_64.tar.xz",
+          "filename": "devilutionx-linux-x86_64.tar.xz",
+          "size": 28549676,
+          "sha256": "",
+          "executable_relpath": "devilutionx"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/diasurgical/devilution",
+          "./"
+        ],
+        "linux": [
+          "~/.local/share/diasurgical/devilution",
+          "./"
+        ]
+      },
+      "tags": [
+        "pc",
+        "arpg",
+        "diablo",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "jak-project",
+      "title": "OpenGOAL: Jak and Daxter",
+      "source_system": "PS2",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/open-goal/jak-project",
+      "latest_version": "v0.3.9",
+      "published_at": "2026-10-15T23:15:46Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires official PS2 Jak and Daxter ISO to extract game assets through the OpenGOAL extractor tool.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/open-goal/jak-project/releases/download/v0.3.9/opengoal-windows-v0.3.9.zip",
+          "filename": "opengoal-windows-v0.3.9.zip",
+          "size": 42598650,
+          "sha256": "",
+          "executable_relpath": "gk.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/open-goal/jak-project/releases/download/v0.3.9/opengoal-linux-v0.3.9.tar.gz",
+          "filename": "opengoal-linux-v0.3.9.tar.gz",
+          "size": 43512280,
+          "sha256": "",
+          "executable_relpath": "gk"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/OpenGOAL/JAK1/saves"
+        ],
+        "linux": [
+          "~/.config/OpenGOAL/JAK1/saves"
+        ]
+      },
+      "tags": [
+        "ps2",
+        "platformer",
+        "opengoal",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "perfect-dark",
+      "title": "Perfect Dark PC Port",
+      "source_system": "N64",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/fgsfdsfgs/perfect_dark",
+      "latest_version": "ci-dev-build",
+      "published_at": "2024-05-14T09:41:23Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires USA v1.1 ntsc-final Perfect Dark ROM placed in the root folder alongside pd.exe.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/perfect-dark-pc-port/perfect_dark/releases/download/ci-dev-build/pd-x86_64-windows.zip",
+          "filename": "pd-x86_64-windows.zip",
+          "size": 25739820,
+          "sha256": "",
+          "executable_relpath": "pd.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/perfect-dark-pc-port/perfect_dark/releases/download/ci-dev-build/pd-x86_64-linux.tar.gz",
+          "filename": "pd-x86_64-linux.tar.gz",
+          "size": 22213594,
+          "sha256": "",
+          "executable_relpath": "pd"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/Perfect Dark/saves",
+          "./data"
+        ],
+        "linux": [
+          "~/.local/share/perfect_dark/saves",
+          "./data"
+        ]
+      },
+      "tags": [
+        "n64",
+        "fps",
+        "rare",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "shipwright",
+      "title": "Ship of Harkinian (OoT Port)",
+      "source_system": "N64",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/HarbourMasters/Shipwright",
+      "latest_version": "9.3.1",
+      "published_at": "2026-10-18T21:06:27Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires valid Ocarina of Time ROM (v1.0 US/EU/JP/Debug) to generate OTR asset archive via soh.exe.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/HarbourMasters/Shipwright/releases/download/9.3.1/SoH-Dewey-Bravo-Win64.zip",
+          "filename": "SoH-Dewey-Bravo-Win64.zip",
+          "size": 72980600,
+          "sha256": "",
+          "executable_relpath": "soh.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/HarbourMasters/Shipwright/releases/download/9.3.1/SoH-Dewey-Bravo.appimage",
+          "filename": "SoH-Dewey-Bravo.appimage",
+          "size": 32113856,
+          "sha256": "",
+          "executable_relpath": "soh.elf"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/Ship of Harkinian/saves",
+          "./Save"
+        ],
+        "linux": [
+          "~/.local/share/soh/saves",
+          "./Save"
+        ]
+      },
+      "tags": [
+        "n64",
+        "action-adventure",
+        "zelda",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "sonic-cd-decomp",
+      "title": "Sonic CD (2011) Decompilation",
+      "source_system": "PC",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/Rubberduckycooly/Sonic-CD-11-Decompilation",
+      "latest_version": "1.3.3",
+      "published_at": "2025-11-02T00:12:09Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires Data.rsdk from Steam, mobile, or Origins Sonic CD release.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/RSDKModding/RSDKv3-Decompilation/releases/download/1.3.3/v3-windows-x64.zip",
+          "filename": "v3-windows-x64.zip",
+          "size": 1269201,
+          "sha256": "",
+          "executable_relpath": "SonicCD.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/RSDKModding/RSDKv3-Decompilation/releases/download/1.3.3/v3-linux.zip",
+          "filename": "v3-linux.zip",
+          "size": 332321,
+          "sha256": "",
+          "executable_relpath": "SonicCD"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/SonicCD/saves",
+          "./"
+        ],
+        "linux": [
+          "~/.local/share/SonicCD/saves",
+          "./"
+        ]
+      },
+      "tags": [
+        "pc",
+        "platformer",
+        "sonic",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "sonic-mania-decomp",
+      "title": "Sonic Mania Decompilation",
+      "source_system": "PC",
+      "port_type": "c-decomp",
+      "repo_url": "https://github.com/Rubberduckycooly/Sonic-Mania-Decompilation",
+      "latest_version": "v1.1.1",
+      "published_at": "2025-11-01T23:53:19Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires Data.rsdk file from official Steam, Epic Games, or Origin PC release.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/RSDKModding/Sonic-Mania-Decompilation/releases/download/v1.1.1/mania-windows-x64.zip",
+          "filename": "mania-windows-x64.zip",
+          "size": 2944446,
+          "sha256": "",
+          "executable_relpath": "SonicMania.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/RSDKModding/Sonic-Mania-Decompilation/releases/download/v1.1.1/mania-linux.zip",
+          "filename": "mania-linux.zip",
+          "size": 3700618,
+          "sha256": "",
+          "executable_relpath": "SonicMania"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/SonicMania/saves",
+          "./"
+        ],
+        "linux": [
+          "~/.local/share/SonicMania/saves",
+          "./"
+        ]
+      },
+      "tags": [
+        "pc",
+        "platformer",
+        "sonic",
+        "c-decomp"
+      ]
+    },
+    {
+      "id": "zelda64recomp",
+      "title": "Zelda 64: Recompiled",
+      "source_system": "N64",
+      "port_type": "static-recomp",
+      "repo_url": "https://github.com/Zelda64Recomp/Zelda64Recomp",
+      "latest_version": "v1.2.2",
+      "published_at": "2025-08-27T00:58:35Z",
+      "requires_user_assets": true,
+      "asset_instructions": "Requires legally dumped US v1.0 Majora's Mask .z64 ROM placed in the game directory or selected at first launch.",
+      "artifacts": {
+        "windows-x64": {
+          "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-Windows.zip",
+          "filename": "Zelda64Recompiled-v1.2.2-Windows.zip",
+          "size": 28940501,
+          "sha256": "",
+          "executable_relpath": "Zelda64Recompiled.exe"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-Linux-X64.zip",
+          "filename": "Zelda64Recompiled-v1.2.2-Linux-X64.zip",
+          "size": 18638525,
+          "sha256": "",
+          "executable_relpath": "Zelda64Recompiled"
+        }
+      },
+      "save_paths": {
+        "windows": [
+          "%APPDATA%/Zelda64Recompiled/saves",
+          "./saves"
+        ],
+        "linux": [
+          "~/.config/Zelda64Recompiled/saves",
+          "./saves"
+        ]
+      },
+      "tags": [
+        "n64",
+        "action-adventure",
+        "zelda",
+        "static-recomp"
+      ]
+    }
+  ]
+}

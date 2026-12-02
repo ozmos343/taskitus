@@ -1,0 +1,233 @@
+{
+  "entries": [
+    {
+      "CAD": {
+        "Anxiety": 2,
+        "Anxiety_context": "briefly anxious about demoing my live audi ogeneration demo thing",
+        "Cravings": 0,
+        "Depression": 0
+      },
+      "PEMS": {
+        "Emotional": "Nervous, but in a good way",
+        "Mental": "Alert",
+        "Physical": "Sorta tense.",
+        "Spiritual": "Mostly (always my answer)"
+      },
+      "date": "2026-11-23",
+      "time": "12:33 CST",
+      "timestamp": "2026-11-23T12:33:58-06:00"
+    },
+    {
+      "CAD": {
+        "Anxiety": 0,
+        "Cravings": 0,
+        "Cravings_context": "better state than the other day for certain.",
+        "Depression": 1,
+        "Depression_context": "I've been feeling like... I'm staying busy but it isn't working towards anything meaningful and it kinda has me feeling some type of way."
+      },
+      "PEMS": {
+        "Emotional": "wary, the last few days have had some turbulence to them so I feel on guard.",
+        "Mental": "focused and determined. trying to focus on solutions rather than problems.",
+        "Physical": "awake, but kinda sick. sore throat, runny Nose",
+        "Spiritual": "mostly."
+      },
+      "date": "2026-11-24",
+      "process": "last night I had the situation with my roommate and it made me feel some type of way. I also had some tension during process group and so that then the issue with my roommate has me kinda on guard for more stress but I'm doing my best to not let it too unfairly color my perceptions of reality",
+      "time": "13:29 CST",
+      "timestamp": "2026-11-24T13:29:40-06:00",
+      "problems": [
+        {
+          "id": "2026-11-24-1",
+          "text": "on guard for more stress after the roommate situation last night and tension during process group",
+          "cause_hypothesis": "the roommate situation and the tension during process group",
+          "action_hypothesis": "doing my best to not let it too unfairly color my perceptions of reality",
+          "status": "unknown",
+          "followups": []
+        }
+      ]
+    },
+    {
+      "CAD": {
+        "Anxiety": 0,
+        "Anxiety_note": "originally wrote 2 but I realized that might be more appropriate for depression",
+        "Cravings": 0,
+        "Depression": 2,
+        "Depression_context": "upset that im not going to be able to go to my friend's for Thanksgiving and I missed out on the RU Thanksgiving"
+      },
+      "PEMS": {
+        "Emotional": "sad and kinda lonely",
+        "Mental": "functional but reluctant",
+        "Physical": "sick. sore throat, general malaise, and a cough. don't feel well.",
+        "Spiritual": "Mostly"
+      },
+      "date": "2026-11-26",
+      "note": "missed Nov 25 prompt; answering Nov 26 prompt",
+      "process": "im really upset that I don't get to go see my friends and I missed out on the Thanksgiving activities at RU. I had been looking forward to going to see my recovery friends on Thanksgiving for well over a month now. it's the first time I've ever really looked forward to doing something on a holiday in a long time. maybe ever in my adult life. holidays have always been just another day to me. and today still is just another day. but it was going to be a special just another day for once and I feel like that got taken from me. I feel sad. but I don't feel despair, I don't feel self hatred, I don't feel restless irritable or discontent. I just feel sad. and I think I'm okay with that because this is a reasonable time to feel sad, and that's the only emotion I really feel from it. I'm not used to having sad occur in its own without other things interjecting and making the situation worse, so this is honestly kinda nice. it's okay to not be okay.",
+      "time": "13:58 CST",
+      "timestamp": "2026-11-26T13:58:50-06:00",
+      "problems": [
+        {
+          "id": "2026-11-26-1",
+          "text": "upset that i'm not going to be able to go to my friend's for Thanksgiving and i missed out on the RU Thanksgiving",
+          "cause_hypothesis": "couldn't go because sick \u2014 sore throat, general malaise, cough",
+          "action_hypothesis": "",
+          "status": "unknown",
+          "followups": []
+        }
+      ]
+    },
+    {
+      "date": "2026-11-27",
+      "time": "13:04 CST",
+      "timestamp": "2026-11-27T13:04:00-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 1,
+        "Anxiety_context": "still sick and idk how long it'll last and this messes with my mind.",
+        "Depression": 5,
+        "Depression_context": "i feel really depressed today because it's so far being yet another day where i'm just sitting in bed and doing nothing. i should be doing something with my time, not just sitting here. but i'm going to make some time to talk to my child hopefully so i anticipate the D will drop.",
+        "Depression_addendum": "also partially caused by stepping outside and seeing all of the stickers gone."
+      },
+      "PEMS": {
+        "Physical": "still sick, but less so.",
+        "Emotional": "restless, but not irritable or discontent. just kinda tired of being in the same place and doing nothing.",
+        "Mental": "present, but a little foggy; active though.",
+        "Spiritual": "mostly."
+      },
+      "process": "last night one of the guards came banging on my door complaining about what i was doing in the lobby. i had no idea what the hell he was talking about; i had been in my room all day long. but he kept on insisting that i knew and that i had whatever shared context he assumed i had. eventually he revealed the issue was me putting narcan, etc, stickers up around the lobby and building. admittedly i did put quite a few up, but, they're just stickers. i told him i had no more left and i wasn't going to therefore, but he kept insisting that i needed to stop as though i was still doing it. it really kinda pissed me off, but i kept saying, yes, i won't do it anymore, i'm sorry. but i also stood by, they're just stickers. he complained about me putting a sticker on their expensive machine (maybe the metal detector, maybe the housing for the check in tablet, idk) and all i could say is \"they're just stickers. it's not going to damage the damn thing. you can just take them off.\" i went out this morning and briefly looked and noticed that EVERY SINGLE STICKER was gone. admittedly it was a few stickers that were from the artist from new obsession i had been putting up, but the majority of it was cforr carry narcan stickers, espeically on the containers in the building that had narcan inside of them. i need to talk to the people that work in the day time, or the people that run this place and see what's up. i have no problem with not putting stickers up, i have no problem with being asked not to put stickers up, but i do have a problem with someone coming to my door around 2200 and aggressively demanding i know exactly what they're talking about (when the fact of the matter is i hadn't put any stickers up in over 24-36 hours so it's not like i had any frame of reference to share with their demands), and i really do have a problem with them acting like putting up harmless stickers to promote the carrying of narcan is some grave offense. it could have been handled more delicately, or more sensibly.",
+      "problems": [
+        {
+          "id": "2026-11-27-1",
+          "text": "yet another day sitting in bed and doing nothing, should be doing something with my time",
+          "cause_hypothesis": "stuck inside / sitting in bed; also stepping outside and seeing all the stickers gone",
+          "action_hypothesis": "make some time to talk to my child, anticipate the D will drop",
+          "status": "unknown",
+          "followups": []
+        },
+        {
+          "id": "2026-11-27-2",
+          "text": "guard banging on my door around 2200 aggressively demanding i stop the stickers, and every single sticker gone the next morning",
+          "cause_hypothesis": "guard assumed shared context i didn't have, and treated harmless narcan stickers as a grave offense",
+          "action_hypothesis": "talk to the daytime staff, or the people that run the place, and see what's up",
+          "status": "unknown",
+          "followups": []
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "time": "12:44 CST",
+      "timestamp": "2026-11-28T12:44:56-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 0,
+        "Depression": 2,
+        "Depression_context": "i woke up feeling kinda upset with the world this morning. but less depressed than yesterday"
+      },
+      "PEMS": {
+        "Physical": "mostly ok. still slightly sick i think",
+        "Emotional": "sort of numb while also annoyed, my roommate is back after 3 days. no reason to be annoyed at that but i am.",
+        "Mental": "focused, determined to accomplish something today other than just laying here and sleeping",
+        "Spiritual": "mostly!"
+      },
+      "problems": [
+        {
+          "id": "2026-11-28-1",
+          "text": "woke up feeling kinda upset with the world",
+          "cause_hypothesis": "",
+          "action_hypothesis": "determined to accomplish something today other than just laying here and sleeping",
+          "status": "unknown",
+          "followups": []
+        }
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "time": "12:52 CST",
+      "timestamp": "2026-11-29T12:52:47-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 1,
+        "Anxiety_context": "i just woke up. no coffee. kind of annoying, more than anxiety inducing, but still a little anxious.",
+        "Depression": 2,
+        "Depression_context": "i have spent the last almost week inside basically in/on my bed not doing much, not going out. i have been doing a lot, in the sense of working on things and churning out projects, but i have been lacking in interacting with other people and it is taking a toll on me."
+      },
+      "PEMS": {
+        "Physical": "i'm pretty okay. i think the sickness is mostly gone.",
+        "Emotional": "sorta empty / hollow due to a lack of much meaningful human interaction. can't wait for monday to start my routine up again",
+        "Mental": "present, alert",
+        "Spiritual": "mostly"
+      },
+      "problems": [
+        {
+          "id": "2026-11-29-1",
+          "text": "lacking meaningful human interaction, taking a toll; sorta empty / hollow",
+          "cause_hypothesis": "spent the last almost week inside basically in/on my bed, not going out \u2014 lack of connection (my Nov 30 realization: a lot of the depressed state may simply be due to a lack of connection)",
+          "action_hypothesis": "go see a healthy friend in a safe environment (my Nov 30 realization)",
+          "status": "unknown",
+          "followups": []
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "time": "12:43 CST",
+      "timestamp": "2026-11-30T12:43:24-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 1,
+        "Depression": 0,
+        "Depression_context": "finally, my depression seems to be gone."
+      },
+      "PEMS": {
+        "Physical": "hungry, feeling well though given how sick i felt the last week",
+        "Emotional": "tempered, focused on progress",
+        "Mental": "present; focused as well",
+        "Spiritual": "mostly"
+      },
+      "process": "this morning i got to go and speak with Nik, my peer support specialist, and doing that always sets my day up for success. being able to process my emotions and what i went through with another human present is so invaluable. i have also come to realize the importance of other people. like i repeat the recovery truisms and all that, but the last five days have been me sitting here in my room, not going out, barely interacting with people, and simultaneously they have been the days i've been most depressed since leaving PHP. the presence of other people is a huge double edged sword, i reasoned out, after talking to Nik. being an introvert most of my life, i have often operated on the principle that i prefer to be away from people, and that the depressed state i exist in was just my natural state. but as it turns out, a lot of it may simply be due to a lack of connection. and therefore, i realize that if i don't spend enough time around other people, i will naturally start to slide back into that state. but the other side of this realization is that if i am starting to feel bad, there's a strong possibility just going to go see a healthy friend in a safe environment can completely eliminate that. it can be damning or it can be liberating, it's all in how you look at it; if anything, it's both. always, and it is up to you to maintain the balance. a little anious because i have to go to my meeting with my case manager, Taylor, and let her know that yet again i have not done the thing for going to integral care and the bridge clinic. i also slacked on the meetings; i set a gtoal of attending 3 a week but i think that two is sufficient for me. the problem is on saturday i did not make it to bouldin group because i was still sick and feeling out of it, plus, the honest truth is i just didn't realize it was coming up when it was. normally i get the notifications on my phoen from tacitus and that helps me more than any calendar or whatever ever has. i need to go through my phone and turn off all notifications then start reenabling them on a case by ase basis only as necessary. that or i can do a backup and then restore it and that should get me to the default state with regards to notifications at least. either way, that'll be pending getting the new chrager and cause for it i am waiting on.",
+      "problems": [
+        {
+          "id": "2026-11-30-1",
+          "text": "a little anxious about the meeting with my case manager, Taylor \u2014 having to tell her i haven't done the Integral Care / Bridge Clinic thing yet",
+          "cause_hypothesis": "having to tell Taylor, my case manager i yet again haven't done the Integral Care / Bridge Clinic thing",
+          "action_hypothesis": "",
+          "status": "open",
+          "followups": []
+        }
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "time": "14:30 CST",
+      "timestamp": "2026-12-01T14:30:47-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 0,
+        "Depression": 0
+      },
+      "PEMS": {
+        "Physical": "well. energetic. okay. Admittedly a little wired from the coffee I drank, but it's only been like 2 1/2 cups so it's not jittery.",
+        "Emotional": "hopeful, optimistic, etc.",
+        "Mental": "present. focused.",
+        "Spiritual": "mostly."
+      },
+      "note": "processing is dictated not typed. so it will be likely looser.",
+      "process": "I got moved out of my room into a different room with someone that my peer support specialist introduced me to when I came back and named DJ or something like that he's working all the time so he's busy and but he's trying to stay on the straighten and narrow too, so I think it'd be a good environment. this is a time where I feel like you genuinely happy and like contented about things you know, I don't know how it's gonna be terrible, but I don't think that's gonna be the case. I don't think Nik, my peer support specialist would have such a positive opinion of him and would have wanted us to be roommates together if there wasn't genuine potential. but I also know that it's entirely on me as far as my half of it goes and you know I gotta do. I gotta clean up my side of the road and keep my side of the road clean you know like the way I show up does matter and a lot of my life. I haven't really paid much attention to that, but I think it would be a lot easier to show up in an environment where someone isn't expecting me to show up any specific kind of way"
+    }
+  ],
+  "measures": {
+    "CAD": {
+      "Anxiety": "0-10",
+      "Cravings": "0-10",
+      "Depression": "0-10"
+    },
+    "PEMS": {
+      "Emotional": "freeform",
+      "Mental": "freeform",
+      "Physical": "freeform",
+      "Spiritual": "freeform"
+    },
+    "process": "freeform note, only when he writes about something to process alongside his answers"
+  }
+}

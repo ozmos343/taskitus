@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase25-quick-wins — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase25-quick-wins</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase25-quick-wins.md · 1540 bytes · id 57b953ad9193</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 2.5 — quick wins: fix the live bugs in place</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 2.5. oz&#39;s decision, 00:59 nov 15: ship this now, with the ID/token checking folded in. do this before the structural rewrite.</p><p><strong>what:</strong> two small, targeted fixes in the current relay:</p><ul><li><strong>auto-go guard:</strong> <code>go</code> is only sent when the relay&#39;s own state says a preview is pending (it posted a <code>[for oz]</code> or <code>[cmd reply]</code> and doma showed the &quot;ready to send&quot; preview). never on a confirmation, a &quot;nothing pending,&quot; or the relay&#39;s own <code>[cmd reply]</code> post. and the guard is not just a boolean: each preview gets a token (e.g. <code>#1234</code>), and the confirm must include it (<code>[from oz] go #1234</code>). the relay checks the token against a pending preview before confirming, so a <code>go</code> can&#39;t land on the wrong preview when two are in flight.</li><li><strong>remove the &quot;send this to my sms:&quot; wrapper:</strong> for <code>[for oz]</code> lines the relay does nothing beyond the original post. no wrapper, no re-post. doma already relays <code>[for oz]</code> on sight.</li></ul><p><strong>files:</strong> <code>signal-relay.py</code> (the auto-go logic and the <code>[for oz]</code> handling only). <strong>test:</strong> replay the nov 13/14 incident messages: a bare &quot;go&quot; with nothing pending gets no &quot;go&quot; sent; a <code>[for oz]</code> line is posted once with no wrapper and no truncation; two previews in flight, a <code>go</code> with the wrong token (or no token) is rejected, and a <code>go</code> with the matching token confirms only that preview.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

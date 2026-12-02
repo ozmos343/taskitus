@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKILL — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-skills-zero-reference-code-reading.html">&larr; zero-reference-code-reading</a></p>
+<div class="reader"><h1>SKILL</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/skills/zero-reference-code-reading</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SKILL.md · 1324 bytes · id 2ca00e5bc108</p>
+<hr><p>name: zero-reference-code-reading description: Reverse-engineer unfamiliar syntax, structures, and algorithms without documentation or external reference. source sessions: 2026-11-12 markus assessment trajectory</p><hr><h2>when to use</h2><p>Use when dropped into an unfamiliar codebase, undocumented bespoke DSL, foreign language, or legacy system without manuals or docs.</p><h2>procedure</h2><ol><li>Identify structural markers (delimiters, sigils, nullability cues like <code>?</code>, directionality operators like <code>&lt;-</code>).</li><li>Map abstract terminology to concrete primitives (e.g., match <code>stash</code> to stack, pointer symbols to memory locations).</li><li>Trace dataflow manually on a minimal toy input (e.g. 1–3 node cycle or single pass) before looking at complex loops.</li><li>Test edge transitions (nulls, boundary index limits, empty collections) to deduce implicit runtime contracts.</li></ol><h2>gotchas</h2><ul><li>Do not assume standard standard-library semantics for bespoke tokens; verify against the local evaluation context.</li><li>Watch for missing operators or subtle notation inconsistencies in hand-rolled code.</li></ul><h2>example</h2><p>From the 2026-11-11 assessment: instantly deduced <code>?Node</code> as nullable, <code>stash</code> as stack in a hypothetical <code>Vektor-7</code> AST, correctly identified an in-order DFS traversal and manually calculated polynomial hash 1026 with zero reference materials.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

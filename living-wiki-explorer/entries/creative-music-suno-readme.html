@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/creative-music-suno.html">&larr; suno</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/creative/music/suno</span><span class="pill">2026-11-18</span></p>
+<p class="meta">file: README.md · 3170 bytes · id 0124ae284f95</p>
+<h1>suno database — drive mirror</h1><p>mirror of the local suno database, built nov 17, 2026. the local copy at <code>~/workspace/suno-database/</code> is canonical; this folder is the mirror. on a re-pull, these same files are replaced in place, so links stay stable.</p><h2>snapshot</h2><ul><li>database built: nov 17, 2026, 16:55 CST</li><li>songs covered: feb 24 – nov 16, 2026 (nothing made after nov 16 is in here)</li><li>2,881 songs: 2,448 generated, 429 uploads, 4 with no type (audio-retrieve 401s)</li><li>2,291 private, 590 public, 19 liked</li><li>models: v5.5 1,515; v6 541; v6-wild 204; v4.5-all 144; v5 21; v6-mini 9; v4.5+ 4; v4.5 2; none recorded 441</li><li>origin (library-list probe, nov 17): 1,274 cover; 59 remaster; 216 extension; 429 upload; 903 plain generation</li><li>drive lyrics: 252 (161 ozmos + 91 cito-nihil old lyrics); 248 matched to suno songs, 4 unmatched drafts (ozmos tracks 100, 146, 156, 157)</li><li>matches: 1,020 rows linking 1,020 distinct suno clips; 1,861 clips unlinked</li></ul><h2>files</h2><ul><li><code>suno-database.db</code> — the full database (sqlite). tables: <code>suno_songs</code>, <code>drive_lyrics</code>, <code>matches</code>. <code>suno_songs</code> also carries an <code>origin</code> column from the nov 17 probe.</li><li><code>explorer-export.json</code> — lean export the explorer space runs on. same data, song lyric text excluded, drive lyric text included in full.</li><li><code>suno-library-full.json</code> / <code>suno-library-full.jsonl</code> — raw per-clip metadata from suno&#39;s MCP audio-retrieve (2,877 clips; 4 failed with 401s, listed in <code>suno-retrieve-failures.json</code>).</li><li><code>suno-library.json</code> — the paged library list the pull started from (2,881 items).</li><li><code>drive-lyrics.json</code> / <code>drive-lyrics-notes.json</code> — the 252 drive lyrics and the notes on how they were reconciled.</li><li><code>suno-matches.json</code> — the 1,020 lyric-to-song matches.</li><li><code>pull_library.py</code>, <code>match_and_build.py</code>, <code>fetch-drive-lyrics.py</code> — the scripts that built the database.</li><li><code>EXPLORER_README.md</code> — short notes on the export and the explorer space.</li><li><code>pull_library.log</code> — the pull log.</li></ul><h2>known limits</h2><ul><li>no source-audio linkage in the retrieved metadata: nothing names which clip a cover or remix was made from. suno knows it at creation time (reference_audio_ids) and shows a &quot;remix of&quot; list on the song page, but the read api never returns it.</li><li><code>audio_influence</code> governs both custom-voice resemblance and source-audio influence; the slider only appears once a source audio track is added.</li><li>the explorer space groups takes by title only (case-insensitive): 1,202 entries from 2,881 clips.</li></ul><h2>media</h2><p>not mirrored yet. 194.2 hours of audio: mp3s run about 11 GB at 128k or 28 GB at 320k, plus mp4 lyric videos and cover art. planned as a later step, into RAG as well.</p><h2>youtube</h2><ul><li>channel: ozmos — https://www.youtube.com/channel/UC5rVk0CB0HRYA-XxUP-FAYw</li><li><code>youtube-videos.tsv</code> — all 142 videos on the channel (id, title, duration).</li><li><code>youtube-match.json</code> — title match against the database: 96 videos matched to 91 published tracks (durations confirm most, under 1s apart); 46 videos unmatched, mostly songs with no db title match plus 6 essay readings.</li><li>the database also carries a <code>youtube_links</code> table with the same associations, and <code>explorer-export.json</code> has a <code>youtube</code> list on each song.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

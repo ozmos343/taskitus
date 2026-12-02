@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>index — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-signal-relay.html">&larr; signal-relay</a></p>
+<div class="reader"><h1>index</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/signal-relay</span><span class="pill">2026-11-13</span></p>
+<p class="meta">file: index.md · 972 bytes · id e79316d8ae0e</p>
+<h1>signal-relay — index</h1><p>bidirectional bridge between oz&#39;s Signal group (with doma ai for SMS relay) and <code>agent-projects/queue/</code>.</p><h2>files</h2><ul><li><code>signal-relay.py</code> (installed at <code>~/bin/signal-relay.py</code>) — polls <code>signal-cli receive</code> for <code>queue:</code> messages (ignoring its own outbound posts) and posts new queue items/<code>## updates</code> to the Signal group using <code>~/.config/signal-relay/seen.json</code>. logs to <code>~/.cache/signal-relay.log</code>.</li><li><code>link-signal.sh</code> (installed at <code>~/bin/link-signal.sh</code>) — one-time helper to link <code>signal-cli</code> (<code>~/.local/bin/signal-cli</code> v0.14.10) to oz&#39;s existing Signal account via QR code and write <code>~/.config/signal-relay/config.json</code> (local only, never synced).</li><li><code>signal-relay.service</code> / <code>signal-relay.timer</code> (installed in <code>~/.config/systemd/user/</code>, enabled) — polls every 5 minutes. exits cleanly until <code>config.json</code> is populated.</li></ul><h2>status</h2><ul><li>status: staged (awaiting one-time <code>~/bin/link-signal.sh</code> QR scan by oz on wifi)</li><li>last updated: 2026-11-12</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

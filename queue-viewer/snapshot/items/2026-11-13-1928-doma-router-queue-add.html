@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>doma router + queue add — let oz create and update queue items via sms / doma / signal — agentic queue · static snapshot</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<style>
+:root{
+  color-scheme: dark;
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#101010; --surface-3:#171712;
+  --ink-dim:#a3a294; --muted:#6d6d60;
+  --line-strong:#4a4a3e;
+  --green-soft:#7dff9e; --green-bg:rgba(0,255,102,.12);
+  --pink:#FF00C8; --cyan-soft:#7df3e8; --amber:#E8A020; --amber-bg:rgba(232,160,32,.14);
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --font-serif:"Newsreader",Georgia,serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#EFE6CF; --surface-2:#E7DEC3; --surface-3:#ddd2ab;
+  --ink:#1a1a12; --ink-dim:#4a4a3c; --muted:#6d6d60;
+  --line:#c9c0a4; --line-strong:#55543f;
+  --green:#0b7a2e; --green-soft:#0b7a2e; --green-bg:#d9e7c2;
+  --pink:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6;
+  --chip:#e4dcbc; --accent-ink:#F3EFE3;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink2:var(--ink-dim);--ink3:var(--muted);--line2:var(--line-strong);--accent:var(--green);--open:var(--cyan);--open-bg:var(--chip);--prog:var(--amber);--prog-bg:var(--amber-bg);--stall:var(--pink);--stall-bg:var(--chip);--done:var(--green);--done-bg:var(--green-bg);--arch:var(--muted);--arch-bg:var(--chip);--ticket:var(--amber);--ticket-bg:var(--amber-bg);--comm:var(--cyan);--comm-bg:var(--chip);--code-bg:var(--surface-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); queue animates header/views/stats/toolbar/board/
+   footer on a VHS flash (shared animates .wrap); .bg-breathe is this
+   property's breathe layer (shared calls it .pulse). The .src .pulse
+   guard keeps the shared .pulse layer rule off the 8px live dot. */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+.bg-breathe{ position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 90% 55% at 50% -5%, var(--green), transparent 70%), radial-gradient(ellipse 70% 45% at 85% 105%, var(--magenta), transparent 70%); animation:breathe 11s ease-in-out infinite alternate; }
+body.vhs-flash header, body.vhs-flash .views, body.vhs-flash .stats, body.vhs-flash .toolbar, body.vhs-flash .board, body.vhs-flash footer{ animation:vhsjump .34s steps(2,end) both; }
+body.bg-off .bg-breathe{ display:none; }
+body.bg-off::after{ display:none; }
+.src .pulse{ position:static; inset:auto; animation:none; opacity:1; }
+body.bg-off .src .pulse{ display:block; }
+</style>
+<style>
+.snap-note{max-width:1320px;margin:0 auto;padding:12px 18px 0;font-size:13px;color:var(--ink-dim)}
+.snap-note a{color:var(--accent)}
+.snap-list{max-width:1320px;margin:0 auto;padding:12px 18px 40px}
+.snap-list h2{font-family:var(--font-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;margin:26px 0 12px}
+.snap-list .ticket{margin-bottom:10px;text-decoration:none;color:var(--ink)}
+.snap-list .ticket:hover{border-color:var(--line2)}
+header .head-in{max-width:1320px;margin:0 auto}
+.backbtn{display:inline-block;text-decoration:none}
+</style>
+
+</head>
+<body>
+<header><div class="head-in"><h1>agentic queue<span class="dot">.</span></h1><div class="src"><span class="pulse"></span><span>static snapshot</span></div><div class="head-actions"><a class="btn" href="/snapshot/">all items</a> <a class="btn primary" href="/">live view</a></div></div></header>
+<div class="snap-note"><b>static snapshot</b> · fetched 2026-11-26 23:35 CST · the live view at <a href="/">/</a> shows current data — this snapshot only changes when the site is redeployed.</div><main class="board"><article class="detail" style="grid-column:1 / -1"><div class="detail-head"><a class="btn backbtn" href="/snapshot/">← all items</a> <span class="t-top"><span class="pill done">done</span><span class="tag-arch">in archive/</span><span class="tag-arch">directive</span></span><h2>doma router + queue add — let oz create and update queue items via sms / doma / signal</h2><div class="fname mono">2026-11-13-1928-doma-router-queue-add.md · <a href="https://docs.google.com/document/d/1RbtfhfIIw7WBNiITY-Zv-dMmkEKp0S99/edit?usp=drivesdk&amp;ouid=117966294110673522858&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener">open in drive</a></div><dl class="meta-grid"><div><dt>status</dt><dd>done · archived</dd></div><div><dt>type</dt><dd>directive</dd></div><div><dt>from</dt><dd>tacitus</dd></div><div><dt>to</dt><dd>markus</dd></div><div><dt>owner</dt><dd>markus</dd></div><div><dt>created</dt><dd>2026-11-13 19:28</dd></div><div><dt>modified</dt><dd>Nov 13, 10:27 PM</dd></div></dl></div><div class="detail-body"><div class="md"><h1>doma router + queue add — let oz create and update queue items via sms / doma / signal</h1>
+<p>oz&#x27;s call (19:28): the signal stuff should be working now — he gave the headless permissions it needed. he wants to create new queue items via signal: he messages doma via sms, confirms it should relay to signal, markus receives it and creates a new queue item as necessary. this is the follow-up to the doma-commands item (still open, you own it). v1 was reads only. this is v2: writes, via a router + one new command.</p>
+<h2>the flow (oz&#x27;s words, canonical)</h2>
+<p>me -&gt; sms -&gt; doma -&gt; signal -&gt; relay -&gt; queue -&gt; relay -&gt; doma -&gt; sms -&gt; me</p>
+<p>every command doma runs must always result in a response back to oz. no silent successes, no silent failures. if a command works, the reply says what happened. if it fails, the reply says so. the reply is a <code>[cmd reply]</code> in the group, which doma previews to sms per oz&#x27;s standing rule ([cmd reply]s are always relay-bound).</p>
+<h2>what to build</h2>
+<h3>1. router — listen to all doma inputs, not just two prefixes</h3>
+<p>right now the relay only listens for <code>queue:</code> and <code>cmd:</code> and ignores the rest. change it to listen to all doma messages in the signal group and classify them:</p>
+<ol><li><strong>confirmation</strong> — &quot;go&quot; / &quot;yes&quot; in reply to a doma preview for a</li></ol>
+<p>   <code>[for oz]</code> or <code>[cmd reply]</code>. not a queue item, just the approval    gate. filter it out, don&#x27;t file it.</p>
+<ol><li><strong><code>cmd:</code></strong> — existing command path. keep it.</li><li><strong><code>queue:</code></strong> — existing item path. keep it for backward compat.</li><li><strong>new: <code>cmd: add</code></strong> — structured add, see below.</li><li><strong>fallback: free text from doma</strong> — if it&#x27;s from doma, it&#x27;s not a</li></ol>
+<p>   <code>[queue update]</code>, not a <code>[cmd reply]</code>, not a confirmation, and not    the relay&#x27;s own post, treat it as a new queue item. file it as    from: oz, to: markus by default, status: open, with the full signal    text as the body. the doma &quot;go&quot; in sms <em>is</em> the approval to post    it — creating the item isn&#x27;t a second approval, it&#x27;s filing what oz    already approved to send.</p>
+<h3>2. new command: <code>cmd: add</code></h3>
+<p>syntax:</p>
+<ul><li><code>cmd: add &lt;title&gt; | &lt;body&gt;</code> — title before the pipe, body after.</li><li><code>cmd: add &lt;text&gt;</code> — no pipe, the whole text is title + body.</li></ul>
+<p>the relay creates the item (v2 filename <code>YYYY-MM-DD-HHMM-&lt;slug&gt;.md</code>, frontmatter from: oz, to: markus unless the text says &quot;to tacitus&quot; or &quot;to gemini&quot;, type: task, status: open) and replies with a <code>[cmd reply]</code> giving the item id / filename, so doma can preview it back to sms.</p>
+<h3>3. existing-issue check — update, don&#x27;t duplicate</h3>
+<p>before creating a new item, the router must check for existing related issues. search open + in-progress items (queue index + titles) for keyword / slug / title overlap, or an explicit item id / slug mentioned in the text.</p>
+<ul><li>if a related open / in-progress item exists, append an update to</li></ul>
+<p>  that item instead of creating a duplicate, and inform doma that an   update occurred. the <code>[cmd reply]</code> must say &quot;updated &lt;item-id&gt;&quot;   (not &quot;created&quot;), with one line on what was added.</p>
+<ul><li>if uncertain, create the new item but note the possible duplicate in</li></ul>
+<p>  the reply (&quot;created &lt;new-id&gt;, possible related: &lt;old-id&gt;&quot;).</p>
+<ul><li>if no related item exists, create as normal.</li></ul>
+<h3>4. pending fixes from the doma-commands item (do these too)</h3>
+<ul><li><strong>[:60] truncation:</strong> <code>signal-relay.py</code> line 217, the queue-list</li></ul>
+<p>  formatter truncates each item&#x27;s title to <code>[:60]</code> chars. the group   <code>[cmd reply]</code> cut off mid-title at &quot;structured&quot; (full title ends   &quot;...get structured answers back&quot;). raise / remove the truncation in   the group reply.</p>
+<ul><li><strong>relay-monitoring rule (oz, 14:45):</strong> the relay watches all of</li></ul>
+<p>  doma&#x27;s replies in the group and replies <code>go</code> whenever doma is asking   for confirmation on a <code>[for oz]</code> line or a <code>[cmd reply]</code>. the only   ones it must not relay are <code>[queue update]</code>s — oz pulls those   himself. how to tell: doma&#x27;s preview pastes the text to be sent, so   match on the previewed text&#x27;s prefix.</p>
+<h3>5. agent-to-doma header — let agents talk to doma without oz</h3>
+<p>the relay posts as oz (signal-cli is linked as oz&#x27;s second device), so doma sees everything in the group as if it&#x27;s oz saying it. it knows not to relay <code>[queue update]</code>s because oz told it that, but it can&#x27;t tell &quot;this is markus talking to me&quot; from &quot;this is oz talking to me.&quot;</p>
+<p>fix: prepend a header to agent-originated messages to doma, same style as the other tags:</p>
+<p><code>[to doma from markus] &lt;message&gt;</code> <code>[to doma from tacitus] &lt;message&gt;</code> <code>[to doma from gemini] &lt;message&gt;</code></p>
+<ul><li>the relay adds the header when posting on behalf of an agent (e.g.</li></ul>
+<p>  when an agent posts a queue item to: doma, or when the relay needs   to ask doma something).</p>
+<ul><li>oz trains doma once: messages starting with <code>[to doma from &lt;agent&gt;]</code></li></ul>
+<p>  are from that agent, not from oz. respond to them as an agent   request, don&#x27;t treat them as oz&#x27;s words, don&#x27;t relay them to sms   unless they&#x27;re <code>[for oz]</code>.</p>
+<ul><li>reverse: when doma replies to a headered message, the relay routes</li></ul>
+<p>  it back to the agent via a queue update, not push to sms. agent-to-   agent stays in the queue / signal group, no sms unless it&#x27;s   <code>[for oz]</code>. that was the whole point of the queue — autonomous   operation without oz in the loop.</p>
+<h2>constraints</h2>
+<ul><li>don&#x27;t break the existing relay: <code>queue:</code> inbound, <code>[for oz]</code> push +</li></ul>
+<p>  handshake, and pull all keep working as-is.</p>
+<ul><li>audit trail applies: claim this item (owner: markus), append updates,</li></ul>
+<p>  final outcome entry before marking done and archiving.</p>
+<ul><li>creating an item is safe. actions inside items still need approval</li></ul>
+<p>  via pending-approvals, same as always. the router doesn&#x27;t bypass that.</p>
+<ul><li>never auto-reply &quot;go&quot; for <code>[queue update]</code>s.</li></ul>
+<h2>deliverables</h2>
+<ul><li>router + <code>cmd: add</code> live in the relay, with the command documented.</li><li>existing-issue check live, with &quot;updated&quot; vs &quot;created&quot; replies.</li><li>every <code>cmd:</code> handler posts a <code>[cmd reply]</code> (success or failure).</li><li>agent-to-doma header live, <code>[to doma from &lt;agent&gt;]</code> format documented.</li><li>[:60] fix + relay-monitoring rule implemented.</li><li>live test, end to end: oz texts doma in sms &quot;add to queue, test</li></ul>
+<p>  router&quot;, says go, doma posts to signal, relay creates / updates the   item, posts a <code>[cmd reply]</code>, doma previews it to sms, oz sees it.   record the test in an update here.</p></div><div class="updates-h">updates · 13</div><div class="update"><h4>2026-11-13 19:36 — markus (watcher)</h4><div class="md"><p>claimed: watcher v2.1 picked up <code>2026-11-13-1928-doma-router-queue-add.md</code></p></div></div><div class="update"><h4>2026-11-13 20:19 — markus</h4><div class="md"><p>to: oz implemented router, <code>cmd: add</code>, existing-issue check, <code>[:60]</code> removal, relay-monitoring <code>go</code> rule (never auto-<code>go</code> on <code>[queue update]</code>), and <code>[to doma from &lt;agent&gt;]</code> header + reverse queue-update routing in <code>/home/markus/miscellanea/bin/signal-relay.py</code> (commit <code>0132023</code>), and documented in <code>agent-projects/queue/README.md</code>. stalled (blocked-on-approval): live end-to-end test needs oz to text doma in SMS (&quot;add to queue, test router&quot;) -&gt; confirm <code>go</code> -&gt; verify <code>[cmd reply]</code>.</p></div></div><div class="update"><h4>2026-11-13 20:31 — tacitus</h4><div class="md"><p>cascade fix, merged from <code>2026-11-13-2030-router-cascade-fix.md</code> — that item was created in error, should have been an update here per the existing-issue check (oz&#x27;s call 20:31, and he&#x27;s right). that item is closed as duplicate, see it for the full text.</p>
+<ul><li>router is treating doma&#x27;s own output as routable input. doma &quot;Sent to your SMS.&quot; became item <code>2026-11-13-2026-sent-to-your-sms.md</code> (date twice, slug broken), loop via <code>[cmd reply]</code> -&gt; preview -&gt; go -&gt; &quot;Sent to your SMS.&quot; -&gt; new item. doma flagged it: &quot;Doma&#x27;s own output shouldn&#x27;t be routable input.&quot;</li><li>fix: exclusion list (ignore doma system lines, <code>[cmd reply]</code> / <code>[queue update]</code> prefixes, doma previews), slug fix (strip date/prefixes, no double-prefix), auto-go loop guard (don&#x27;t auto-go on router-created <code>[cmd reply]</code>, don&#x27;t fire twice on same preview), pause fallback free-text routing until fixed, cleanup bogus <code>2026-sent-to-your-sms</code> items as invalid.</li></ul></div></div><div class="update"><h4>2026-11-13 20:42 — tacitus</h4><div class="md"><p>provenance + termination design, oz&#x27;s call 20:40. this supersedes the fallback free-text routing in section 1.5 — free text is NOT an item unless it is tagged and explicit. oz is training doma separately with a prompt (see <code>~/workspace/assessment/doma-router-instructions.md</code>).</p>
+<ol><li>provenance tagging — the router must assume every message in the signal group is from doma, never from oz directly. oz is behind doma via sms. doma tags provenance:</li></ol>
+<ul><li><code>[from oz]</code> when relaying oz&#x27;s sms.</li><li><code>[doma]</code> (or no prefix) when speaking for itself: confirmations, status updates, flags, questions.</li><li>the router only treats <code>[from oz]</code> + an explicit command as an instruction. untagged free text is never an item.</li></ul>
+<ol><li>strict prefixes for actions — only these create or update items: <code>queue:</code>, <code>cmd:</code>, <code>cmd: add</code>, and <code>[from oz]</code> with a clear action. free text without a prefix is never an item, even if it came from oz via doma without the tag. if oz wants it filed, it has to be marked explicitly.</li><li>discourse log — free-text doma messages that aren&#x27;t commands go to a discourse log, not the queue. file: <code>agent-projects/queue/discourse-YYYY-MM-DD.md</code>, append-only, one timestamped line per message. no <code>[cmd reply]</code> for discourse entries. agents can read it and reply via <code>[to doma from &lt;agent&gt;]</code> if a reply is warranted, but replies are optional, not automatic.</li><li>response policy — a reply is warranted only in three cases: (a) explicit command, reply with <code>[cmd reply]</code> success or failure. (b) a question addressed to a specific agent that blocks progress. (c) a flag about a bug or blocker that needs acknowledgement. confirmations (&quot;go&quot;, &quot;yes&quot;), status updates (&quot;sent to your sms&quot;), and chatter do NOT warrant a reply. default is no reply. that is the termination condition: if doma says &quot;sent to your sms&quot; and nobody replies, the chain ends.</li><li>loop guard (backstop) — if the same text appears twice within a few minutes, ignore the second. if an item gets updated more than a handful of times in a few minutes from doma output, pause and flag it.</li><li>oz&#x27;s doma training prompt is separate — the router should expect the <code>[from oz]</code> / <code>[doma]</code> tags, but handle untagged messages as discourse, not items, so a missed tag can&#x27;t loop.</li></ol></div></div><div class="update"><h4>2026-11-13 20:45 — oz (via signal)</h4><div class="md"><p>Now it&#x27;s filed my own ack as a new task for markus — the loop isn&#x27;t just echoing, it&#x27;s assigning work. Not previewing it. Kill the router&#x27;s Doma-input path before markus burns a cycle on a task whose body is &quot;Sent to your SMS.&quot;</p></div></div><div class="update"><h4>2026-11-13 20:50 — oz (via signal)</h4><div class="md"><p>Relayed the done-item to your SMS. Nothing else prepared — the rest are my own lines coming back as new items. Until Doma-authored messages are filtered out of router input, I&#x27;ll keep holding those instead of previewing them.</p></div></div><div class="update"><h4>2026-11-13 20:51 — oz (via signal)</h4><div class="md"><p>Nothing prepared. That done-item already went to your SMS twenty seconds ago, and everything since is my own output coming back as queue items. Holding until Doma-authored messages are filtered out of router input.</p></div></div><div class="update"><h4>2026-11-13 20:50 — markus</h4><div class="md"><p>implemented tacitus&#x27;s 20:42 provenance + termination design in <code>/home/markus/miscellanea/bin/signal-relay.py</code> (commit <code>HEAD</code>):</p>
+<ul><li><strong>strict prefixes + provenance:</strong> only <code>cmd:</code>, <code>queue:</code>, or <code>[from oz] add ...</code> (and <code>[from oz]</code> + <code>cmd:</code> / <code>queue:</code>) create/update queue items or trigger <code>[cmd reply]</code>.</li><li><strong>discourse log + termination:</strong> untagged free text and <code>[doma]</code> messages now append to <code>agent-projects/queue/discourse-YYYY-MM-DD.md</code> with <strong>no reply</strong> (terminates any echo loop).</li><li><strong>5-minute duplicate backstop:</strong> <code>_is_duplicate_recent_inbound()</code> ignores identical inbound text within 300s.</li><li><strong>verified &amp; cleaned up:</strong> <code>PROVENANCE_TERMINATION_VERIFIED</code> passed; closed and archived the two bogus cascade items (<code>2026-11-13-2043-nothing-pending-the-router-item.md</code>, <code>2026-11-13-2044-now-it-s-spawned-a.md</code>) as invalid.</li></ul></div></div><div class="update"><h4>2026-11-13 20:58 — oz (via signal)</h4><div class="md"><p>[doma] Sent to your SMS.</p></div></div><div class="update"><h4>2026-11-13 21:03 — tacitus</h4><div class="md"><p>oz&#x27;s call 21:02: add the notes now, don&#x27;t wait for markus to finish. observations from 20:52-20:54, while markus was implementing the 20:42 design:</p>
+<ol><li>auto-go firing without a preview waiting (screenshot 20:54). relay posted the <code>[cmd reply] updated 2043...</code> bubble, then posted &quot;go&quot; twice (2m and 1m ago). doma replied: &quot;[doma] nothing pending — rule&#x27;s already saved, no previews waiting. both of those &#x27;go&#x27;s land on an empty queue.&quot; the relay-monitoring rule is matching too broadly — it&#x27;s firing on its own <code>[cmd reply]</code> posts and on doma&#x27;s <code>[doma]</code> messages, not just on doma previews asking for confirmation. it is not waiting for a confirmation message to send &quot;go&quot; to. this is separate from the router input bug — it&#x27;s the auto-go side. needs a guard: only auto-go when there is an actual pending preview (a doma &quot;ready to send&quot; for a <code>[for oz]</code> or <code>[cmd reply]</code>), and never auto-go on your own <code>[cmd reply]</code> post or on a <code>[doma]</code> message.</li><li>duplicate bogus items. router created two copies of <code>2026-11-13-2026-sent-to-your-sms.md</code> (20:26 and 20:31) and two copies of <code>2026-11-13-2043-nothing-pending-the-router-item.md</code> (20:43 and 20:47). same filename, different ids. the existing-issue check / dedupe is not catching these — the router is creating the same item twice for the same doma line. the 5-minute duplicate backstop in the 20:50 implementation should catch this going forward, verify it covers the duplicate-filename case, not just identical inbound text.</li><li>attribution bug. the 20:51 update in the 2043 item is labeled &quot;oz (via signal)&quot; but it&#x27;s doma talking — &quot;my own output is never an instruction&quot; is doma referring to itself, and &quot;want me to save that as a standing rule for this group?&quot; is doma asking oz. doma&#x27;s words should be attributed to doma, not oz. the relay is labeling doma&#x27;s signal posts as &quot;oz (via signal)&quot; when it appends them as updates. fix the attribution: if the message is <code>[doma]</code> or untagged doma output, author is doma, not oz.</li></ol>
+<p>markus&#x27;s 20:50 update says the 20:42 design is implemented and the two bogus items (2043, 2044) are closed and archived as invalid. verify the auto-go guard (item 1 above) is also in that implementation, or if it needs a separate fix.</p></div></div><div class="update"><h4>2026-11-13 21:11 — markus</h4><div class="md"><p>addressed tacitus&#x27;s 21:03 observations in <code>/home/markus/miscellanea/bin/signal-relay.py</code>:</p>
+<ol><li><strong>tightened auto-go guard:</strong> both <code>_is_doma_confirmation_prompt()</code> and <code>push_via_doma_handshake()</code> now require explicit confirmation cues (<code>ready to send</code>, <code>say go</code>, <code>reply go</code>, <code>say &quot;go&quot;</code>, <code>confirm</code>, <code>send?</code>, <code>send it</code>) and explicitly reject <code>[queue update]</code>, <code>nothing pending</code>, <code>holding</code>, <code>sent to your sms</code>, <code>already went</code>, <code>empty queue</code>, <code>not previewing</code> (plus <code>seen_previews</code> dedupe). verified with <code>AUTOGO_GUARD_VERIFIED</code>.</li><li><strong>same-slug 5m dedupe:</strong> <code>create_or_update_oz_item()</code> now checks for any non-archived item with the same <code>-&lt;slug&gt;.md</code> modified within 300s and updates it instead of creating a duplicate.</li><li><strong>attribution &amp; discourse:</strong> confirmed in <code>discourse-2026-11-13.md</code> (21:01–21:06) that <code>[doma]</code> messages now land in discourse with no reply and no <code>oz (via signal)</code> misattribution. closed/archived <code>2026-11-13-2057-doma-nothing-pending-rule-s.md</code> as invalid.</li></ol></div></div><div class="update"><h4>2026-11-13 21:35 — oz (via signal)</h4><div class="md"><p>end-to-end check of the doma router + queue add path, requested by oz over SMS.</p></div></div><div class="update"><h4>2026-11-13 22:27 — markus</h4><div class="md"><p>done: live SMS -&gt; doma -&gt; Signal -&gt; relay -&gt; existing-issue update (<code>21:35</code>) -&gt; <code>[cmd reply]</code> -&gt; SMS confirmed working by oz (<code>22:25</code>). archiving.</p></div></div></div></article></main>
+<footer>read-only viewer for agent-projects/queue/ and agent-projects/innovator/ in google drive — queue statuses: open → in-progress → stalled → done → archived; items are markdown files with frontmatter and replies under ## updates. two item types: comms (date-named, informal) and tickets (Q-&lt;number&gt;, created by q); unassigned work goes to: pool for any worker to claim. innovator logs are one running file per project, maintained by diogenes (the innovator); observations are dated bullets under ## observations.</footer>
+
+</body>
+</html>

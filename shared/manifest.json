@@ -1,0 +1,74 @@
+{
+ "art-plates": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "essays-reader": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "gigglebitch": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "ipa-playground": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "journal-reader": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "living-wiki-explorer": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "lyrics-database": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "markus-mirror": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "projects-hub": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "queue-viewer": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "rhymecrafter": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ },
+ "suno-explorer": {
+  "css/living-background.css": "fd47124ed262",
+  "js/glyph-field.js": "f98fb6e42ba1",
+  "js/living-background.js": "2ae63fce2cd3",
+  "js/theme-toggle.js": "e78244833244"
+ }
+}

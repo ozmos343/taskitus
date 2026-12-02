@@ -1,0 +1,29 @@
+- 11:36:49 | found=0 | attempted=0 | result=quiet
+- 11:40:51 | found=0 | attempted=0 | result=quiet
+- 11:45:53 | found=0 | attempted=0 | result=quiet
+- 11:50:48 | found=0 | attempted=0 | result=quiet
+- 11:55:29 | found=0 | attempted=0 | result=quiet
+- 12:05:38 | found=0 | attempted=0 | result=quiet
+- 12:15:47 | found=0 | attempted=0 | result=quiet
+- 12:20:39 | found=0 | attempted=0 | result=quiet
+- 12:25:37 | found=0 | attempted=0 | result=quiet
+- 12:30:33 | found=0 | attempted=0 | result=quiet
+- 12:36:43 | found=0 | attempted=0 | result=quiet
+- 12:40:42 | found=0 | attempted=0 | result=quiet
+- 12:45:47 | found=0 | attempted=0 | result=quiet
+- 12:50:52 | found=1 | attempted=1 | result=2026-11-20-1247-token-counting-apparatus:stalled (error, rc=124, total=1, sig=a5b558a2161d, backoff=0m)
+- 13:05:47 | found=1 | attempted=1 | result=2026-11-20-1247-token-counting-apparatus:stalled (error, rc=124, total=2, sig=a5b558a2161d, backoff=0m)
+- 17:55:50 | found=1 | attempted=1 | result=2026-11-20-1247-token-counting-apparatus:stalled (error, rc=124, total=3, sig=a5b558a2161d, backoff=0m)
+- 18:10:48 | found=1 | attempted=1 | result=2026-11-20-1247-token-counting-apparatus:stalled (error, rc=124, total=4, sig=a5b558a2161d, backoff=10m)
+- 18:35:36 | found=1 | attempted=1 | result=2026-11-20-1247-token-counting-apparatus:stalled (blocked-on-approval)
+- 18:45:41 | found=0 | attempted=0 | result=quiet
+- 19:50:48 | found=0 | attempted=0 | result=quiet
+- 19:55:37 | found=0 | attempted=0 | result=quiet
+- 20:00:40 | found=0 | attempted=0 | result=quiet
+- 20:06:43 | found=0 | attempted=0 | result=quiet
+- 20:15:31 | found=0 | attempted=0 | result=quiet
+- 20:20:35 | found=0 | attempted=0 | result=quiet
+- 20:25:51 | found=0 | attempted=0 | result=quiet
+- 22:35:49 | found=0 | attempted=0 | result=quiet
+- 22:40:33 | found=0 | attempted=0 | result=quiet
+- 22:45:40 | found=0 | attempted=0 | result=quiet

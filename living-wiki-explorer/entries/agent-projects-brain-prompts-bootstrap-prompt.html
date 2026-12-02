@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bootstrap-prompt — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-brain-prompts.html">&larr; prompts</a></p>
+<div class="reader"><h1>bootstrap-prompt</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/brain/prompts</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: bootstrap-prompt.md · 2803 bytes · id 965d3ea04ac4</p>
+<h1>bootstrap prompt — for anti-gravity, run once on the macbook</h1><p>paste this whole block into anti-gravity as one prompt. it reads every prompt file in the prompts folder oz downloaded and executes them, in order. oz only has to do two things: tell it where the folder is, and click through google&#39;s oauth screen once during the drive mount step.</p><p>replace <code>[PROMPTS FOLDER PATH]</code> below with the actual path to the folder oz downloaded (e.g. <code>~/prompts</code>), or just tell anti-gravity the path in the same message as you paste this.</p><pre><code>i downloaded a folder of prompt files. read all of them, then execute each
+one in the order below. the folder is at: [PROMPTS FOLDER PATH]
+
+the files in the folder:
+- session-learning-prompt.md — one-time setup for the session learning system
+- session-learning-rule.md — the always-on global rule version of the same system
+- system-audit-prompt.md — full hardware/software audit of this machine
+- drive-mount-prompt.md — mount google drive locally with rclone
+
+## order of operations
+run them in this exact order, and do not skip ahead:
+1. session-learning-prompt.md — do the one-time setup first (create ~/skills/, seed 2–3 skills from existing work, write the README). this turns the learning system on, so the rest of this bootstrap session gets logged like any other session.
+2. session-learning-rule.md — install it as a global always-on rule: save it to ~/.config/rules/session-learning.md (i.e. ~/.gemini/config/rules/session-learning.md). verify the file is in place and under the 24,000-byte per-file limit. from this point on, the learning system is permanent across all projects.
+3. system-audit-prompt.md — run the full audit and write SYSTEM-AUDIT.md in the project directory.
+4. drive-mount-prompt.md — set up the rclone drive mount. this is the only step that needs oz: when the oauth flow gives you a url, hand it to him and wait. he will open it in brave, approve it, and give you the result. do not proceed past this step until he does.
+
+## ground rules for the whole run
+- work through the files one at a time. finish one completely before starting the next.
+- follow each file&#39;s own ground rules as you execute it.
+- never print, paste, or save any credential, token, or secret anywhere except rclone&#39;s own config file. never show the contents of rclone.conf, .env files, or ~/.ssh.
+- keep a running log of this bootstrap session itself in the current project&#39;s SESSION-LOG.md (the learning system you just installed says to log as you go — so do that, starting now).
+- if any step fails, stop, report the error plainly, and say what you need from oz. do not work around a failure by skipping the step.
+- at the very end, report in plain language: what you set up, what oz had to do himself, and anything that didn&#39;t work.</code></pre></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

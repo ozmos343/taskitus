@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>/* theme: same rule as the hub — dark-first by default regardless
+   of system preference; light only when explicitly chosen with the
+   theme toggle, and that choice persists (shared key with the hub). */
+(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<title>Infra — hosting &amp; the domain · oz</title>
+<style>
+  /* Same design tokens as the hub (casuconsulto design language, phase 1). */
+  :root{
+    color-scheme: dark;
+    --bg:#060806; --surface:#0b100b; --surface-2:#10160f; --surface-3:#1a2417;
+    --ink:#e4f3dc; --ink-dim:#bccfb2; --muted:#8ca184;
+    --line:#2e4029; --line-strong:#5f7f52;
+    --green:#41ff70; --pink:#ff2e88; --cyan:#29e6ff; --amber:#ffb000;
+    --chroma-p:rgba(255,46,136,.38); --chroma-c:rgba(41,230,255,.38);
+    --scan:rgba(0,0,0,.20);
+    --shadow:6px 6px 0 rgba(0,0,0,.55);
+    --border:2px solid var(--line-strong);
+    --font-mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --font-display:"Avenir Next Condensed","Arial Narrow","Liberation Sans Narrow",Impact,"Haettenschweiler",sans-serif;
+  }
+  :root[data-theme="light"]{
+    color-scheme: light;
+    --bg:#e9e3cb; --surface:#f2edd9; --surface-2:#eae3c8; --surface-3:#ddd2ab;
+    --ink:#1e281b; --ink-dim:#3c4a33; --muted:#5f6d52;
+    --line:#b0a37f; --line-strong:#4d5f3a;
+    --green:#0a7a30; --pink:#bc145c; --cyan:#0b7285; --amber:#96600a;
+    --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+    --scan:rgba(84,72,28,.08);
+    --shadow:6px 6px 0 rgba(74,66,30,.28);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-mono);line-height:1.55;-webkit-font-smoothing:antialiased;font-size:15.5px}
+  body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,var(--scan) 3px 4px)}
+  ::selection{background:var(--green);color:#04140a}
+  a{color:var(--green);text-underline-offset:3px}
+  a:hover{color:var(--pink)}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .wrap{max-width:880px;margin:0 auto;padding:30px 20px 64px}
+  .sysmark{position:fixed;top:10px;left:10px;z-index:300;width:40px;height:40px;display:grid;place-items:center;background:var(--surface);border:var(--border);box-shadow:4px 4px 0 rgba(0,0,0,.45);pointer-events:none}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .theme-toggle{margin-top:14px;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);padding:9px 14px;font:inherit;font-weight:700;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:44px}
+  .theme-toggle:hover{border-color:var(--pink)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  h1{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(2rem,4.6vw,3.1rem);line-height:1;font-weight:800;letter-spacing:.015em;margin:26px 0 12px;text-shadow:3px 0 0 var(--chroma-p),-3px 0 0 var(--chroma-c)}
+  h1::before{content:"▸ ";color:var(--green);text-shadow:none}
+  .sec-note{color:var(--muted);font-size:.92rem;margin:0 0 26px;max-width:44rem}
+  .window{border:var(--border);background:var(--surface);box-shadow:var(--shadow)}
+  .titlebar{display:flex;align-items:center;gap:8px;background:var(--surface-3);border-bottom:var(--border);padding:7px 10px;font-size:.72rem;letter-spacing:.05em}
+  .tb-light{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 7px var(--green);flex:none}
+  .tb-num{font-weight:800;color:var(--muted)}
+  .tb-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tb-ctl{color:var(--muted)}
+  .plan{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:22px}
+  .plan-box{border:2px solid var(--line-strong);padding:22px;background:var(--surface-2)}
+  .plan-box.now-box{background:var(--surface-3)}
+  .plan-box h2{margin:0 0 6px;font-size:1.15rem;font-weight:800;letter-spacing:.01em}
+  .price{font-family:var(--font-display);font-size:2.2rem;font-weight:800;letter-spacing:.01em;line-height:1;margin:8px 0 12px;color:var(--green)}
+  .plan-box ul{margin:0;padding-left:1.15rem}
+  .plan-box li{margin-bottom:7px;font-size:.92rem;color:var(--muted)}
+  .plan-box li strong{color:var(--ink)}
+  .fineprint{font-size:.82rem;color:var(--muted);margin:0;padding:0 22px 22px}
+  .ascii-div{color:var(--green);opacity:.45;text-align:center;letter-spacing:.35em;white-space:nowrap;overflow:hidden;margin:40px 0 0;font-size:.78rem;user-select:none}
+  footer{margin-top:40px;border-top:var(--border);padding-top:18px;display:flex;justify-content:space-between;gap:10px 22px;flex-wrap:wrap;align-items:baseline}
+  footer p{margin:0;color:var(--muted);font-size:.84rem}
+  .log-ok{color:var(--green);font-weight:700}
+  .motto{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase}
+  @media (max-width:820px){ .plan{grid-template-columns:1fr} }
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+  @media print{ body::after,.sysmark{display:none} }
+</style>
+</head>
+<body>
+<div class="sysmark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9 L9 5 L13 10 L21 7" stroke="#ff2e88" stroke-width="2"/><path d="M3 12 L9 8 L13 13 L21 10" stroke="#29e6ff" stroke-width="2"/><path d="M3 15 L9 11 L13 16 L21 13" stroke="#41ff70" stroke-width="2"/></svg></div>
+<div class="wrap">
+
+  <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/infra$ <a href="../index.html">cd .. — back to the hub</a></p>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+
+  <h1>Hosting and the domain name</h1>
+  <p class="sec-note">Hosting was never the expensive part — it is free. The domain name came after: casuconsulto.click was bought on Nov 23, 2026, and the hub already runs on it. This is the full cost log; the homepage keeps just the headline — $0 hosting.</p>
+
+  <div class="window">
+    <div class="titlebar"><span class="tb-light"></span><span class="tb-num">INF</span><span class="tb-name">infra.exe — cost log</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+    <div class="plan">
+      <div class="plan-box now-box">
+        <h2>Now — casuconsulto.click, hosted free</h2>
+        <div class="price">$0</div>
+        <ul>
+          <li><strong>Vercel free plan</strong> — the hub runs on it, at <span>casuconsulto.click</span>, with nothing to pay for hosting</li>
+          <li>The domain name is attached to the free hosting — the site did not have to move or be rebuilt to use it</li>
+          <li>The same free hosting offer exists at Cloudflare Pages and GitHub Pages if I ever want a spare copy somewhere else</li>
+          <li>All of my projects and ideas collected in one place — <strong>the hub is that collection</strong></li>
+        </ul>
+      </div>
+      <div class="plan-box">
+        <h2>The domain name — bought</h2>
+        <div class="price">$1.53</div>
+        <ul>
+          <li><strong>casuconsulto.click</strong> — bought Nov 23, 2026 at Porkbun, a domain registrar, for one year at $1.53. This site runs on it, and my other live apps sit on its subdomains</li>
+          <li><strong>ozmos.xyz</strong> — $1.29 for the first year at Porkbun; not bought yet</li>
+          <li>A third, short domain name for the email service described on the hub — not chosen yet</li>
+          <li>Buy one at a time. There is no prize for owning all three on day one</li>
+        </ul>
+      </div>
+    </div>
+    <p class="fineprint">The renewal is the trap, not the first year: casuconsulto.click renews at $10.81 a year and ozmos.xyz at $14.21 a year (prices at Porkbun, checked Nov 21, 2026). Whether a name is still available gets checked when I am actually ready to buy it, not before.</p>
+  </div>
+
+  <div class="ascii-div" aria-hidden="true">.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._</div>
+
+  <footer>
+    <p><span class="log-ok">[ok]</span> oz · Austin, TX · 🫡🖤🖤</p>
+    <p><span class="log-ok">[ok]</span> $0 hosting — <a href="../index.html">back to the hub</a></p>
+    <p class="motto">Per aspera ad astra — through hardship to the stars</p>
+  </footer>
+</div>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+</body>
+</html>

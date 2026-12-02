@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>the_city_remembers_its_static — gigglebitch presets</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<style>
+:root{
+  color-scheme: dark;
+  /* direction 04 tokens */
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --acc:var(--green);
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#111110; --surface-3:#1c1c17;
+  --ink-dim:#a3a294; --muted:#a3a294;
+  --line-strong:#4d4d40;
+  --green-soft:#8dffb0; --green-bg:#0a2412;
+  --pink:#FF00C8; --amber:#E8A020; --amber-bg:#2b1f04;
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,sans-serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#F6F1DF; --surface-2:#EFE6CF; --surface-3:#E2D8B4;
+  --ink:#1e281b; --ink-dim:#3c4a33; --muted:#5f6d52; --dim:#5f6d52; --faint:#8a8468;
+  --line:#b0a37f; --line-strong:#4d5f3a;
+  --green:#0a7a30; --green-soft:#0a7a30; --green-bg:#d9e7c2;
+  --pink:#bc145c; --magenta:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6; --gold:#96600a; --red:#c22a00;
+  --chip:#e4dcbc; --accent-ink:#f4efdb;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink-dim:var(--dim);--focus:var(--cyan);--stage-a:var(--surface-2);--stage-b:var(--bg-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); gigglebitch animates .layout/.topbar on a
+   VHS flash (shared animates .wrap). */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,end) both; }
+</style>
+<style>
+.static-wrap{max-width:1100px;margin:0 auto;padding:1rem}
+.static-wrap .preset-grid a{display:block;text-decoration:none;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.45rem .6rem;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.8rem}
+.static-wrap .preset-grid a:hover{border-color:var(--ink-dim)}
+.static-wrap .preset-grid a b{display:block;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.static-wrap .preset-grid a span{color:var(--ink-dim);font-size:.72rem}
+.static-wrap pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;overflow-x:auto;white-space:pre;font-size:.85rem;line-height:1.5}
+.static-wrap .hint{color:var(--ink-dim)}
+</style>
+
+</head>
+<body>
+<header class="topbar"><b>gigglebitch</b><span class="hint">glitch layer composer</span><a href="/">open the tool</a></header>
+<main class="static-wrap">
+<p><a href="/presets/">← all presets</a></p>
+<h1>the_city_remembers_its_static</h1>
+<p class="hint">7 layers · the exact .glitch text the tool loads for this preset — copy it into the tool's DSL box, or save it as <code>the_city_remembers_its_static.glitch</code>.</p>
+<pre>bit_plane plane=1..3 | screen 0.5
+row_echo echoes=15..30 max_gap=30..80 | difference 0.55
+channel_smear window=35..75 mode=max | screen 0.7
+automata iterations=5..9 thresh=0.4..0.55 mode=erode | multiply 0.6
+dither levels=2..4 | hard_light 0.5
+ascii palette=static_litany detector=edges cell=9 stochastic=true | normal
+jpeg_corrupt hits=6..14 | overlay 0.5
+</pre>
+</main>
+
+</body>
+</html>

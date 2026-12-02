@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recomp Vault — Native Decomp & Static Recomp Catalog</title>
+  <meta name="description" content="Curated catalog of native game decompilations and static recompilations for PC. Direct downloads, asset requirements, and Recomp Launcher integration.">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="vault-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">RECOMP // VAULT</div>
+        <h1>Native Decomp & Static Recomp Catalog</h1>
+        <p class="subtitle">High-performance PC ports, static binary recompilations, and source preservation releases.</p>
+      </div>
+      <div class="header-meta">
+        <div class="meta-pill" id="status-pill">
+          <span class="dot"></span>
+          <span id="catalog-status">Loading Catalog...</span>
+        </div>
+        <a href="#client-guide" class="btn-outline-client">Launcher Interop (recomp://)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="vault-main">
+    <!-- Filter and Search Toolbar -->
+    <section class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="search-input" placeholder="Search by game title, platform, port type, or tags..." autocomplete="off">
+        <button id="clear-search" class="clear-btn" aria-label="Clear search" style="display:none">&times;</button>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">System:</span>
+        <div class="filter-pills" id="system-filters">
+          <button class="pill active" data-system="all">All</button>
+          <button class="pill" data-system="N64">N64</button>
+          <button class="pill" data-system="PS2">PS2</button>
+          <button class="pill" data-system="PS1">PS1</button>
+          <button class="pill" data-system="PC">PC</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Port Type:</span>
+        <div class="filter-pills" id="port-filters">
+          <button class="pill active" data-port="all">All</button>
+          <button class="pill" data-port="static-recomp">Static Recomp</button>
+          <button class="pill" data-port="c-decomp">C Decomp</button>
+          <button class="pill" data-port="source-port">Source Port</button>
+        </div>
+      </div>
+
+      <div class="filter-group stats-group">
+        <span id="results-count" class="results-badge">Showing 0 titles</span>
+      </div>
+    </section>
+
+    <!-- Games Grid -->
+    <section class="catalog-container">
+      <div id="games-grid" class="games-grid">
+        <!-- Rendered by app.js -->
+      </div>
+      <div id="empty-state" class="empty-state" style="display: none;">
+        <h3>No matching releases found</h3>
+        <p>Try resetting filters or searching with different keywords.</p>
+        <button id="reset-filters-btn" class="btn-accent">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- Recomp Launcher & Protocol Integration Guide -->
+    <section id="client-guide" class="client-guide">
+      <div class="guide-card">
+        <div class="guide-header">
+          <h3>⚡ Recomp Launcher & CLI Ecosystem</h3>
+          <span class="tag-tech">Windows & WSL</span>
+        </div>
+        <p>This web catalog pairs with the native <strong>Recomp Launcher</strong> (Tauri v2) and <strong>recomp-cli</strong> binary. Clicking <code>Install via Launcher</code> invokes the registered <code>recomp://install/&lt;id&gt;</code> custom URI protocol.</p>
+        
+        <div class="guide-features">
+          <div class="feature-item">
+            <strong>☁ Google Drive Sync</strong>
+            <span>Automatic rolling save backups (last 5 snapshots) synced to your private <code>RecompVault/</code> on Google Drive.</span>
+          </div>
+          <div class="feature-item">
+            <strong>💻 Terminal / TUI Parity</strong>
+            <span>Run <code>recomp-cli launch &lt;id&gt;</code> or <code>recomp-cli sync</code> directly in PowerShell, Cmder, or WSL.</span>
+          </div>
+          <div class="feature-item">
+            <strong>🛡 Clean Local Installs</strong>
+            <span>All ports unpack cleanly into <code>%LOCALAPPDATA%\RecompLauncher\</code> with zero system registry pollution.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="vault-footer">
+    <div class="footer-inner">
+      <div>Recomp Vault • Static catalog built for <a href="https://casuconsulto.click" target="_blank" rel="noopener">casuconsulto.click</a></div>
+      <div class="footer-links">
+        <a href="./catalog.json" target="_blank">Raw JSON Catalog</a>
+        <span class="sep">•</span>
+        <span>Independent open-source game preservation</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

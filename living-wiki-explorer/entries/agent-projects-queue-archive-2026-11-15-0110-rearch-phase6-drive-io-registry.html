@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase6-drive-io-registry — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase6-drive-io-registry</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase6-drive-io-registry.md · 2345 bytes · id 97c3c48beb0e</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 6 — drive-io unification + full tag registry</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 6 and §3c. depends on phases 1–5. this touches tacitus and gemini too, so it&#39;s last among the plumbing phases.</p><p><strong>what:</strong></p><ul><li><code>drive-io</code>: a single read/write/list/append-by-path interface with two backends (the google drive api for tacitus/gemini, the <code>~/drive</code> mount for markus). the caller passes a path, never an id, never a mount point. this is what lets a script written on the macbook run elsewhere and vice versa, and it&#39;s what the project manifests (phase 7) use to read each other&#39;s outputs.</li><li>the full tag registry: complete the registry from phase 0 to cover every tag (relay, watcher, doma, readme), with the exclusion list recorded in the registry, not a literal buried in code. the relay&#39;s table, the watcher&#39;s table, doma&#39;s training prompt, and the queue readme are all generated or checked against this file.</li></ul><p><strong>files:</strong> the <code>drive-io</code> module; the full tag registry file; the relay and watcher (use <code>drive-io</code> instead of their own drive access); doma&#39;s training prompt (regenerated/checked against the registry). <strong>unblocks:</strong> a script written on the macbook can run elsewhere and vice versa; adding a tag becomes a one-line registry change; the projects (phase 7) can read each other&#39;s outputs by path. <strong>test:</strong> a script that reads a drive file by path works identically whether it runs via the api backend or the mount backend; adding a tag to the registry and regenerating the relay&#39;s table picks it up without a code edit.</p><h2>updates</h2><h3>2026-11-15 03:24 — markus</h3><p>done.</p><ul><li>wired <code>drive_io</code> (<code>read_text</code>, <code>write_text</code>, <code>append_text</code>, <code>exists</code>) into <code>~/miscellanea/bin/signal-relay.py</code> and <code>~/miscellanea/bin/queue-watcher.py</code> for Drive file operations.</li><li>updated <code>agent-projects/tags.md</code> to include <code>[teach:&lt;id&gt;]</code> and <code>[probe:&lt;id&gt;]</code>, and updated <code>agent-projects/lib/tags.py</code> to strip <code>&lt;...&gt;]</code> placeholders cleanly when building <code>excluded_tags</code>.</li><li>added <code>test_tags_registry_dynamic_pickup</code> and <code>test_drive_io_backend_parity</code> to <code>agent-projects/lib/test/test_lib.py</code>.</li><li>harness run (<code>~/bin/run-tests lib queue-watcher signal-relay</code>): <code>11 passed in 55.66s</code> (<code>=== run-tests: PASS ===</code>).</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

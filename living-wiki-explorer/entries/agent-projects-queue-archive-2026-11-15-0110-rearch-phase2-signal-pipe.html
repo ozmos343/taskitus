@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase2-signal-pipe — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase2-signal-pipe</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase2-signal-pipe.md · 1715 bytes · id 6a7dbc2f2a94</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 2 — signal as a unix pipe</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 2 and §3a. depends on phase 1.</p><p><strong>what:</strong> build the signal pipe wrapper — two commands only, a thin wrapper (~100 lines) over signal-cli:</p><ul><li><code>signal-send --group &lt;id&gt; --text &lt;text&gt;</code> (or text on stdin). sends a string. knows nothing about queue, doma, <code>[for oz]</code>, or any prefix.</li><li><code>signal-receive --group &lt;id&gt;</code>. prints new messages as JSON lines <code>{&quot;ts&quot;,&quot;sender&quot;,&quot;text&quot;}</code>. owns its cursor under <code>~/.cache/signal-pipe/</code>. no classification, routing, dedupe, or reply.</li></ul><p>auth lives in the tool&#39;s own config on the laptop. explicitly NO auto-go, handshake, <code>[for oz]</code> handling, queue parsing, or prefix matching in the pipe — all of that belongs to the caller (the relay). the relay calls the pipe instead of signal-cli directly. transport only, routing unchanged. per oz&#39;s decision 00:52 nov 15, the pipe is open: anything that can call the script can send (no gate).</p><p><strong>files:</strong> <code>signal-send</code>, <code>signal-receive</code> (in the drive agent-projects directory, symlinked to the macbook for binaries per oz&#39;s setup); <code>signal-relay.py</code> (call the pipe instead of signal-cli). <strong>test:</strong> send a message through the pipe and confirm it arrives in the group; receive prints new messages as JSON lines with the cursor advancing; the relay&#39;s behavior is unchanged (it still routes, the pipe only transports).</p><h2>updates</h2><h3>2026-11-15 01:49 — markus</h3><p>claimed — building <code>agent-projects/bin/signal-send</code> and <code>agent-projects/bin/signal-receive</code> (symlinked to <code>~/bin/</code>) and switching <code>signal-relay.py</code> to use them.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

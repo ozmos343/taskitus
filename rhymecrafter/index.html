@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>barback</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<header>
+  <h1 class="display banded" data-text="barback">bar<span>back</span></h1>
+  <p>write it. hear how it lands. rhyme by sound, not spelling.</p>
+  <button id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+  <button id="bgToggle" type="button" aria-pressed="true">Living background · on</button>
+  <div id="status">loading lexicon…</div>
+</header>
+<main>
+  <aside>
+    <h2>pieces</h2>
+    <ul id="pieces"></ul>
+    <button id="newPiece">+ new piece</button>
+    <p class="empty" style="margin-top:12px">pieces live in this browser (localStorage). nothing is sent anywhere.</p>
+  </aside>
+  <section class="editor">
+    <div class="title-row">
+      <input id="title" placeholder="untitled piece" autocomplete="off">
+      <div class="lang-toggle" role="group" aria-label="Piece language">
+        <button id="langEn" type="button" aria-pressed="true">en</button>
+        <button id="langDe" type="button" aria-pressed="false">de</button>
+      </div>
+    </div>
+    <div class="editor-wrap">
+      <div id="gutter" aria-hidden="true"></div>
+      <div id="body" contenteditable="true" spellcheck="false" autocapitalize="off" autocorrect="off" data-placeholder="write your lines here…"></div>
+    </div>
+    <div>
+      <button id="deletePiece" class="danger">delete this piece</button>
+      <span id="saveState" style="color:var(--muted); font-size:12px; margin-left:8px;"></span>
+    </div>
+    <p class="empty">a word lights up once another word in the piece shares its rhyme family — single words stay plain. suggestions follow the word at your caret; click a suggestion to insert it at the caret.</p>
+  </section>
+  <section class="inspector">
+    <h2>word inspector</h2>
+    <div class="lookup-row">
+      <input id="lookup" placeholder="look up a word…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button id="followText" type="button" style="display:none">follow text</button>
+    </div>
+    <div id="inspector"><p class="empty">tap a word in your piece and its rhymes land here — or look any word up above.</p></div>
+  </section>
+</main>
+<footer>
+  lexicon: <span id="lexStats">…</span> · english (cmudict → ipa) + german (ipa-dict → ipa, lazy-loaded when a piece switches to de).
+  rhyme rules: perfect = same stressed rime, excluding multi words · multi = onset-extended rime, strictly longer than the rime (take is a multi of mistake) · slant = same stressed vowel, rime with one extra consonant · assonance = same stressed vowel, excluding slant and multi matches. every group capped at 120.
+  highlighting groups by rhyme family, not exact rime: same stressed vowel, final consonants in the same close class — wave / grave / displayed / conveyed / delayed all light up as one family; pain / gain are another; weight is another still.
+  slant note: the original returned fewer slant matches (cat 8, dog 3) — this port returns the full matching set for the same rule (cat 220, dog 12), wave 0 in both.
+</footer>
+<script src="rhyme.js"></script>
+<script src="app.js"></script>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel="header, aside, .inspector, footer, .editor-wrap, .title-row, .editor>div, .editor>p"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script>/* rhyme: the theme toggle lives in app.js — redraw the glyph field
+   (pale glyphs flip dark on paper) when the theme changes. Kept from the
+   old inline glyph-field script, which had this observer built in. */
+if(window.__glyph && window.MutationObserver){
+  var themeObs = new MutationObserver(function(muts){
+    for(var i = 0; i < muts.length; i++){
+      if(muts[i].attributeName === "data-theme"){ window.__glyph.redraw(); break; }
+    }
+  });
+  themeObs.observe(document.documentElement, { attributes:true });
+}</script>
+</body>
+</html>

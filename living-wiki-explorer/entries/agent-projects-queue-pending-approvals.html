@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pending-approvals — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue.html">&larr; queue</a></p>
+<div class="reader"><h1>pending-approvals</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue</span><span class="pill">2026-11-20</span></p>
+<p class="meta">file: pending-approvals.md · 747 bytes · id 817d3406ae87</p>
+<h1>pending approvals</h1><p>things the unattended run hit that need oz&#39;s approval. one line each: time, queue item, what it needs, why. the run logs the item and moves on — nothing here blocks anything else.</p><ul><li>2026-11-16 03:17 | 2026-11-16-0243-fix-headless-eitri-run-command-fork-exec.md | host root/sudo to register <code>qemu-x86_64</code> in <code>binfmt_misc</code> (or provide native <code>agy</code> binary) | <code>agy.real</code> self-execs <code>/proc/self/exe</code> on <code>run_command</code>, failing with <code>EINVAL</code> without <code>binfmt_misc</code></li><li>2026-11-20 18:45 | 2026-11-20-1247-token-counting-apparatus.md | unsandboxed host run for agy live verification | agy requires host network and write access to ~/.gemini/antigravity-cli to execute real plan-mode invocation and verify on-disk CLI DB reconciliation</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

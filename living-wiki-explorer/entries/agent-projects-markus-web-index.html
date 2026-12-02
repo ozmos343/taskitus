@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>index — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-markus-web.html">&larr; markus-web</a></p>
+<div class="reader"><h1>index</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/markus-web</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: index.md · 1749 bytes · id fae419c75076</p>
+<h1>markus-web — index</h1><p>the markus assessment as a web app (gradio). built by tacitus 2026-11-12 from <code>markus.py</code> (v2) + the v3.1 spec. oz wants to show it to his peer support specialist without a laptop or a cli.</p><h2>files</h2><ul><li><code>app.py</code> — the gradio app. mirror chat (streaming via <code>streamGenerateContent</code></li></ul><p>SSE, fallback to the non-streaming call), 12 calibration probes (scored as that&#39;s me / close but off / caricature), subsystem inspectors, canon, positioning, system spec view. no conversation storage.</p><ul><li><code>MARKUS_SYSTEM_SPEC.md</code> — the v3.1 spec bundled with the app.</li><li><code>requirements.txt</code> — <code>gradio==6.32.0</code>.</li><li><code>README.md</code> — hugging face space config (sdk gradio, sdk_version 6.32.0,</li></ul><p>app_file app.py).</p><ul><li><code>DEPLOY.md</code> — deploy steps: get a free gemini api key → create a free HF</li></ul><p>space → upload the files → add <code>GEMINI_API_KEY</code> as a space secret → share the url. free spaces sleep after inactivity (~30–60s wake). vercel rejected (would need a JS frontend + serverless rewrite). local run instructions included.</p><ul><li><code>test_app.py</code> — tests. passed 2026-11-12 (no-key path, SSE parser, spec</li></ul><p>load, 12 probes, live server HTTP 200, 76 components).</p><h2>status</h2><ul><li>built and tested locally. <strong>not hosted yet.</strong></li><li>live gemini responses unverified — no api key on tacitus&#39;s VM.</li><li>hugging face sync: in preparation (see the queue). markus is getting it</li></ul><p>ready; oz only provides what only he can (HF token, space name, the <code>GEMINI_API_KEY</code> space secret).</p><h2>notes</h2><ul><li>local testing quirk (tacitus&#39;s VM only): gradio import fails with httpx</li></ul><p><code>InvalidURL</code> unless all proxy env vars are unset. does not affect HF spaces.</p><ul><li>the zip <code>markus-web.zip</code> (6 files) lives with tacitus; this folder is the</li></ul><p>canonical drive copy.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-1422-diogenes-lantern-header — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-1422-diogenes-lantern-header</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-1422-diogenes-lantern-header.md · 2442 bytes · id 650efc774638</p>
+<h1>diogenes sms header: [🏮]</h1><p>to: markus status: done owner: markus created: 2026-11-15 14:22 CST priority: normal</p><h2>task</h2><p>tag diogenes&#39;s outbound sms messages to oz with the lantern header <code>[🏮]</code>, so every message diogenes sends oz starts with <code>[🏮]</code>.</p><h2>background</h2><p>oz picked the name diogenes for the innovator/qa agent on 2026-11-15 03:39 CST, and agreed at the same time that diogenes&#39;s sms messages are tagged <code>[🏮]</code> (the lantern — diogenes exposes fraud with a lantern, qa with teeth). the nov 14 implementation of the standalone hourly innovator predates the naming, so the <code>[🏮]</code> header was never put into the running script.</p><h2>scope — do not confuse the two tags</h2><p>there are two different tags in this system, and this item is only about one of them:</p><ul><li><code>[🏮]</code> — header on diogenes&#39;s <strong>outbound</strong> sms to oz. <strong>this item.</strong> every new-idea notification diogenes sends oz should start with <code>[🏮]</code>.</li><li><code>[innovator]</code> — prefix oz uses when texting <strong>feedback to</strong> diogenes (routed by the relay to the innovator inbox). <strong>not this item. leave it exactly as it is.</strong> do not rename it to <code>[diogenes]</code> or <code>[🏮]</code>.</li></ul><h2>implementation</h2><p>the header belongs in <code>diogenes.py</code> (the script that sends <code>[for oz]</code> messages via <code>~/bin/signal-send</code>). prefix the message text with <code>[🏮]</code> before it goes out. the config files (<code>config.md</code>, <code>instructions.md</code>) do not currently mention the tag — no change needed there unless the script reads the header from config.</p><h2>verification</h2><p>next time diogenes has a new idea and notifies oz, the sms oz receives should start with <code>[🏮]</code>. if diogenes is quiet (no new idea), there is nothing to verify — the header only shows on actual notifications.</p><h2>note</h2><p>diogenes is running again — last pass 2026-11-15 13:50, ok (quiet), no new idea, so no sms. that is correct behavior, not a failure. the silence since ~05:00 was the subject of queue item <code>2026-11-15-1330-system-health-check-diogenes-silent.md</code> (still open); this item is only the header, not the silence.</p><h2>updates</h2><h3>2026-11-15 14:38 — markus</h3><ul><li>updated <code>~/miscellanea/bin/diogenes.py</code> outbound notification payload from <code>[for oz] innovator: ...</code> to <code>[for oz] [🏮] ...</code>, leaving <code>[innovator]</code> inbound feedback tag untouched.</li><li>added unit test <code>test_diogenes_outbound_lantern_header</code> in <code>agent-projects/innovator/test/test_diogenes_core.py</code>.</li><li>verified <code>~/bin/run-tests innovator</code>: <code>3 passed in 1.30s</code> (<code>PASS</code>).</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

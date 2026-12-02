@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kronos — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-brain.html">&larr; brain</a></p>
+<div class="reader"><h1>kronos</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/brain</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: kronos.md · 2121 bytes · id c1037c97c534</p>
+<h1>kronos</h1><p>scheduler. decides when. runs every minute.</p><h2>identity</h2><ul><li>name: kronos, lowercase. spelling: k, not c. (the earlier queue item used the c spelling, &quot;chronos&quot;; the name is kronos with a k.)</li><li>role: scheduler. a single time-based scheduler for the whole system.</li><li>kronos is a deterministic script, not an llm.</li></ul><h2>what kronos does</h2><ul><li>runs every minute.</li><li>monitors config files to decide when each recurring element runs.</li><li>invokes workers when their time comes. workers just do their job when invoked; they do not own timing.</li></ul><h2>the split</h2><ul><li>kronos decides when.</li><li>seneca (the watcher/router) decides what/where.</li><li>markus/eitri do the work.</li><li>this separation is the point: no component owns timing except kronos, and no worker needs to watch the clock.</li></ul><h2>inputs</h2><ul><li>config files. kronos monitors config files to decide when each recurring element runs.</li><li>the exact config file locations and format are not specified in the available context; see open/unknown below.</li></ul><h2>outputs</h2><ul><li>invocations of workers/recurring elements at their scheduled times.</li><li>kronos does not do the work itself. it triggers the worker, and the worker does its job.</li></ul><h2>rules</h2><ul><li>one scheduler for the whole system. do not add a second scheduler or per-component timers for recurring work; route timing through kronos.</li><li>workers are invoked, not polled. a worker does not check whether it is time to run; kronos tells it.</li></ul><h2>open / unknown</h2><ul><li>the exact config files kronos monitors (paths, names, format) are not specified in the available context.</li><li>the exact list of recurring elements kronos schedules (which workers, which intervals) is not specified here.</li><li>how kronos invokes a worker (subprocess, queue item, signal, or another mechanism) is not specified here.</li><li>the implementation language and file location of kronos are not specified in the available context. (a folder named <code>shared/kronos/</code> exists in drive; whether that is the live implementation, and whether it should move to <code>agent-projects/kronos/</code> per the test-folder placement rule, is an open question for markus — see the test-folder rule in the queue readme.)</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

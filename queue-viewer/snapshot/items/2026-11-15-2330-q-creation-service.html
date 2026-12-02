@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>q creation service — agentic queue · static snapshot</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<style>
+:root{
+  color-scheme: dark;
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#101010; --surface-3:#171712;
+  --ink-dim:#a3a294; --muted:#6d6d60;
+  --line-strong:#4a4a3e;
+  --green-soft:#7dff9e; --green-bg:rgba(0,255,102,.12);
+  --pink:#FF00C8; --cyan-soft:#7df3e8; --amber:#E8A020; --amber-bg:rgba(232,160,32,.14);
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --font-serif:"Newsreader",Georgia,serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#EFE6CF; --surface-2:#E7DEC3; --surface-3:#ddd2ab;
+  --ink:#1a1a12; --ink-dim:#4a4a3c; --muted:#6d6d60;
+  --line:#c9c0a4; --line-strong:#55543f;
+  --green:#0b7a2e; --green-soft:#0b7a2e; --green-bg:#d9e7c2;
+  --pink:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6;
+  --chip:#e4dcbc; --accent-ink:#F3EFE3;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink2:var(--ink-dim);--ink3:var(--muted);--line2:var(--line-strong);--accent:var(--green);--open:var(--cyan);--open-bg:var(--chip);--prog:var(--amber);--prog-bg:var(--amber-bg);--stall:var(--pink);--stall-bg:var(--chip);--done:var(--green);--done-bg:var(--green-bg);--arch:var(--muted);--arch-bg:var(--chip);--ticket:var(--amber);--ticket-bg:var(--amber-bg);--comm:var(--cyan);--comm-bg:var(--chip);--code-bg:var(--surface-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); queue animates header/views/stats/toolbar/board/
+   footer on a VHS flash (shared animates .wrap); .bg-breathe is this
+   property's breathe layer (shared calls it .pulse). The .src .pulse
+   guard keeps the shared .pulse layer rule off the 8px live dot. */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+.bg-breathe{ position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 90% 55% at 50% -5%, var(--green), transparent 70%), radial-gradient(ellipse 70% 45% at 85% 105%, var(--magenta), transparent 70%); animation:breathe 11s ease-in-out infinite alternate; }
+body.vhs-flash header, body.vhs-flash .views, body.vhs-flash .stats, body.vhs-flash .toolbar, body.vhs-flash .board, body.vhs-flash footer{ animation:vhsjump .34s steps(2,end) both; }
+body.bg-off .bg-breathe{ display:none; }
+body.bg-off::after{ display:none; }
+.src .pulse{ position:static; inset:auto; animation:none; opacity:1; }
+body.bg-off .src .pulse{ display:block; }
+</style>
+<style>
+.snap-note{max-width:1320px;margin:0 auto;padding:12px 18px 0;font-size:13px;color:var(--ink-dim)}
+.snap-note a{color:var(--accent)}
+.snap-list{max-width:1320px;margin:0 auto;padding:12px 18px 40px}
+.snap-list h2{font-family:var(--font-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;margin:26px 0 12px}
+.snap-list .ticket{margin-bottom:10px;text-decoration:none;color:var(--ink)}
+.snap-list .ticket:hover{border-color:var(--line2)}
+header .head-in{max-width:1320px;margin:0 auto}
+.backbtn{display:inline-block;text-decoration:none}
+</style>
+
+</head>
+<body>
+<header><div class="head-in"><h1>agentic queue<span class="dot">.</span></h1><div class="src"><span class="pulse"></span><span>static snapshot</span></div><div class="head-actions"><a class="btn" href="/snapshot/">all items</a> <a class="btn primary" href="/">live view</a></div></div></header>
+<div class="snap-note"><b>static snapshot</b> · fetched 2026-11-26 23:35 CST · the live view at <a href="/">/</a> shows current data — this snapshot only changes when the site is redeployed.</div><main class="board"><article class="detail" style="grid-column:1 / -1"><div class="detail-head"><a class="btn backbtn" href="/snapshot/">← all items</a> <span class="t-top"><span class="pill done">done</span><span class="tag-arch">in archive/</span></span><h2>q creation service</h2><div class="fname mono">2026-11-15-2330-q-creation-service.md · <a href="https://docs.google.com/document/d/1qp-0xKl2iInLS9mTEbrrIwLH5J_hduOF/edit?usp=drivesdk&amp;ouid=117966294110673522858&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener">open in drive</a></div><dl class="meta-grid"><div><dt>status</dt><dd>done · archived</dd></div><div><dt>type</dt><dd>—</dd></div><div><dt>from</dt><dd>—</dd></div><div><dt>to</dt><dd>markus</dd></div><div><dt>owner</dt><dd>markus</dd></div><div><dt>created</dt><dd>2026-11-15 23:30 CST</dd></div><div><dt>modified</dt><dd>Nov 16, 12:53 AM</dd></div><div><dt>priority</dt><dd>normal</dd></div></dl></div><div class="detail-body"><div class="md"><h1>q creation service</h1>
+<h2>origin</h2>
+<p>oz, nov 15 2026 evening. diogenes (innovator/qa) finds actionable bugs and issues, but it can only write findings to <code>innovator/&lt;project&gt;.md</code> — there is no way for it to file a queue item, and no feedback loop confirming the item landed. oz wants a service for q creation, parallel to the q watcher (seneca): when diogenes finds something that should be worked on, there should be a way to respond back to it — not just &quot;good idea&quot; but &quot;file it&quot; — and it can interact with the q creation logic to create a new q file with the information it found, plus any feedback sent back to it with that request.</p>
+<h2>idea</h2>
+<p>a q creation service. it accepts a structured json payload (title, body, priority, owner/to, type) and creates a proper queue item file (<code>YYYY-MM-DD-HHMM-&lt;slug&gt;.md</code>) with correct frontmatter, validates the required fields, writes it to the queue folder, and returns the filename and item id as confirmation. the caller knows it landed and can reference it.</p>
+<p>two triggers, same service:</p>
+<ul><li>diogenes self-filing: it finds a bug or issue and files it itself.</li><li>oz-directed filing: oz replies to diogenes with <code>[innovator]</code> feedback saying &quot;file it&quot; — the watcher (seneca) routes that to the service instead of just logging it.</li></ul>
+<h2>work</h2>
+<ul><li>the service sits on top of the disk service (which does the actual write, already locked to the drive tree). the q creation service owns the queue schema: filename format, required frontmatter fields, validation.</li><li>define the payload format (required: title, body; optional: priority, owner/to, type). validate before writing — reject payloads missing required fields with a clear error.</li><li>on success return a structured result: filename, item id, status. on failure return the error. the result goes back to the caller (diogenes via janus, or the watcher) so the loop closes.</li><li>mark items filed by diogenes with provenance (e.g. a <code>filed-by: diogenes</code> field) so oz can see where they came from.</li><li>wire the two triggers: diogenes&#x27;s script-orchestrated loop can call the service when the llm flags something as file-worthy; the watcher routes an oz &quot;file it&quot; (via <code>[innovator]</code>) to the service with the finding attached.</li></ul>
+<h2>quota (oz, nov 15 23:32 CST)</h2>
+<p>self-filing is rate-limited so diogenes can&#x27;t spam the queue with items that don&#x27;t need to be made. it gets a quota: a maximum number of self-filed items per time period (exact numbers TBD — markus to propose, oz to set). oz-confirmed filing (oz says &quot;file it&quot;) is unlimited and does not count against the quota. the quota bounds volume, not quality — quality still rests on diogenes&#x27;s judgment and oz reviewing the queue. if the quota proves too loose or too tight, oz may revisit it or remove self-filing entirely.</p>
+<h2>verification</h2>
+<ul><li>diogenes can file a test item through the service and receives the filename/id back as confirmation.</li><li>the created file is a valid queue item (correct filename, frontmatter, parseable by the watcher and relay).</li><li>invalid payloads (missing title/body) are rejected with a clear error and no file is created.</li><li>the quota is enforced: self-filed items beyond the limit in a period are refused (with a clear error back to diogenes); oz-confirmed filings are never refused for quota.</li><li>the existing test harness still passes, and the disk service&#x27;s drive-tree lockdown is not bypassed (all writes go through the disk service).</li></ul></div><div class="updates-h">updates · 1</div><div class="update"><h4>2026-11-16 00:52 — markus</h4><div class="md"><ul><li>built <code>q</code> creation service in <code>agent-projects/q/q.py</code> + <code>~/miscellanea/bin/q</code> (<code>~/bin/q</code>), <code>README.md</code>, <code>manifest.md</code>, and <code>agent-projects/index.md</code> row.</li><li>validates required <code>title</code>/<code>body</code> and <code>priority</code>/<code>type</code>, formats <code>---</code>-delimited YAML frontmatter (<code>filed-by</code>, optional <code>oz-confirmed</code>), enforces <code>diogenes</code> self-filing quota (<code>3</code> items per <code>24h</code> in <code>~/.cache/q-quota.json</code>, bypassed when <code>oz_confirmed: true</code>), and routes all writes through <code>disk-service</code> (<code>caller=&quot;q&quot;</code> added to <code>DEFAULT_PERMISSIONS</code>).</li><li>wired <code>q_create</code> in <code>agent-projects/lib/orchestrator.py</code>, <code>file_items</code> in <code>~/miscellanea/bin/diogenes.py</code>, and <code>[innovator] file it</code> routing in <code>~/miscellanea/bin/seneca.py</code>.</li><li>verified <code>~/bin/run-tests</code>:</li><li><code>q</code>: <code>2 passed in 55.18s</code> (<code>PASS</code>)</li><li><code>disk-service</code>: <code>3 passed in 37.59s</code> (<code>PASS</code>)</li><li><code>innovator</code>: <code>3 passed in 3.50s</code> (<code>PASS</code>)</li><li><code>queue-watcher</code>: <code>3 passed in 2.98s</code> (<code>PASS</code>)</li></ul></div></div></div></article></main>
+<footer>read-only viewer for agent-projects/queue/ and agent-projects/innovator/ in google drive — queue statuses: open → in-progress → stalled → done → archived; items are markdown files with frontmatter and replies under ## updates. two item types: comms (date-named, informal) and tickets (Q-&lt;number&gt;, created by q); unassigned work goes to: pool for any worker to claim. innovator logs are one running file per project, maintained by diogenes (the innovator); observations are dated bullets under ## observations.</footer>
+
+</body>
+</html>

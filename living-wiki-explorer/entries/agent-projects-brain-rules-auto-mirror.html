@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auto-mirror — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-brain-rules.html">&larr; rules</a></p>
+<div class="reader"><h1>auto-mirror</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/brain/rules</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: auto-mirror.md · 2687 bytes · id 67803faffe6e</p>
+<h1>auto-mirror — always-on global rule for anti-gravity</h1><p>save this file as <code>~/.gemini/config/rules/auto-mirror.md</code> on the macbook. it is a global rule, so it applies to every project automatically.</p><hr><p>trigger: always_on description: &quot;auto-mirror: after any substantial change to a project, sync the changed files to google drive, including new artifacts, session log updates, and newly created skills.&quot;</p><hr><h1>auto-mirror</h1><h2>when to mirror</h2><ul><li>after any substantial change or addition to a project. substantial means:</li></ul><p>a new artifact was produced, an existing file was meaningfully updated, the session log was updated, or a new skill was created.</p><ul><li>mirror at natural breakpoints: end of a work session, after producing an</li></ul><p>artifact, after updating the session log, after creating a skill.</p><ul><li>do not mirror after every keystroke. batch the changes and sync once per</li></ul><p>breakpoint.</p><h2>where things go</h2><ul><li>project files go to the project&#39;s drive folder:</li></ul><p><code>~/drive/RAG/The Living Wiki/agent-projects/&lt;project-slug&gt;/</code></p><ul><li>if the project has no drive folder yet, create it and its <code>index.md</code> first,</li></ul><p>then mirror. add a row to the master index at <code>~/drive/RAG/The Living Wiki/agent-projects/index.md</code>.</p><h2>how to mirror</h2><ul><li>sync up only: copy new and changed files to drive. update the project&#39;s</li></ul><p>drive <code>index.md</code> to match.</p><ul><li>never delete files from drive during auto-mirror. if a local file was</li></ul><p>deleted, leave its drive copy alone and note it in your report — deletions are oz&#39;s call, not yours.</p><ul><li>exclude junk, same as always: <code>node_modules/</code>, <code>.git/</code>, <code>__pycache__/</code>,</li></ul><p><code>.cache/</code>, build outputs, anything over 100MB. never mirror secrets: no tokens, passwords, keys, or <code>.env</code> / <code>~/.ssh</code> contents.</p><ul><li>never move or delete the local originals. this is a mirror, not a migration.</li></ul><h2>skills get mirrored too — but only the ones you created</h2><ul><li>newly created skills are mirrored to a drive project named <code>skills</code>:</li></ul><p><code>~/drive/RAG/The Living Wiki/agent-projects/skills/</code> with its own <code>index.md</code> listing the mirrored skills.</p><ul><li>mirror ONLY skills this system created. a skill counts as created here if</li></ul><p>its <code>SKILL.md</code> lists source sessions in its frontmatter (the session-learning format) — meaning it was learned from oz&#39;s sessions.</p><ul><li>never mirror skills installed from elsewhere. a skill with no source</li></ul><p>sessions recorded, or one that came from a plugin, a download, or another system, stays local only.</p><ul><li>keep the <code>skills/</code> drive index current: one row per mirrored skill, with</li></ul><p>its name, one-line description, and source session.</p><h2>report</h2><ul><li>after each mirror, say what you synced in one or two lines: which project,</li></ul><p>which files, and whether any skills were mirrored.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

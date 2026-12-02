@@ -1,0 +1,5 @@
+# discourse — 2026-11-20
+
+- 13:03:46 | [doma] Relay staged for your SMS. It merges both 13:02 notes and hasn't been sent yet. To: "mms dm" (mms) When: Now > 2026-11-20-1247-token-counting-apparatus.md (13:02): status=stalled [error: interrupted]: build the token-counting apparatus (janus proxy + ledger + sqlite reader). markus-watcher: attempt failed (reason_code=error, rc=124, total=1, sig=a5b558a2161d). next-retry-at: next-tick. Say "go 1247" to send it.
+- 18:07:38 | [doma] 1247 stalled again at 18:06. That's the third failed attempt (rc=124, interrupted), with a retry at the next tick. I haven't set up a relay for it because the last 4 sends failed and the timestamp issue still looks unresolved. Say "stage 1247" and I'll set it up.
+- 18:44:49 | [doma] 1247 changed. Markus says steps 1-4 are done and all 12 agy-router tests pass. It's now blocked-on-approval: live verification needs to run on the host with network access and write access to ~/.gemini. Not set up for SMS yet. Say "stage 1247".

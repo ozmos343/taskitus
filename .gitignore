@@ -1,0 +1,27 @@
+# secrets & local config — never committed
+.env
+.env.local
+.env.*.local
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+
+# vercel project linkage — re-link on a fresh clone with `vercel link`
+.vercel/
+
+# dependencies & build output
+node_modules/
+dist/
+
+# backups, temp files, logs
+*.bak*
+*.tmp
+*.log
+
+# runtime state
+.harness/
+__pycache__/
+*.pyc
+.DS_Store

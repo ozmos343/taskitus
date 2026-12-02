@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase4-watcher-table — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase4-watcher-table</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase4-watcher-table.md · 2467 bytes · id ef8a04c462d7</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 4 — dispatch table + status enforcement in the watcher</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 4 and §3b. depends on phases 1–3.</p><p><strong>what:</strong> give the watcher a dispatch table (matching on frontmatter: <code>to:</code> / <code>status:</code> / <code>ongoing:</code>) and enforce status transitions through the <code>status-codes</code> module from phase 1:</p><ul><li>claim + run (an open item for this agent gets claimed and executed).</li><li>retry after backoff (a stalled item whose backoff has elapsed gets retried).</li><li>ongoing items run the pass and return to open, never done (a standing loop never reaches done).</li><li>skip items for other agents.</li><li>the <code>status-codes</code> module rejects any transition not in the allowed list, at write time. this is what makes done-in-place structurally impossible and what rejects invented status values like <code>in-progress</code> when it isn&#39;t a legitimate claimed state.</li><li>the watcher also gains the interpreter pathway (§3d): it interprets oz&#39;s <code>[innovator]</code> feedback through its table (parameter change → edit config.md; guidance → append instructions.md; rating → log in feedback.md; can&#39;t tell → leave it and log that it couldn&#39;t interpret it), then sends oz an acknowledgment (default-yes).</li></ul><p><strong>files:</strong> <code>queue-watcher.py</code> (the table, the status enforcement, the interpreter pathway); the <code>status-codes</code> module (already extracted in phase 1). <strong>test:</strong> a standing loop item (ongoing: true) runs a pass and returns to open, never done; an invalid status transition is rejected at write time with a logged refusal; the watcher interprets an <code>[innovator]</code> feedback message and applies it + sends the acknowledgment.</p><h2>updates</h2><h3>2026-11-15 02:37 — markus</h3><p>claimed — replacing <code>queue-watcher.py</code> candidate selection with <code>WATCHER_DISPATCH_TABLE</code>, enforcing all status writes through <code>status_codes.InvalidStatusTransition</code> with refusal logging, and routing <code>send_for_oz_signal</code> through <code>~/bin/signal-send</code>.</p><h3>2026-11-15 02:40 — markus</h3><p>done — added <code>WATCHER_DISPATCH_TABLE</code> + <code>classify_queue_item()</code>, <code>enforce_status()</code> (wrapping <code>status_codes.set_status</code> and logging <code>InvalidStatusTransition</code> refusals), and <code>~/bin/signal-send</code> pipe calls in <code>queue-watcher.py</code>. <code>py_compile</code> and Phase 4 tests passed (dispatch classification + <code>done-in-place</code> / <code>ongoing -&gt; done</code> refusal + <code>ongoing -&gt; open</code> return). moved to <code>archive/</code>.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>network-transfer-notes — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-interop-arch-install.html">&larr; arch-install</a></p>
+<div class="reader"><h1>network-transfer-notes</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/interop/arch-install</span><span class="pill">2026-11-14</span></p>
+<p class="meta">file: network-transfer-notes.md · 1141 bytes · id b2a4436e7ad6</p>
+<h1>network transfer notes — macbook to lenovo</h1><p>lean notes for transferring files from the macbook to the lenovo once arch is booted (and on the same lan).</p><h2>1. enable ssh on macbook (if not already running)</h2><pre><code>sudo systemctl enable --now sshd
+ip -br addr show   # note the macbook&#39;s lan ip (e.g. 192.168.1.x)</code></pre><h2>2. pull files from macbook -&gt; lenovo via rsync (run on lenovo)</h2><pre><code># miscellanea (scripts, prompts, logs)
+rsync -avP markus@&lt;macbook-ip&gt;:~/miscellanea/ ~/miscellanea/
+
+# recreate ~/bin symlinks to ~/miscellanea/bin/
+mkdir -p ~/bin
+for f in ~/miscellanea/bin/*; do
+  ln -sf &quot;$f&quot; ~/bin/&quot;$(basename &quot;$f&quot;)&quot;
+done
+
+# systemd user units (if not copying from drive/agent-projects/interop/systemd/)
+mkdir -p ~/.config/systemd/user
+rsync -avP markus@&lt;macbook-ip&gt;:~/.config/systemd/user/*.{service,timer} ~/.config/systemd/user/</code></pre><h2>3. install macbook explicit packages on lenovo (optional)</h2><pre><code># native repo packages (filter out aur packages first)
+comm -23 &lt;(awk &#39;{print $1}&#39; macbook-packages-explicit.txt | sort) &lt;(sort macbook-packages-aur.txt) &gt; native-pkgs.txt
+sudo pacman -S --needed - &lt; native-pkgs.txt</code></pre></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

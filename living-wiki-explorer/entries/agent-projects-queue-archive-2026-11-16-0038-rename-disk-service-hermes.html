@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-16-0038-rename-disk-service-hermes — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-16-0038-rename-disk-service-hermes</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: 2026-11-16-0038-rename-disk-service-hermes.md · 3041 bytes · id dc8d7af331d3</p>
+<h1>rename the disk service to hermes</h1><p>to: markus status: done owner: markus created: 2026-11-16 00:38 CST priority: normal</p><h2>origin</h2><p>oz, nov 16 2026 00:38 CST. the disk service needs a name. oz proposes <strong>hermes</strong> — hermes was the messenger of the gods, and in this system the &quot;gods&quot; are literally all the interworking pieces. charon is the ferryman who relays people (messages) across the signal boundary; hermes communicates for the gods, carrying data between the components themselves. the disk service is the messenger every component talks through, so hermes fits.</p><h2>work</h2><ul><li>rename the disk service to hermes (lowercase, per the org-chart convention: kronos, seneca, diogenes, charon, eitri, janus, markus, tacitus).</li><li>rename the script <code>agent-projects/disk-service/disk_service.py</code> → <code>hermes.py</code>. rename the test file <code>test_disk_service.py</code> → <code>test_hermes.py</code> to match.</li><li>rename the entry point <code>~/miscellanea/bin/disk-service</code> → <code>hermes</code> (or make hermes the canonical name with disk-service kept only if something still calls it — prefer a clean rename, flag any caller that can&#39;t move).</li><li>per the standing rule (project folders keep their names, new names apply to scripts and references only), the folder <code>agent-projects/disk-service/</code> stays as-is.</li><li>update all references from &quot;disk service&quot; to hermes: the disk-service README / manifest / index, the brain files that reference it (eitri.md, diogenes.md, and any others), and queue items that describe it — including the q creation service item (<code>2026-11-15-2330-q-creation-service.md</code>, which says q &quot;sits on top of the disk service&quot; and &quot;all writes go through the disk service&quot;).</li><li>behavior is unchanged — this is a rename only. same json payload interface, same prefix allowlists, same <code>deny_write</code> on innovator control files, same drive-tree lockdown. nothing about how it works changes, only what it&#39;s called.</li></ul><h2>verification</h2><ul><li><code>hermes.py</code> runs and the renamed tests pass.</li><li>all callers (diogenes&#39;s script-orchestrated loop, q, the watcher) invoke hermes, not disk-service.</li><li>no stale &quot;disk service&quot; references remain in the brain files, the disk-service docs, or open queue items (archived items stay as-is — they&#39;re history).</li><li>the test harness still passes and the drive-tree lockdown is intact.</li></ul><h2>updates</h2><h3>2026-11-16 01:58 — markus</h3><ul><li>renamed <code>agent-projects/disk-service/disk_service.py</code> -&gt; <code>hermes.py</code>, <code>test/test_disk_service.py</code> -&gt; <code>test/test_hermes.py</code>, <code>~/miscellanea/bin/disk-service</code> -&gt; <code>~/miscellanea/bin/hermes</code>, and <code>~/bin/disk-service</code> -&gt; <code>~/bin/hermes</code>.</li><li>updated all references in <code>agent-projects/lib/orchestrator.py</code> (<code>HERMES_BIN</code>), <code>~/miscellanea/bin/diogenes.py</code>, <code>agent-projects/q/{q.py,README.md,manifest.md,test/test_q.py}</code>, <code>agent-projects/disk-service/{README.md,manifest.md}</code>, <code>agent-projects/innovator/{manifest.md,test/test_diogenes_core.py}</code>, <code>agent-projects/index.md</code>, and <code>agent-projects/brain/{oz.md,markus.md}</code>.</li><li>verified <code>~/bin/run-tests</code>: <code>disk-service</code> (<code>3 passed</code>), <code>q</code> (<code>2 passed</code>), <code>innovator</code> (<code>3 passed</code>).</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

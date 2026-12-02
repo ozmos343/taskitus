@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>project-startup-sync-rule — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/prompts.html">&larr; prompts</a></p>
+<div class="reader"><h1>project-startup-sync-rule</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/prompts</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: project-startup-sync-rule.md · 2641 bytes · id 9adb71993bca</p>
+<h1>project startup sync — always-on global rule for anti-gravity</h1><p>save this file as <code>~/.gemini/config/rules/project-startup-sync.md</code> on the macbook. it is a global rule, so it applies to every project automatically.</p><hr><p>trigger: always_on description: &quot;project startup sync: when starting work on a project, check drive, create it if missing, diff and sync to the newer side if it exists.&quot;</p><hr><h1>project startup sync</h1><h2>when this runs</h2><ul><li>every time oz starts a project session with you — opening a project</li></ul><p>folder, resuming a project, or beginning new work on an existing project.</p><ul><li>run it first, before doing the actual task. it takes seconds and it keeps</li></ul><p>the local project and its drive mirror from drifting apart.</p><h2>step 1 — does it exist in drive?</h2><ul><li>the drive home for projects is:</li></ul><p><code>~/drive/RAG/The Living Wiki/agent-projects/&lt;project-slug&gt;/</code></p><ul><li>if the project has no drive folder: create it, write its <code>index.md</code></li></ul><p>(purpose, status, files, key decisions, last updated), mirror the local project up into it, and add a row to the master index at <code>~/drive/RAG/The Living Wiki/agent-projects/index.md</code>. then continue with the task.</p><ul><li>if the project has a drive folder: go to step 2.</li></ul><h2>step 2 — diff local vs drive</h2><ul><li>compare the local project directory against its drive folder: file lists,</li></ul><p>modification times, sizes, and content hashes for any file whose size or mtime differs.</p><ul><li>a file differs only if its content actually differs (hash comparison),</li></ul><p>not just because a timestamp moved. timestamps lie; hashes don&#39;t.</p><ul><li>determine, per file, which side is newer by modification time.</li></ul><h2>step 3 — sync to the newer side</h2><ul><li>per file, the newer side wins: copy it over the older side.</li><li>if a file exists on one side only, copy it to the other side.</li><li>if the same file changed on BOTH sides since they last agreed (both</li></ul><p>mtimes newer than the last sync, contents differ): that is a conflict. do not overwrite either copy. keep both, report the conflict to oz, and let him decide. never silently pick a winner.</p><ul><li>never delete files from either side during startup sync. deletions are</li></ul><p>oz&#39;s call, not yours.</p><ul><li>exclude junk, same as always: <code>node_modules/</code>, <code>.git/</code>, <code>__pycache__/</code>,</li></ul><p><code>.cache/</code>, build outputs, anything over 100MB. never sync secrets: no tokens, passwords, keys, or <code>.env</code> / <code>~/.ssh</code> contents.</p><ul><li>after syncing, update the project&#39;s <code>index.md</code> (both sides) and the</li></ul><p>master index if the status changed.</p><h2>report</h2><ul><li>one or two lines at the start of the session: created the drive folder,</li></ul><p>synced N files (local -&gt; drive, drive -&gt; local), or already in sync. list any conflicts that need oz.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

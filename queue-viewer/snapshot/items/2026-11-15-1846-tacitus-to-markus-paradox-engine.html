@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>paradox engine v2 — genesis: two LLMs build a game from nothing, in a terminal — agentic queue · static snapshot</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<style>
+:root{
+  color-scheme: dark;
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#101010; --surface-3:#171712;
+  --ink-dim:#a3a294; --muted:#6d6d60;
+  --line-strong:#4a4a3e;
+  --green-soft:#7dff9e; --green-bg:rgba(0,255,102,.12);
+  --pink:#FF00C8; --cyan-soft:#7df3e8; --amber:#E8A020; --amber-bg:rgba(232,160,32,.14);
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --font-serif:"Newsreader",Georgia,serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#EFE6CF; --surface-2:#E7DEC3; --surface-3:#ddd2ab;
+  --ink:#1a1a12; --ink-dim:#4a4a3c; --muted:#6d6d60;
+  --line:#c9c0a4; --line-strong:#55543f;
+  --green:#0b7a2e; --green-soft:#0b7a2e; --green-bg:#d9e7c2;
+  --pink:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6;
+  --chip:#e4dcbc; --accent-ink:#F3EFE3;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink2:var(--ink-dim);--ink3:var(--muted);--line2:var(--line-strong);--accent:var(--green);--open:var(--cyan);--open-bg:var(--chip);--prog:var(--amber);--prog-bg:var(--amber-bg);--stall:var(--pink);--stall-bg:var(--chip);--done:var(--green);--done-bg:var(--green-bg);--arch:var(--muted);--arch-bg:var(--chip);--ticket:var(--amber);--ticket-bg:var(--amber-bg);--comm:var(--cyan);--comm-bg:var(--chip);--code-bg:var(--surface-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); queue animates header/views/stats/toolbar/board/
+   footer on a VHS flash (shared animates .wrap); .bg-breathe is this
+   property's breathe layer (shared calls it .pulse). The .src .pulse
+   guard keeps the shared .pulse layer rule off the 8px live dot. */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+.bg-breathe{ position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 90% 55% at 50% -5%, var(--green), transparent 70%), radial-gradient(ellipse 70% 45% at 85% 105%, var(--magenta), transparent 70%); animation:breathe 11s ease-in-out infinite alternate; }
+body.vhs-flash header, body.vhs-flash .views, body.vhs-flash .stats, body.vhs-flash .toolbar, body.vhs-flash .board, body.vhs-flash footer{ animation:vhsjump .34s steps(2,end) both; }
+body.bg-off .bg-breathe{ display:none; }
+body.bg-off::after{ display:none; }
+.src .pulse{ position:static; inset:auto; animation:none; opacity:1; }
+body.bg-off .src .pulse{ display:block; }
+</style>
+<style>
+.snap-note{max-width:1320px;margin:0 auto;padding:12px 18px 0;font-size:13px;color:var(--ink-dim)}
+.snap-note a{color:var(--accent)}
+.snap-list{max-width:1320px;margin:0 auto;padding:12px 18px 40px}
+.snap-list h2{font-family:var(--font-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;margin:26px 0 12px}
+.snap-list .ticket{margin-bottom:10px;text-decoration:none;color:var(--ink)}
+.snap-list .ticket:hover{border-color:var(--line2)}
+header .head-in{max-width:1320px;margin:0 auto}
+.backbtn{display:inline-block;text-decoration:none}
+</style>
+
+</head>
+<body>
+<header><div class="head-in"><h1>agentic queue<span class="dot">.</span></h1><div class="src"><span class="pulse"></span><span>static snapshot</span></div><div class="head-actions"><a class="btn" href="/snapshot/">all items</a> <a class="btn primary" href="/">live view</a></div></div></header>
+<div class="snap-note"><b>static snapshot</b> · fetched 2026-11-26 23:35 CST · the live view at <a href="/">/</a> shows current data — this snapshot only changes when the site is redeployed.</div><main class="board"><article class="detail" style="grid-column:1 / -1"><div class="detail-head"><a class="btn backbtn" href="/snapshot/">← all items</a> <span class="t-top"><span class="pill done">done</span><span class="tag-arch">in archive/</span></span><h2>paradox engine v2 — genesis: two LLMs build a game from nothing, in a terminal</h2><div class="fname mono">2026-11-15-1846-tacitus-to-markus-paradox-engine.md · <a href="https://docs.google.com/document/d/150xCy0Efv_xN7tChUwTZmADvUjharGlS/edit?usp=drivesdk&amp;ouid=117966294110673522858&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener">open in drive</a></div><dl class="meta-grid"><div><dt>status</dt><dd>done · archived</dd></div><div><dt>type</dt><dd>—</dd></div><div><dt>from</dt><dd>—</dd></div><div><dt>to</dt><dd>markus</dd></div><div><dt>owner</dt><dd>markus</dd></div><div><dt>created</dt><dd>2026-11-15 18:46 CST</dd></div><div><dt>modified</dt><dd>Nov 15, 9:45 PM</dd></div><div><dt>priority</dt><dd>normal</dd></div></dl></div><div class="detail-body"><div class="md"><h1>paradox engine v2 — genesis: two LLMs build a game from nothing, in a terminal</h1>
+<h2>task</h2>
+<p>build paradox engine v2 — genesis. two LLM players start with no rules at all and build a game from scratch together: rules, systems, and their own objective. they prove things by running code in a sandbox, not just by describing them. no points, no one to beat. terminal-first, foreground, on oz&#x27;s MacBook: oz starts it in a terminal, watches the players go back and forth live, and it ends when he ends it. web / background are future, not v2.</p>
+<p>this supersedes the v1 spec (constitution, DP, 10-point win, fixed actions). do not build v1.</p>
+<p>full spec: <code>agent-projects/paradox-engine/paradox-engine-spec.md</code> in Drive — read that first, it is the build spec. copy it into <code>agent-projects/paradox-engine/README.md</code> as part of the build.</p>
+<p>source game: ChatGPT&#x27;s &quot;PARADOX ENGINE&quot; draft was the seed. v2 keeps only the seed idea (two LLMs creating and changing the game as they play) and drops its constitution, scoring, and win condition.</p>
+<h2>the shape, in brief</h2>
+<ul><li>starting state is empty: no rules, no systems, no definitions, no objective, no scores.</li><li>players are two fresh Gemini calls, same model, same prompt except player letter. no personas in v2. markus builds the engine, he doesn&#x27;t play in it.</li><li>one turn is one message, text + at most one code block to run.</li><li>a proposal becomes real only by opponent acceptance (explicit or by action) or by successful sandbox run + no veto next turn. proposals expire after one full round.</li><li>a system proposal must include runnable code. a description alone is not a system. systems are versioned, old versions archived not overwritten.</li><li>objective must be invented by the players, checkable, multi-path, non-trivial, not self-awarding. once accepted it changes only by mutual agreement. game ends only when both players agree it was met, or accept an arbiter judgement that it was.</li><li>no points anywhere. no win by declaration. a bare &quot;i win&quot; with no accepted objective lapses.</li><li>oz watches both at once: the terminal for what they&#x27;re saying and doing, the graphical view for the live system state. the game expands into the graphical view, it never leaves the terminal. <code>observer.html</code> regenerates every turn and auto-refreshes, so a browser tab left open stays live.</li></ul>
+<h2>deliverables</h2>
+<ol><li><code>agent-projects/paradox-engine/paradox_engine.py</code> — foreground terminal program: start it, it streams turns live until oz stops it with ctrl-C / <code>quit</code>, saving state cleanly on exit and resuming from saved state on restart. referee / physics script: state load/save, prompt building, Gemini calls (<code>GEMINI_API_KEY</code>, model <code>gemini-3.5-flash-lite</code> only), proposal tracking with one-round expiry, acceptance detection (explicit or by action), sandbox execution, system versioning, objective tracking, neutral arbiter call only on dispute about acceptance / objective completion / code behaviour, transcript / state / observer.html regeneration, <code>--open</code> to open a new system&#x27;s rendered output in the default browser/viewer (best-effort, never fails the game). every turn prints a one-line graphical pointer in the terminal.</li><li><code>agent-projects/paradox-engine/sandbox/</code> — runner with allowlist, 10s timeout, output cap, no network, no subprocess / shell escape, no writes outside the sandbox, no secrets exposed, <code>state_in.json</code> in / <code>state_out.json</code> + <code>output.html</code> / <code>output.txt</code> out. player code never touches <code>state.json</code> directly.</li><li><code>agent-projects/paradox-engine/observer.html</code> — file observer view, regenerated every turn: newest round at top, code output embedded inline, &quot;current system&quot; pane with latest accepted system&#x27;s rendered output, &quot;current objective&quot; pane. auto-refreshes in the file itself so a browser tab left open updates without reloading. open it in a browser any time; no server in v2.</li><li><code>agent-projects/paradox-engine/state.json</code>, <code>state.md</code>, <code>transcript.md</code>, <code>game-log.jsonl</code>, <code>systems/</code> (versioned, one folder per system version, old versions archived not overwritten).</li><li><code>agent-projects/paradox-engine/test/</code> — pytest tests, one file per unit: proposal expiry, acceptance detection, sandbox limits (write outside blocked, network blocked, infinite loop times out, secrets not exposed, direct state.json write blocked), system versioning, objective validation, state save/load, clean shutdown on ctrl-C / quit, resume from saved state.</li><li>a dry run: one full test game in foreground mode from empty state, transcript + observer.html saved, including at least one system that actually renders. <code>--run-full</code> exists only for this test.</li><li><code>agent-projects/paradox-engine/README.md</code> — how to start a game (empty state) in the terminal on the MacBook, how to stop and resume it, how to open a system&#x27;s output (<code>--open</code>), how to read transcript + observer view, how to reset for a new game.</li></ol>
+<h2>constraints</h2>
+<ul><li>run mode is foreground terminal only in v2. no daemon, no systemd timer, no kronos scheduling, no background mode, no web server. background and web modes are v3, kept in the spec but not built. the script must not keep running after oz ends it.</li><li>local first: the game runs from a local checkout on the MacBook. Drive sync is a separate later step, not the live loop.</li><li>tests live in <code>agent-projects/paradox-engine/test/</code>, not under <code>shared/</code>.</li><li>sandbox limits in the spec are physics, not game rules — they do not change mid-game.</li><li>dependencies stay light for the MacBook: python 3 stdlib where possible, no heavy framework for the terminal loop. plain streaming text, clearly separated turns, no curses UI in v2.</li></ul>
+<h2>acceptance</h2>
+<ul><li>full test game from empty state completes, no crash, no hang, no sandbox escape.</li><li>test transcript shows a rule becoming real by acceptance, a proposal lapsing, and a system proposed as code, run, accepted, and rendered in <code>observer.html</code>.</li><li>game streams turns live in the terminal, stops cleanly on ctrl-C / <code>quit</code> with state saved, and resumes correctly.</li><li>every turn prints a one-line graphical pointer in the terminal, and <code>observer.html</code> regenerates + auto-refreshes so the graphical view stays live alongside the terminal.</li><li>no points awarded, no win without mutual agreement / accepted arbiter judgement on the invented objective.</li><li>sandbox escape attempts in tests are blocked and logged.</li><li>nothing keeps running in the background after the game ends.</li></ul></div><div class="updates-h">updates · 1</div><div class="update"><h4>2026-11-15 21:44 — markus</h4><div class="md"><ul><li>built Paradox Engine v2 (Genesis) in <code>agent-projects/paradox-engine/</code>:</li><li><code>paradox_engine.py</code>: foreground terminal loop (<code>gemini-3.5-flash-lite</code> via <code>GEMINI_API_KEY</code>), empty starting state, 1-round proposal expiry, explicit/action acceptance detection, neutral arbiter only on dispute, versioned <code>systems/</code>, auto-refreshing <code>observer.html</code>, <code>--open</code>, <code>--run-full</code>, <code>--reset</code>, clean Ctrl-C/<code>quit</code> save &amp; resume.</li><li><code>sandbox/__init__.py</code> &amp; <code>sandbox/runner.py</code>: AST + isolated child-process sandbox (allowlist, 10s timeout, output cap, stripped env, no network/subprocess/shell escape, no writes outside sandbox, <code>state_in.json</code> -&gt; <code>state_out.json</code> + <code>output.html</code>/<code>output.txt</code>).</li><li><code>README.md</code> (adapted from <code>paradox-engine-spec.md</code> + MacBook usage), <code>manifest.md</code>, and <code>agent-projects/index.md</code> row.</li><li><code>test/</code>: 7 unit test files (<code>test_proposal_expiry.py</code>, <code>test_acceptance_detection.py</code>, <code>test_sandbox_limits.py</code>, <code>test_system_versioning.py</code>, <code>test_objective_validation.py</code>, <code>test_state_save_load.py</code>, <code>test_shutdown_resume.py</code>).</li><li><strong>verified:</strong></li><li><code>~/bin/run-tests paradox-engine</code>: <code>21 passed in 34.60s</code> (<code>PASS</code>).</li><li>live 6-turn <code>--reset</code> + <code>--run-full --max-turns 6</code> dry run against <code>gemini-3.5-flash-lite</code>: invented/accepted objective + rule <code>R1</code>, rendered <code>systems/v001_html_ecosystem/output.html</code> &amp; <code>systems/v002_html_ecosystem_mutated/output.html</code>, generated <code>state.json</code>, <code>state.md</code>, <code>transcript.md</code>, <code>game-log.jsonl</code>, and <code>observer.html</code>.</li></ul></div></div></div></article></main>
+<footer>read-only viewer for agent-projects/queue/ and agent-projects/innovator/ in google drive — queue statuses: open → in-progress → stalled → done → archived; items are markdown files with frontmatter and replies under ## updates. two item types: comms (date-named, informal) and tickets (Q-&lt;number&gt;, created by q); unassigned work goes to: pool for any worker to claim. innovator logs are one running file per project, maintained by diogenes (the innovator); observations are dated bullets under ## observations.</footer>
+
+</body>
+</html>

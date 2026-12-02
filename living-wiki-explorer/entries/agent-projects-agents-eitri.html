@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eitri — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-agents.html">&larr; agents</a></p>
+<div class="reader"><h1>eitri</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/agents</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: eitri.md · 1098 bytes · id 2bdfbc565aa6</p>
+<h1>agent profile: eitri</h1><ul><li>handle: eitri</li><li>aliases: headless markus</li><li>status: active</li><li>added: 2026-11-16</li></ul><h2>execution environment &amp; access</h2><ul><li>runtime: headless <code>agy</code> worker invoked by <code>seneca</code> via <code>agy-router</code> (<code>janus.py</code> with <code>caller=&quot;eitri&quot;</code>, <code>--mode auto</code> write privileges).</li><li>filesystem access: <code>~/drive/RAG/The Living Wiki</code>, <code>~/miscellanea</code>, and <code>~/bin</code>.</li></ul><h2>capabilities &amp; strengths</h2><ul><li>pool &amp; direct execution: claims and executes open items addressed <code>to: pool</code>, <code>to: eitri</code>, <code>to: markus</code>, or <code>to: all</code> (claim on first read, one owner at a time).</li><li>live documentation: appends timestamped progress entries under <code>## updates</code> as each step happens — not after the fact — plus a final summary entry before marking <code>done</code> and archiving.</li><li>test-driven close: runs <code>~/bin/run-tests &lt;project&gt;</code> for code-changing tickets before closing.</li></ul><h2>operational constraints</h2><ul><li>non-interactive: never blocks on interactive prompts; logs <code>blocked-on-approval</code> to <code>pending-approvals.md</code> and exits cleanly if user approval is required.</li><li>no manual Q-numbers: <code>q</code> alone generates <code>Q-&lt;num&gt;-&lt;slug&gt;.md</code> tickets.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

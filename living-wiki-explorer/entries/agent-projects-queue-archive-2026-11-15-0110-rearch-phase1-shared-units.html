@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase1-shared-units — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase1-shared-units</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase1-shared-units.md · 2196 bytes · id 38e569db47ab</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 1 — extract shared units (queue-item, status-codes, sms-shorten, backoff)</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 1 and §3c. depends on phase 0 (the inventory).</p><p><strong>what:</strong> pull <code>queue-item</code>, <code>status-codes</code>, <code>sms-shorten</code>, and <code>backoff</code> out of <code>queue-watcher.py</code> and <code>signal-relay.py</code> into one module each under the drive agent-projects directory (the canonical home per oz&#39;s decision 00:59 nov 15 — drive is the source of truth, interop is transitional and sunsets on the laptop migration). pure extraction: move the code, keep the call sites behaving identically. no behavior change, no new features. the two scripts import the modules instead of carrying their own copies.</p><ul><li><code>queue-item</code>: parse/serialize a queue item, slug, audit format.</li><li><code>status-codes</code>: status vocabulary (open, in-progress, stalled, done, archived), reason codes, &quot;reason fields only when stalled,&quot; allowed transitions. it rejects invalid transitions at write time — this is what makes done-in-place structurally impossible.</li><li><code>sms-shorten</code>: the 280-char word-boundary rule.</li><li><code>backoff</code>: retry timing as a pure function.</li></ul><p><strong>files:</strong> the four modules; <code>queue-watcher.py</code> and <code>signal-relay.py</code> (imports only). <strong>test:</strong> the status module rejects a done-in-place write (a standing loop stamped done); existing behavior is identical (run the watcher and relay through their normal passes and confirm no change in output).</p><h2>updates</h2><h3>2026-11-15 01:44 — markus</h3><p>claimed — extracting <code>queue_item.py</code>, <code>status_codes.py</code>, <code>sms_shorten.py</code>, and <code>backoff.py</code> into <code>agent-projects/lib/</code> and wiring <code>queue-watcher.py</code> and <code>signal-relay.py</code> to import them.</p><h3>2026-11-15 01:48 — markus</h3><p>done — extracted <code>queue_item.py</code>, <code>status_codes.py</code>, <code>sms_shorten.py</code>, and <code>backoff.py</code> into <code>agent-projects/lib/</code>; updated <code>~/miscellanea/bin/queue-watcher.py</code> and <code>~/miscellanea/bin/signal-relay.py</code> to import them. <code>py_compile</code> passed on all modules/scripts; <code>status_codes</code> verified to reject <code>done-in-place</code>, bogus statuses, and <code>ongoing: true -&gt; done</code>. moved to <code>archive/</code>.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

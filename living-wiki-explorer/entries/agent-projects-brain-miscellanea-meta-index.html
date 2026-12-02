@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>index — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-brain-miscellanea-meta.html">&larr; miscellanea-meta</a></p>
+<div class="reader"><h1>index</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/brain/miscellanea-meta</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: index.md · 1082 bytes · id 62a35378d6dc</p>
+<h1>miscellanea — agent project index</h1><p>general machine bootstrap, environment configuration, and system diagnostic artifacts.</p><h2>status</h2><p>active / foundational</p><h2>files</h2><ul><li><code>SYSTEM-AUDIT.md</code> — full hardware, kernel, storage (btrfs), software runtime, and thermal profile snapshot of this machine (macbook5,1) generated during the nov 12, 2026 bootstrap.</li><li><code>DRIVE-MOUNT.md</code> — operational guide and systemd configuration for the rclone google drive mount.</li><li><code>SESSION-LOG.md</code> — turn-by-turn operational ledger tracking bootstrap, rules installation, and project sweep.</li><li><code>prompts/</code> — initial bootstrap and rule prompt files downloaded to kickstart the system.</li></ul><h2>key decisions</h2><ul><li>storage layout recorded as btrfs subvolumes on gpt rather than reiserfs/lvm.</li><li>documented qemu-x86_64 westmere wrapper required for running modern sse4.2+ binaries on the core 2 duo p8600.</li><li>installed permanent session-learning, living-wiki, and auto-mirror global rules in <code>~/.gemini/config/rules/</code>.</li><li>installed markus persona spec v3.1 as global <code>~/.gemini/GEMINI.md</code>.</li></ul><h2>last updated</h2><p>2026-11-12</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

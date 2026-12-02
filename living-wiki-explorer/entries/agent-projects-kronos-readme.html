@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-kronos.html">&larr; kronos</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/kronos</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: README.md · 1734 bytes · id 7ee1347ce695</p>
+<h1>kronos — unified 1-minute scheduler</h1><p><code>kronos</code> is the single clock for all recurring time-gated elements (<code>signal-relay</code>, <code>seneca</code> / watcher, <code>diogenes</code> / innovator). workers own no timing logic; they do their job when invoked.</p><h2>design choices</h2><ul><li><strong>single registry (<code>schedules.md</code>):</strong> all recurring elements live in one markdown table (<code>element</code>, <code>interval_min</code>, <code>offset_min</code>, <code>paused</code>, <code>command</code>) at <code>agent-projects/kronos/schedules.md</code>.</li><li><strong>runtime <code>last_run</code> state in <code>~/.cache/kronos-state.json</code>:</strong> keeps 1-minute state writes off Google Drive so Drive stays quiet.</li><li><strong>on-change + hourly drive heartbeat (<code>heartbeat.md</code>):</strong> writes to <code>agent-projects/kronos/heartbeat.md</code> via <code>heartbeat.py</code> only when status changes (flock skip, dispatch error, or recovery to <code>ok</code>) and once per hour with an hourly summary (<code>ticks</code>, <code>dispatches</code>, <code>skips</code>, <code>errors</code>).</li><li><strong>deterministic due check:</strong> on each 1-minute tick (<code>now_minute = int(now_epoch // 60)</code>), an unpaused element is due iff <code>(now_minute % interval_min) == (offset_min % interval_min)</code> and <code>last_run_epoch // 60 != now_minute</code>.</li><li><strong>non-blocking dispatch with per-element flock:</strong> due elements are launched via <code>subprocess.Popen</code> with a non-blocking <code>flock</code> held for the child&#39;s lifetime so overlapping ticks skip cleanly without blocking other elements.</li></ul><h2>systemd unit &amp; migrations</h2><ul><li>executable wrapper: <code>~/miscellanea/bin/kronos</code> -&gt; <code>~/bin/kronos</code> (<code>~/drive</code> is <code>noexec</code>).</li><li>single timer: <code>~/.config/systemd/user/kronos.timer</code> (<code>OnCalendar=<em>:</em>:00</code>, <code>AccuracySec=1s</code>) -&gt; <code>kronos.service</code>.</li><li>migrated onto kronos:</li><li><code>signal-relay</code> (<code>interval_min: 1</code>, <code>offset_min: 0</code>)</li><li><code>seneca</code> (<code>interval_min: 5</code>, <code>offset_min: 0</code>)</li><li><code>diogenes</code> (<code>interval_min: 60</code>, <code>offset_min: 1</code>)</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

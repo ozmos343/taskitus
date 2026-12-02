@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKILL — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-skills-aur-package-compilation.html">&larr; aur-package-compilation</a></p>
+<div class="reader"><h1>SKILL</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/skills/aur-package-compilation</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SKILL.md · 1170 bytes · id c2611f2e3001</p>
+<hr><p>name: aur-package-compilation description: Build, patch, and install Arch Linux packages locally using makepkg when standard repositories lack upstream fixes or legacy architecture flags. source sessions: 2026-05-06 snapd packaging</p><hr><h2>when to use</h2><p>Use when a required utility, daemon, or library on Arch Linux is missing from official repos or fails under standard binary distribution flags.</p><h2>procedure</h2><ol><li>Create a dedicated package directory containing <code>PKGBUILD</code> and installation metadata (<code>.SRCINFO</code>, <code>pkgname.install</code>).</li><li>Verify build dependencies and systemd unit paths within the <code>package()</code> function.</li><li>Build the package with <code>makepkg -s</code> (resolving dependencies via pacman) or inspect patches prior to compilation.</li><li>Install generated packages locally via <code>sudo pacman -U &lt;pkgname&gt;.pkg.tar.zst</code> to ensure full pacman database tracking.</li></ol><h2>gotchas</h2><ul><li>On low-memory or older dual-core CPUs, limit parallel compilation threads in <code>/etc/makepkg.conf</code> (<code>MAKEFLAGS=&quot;-j2&quot;</code>) to avoid OOM panics.</li></ul><h2>example</h2><p>From <code>snapd</code>: compiled and patched <code>snapd-2.75.2-1-x86_64.pkg.tar.zst</code> from source to establish systemd unit links and apparmor integration on Arch.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

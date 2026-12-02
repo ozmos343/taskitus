@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Hub deploy guard (Nov 30, 2026, fourth time this bit us): the hub
+# deploy set is the contract — any dir the hub serves must be in the
+# copy, or the live site silently loses those routes. This script
+# aborts instead of deploying a partial set. Use it for EVERY
+# projects-hub deploy; do not hand-roll the cp list.
+set -euo pipefail
+SRC="$HOME/workspace/vercel-apps/projects-hub"
+TMP="/tmp/projects-hub"
+REQUIRED="index.html assets how-i-use-ai infra hardchats api cad-pems .vercel"
+
+missing=()
+for item in $REQUIRED; do
+  [ -e "$SRC/$item" ] || missing+=("$item")
+done
+if [ "${#missing[@]}" -gt 0 ]; then
+  echo "ABORT: missing from source: ${missing[*]}" >&2
+  exit 1
+fi
+rm -rf "$TMP" && mkdir -p "$TMP"
+for item in $REQUIRED; do
+  cp -r "$SRC/$item" "$TMP/"
+done
+echo "deploy set OK: $(ls "$TMP" | tr '\n' ' ')"
+cd "$TMP"
+"$HOME/workspace/vercel-cli/node_modules/.bin/vercel" deploy --prod --yes --scope ozmos
+sleep 5
+for path in /hardchats/ /api/bouncer/outbox /cad-pems/ /; do
+  code=$(curl -s -o /dev/null -w "%{http_code}" "https://casuconsulto.click$path")
+  echo "https://casuconsulto.click$path -> $code"
+done

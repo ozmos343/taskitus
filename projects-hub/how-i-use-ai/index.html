@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>/* theme: dark-first. Dark is the default no matter the system
+   preference; the light paper variant applies only when a visitor picks
+   it with the taskbar toggle, and that choice persists. */
+(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<title>How I Use AI · oz</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  /* page-specific styles on top of the hub direction-04 tokens */
+  .wrap{max-width:880px}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  .toggle-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:26px 0 14px}
+  .kicker::before{content:"\25B8 "}
+  .lede{font-size:1rem;color:var(--ink-dim);margin:0 0 8px;max-width:44rem;line-height:1.6}
+  .lede strong{color:var(--ink)}
+  .dateline{font-size:.82rem;color:var(--muted);margin:0 0 8px}
+  .window{border:var(--border);background:var(--surface);box-shadow:var(--shadow);margin-top:18px}
+  .window .titlebar{cursor:default}
+  .window .titlebar:hover{border-bottom-color:var(--line-strong)}
+  .pbody{padding:20px 22px}
+  .pbody p{margin:0 0 12px;font-size:.95rem;color:var(--ink)}
+  .pbody p:last-child{margin-bottom:0}
+  .pbody p strong{color:var(--ink)}
+  .split{margin:16px 0 0;border-top:1px solid var(--line)}
+  .split>div{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .split dt{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+  .split dt.mine{color:var(--green)}
+  .split dt.ai{color:var(--cyan)}
+  .split dd{margin:0;font-size:.92rem;color:var(--ink)}
+  .tools{margin:18px 0 0;border:var(--border);background:var(--surface);box-shadow:var(--shadow)}
+  .tools .row{display:grid;grid-template-columns:170px 1fr;gap:18px;padding:16px 22px;border-top:1px solid var(--line)}
+  .tools .row:first-child{border-top:0}
+  .tools .row h3{margin:0;font-size:1rem;font-weight:700;color:var(--green)}
+  .tools .row p{margin:0;color:var(--muted);font-size:.92rem}
+  .dontuse{border:2px solid var(--amber);background:var(--surface);box-shadow:var(--shadow);margin-top:18px}
+  .dontuse .titlebar{background:var(--amber-bg);border-bottom:2px solid var(--amber)}
+  .dontuse .lead{font-size:1.05rem;font-weight:700;color:var(--ink);margin:0 0 12px}
+  .footnotes{margin-top:18px;border:var(--border);background:var(--surface);box-shadow:var(--shadow)}
+  .footnotes .fn{padding:16px 22px;border-top:1px solid var(--line);font-size:.88rem;color:var(--ink-dim)}
+  .footnotes .fn:first-of-type{border-top:0}
+  .footnotes .fn p{margin:0 0 8px}
+  .footnotes .fn p:last-child{margin-bottom:0}
+  .footnotes .fn2{margin:12px 0 0 2.75rem;padding:12px 0 0;border-top:1px dashed var(--line-strong);font-size:.84rem}
+  sup.fnref a{color:var(--amber);font-weight:700;text-decoration:none}
+  sup.fnref a:hover{color:var(--pink)}
+  .backlink{color:var(--amber);text-decoration:none;font-weight:700}
+  .backlink:hover{color:var(--pink)}
+  .sig{margin-top:22px;font-size:.95rem;color:var(--ink)}
+  @media (max-width:820px){ .split>div{grid-template-columns:1fr;gap:4px} .tools .row{grid-template-columns:1fr;gap:4px} .footnotes .fn2{margin-left:1.25rem} }
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="sysmark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9 L9 5 L13 10 L21 7" stroke="#FF00C8" stroke-width="2"/><path d="M3 12 L9 8 L13 13 L21 10" stroke="#00E5D0" stroke-width="2"/><path d="M3 15 L9 11 L13 16 L21 13" stroke="#00FF66" stroke-width="2"/></svg></div>
+<div class="wrap">
+  <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/how-i-use-ai$ <a href="../">cd .. — back to the hub</a></p>
+  <div class="toggle-row">
+    <button class="chip-btn theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+    <button class="chip-btn" id="bgToggle" type="button" aria-pressed="true" aria-label="Living background: animated glyph field, scan sweeps and rare VHS flashes">Living background · on</button>
+  </div>
+
+  <p class="kicker">A standing note</p>
+  <h1>How I Use AI</h1>
+  <p class="lede">I put a short rider on most things I publish saying how AI was involved in making them. This page is the standing version of that rider — the principles first, then how it actually breaks down area by area.</p>
+  <p class="dateline">November 2026</p>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>The principles</h2>
+      </div>
+    </div>
+
+    <div class="window">
+      <div class="titlebar"><span class="tb-light tone-green"></span><span class="tb-num">01</span><span class="tb-name">Capability first</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody"><p>I try not to ask AI to do anything I couldn&rsquo;t feasibly do myself — even when it can do it better than me. I want to be able to do the thing first. Speed and polish are reasons to use it; not being able to do it at all is a reason not to.</p></div>
+    </div>
+
+    <div class="window">
+      <div class="titlebar"><span class="tb-light tone-green"></span><span class="tb-num">02</span><span class="tb-name">I originate, AI refines</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody"><p>The idea, the analysis, the anecdote, the judgment — those are mine. AI handles pacing, structure, and turning raw material into a finished shape. The asymmetry is the point: it is a collaboration, but not an equal one.</p></div>
+    </div>
+
+    <div class="window">
+      <div class="titlebar"><span class="tb-light tone-green"></span><span class="tb-num">03</span><span class="tb-name">I direct, AI executes</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody"><p>I set the architecture and the constraints, and I keep the final call. AI drafts, builds, and proposes inside those constraints. When it pushes back or finds something better, that&rsquo;s useful — but the direction is set by me.</p></div>
+    </div>
+
+    <div class="window">
+      <div class="titlebar"><span class="tb-light tone-green"></span><span class="tb-num">04</span><span class="tb-name">An instrument, not an author</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody"><p>AI can arrange my music and sing my words back to me. It doesn&rsquo;t write the thing itself. A tool that plays what I wrote is an instrument; a tool that writes it for me would be the author, and that&rsquo;s a different arrangement than the one I have.</p></div>
+    </div>
+
+    <div class="window">
+      <div class="titlebar"><span class="tb-light tone-green"></span><span class="tb-num">05</span><span class="tb-name">Provenance, as a goal</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody"><p>I keep a distinction between what I brought into an interaction and what the AI brought in, because I don&rsquo;t want to claim provenance, authority, or awareness over something that wasn&rsquo;t in my brain beforehand. This is something I strive for, not something I can guarantee — the transparency reports I publish alongside my work, usually built with AI&rsquo;s help, are what document that separation.<sup class="fnref"><a href="#fn1" id="fnref1" aria-label="Footnote 1">1</a></sup></p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>By area</h2>
+      </div>
+    </div>
+
+    <div class="window area">
+      <div class="titlebar"><span class="tb-light tone-amber"></span><span class="tb-num">A1</span><span class="tb-name">Music</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody">
+        <p>Suno is where most of this happens. I bring it whole productions I already made and was responsible for crafting, plus guitar takes and ideas — material that already exists as mine — and it reworks that source material into new arrangements and vocals.</p>
+        <dl class="split">
+          <div><dt class="mine">Mine</dt><dd>The lyrics, the guitar parts, and whole preexisting productions I crafted, used as source material.</dd></div>
+          <div><dt class="ai">The AI&rsquo;s part</dt><dd>Reworking that source material — arranging and remixing it, and turning my lyrics into sung vocals.</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="window area">
+      <div class="titlebar"><span class="tb-light tone-amber"></span><span class="tb-num">A2</span><span class="tb-name">Writing</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody">
+        <p>Most of my writing starts as me talking — voice notes and raw transcripts, full of the actual thinking and half of the sentences missing. The analysis, the anecdotes, the tone, and the shape of the argument are set before AI touches any of it.</p>
+        <dl class="split">
+          <div><dt class="mine">Mine</dt><dd>The analysis, the anecdotes, the conceptual architecture, the tone constraints.</dd></div>
+          <div><dt class="ai">The AI&rsquo;s part</dt><dd>Pacing, structural refinement, and turning raw transcripts into cohesive blocks of prose.</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="window area">
+      <div class="titlebar"><span class="tb-light tone-amber"></span><span class="tb-num">A3</span><span class="tb-name">Research &amp; organizing</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody">
+        <p>This is the step before writing, and it&rsquo;s distinct enough to stand on its own. I start from what I already know — things I&rsquo;ve learned, read, or dug into in the past — and dredge that up first. AI works on that material, not instead of it.</p>
+        <dl class="split">
+          <div><dt class="mine">Mine</dt><dd>The knowledge I bring in, the claims I want to stand behind, and the way I relate them together.</dd></div>
+          <div><dt class="ai">The AI&rsquo;s part</dt><dd>Refining, clarifying, confirming or denying what I brought in, and expanding on it. Summarizing and helping me understand research papers. Pulling in data to substantiate a claim, catching ideas I didn&rsquo;t think of, and organizing a pile of ideas into something workable.</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="window area">
+      <div class="titlebar"><span class="tb-light tone-amber"></span><span class="tb-num">A4</span><span class="tb-name">Systems &amp; code</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody">
+        <p>A lot of what I build now is systems that run other systems — agents taking direction, doing work, and reporting back. I design how those systems fit together and what they&rsquo;re allowed to do; the agents do the building.</p>
+        <dl class="split">
+          <div><dt class="mine">Mine</dt><dd>The architecture, the constraints, the direction — and reviewing what comes back.</dd></div>
+          <div><dt class="ai">The AI&rsquo;s part</dt><dd>Implementing, drafting, and structuring from my notes, inside the design I set.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>The tools</h2>
+      </div>
+    </div>
+    <div class="tools">
+      <div class="row"><h3>Gemini</h3><p>General-purpose work across writing, research, and building.</p></div>
+      <div class="row"><h3>tacitus</h3><p>The Muse agent from Meta — my main agent for directing work and running systems.</p></div>
+      <div class="row"><h3>markus</h3><p>Antigravity, under the name I run it by.</p></div>
+      <div class="row"><h3>Suno</h3><p>Arranging, remixing, and vocalizing my music.</p></div>
+      <div class="row"><h3>ChatGPT</h3><p>In the rotation more lately, for general work.</p></div>
+      <div class="row"><h3>Gemini Notebook</h3><p>Working through sources and research material.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>What I don&rsquo;t use it for</h2>
+      </div>
+    </div>
+    <div class="dontuse">
+      <div class="titlebar"><span class="tb-light tone-amber"></span><span class="tb-num">✕</span><span class="tb-name">the line</span><span class="tb-ctl" aria-hidden="true">— ▢ ×</span></div>
+      <div class="pbody">
+        <p class="lead">Lyrics, in my own music.</p>
+        <p>Lyrics are the human element of the songs. AI-generated lyrics are interesting in their own right, and I may experiment with them as a side project someday — as a way to focus on learning production, with the writing deliberately not mine. But if I&rsquo;m passing music off as my own, the words in it are mine. That line doesn&rsquo;t move.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>Footnotes</h2>
+      </div>
+    </div>
+    <div class="footnotes">
+      <div class="fn" id="fn1">
+        <p><strong>1.</strong> The transparency reports are the practical end of this. They lay out, piece by piece, what I brought into an interaction and what the AI brought in, so the separation isn&rsquo;t just something I claim — it&rsquo;s written down alongside the work itself.<sup class="fnref"><a href="#fn2" id="fnref2" aria-label="Footnote 2, a footnote to this footnote">2</a></sup> <a class="backlink" href="#fnref1" aria-label="Back to the provenance principle">↩</a></p>
+        <div class="fn2" id="fn2">
+          <p><strong>2.</strong> Which is also why I try to keep the originals — the version of a thing I wrote before AI touched it. The report says who did what; the original is the receipt. If someone says &ldquo;you did this with AI,&rdquo; I can put the two side by side and show what I did on my own, for comparison. (Yes, this is a footnote to a footnote. The influence is not subtle, and I have decided to be fine with that.) <a class="backlink" href="#fnref2" aria-label="Back to footnote 1">↩</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ascii-div" aria-hidden="true">.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._.:*~*:._</div>
+
+  <footer>
+    <p>If something I make doesn&rsquo;t carry its own note about how AI was involved, this page is the standing answer.</p>
+    <p class="sig">— oz 🫡🖤🖤</p>
+    <p class="motto">Per aspera ad astra — through hardship to the stars</p>
+  </footer>
+
+</div>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel=".window, .area, .tools, .dontuse, .footnotes, .lede, .backline, .toggle-row, .ascii-div, footer"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+<script>
+/* DIRECTION 04 — page decoration. Mirrors the h1 text into data-text for
+   the displacement-band treatment, and redraws the glyph field when the
+   paper/dark theme flips (the field's pale glyphs run dark on paper). */
+(function(){
+  var h = document.querySelector("h1");
+  if(h){ if(!h.getAttribute("data-text")) h.setAttribute("data-text", h.textContent); h.classList.add("banded"); }
+  if(window.__glyph){
+    var mo = new MutationObserver(function(muts){
+      for(var m = 0; m < muts.length; m++){
+        if(muts[m].attributeName === "data-theme"){ window.__glyph.redraw(); break; }
+      }
+    });
+    mo.observe(document.documentElement, { attributes:true, attributeFilter:["data-theme"] });
+  }
+})();
+</script>
+</body>
+</html>

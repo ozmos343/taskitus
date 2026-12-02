@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>janus — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-brain.html">&larr; brain</a></p>
+<div class="reader"><h1>janus</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/brain</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: janus.md · 2998 bytes · id e7409e664e7d</p>
+<h1>janus</h1><p>antigravity router. the single point where antigravity calls are routed. permissions enforced at the router.</p><h2>identity</h2><ul><li>name: janus, lowercase. approved by oz on 2026-11-15 13:51 CST as the name for the antigravity router.</li><li>role: router for antigravity calls. diogenes (read-only) and eitri (write) both call antigravity through janus. permissions are enforced at the router.</li><li>janus is a script/router, not an llm.</li></ul><h2>what janus does</h2><ul><li>routes antigravity calls. any agent that needs an antigravity instance calls through janus, not directly.</li><li>enforces permissions at the router: read-only callers get read-only; write callers get write.</li><li>janus is the single point where antigravity calls are routed. there is one router, not one per agent.</li></ul><h2>read-only vs write</h2><ul><li>diogenes calls through janus read-only. janus enforces <code>--mode plan</code> (read-only plan mode) on diogenes.</li><li>eitri calls through janus with write privileges.</li><li>the read/write split is enforced at janus, not by the calling agent. an agent cannot grant itself write by asking differently; janus decides.</li></ul><h2>the diogenes write bug</h2><ul><li>because janus enforces read-only <code>--mode plan</code> on diogenes, the diogenes llm instance cannot write findings to <code>innovator/*.md</code>. findings exist only in the llm&#39;s output and evaporate.</li><li>this is a consequence of the permission model working as designed, not a failure of janus. the fix is not to change janus&#39;s permissions; it is to have the script (<code>diogenes.py</code>) do the writing, via hermes, while the headless instance stays read-only. see diogenes.md.</li><li>do not change janus&#39;s permissions as part of the diogenes fix.</li></ul><h2>naming</h2><ul><li>the router script was <code>agy_router.py</code>, renamed to <code>janus.py</code>.</li><li>the test was <code>test_agy_router.py</code>, renamed to <code>test_janus.py</code>.</li><li>the project folder stays <code>agy-router</code> (descriptive name). project folders keep their names; new names apply to scripts and references only.</li><li>the naming was approved by oz on 2026-11-15 13:51 CST.</li></ul><h2>why a router</h2><ul><li>diogenes and eitri both share a dependency: an antigravity call. diogenes is read-only, eitri has write privileges.</li><li>rather than each agent managing its own antigravity access and permissions, the antigravity logic is extracted to the router, and both agents call through it, with permissions enforced at the router.</li><li>this is the same pattern as hermes (centralize a capability, enforce permissions at the center) and the same pattern seneca uses for routing queue items.</li></ul><h2>open / unknown</h2><ul><li>the exact interface janus exposes (function signatures, how an agent invokes it, how it returns results) is not specified in the available context.</li><li>how janus&#39;s permission configuration is stored and edited is not specified here.</li><li>the exact mechanism janus uses to enforce <code>--mode plan</code> (a flag passed to antigravity, a wrapper, or another method) is not specified here.</li><li>the file location of the live janus implementation is not specified in the available context beyond the <code>agy-router</code> project folder.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

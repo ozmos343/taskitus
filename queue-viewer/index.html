@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<title>Agentic Queue</title>
+<style>
+:root{
+  color-scheme: dark;
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#101010; --surface-3:#171712;
+  --ink-dim:#a3a294; --muted:#6d6d60;
+  --line-strong:#4a4a3e;
+  --green-soft:#7dff9e; --green-bg:rgba(0,255,102,.12);
+  --pink:#FF00C8; --cyan-soft:#7df3e8; --amber:#E8A020; --amber-bg:rgba(232,160,32,.14);
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --font-serif:"Newsreader",Georgia,serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#EFE6CF; --surface-2:#E7DEC3; --surface-3:#ddd2ab;
+  --ink:#1a1a12; --ink-dim:#4a4a3c; --muted:#6d6d60;
+  --line:#c9c0a4; --line-strong:#55543f;
+  --green:#0b7a2e; --green-soft:#0b7a2e; --green-bg:#d9e7c2;
+  --pink:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6;
+  --chip:#e4dcbc; --accent-ink:#F3EFE3;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink2:var(--ink-dim);--ink3:var(--muted);--line2:var(--line-strong);--accent:var(--green);--open:var(--cyan);--open-bg:var(--chip);--prog:var(--amber);--prog-bg:var(--amber-bg);--stall:var(--pink);--stall-bg:var(--chip);--done:var(--green);--done-bg:var(--green-bg);--arch:var(--muted);--arch-bg:var(--chip);--ticket:var(--amber);--ticket-bg:var(--amber-bg);--comm:var(--cyan);--comm-bg:var(--chip);--code-bg:var(--surface-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); queue animates header/views/stats/toolbar/board/
+   footer on a VHS flash (shared animates .wrap); .bg-breathe is this
+   property's breathe layer (shared calls it .pulse). The .src .pulse
+   guard keeps the shared .pulse layer rule off the 8px live dot. */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+.bg-breathe{ position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 90% 55% at 50% -5%, var(--green), transparent 70%), radial-gradient(ellipse 70% 45% at 85% 105%, var(--magenta), transparent 70%); animation:breathe 11s ease-in-out infinite alternate; }
+body.vhs-flash header, body.vhs-flash .views, body.vhs-flash .stats, body.vhs-flash .toolbar, body.vhs-flash .board, body.vhs-flash footer{ animation:vhsjump .34s steps(2,end) both; }
+body.bg-off .bg-breathe{ display:none; }
+body.bg-off::after{ display:none; }
+.src .pulse{ position:static; inset:auto; animation:none; opacity:1; }
+body.bg-off .src .pulse{ display:block; }
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="bg-breathe" aria-hidden="true"></div>
+<div class="edge-noise" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+
+<header>
+  <div class="head-in">
+    <h1>agentic queue<span class="dot">.</span></h1>
+    <div class="src" id="srcLine"><span class="pulse"></span><span id="srcText">snapshot</span></div>
+    <div class="head-actions">
+      <button id="themeToggle" class="btn" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+      <button id="bgToggle" class="btn" type="button" aria-pressed="true">living bg · on</button>
+      <button class="btn" id="setupToggle" aria-expanded="false">drive setup</button>
+      <a class="btn" href="/snapshot/">static snapshot</a>
+      <button class="btn primary" id="connectBtn">connect google drive</button>
+    </div>
+  </div>
+  <div class="setup" id="setupPanel" hidden>
+    <div class="setup-card">
+      <h2>live connection — optional, read-only</h2>
+      <p>this page already loads the live queue from the server (see the source line above the tabs); the snapshot below is only a fallback if that fails. the google sign-in here is optional — it reads the queue straight from your own drive instead, with the same items the server shows, using the read-only <code>drive.readonly</code> scope. nothing is written, and no token leaves your browser.</p>
+      <div class="setup-grid">
+        <div><label for="clientId">google oauth client id</label><input id="clientId" class="mono" placeholder="….apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div>
+        <div><label for="folderId">queue folder id</label><input id="folderId" class="mono" autocomplete="off" spellcheck="false"></div>
+        <div><label for="innovFolderId">innovator logs folder id</label><input id="innovFolderId" class="mono" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <ol>
+        <li>in <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">google cloud console</a>, create a project (or reuse one) and enable the <b>google drive api</b>.</li>
+        <li>create an <b>oauth client id</b> of type <b>web application</b>; under authorized javascript origins add this page's origin (and <code>http://localhost</code> if you self-host it later, e.g. on vercel).</li>
+        <li>paste the client id above and hit <b>connect google drive</b>. the archive subfolder is found automatically.</li>
+      </ol>
+      <p>the client id and folder ids are saved in this browser — a client id is a public identifier, not a secret. after the first consent, sign-in is silent: opening the page re-issues the token from your google session and loads the live queue and innovator logs with no prompt. the access token itself is never stored; it lives in memory and refreshes silently before it expires.</p>
+      <button class="forget" id="forgetBtn" type="button">forget the saved setup on this device</button>
+      <div class="setup-err" id="setupErr" role="alert"></div>
+    </div>
+  </div>
+</header>
+
+<nav class="views" id="viewTabs" aria-label="views"></nav>
+
+<div class="stats" id="stats" role="group" aria-label="filter by status"></div>
+
+<div class="toolbar">
+  <div class="search"><input id="search" type="search" placeholder="search titles, bodies, filenames…" aria-label="search queue items"></div>
+  <div class="chips" id="chips" role="group" aria-label="status filter"></div>
+  <select id="ownerSel" aria-label="filter by owner"><option value="all">any owner</option></select>
+  <select id="routeSel" aria-label="filter by route"><option value="all">any route</option></select>
+  <select id="sortSel" aria-label="sort order">
+    <option value="modified-desc">recently modified</option>
+    <option value="created-desc">newest first</option>
+    <option value="created-asc">oldest first</option>
+  </select>
+</div>
+
+<main class="board">
+  <section class="listwrap" id="listWrap" aria-label="queue items">
+    <div class="list-count" id="listCount"></div>
+    <div id="list"></div>
+  </section>
+  <article class="detail" id="detail" aria-label="item detail"></article>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+"use strict";
+/* ================= data ================= */
+var SNAP = { fetchedAt: "…", queueFolderId: "16c0Hz-0j1k8ZdS3aQvj2fsn5JUzUBZzH", archiveFolderId: "1LnWIitZTs8E3DfdpXzcQMlkCi02ruZm7", innovatorFolderId: "1e6MLAlXUF_WPG6qTtXXPGN78UWvG4TEI", items: [], innovator: [] };
+var DEFAULT_INNOVATOR_FOLDER = "1e6MLAlXUF_WPG6qTtXXPGN78UWvG4TEI";
+/* setup persistence: only public identifiers (oauth client id + folder ids) are
+   saved, so sign-in can be silent after the first consent. tokens never persist. */
+var store = {
+  get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+  set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} },
+  del: function (k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+};
+var state = {
+  mode: "snapshot",
+  fetchedAt: SNAP.fetchedAt,
+  apiCached: false,
+  viaApi: true, /* data came from /api/queue or its snapshot fallback, not oauth */
+  items: [],
+  status: "all",
+  q: "",
+  owner: "all",
+  route: "all",
+  sort: "modified-desc",
+  selected: null,
+  view: "queue",
+  innov: { files: [], selected: null },
+  token: null,
+  tokenClient: null,
+  tokenClientCid: "",
+  tokenTimer: null,
+  authMode: "consent",
+  authSource: "click",
+  pendingAuth: null
+};
+
+function parseFrontmatter(text) {
+  var fm = {}, body = text || "";
+  var m = body.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (m) {
+    m[1].split(/\r?\n/).forEach(function (line) {
+      var kv = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/);
+      if (kv) fm[kv[1].toLowerCase()] = kv[2].trim();
+    });
+    body = body.slice(m[0].length).replace(/^---\s*\n/, "");
+    return { fm: fm, body: body };
+  }
+  /* newer items drop the --- fences: a header block of known key: value
+     lines at the top is frontmatter too. some items put a "# <title>" line
+     (and blank lines) before the header block — skip those first, then read
+     contiguous key: value lines until the first ## section or prose line. */
+  var KNOWN = { from: 1, to: 1, type: 1, status: 1, owner: 1, created: 1, priority: 1, ongoing: 1, reason: 1, reason_code: 1, "filed-by": 1, ticket: 1, "source-comm": 1, "converted-to": 1 };
+  var lines = body.split(/\r?\n/), i = 0, seen = {}, n = 0;
+  while (i < lines.length && lines[i].trim() === "") i++;
+  if (i < lines.length && /^#\s+/.test(lines[i])) i++;
+  while (i < lines.length && lines[i].trim() === "") i++;
+  var headStart = i;
+  while (i < lines.length) {
+    var kv2 = lines[i].match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/);
+    if (!kv2 || !KNOWN[kv2[1].toLowerCase()]) break;
+    seen[kv2[1].toLowerCase()] = kv2[2].trim(); i++; n++;
+  }
+  if (n >= 2 && seen.status) {
+    fm = seen;
+    /* keep the title line (if any) in the body; drop only the header lines */
+    body = lines.slice(0, headStart).concat(lines.slice(i)).join("\n").replace(/^\n+/, "");
+  }
+  return { fm: fm, body: body };
+}
+
+function titleFromBody(body, name) {
+  var h = body.match(/^#\s+(.+)$/m);
+  if (h) return h[1].trim();
+  var slug = name.replace(/\.md$/i, "").replace(/^\d{4}-\d{2}-\d{2}-\d{4}-/, "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
+  return slug.replace(/-/g, " ");
+}
+
+function parseItem(raw) {
+  var p = parseFrontmatter(raw.content);
+  var fm = p.fm;
+  var updates = 0, um = p.body.match(/^##\s+updates\s*$/im);
+  if (um) updates = (p.body.slice(um.index).match(/^###\s+/gm) || []).length;
+  var firstPara = "";
+  var lines = p.body.split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    var t = lines[i].trim();
+    if (t && t[0] !== "#" && t.indexOf("---") !== 0) { firstPara = t.replace(/[*_`>]/g, ""); break; }
+  }
+  /* owner often lives only in the updates: an explicit "owner: x" line in the
+     latest update wins; for live queue items the last update's author is the
+     current holder. frontmatter owner beats both. */
+  var owner = fm.owner || "";
+  if (!owner) {
+    var om = p.body.match(/^owner:\s*(\S+)\s*$/gm);
+    if (om) owner = om[om.length - 1].replace(/^owner:\s*/, "").trim();
+  }
+  if (!owner && raw.folder === "active") {
+    var heads = p.body.match(/^###\s+.+—\s*\S+\s*$/gm);
+    if (heads) { var hm = heads[heads.length - 1].match(/—\s*(\S+)\s*$/); if (hm) owner = hm[1]; }
+  }
+  return {
+    id: raw.id, name: raw.name, folder: raw.folder, modified: raw.modified, link: raw.link || "",
+    fm: fm, body: p.body, readError: raw.readError || "",
+    title: titleFromBody(p.body, raw.name),
+    status: (fm.status || (raw.folder === "archive" ? "archived" : "open")).toLowerCase(),
+    from: fm.from || "", to: fm.to || "", type: fm.type || "",
+    ticket: fm.ticket || "", filedBy: fm["filed-by"] || "", priority: fm.priority || "",
+    owner: owner, created: fm.created || "",
+    ongoing: /^true$/i.test(fm.ongoing || ""),
+    reasonCode: fm.reason_code || "", reason: fm.reason || "",
+    updates: updates, excerpt: firstPara
+  };
+}
+
+function loadItems(rawItems, mode, fetchedAt) {
+  state.items = rawItems.map(parseItem);
+  state.mode = mode; state.fetchedAt = fetchedAt;
+  if (!state.items.some(function (i) { return i.id === state.selected; }))
+    state.selected = state.items.length ? state.items[0].id : null;
+  buildFilters(); renderAll();
+}
+
+/* ================= innovator logs =================
+   one running markdown file per project in agent-projects/innovator/;
+   observations are top-level bullets "- **YYYY-MM-DD — headline:**" with
+   indented sub-bullets underneath. index.md is the log's rules/index page. */
+function parseLog(raw) {
+  var p = parseFrontmatter(raw.content);
+  var body = p.body;
+  var titleM = body.match(/^#\s+(.+)$/m);
+  var isIndex = raw.name.toLowerCase() === "index.md";
+  var entries = [], intro = "";
+  if (!isIndex) {
+    var lines = body.split(/\r?\n/), cur = null, inObs = false, introLines = [];
+    lines.forEach(function (ln) {
+      if (/^##\s+/.test(ln)) {
+        if (cur) { entries.push(cur); cur = null; }
+        inObs = /observations/i.test(ln);
+        return;
+      }
+      if (inObs) {
+        var em = ln.match(/^- \*\*(.+?)\*\*:?\s*$/);
+        if (em) { if (cur) entries.push(cur); cur = { head: em[1], lines: [] }; return; }
+        if (cur) { cur.lines.push(ln); return; }
+      }
+      if (!inObs && !/^#\s/.test(ln)) introLines.push(ln);
+    });
+    if (cur) entries.push(cur);
+    intro = introLines.join(" ").replace(/[*_`>]/g, "").replace(/\s+/g, " ").trim();
+    entries = entries.map(function (e) {
+      var dm = e.head.match(/^(\d{4}-\d{2}-\d{2})\s*[—–-]\s*(.*)$/);
+      return {
+        date: dm ? dm[1] : "",
+        headline: (dm ? dm[2] : e.head).replace(/:\s*$/, "").replace(/`/g, ""),
+        body: e.lines.join("\n").trim()
+      };
+    });
+  }
+  return {
+    id: raw.id, name: raw.name, modified: raw.modified, link: raw.link || "",
+    project: raw.name.replace(/\.md$/i, ""),
+    title: titleM ? titleM[1].trim() : raw.name.replace(/\.md$/i, ""),
+    isIndex: isIndex, entries: entries, intro: intro, body: body, readError: raw.readError || ""
+  };
+}
+function loadInnovator(rawFiles) {
+  state.innov.files = (rawFiles || []).map(parseLog);
+  state.innov.files.sort(function (a, b) {
+    if (a.isIndex !== b.isIndex) return a.isIndex ? -1 : 1;
+    return (b.modified || "").localeCompare(a.modified || "");
+  });
+  if (!state.innov.files.some(function (f) { return f.id === state.innov.selected; }))
+    state.innov.selected = state.innov.files.length ? state.innov.files[0].id : null;
+}
+function innovCount() {
+  return state.innov.files.reduce(function (n, f) { return n + f.entries.length; }, 0);
+}
+
+/* ================= markdown ================= */
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+function renderMd(src) {
+  var lines = (src || "").split(/\r?\n/), out = [], i = 0;
+  function flushList(tag, buf) { out.push("<" + tag + ">" + buf.map(function (x) { return "<li>" + inline(x) + "</li>"; }).join("") + "</" + tag + ">"); }
+  while (i < lines.length) {
+    var line = lines[i];
+    if (/^```/.test(line)) {
+      var buf = []; i++;
+      while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+      i++; out.push("<pre><code>" + esc(buf.join("\n")) + "</code></pre>"); continue;
+    }
+    if (/^\|/.test(line) && i + 1 < lines.length && /^\|[\s:|-]+\|?\s*$/.test(lines[i + 1])) {
+      var rows = [];
+      while (i < lines.length && /^\|/.test(lines[i])) { rows.push(lines[i]); i++; }
+      var cells = function (r) { return r.replace(/^\||\|$/g, "").split("|").map(function (c) { return c.trim(); }); };
+      var head = cells(rows[0]), bodyRows = rows.slice(2).map(cells);
+      out.push("<table><thead><tr>" + head.map(function (c) { return "<th>" + inline(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        bodyRows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + inline(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>");
+      continue;
+    }
+    var h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h) { var lvl = h[1].length; out.push("<h" + lvl + ">" + inline(h[2]) + "</h" + lvl + ">"); i++; continue; }
+    if (/^\s*---+\s*$/.test(line) || /^\s*\*\*\*+\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+    if (/^>\s?/.test(line)) {
+      var qb = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) { qb.push(lines[i].replace(/^>\s?/, "")); i++; }
+      out.push("<blockquote>" + qb.map(function (x) { return "<p>" + inline(x) + "</p>"; }).join("") + "</blockquote>"); continue;
+    }
+    if (/^\s*[-*+]\s+/.test(line)) {
+      var ub = [];
+      while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { ub.push(lines[i].replace(/^\s*[-*+]\s+/, "")); i++; }
+      flushList("ul", ub); continue;
+    }
+    if (/^\s*\d+[.)]\s+/.test(line)) {
+      var ob = [];
+      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { ob.push(lines[i].replace(/^\s*\d+[.)]\s+/, "")); i++; }
+      flushList("ol", ob); continue;
+    }
+    if (/^\s*$/.test(line)) { i++; continue; }
+    var pb = [line]; i++;
+    while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,4})\s/.test(lines[i]) && !/^```/.test(lines[i]) && !/^\s*[-*+]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i])) { pb.push(lines[i]); i++; }
+    out.push("<p>" + inline(pb.join(" ")) + "</p>");
+  }
+  return out.join("\n");
+}
+
+/* ================= rendering ================= */
+var $ = function (id) { return document.getElementById(id); };
+var STATUSES = ["open", "in-progress", "stalled", "done"];
+function pillClass(s) { return STATUSES.indexOf(s) >= 0 || s === "archived" ? s : "other"; }
+function fmtDate(iso) {
+  if (!iso) return "—";
+  var d = new Date(iso.length <= 16 ? iso.replace(" ", "T") : iso);
+  if (isNaN(d)) return iso;
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(d);
+}
+function counts() {
+  var c = { all: state.items.length, active: 0, archived: 0 };
+  STATUSES.forEach(function (s) { c[s] = 0; });
+  state.items.forEach(function (it) {
+    if (it.folder === "archive") c.archived++; else c.active++;
+    if (STATUSES.indexOf(it.status) >= 0) c[it.status]++;
+  });
+  return c;
+}
+function buildFilters() {
+  var c = counts();
+  var statsDef = [
+    ["all", "all items", ""], ["active", "in queue", ""], ["open", "open", "s-open"],
+    ["in-progress", "in progress", "s-prog"], ["stalled", "stalled", "s-stall"],
+    ["done", "done", "s-done"], ["archived", "archived", "s-arch"]
+  ];
+  $("stats").innerHTML = statsDef.map(function (d) {
+    return '<button class="stat ' + d[2] + '" data-status="' + d[0] + '" aria-pressed="' + (state.status === d[0]) + '"><b>' + (c[d[0]] || 0) + '</b><span>' + d[1] + "</span></button>";
+  }).join("");
+  $("chips").innerHTML = statsDef.map(function (d) {
+    return '<button class="chip" data-status="' + d[0] + '" aria-pressed="' + (state.status === d[0]) + '">' + d[1] + "</button>";
+  }).join("");
+  [["stats"], ["chips"]].forEach(function () {});
+  document.querySelectorAll("[data-status]").forEach(function (el) {
+    el.addEventListener("click", function () { state.status = el.getAttribute("data-status"); renderAll(); });
+  });
+  var owners = {}, routes = {};
+  state.items.forEach(function (it) { if (it.owner) owners[it.owner] = 1; if (it.from || it.to) routes[(it.from || "?") + " → " + (it.to || "?")] = 1; });
+  var keepO = state.owner, keepR = state.route;
+  $("ownerSel").innerHTML = '<option value="all">any owner</option>' + Object.keys(owners).sort().map(function (o) { return '<option' + (o === keepO ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("");
+  $("routeSel").innerHTML = '<option value="all">any route</option>' + Object.keys(routes).sort().map(function (r) { return '<option' + (r === keepR ? " selected" : "") + ">" + esc(r) + "</option>"; }).join("");
+}
+function filtered() {
+  var q = state.q.trim().toLowerCase();
+  var list = state.items.filter(function (it) {
+    if (state.status === "active" && it.folder !== "active") return false;
+    if (state.status === "archived" && it.folder !== "archive") return false;
+    if (STATUSES.indexOf(state.status) >= 0 && it.status !== state.status) return false;
+    if (state.owner !== "all" && it.owner !== state.owner) return false;
+    if (state.route !== "all" && (it.from || "?") + " → " + (it.to || "?") !== state.route) return false;
+    if (q && (it.title + " " + it.name + " " + it.body).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  var key = state.sort;
+  list.sort(function (a, b) {
+    if (key === "modified-desc") return (b.modified || "").localeCompare(a.modified || "");
+    if (key === "created-asc") return (a.created || a.name).localeCompare(b.created || b.name);
+    return (b.created || b.name).localeCompare(a.created || a.name);
+  });
+  return list;
+}
+/* Q-001: ticket numbers up front, comm vs ticket visually distinct,
+   pool assignment and pending-approval state as their own badges. */
+function badgesHtml(it) {
+  var h = "";
+  if (it.ticket) h += '<span class="tnum mono">' + esc(it.ticket) + "</span>";
+  if (it.type === "ticket" || it.type === "comm") h += '<span class="pill type-' + it.type + '">' + it.type + "</span>";
+  else if (it.type) h += '<span class="tag-arch">' + esc(it.type) + "</span>";
+  if (it.to === "pool") h += '<span class="pill pool">pool — unclaimed</span>';
+  if (it.reasonCode === "blocked-on-approval") h += '<span class="pill approval">awaiting oz\u2019s approval</span>';
+  if (it.readError) h += '<span class="pill" style="border-color:var(--stall);color:var(--stall)">read failed</span>';
+  return h;
+}
+function renderList() {
+  var list = filtered();
+  $("listCount").textContent = list.length + (list.length === 1 ? " item" : " items") + (state.mode === "snapshot" ? " · snapshot" : " · live");
+  $("list").innerHTML = list.length ? list.map(function (it) {
+    return '<button class="ticket" data-id="' + esc(it.id) + '" aria-current="' + (it.id === state.selected) + '">' +
+      '<span class="t-top"><span class="pill ' + pillClass(it.status) + '">' + esc(it.status) + "</span>" +
+      (it.folder === "archive" ? '<span class="tag-arch">archived</span>' : "") +
+      (it.ongoing ? '<span class="pill ongoing">ongoing loop</span>' : "") +
+      badgesHtml(it) + "</span>" +
+      '<span class="t-title" style="display:block">' + esc(it.title) + "</span>" +
+      (it.excerpt ? '<span class="t-excerpt" style="display:block">' + esc(it.excerpt) + "</span>" : "") +
+      '<span class="t-meta"><span>' + esc(it.from || "?") + " → " + esc(it.to || "?") + "</span>" +
+      (it.owner ? "<span>owner: " + esc(it.owner) + "</span>" : "") +
+      (it.updates ? "<span>" + it.updates + (it.updates === 1 ? " update" : " updates") + "</span>" : "") +
+      "<span>mod " + fmtDate(it.modified) + "</span></span></button>";
+  }).join("") : '<div class="empty"><b>no items match.</b><br>try clearing the search or picking another status.</div>';
+  document.querySelectorAll(".ticket").forEach(function (el) {
+    el.addEventListener("click", function () {
+      state.selected = el.getAttribute("data-id");
+      renderList(); renderDetail();
+      if (window.innerWidth <= 900) { $("detail").classList.add("open"); $("listWrap").classList.add("hide"); window.scrollTo(0, 0); }
+    });
+  });
+}
+function renderDetail() {
+  var it = null;
+  state.items.forEach(function (x) { if (x.id === state.selected) it = x; });
+  var d = $("detail");
+  if (!it) { d.innerHTML = '<div class="empty"><b>nothing selected.</b></div>'; return; }
+  var parts = it.body.split(/^##\s+updates\s*$/im);
+  var mainHtml = renderMd(parts[0]);
+  var updatesHtml = "";
+  if (parts.length > 1) {
+    var rest = parts.slice(1).join("\n## updates\n");
+    var entries = rest.split(/^###\s+/m).slice(1);
+    updatesHtml = '<div class="updates-h">updates · ' + entries.length + "</div>" + entries.map(function (e) {
+      var nl = e.indexOf("\n");
+      var head = nl < 0 ? e : e.slice(0, nl), body = nl < 0 ? "" : e.slice(nl + 1);
+      return '<div class="update"><h4>' + esc(head.trim()) + '</h4><div class="md">' + renderMd(body) + "</div></div>";
+    }).join("");
+  }
+  var meta = [["status", it.status + (it.folder === "archive" ? " · archived" : "")], ["type", it.type || "—"],
+    ["from", it.from || "—"], ["to", it.to || "—"], ["owner", it.owner || "—"],
+    ["created", it.created || "—"], ["modified", fmtDate(it.modified)]];
+  if (it.ticket) meta.splice(1, 0, ["ticket", it.ticket]);
+  if (it.filedBy) meta.push(["filed by", it.filedBy]);
+  if (it.priority) meta.push(["priority", it.priority]);
+  if (it.reasonCode) meta.push(["reason code", it.reasonCode]);
+  var bodyHtml = it.readError
+    ? '<div class="read-err"><b>couldn\u2019t load this item\u2019s body — ' + esc(it.readError) + '.</b><br>the file is still listed, but its text failed to download, so there is no body to show.<br><button class="btn" id="retryReadBtn" type="button">retry loading the queue</button></div>'
+    : '<div class="md">' + mainHtml + "</div>" + updatesHtml;
+  d.innerHTML =
+    '<div class="detail-head"><button class="btn backbtn" id="backBtn">← all items</button>' +
+    '<span class="t-top"><span class="pill ' + pillClass(it.status) + '">' + esc(it.status) + "</span>" +
+    (it.folder === "archive" ? '<span class="tag-arch">in archive/</span>' : '<span class="tag-arch">in queue/</span>') +
+    (it.ongoing ? '<span class="pill ongoing">ongoing loop</span>' : "") +
+    badgesHtml(it) + "</span>" +
+    "<h2>" + esc(it.title) + "</h2>" +
+    '<div class="fname mono">' + esc(it.name) + (it.link ? ' · <a href="' + esc(it.link) + '" target="_blank" rel="noopener">open in drive</a>' : "") + "</div>" +
+    '<dl class="meta-grid">' + meta.map(function (m) { return "<div><dt>" + m[0] + "</dt><dd>" + esc(m[1]) + "</dd></div>"; }).join("") + "</dl></div>" +
+    (it.reason ? '<div class="reason"><b>stalled — ' + esc(it.reasonCode || "reason") + ":</b> " + esc(it.reason) + "</div>" : "") +
+    '<div class="detail-body">' + bodyHtml + "</div>";
+  var rb = $("retryReadBtn");
+  if (rb) rb.addEventListener("click", function () { if (state.viaApi) refreshFromApi(); else loadLive(); });
+  var bb = $("backBtn");
+  if (bb) bb.addEventListener("click", function () { $("detail").classList.remove("open"); $("listWrap").classList.remove("hide"); });
+}
+function renderTabs() {
+  $("viewTabs").innerHTML =
+    '<button class="vtab" data-view="queue" aria-pressed="' + (state.view === "queue") + '">queue</button>' +
+    '<button class="vtab" data-view="innovator" aria-pressed="' + (state.view === "innovator") + '">innovator logs<span class="vtab-n">' + innovCount() + (innovCount() === 1 ? " observation" : " observations") + "</span></button>";
+  document.querySelectorAll("[data-view]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      state.view = el.getAttribute("data-view");
+      $("detail").classList.remove("open"); $("listWrap").classList.remove("hide");
+      renderAll();
+    });
+  });
+}
+function renderInnovList() {
+  var files = state.innov.files;
+  $("listCount").textContent = files.length + (files.length === 1 ? " log file" : " log files") + " · " + innovCount() + " observations" + (state.mode === "snapshot" ? " · snapshot" : " · live");
+  $("list").innerHTML = files.length ? files.map(function (f) {
+    return '<button class="ticket" data-logid="' + esc(f.id) + '" aria-current="' + (f.id === state.innov.selected) + '">' +
+      '<span class="t-top"><span class="pill ' + (f.isIndex ? "archived" : "in-progress") + '">' + (f.isIndex ? "index" : "project log") + "</span></span>" +
+      '<span class="t-title" style="display:block">' + esc(f.isIndex ? f.title : f.project) + "</span>" +
+      (f.intro ? '<span class="t-excerpt" style="display:block">' + esc(f.intro) + "</span>" : "") +
+      '<span class="t-meta">' + (f.isIndex ? "" : "<span>" + f.entries.length + (f.entries.length === 1 ? " observation" : " observations") + "</span>") +
+      "<span>mod " + fmtDate(f.modified) + "</span></span></button>";
+  }).join("") : '<div class="empty"><b>no innovator logs loaded.</b><br>' + (state.mode === "snapshot" ? "connect drive to read them live." : "the innovator folder came back empty.") + "</div>";
+  document.querySelectorAll("[data-logid]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      state.innov.selected = el.getAttribute("data-logid");
+      renderInnovList(); renderInnovDetail();
+      if (window.innerWidth <= 900) { $("detail").classList.add("open"); $("listWrap").classList.add("hide"); window.scrollTo(0, 0); }
+    });
+  });
+}
+function renderInnovDetail() {
+  var f = null;
+  state.innov.files.forEach(function (x) { if (x.id === state.innov.selected) f = x; });
+  var d = $("detail");
+  if (!f) { d.innerHTML = '<div class="empty"><b>nothing selected.</b></div>'; return; }
+  var head =
+    '<div class="detail-head"><button class="btn backbtn" id="backBtn">← all logs</button>' +
+    '<span class="t-top"><span class="pill ' + (f.isIndex ? "archived" : "in-progress") + '">' + (f.isIndex ? "index" : "project log") + "</span>" +
+    '<span class="tag-arch">in innovator/</span></span>' +
+    "<h2>" + esc(f.title) + "</h2>" +
+    '<div class="fname mono">' + esc(f.name) + (f.link ? ' · <a href="' + esc(f.link) + '" target="_blank" rel="noopener">open in drive</a>' : "") + "</div>" +
+    '<dl class="meta-grid"><div><dt>observations</dt><dd>' + f.entries.length + '</dd></div><div><dt>modified</dt><dd>' + fmtDate(f.modified) + "</dd></div></dl></div>";
+  var bodyHtml;
+  if (f.isIndex) {
+    bodyHtml = '<div class="detail-body"><div class="md">' + renderMd(f.body) + "</div></div>";
+  } else {
+    var q = state.q.trim().toLowerCase();
+    var shown = f.entries.filter(function (e) { return !q || (e.date + " " + e.headline + " " + e.body).toLowerCase().indexOf(q) >= 0; });
+    bodyHtml = '<div class="detail-body">' +
+      (f.intro ? '<div class="md"><p>' + esc(f.intro) + "</p></div>" : "") +
+      '<div class="updates-h">observations · ' + shown.length + (q && shown.length !== f.entries.length ? " of " + f.entries.length : "") + "</div>" +
+      (shown.length ? shown.map(function (e) {
+        return '<div class="update"><h4>' + esc((e.date ? e.date + " — " : "") + e.headline) + '</h4><div class="md">' + renderMd(e.body) + "</div></div>";
+      }).join("") : '<div class="empty"><b>no observations match the search.</b></div>') + "</div>";
+  }
+  var errHtml = f.readError ? '<div class="read-err"><b>couldn\u2019t load this log\u2019s text — ' + esc(f.readError) + '.</b><br>the file is still listed, but its text failed to download.</div>' : "";
+  d.innerHTML = head + errHtml + bodyHtml;
+  var bb = $("backBtn");
+  if (bb) bb.addEventListener("click", function () { $("detail").classList.remove("open"); $("listWrap").classList.remove("hide"); });
+}
+function applyViewChrome() {
+  var innov = state.view === "innovator";
+  $("stats").hidden = innov;
+  $("chips").style.display = innov ? "none" : "";
+  $("ownerSel").style.display = innov ? "none" : "";
+  $("routeSel").style.display = innov ? "none" : "";
+  $("sortSel").style.display = innov ? "none" : "";
+  $("search").placeholder = innov ? "search observations…" : "search titles, bodies, filenames…";
+}
+function renderSource() {
+  var live = state.mode === "live";
+  $("srcLine").className = "src" + (live ? " live" : "");
+  if (state.apiCached) $("srcText").textContent = "cached from server · fetched " + state.fetchedAt + " · refresh to retry live";
+  else $("srcText").textContent = live ? "live from google drive · fetched " + state.fetchedAt : "snapshot · fetched " + state.fetchedAt + " · connect drive for live data";
+  $("connectBtn").textContent = (live || state.apiCached) ? "refresh from drive" : "connect google drive";
+  $("foot").textContent = "read-only viewer for agent-projects/queue/ and agent-projects/innovator/ in google drive — queue statuses: open → in-progress → stalled → done → archived; items are markdown files with frontmatter and replies under ## updates. two item types: comms (date-named, informal) and tickets (Q-<number>, created by q); unassigned work goes to: pool for any worker to claim. innovator logs are one running file per project, maintained by diogenes (the innovator); observations are dated bullets under ## observations.";
+}
+function renderAll() {
+  buildFilters(); renderTabs(); applyViewChrome();
+  if (state.view === "innovator") { renderInnovList(); renderInnovDetail(); }
+  else { renderList(); renderDetail(); }
+  renderSource();
+}
+
+/* ================= controls ================= */
+$("search").addEventListener("input", function (e) {
+  state.q = e.target.value;
+  if (state.view === "innovator") renderInnovDetail(); else renderList();
+});
+$("ownerSel").addEventListener("change", function (e) { state.owner = e.target.value; renderList(); });
+$("routeSel").addEventListener("change", function (e) { state.route = e.target.value; renderList(); });
+$("sortSel").addEventListener("change", function (e) { state.sort = e.target.value; renderList(); });
+$("setupToggle").addEventListener("click", function () {
+  var p = $("setupPanel"), open = p.hidden;
+  p.hidden = !open; $("setupToggle").setAttribute("aria-expanded", String(open));
+});
+$("folderId").value = store.get("aq_queue_folder") || SNAP.queueFolderId;
+$("innovFolderId").value = store.get("aq_innovator_folder") || SNAP.innovatorFolderId || DEFAULT_INNOVATOR_FOLDER;
+if (store.get("aq_client_id")) $("clientId").value = store.get("aq_client_id");
+$("forgetBtn").addEventListener("click", function () {
+  store.del("aq_client_id"); store.del("aq_queue_folder"); store.del("aq_innovator_folder");
+  $("clientId").value = "";
+  setupErr("saved setup forgotten on this device. the snapshot below still works; paste the client id again to reconnect live.");
+});
+function saveSettings() {
+  var cid = $("clientId").value.trim(), qf = $("folderId").value.trim(), inf = $("innovFolderId").value.trim();
+  if (cid) store.set("aq_client_id", cid);
+  if (qf) store.set("aq_queue_folder", qf);
+  if (inf) store.set("aq_innovator_folder", inf);
+}
+
+/* ================= live drive ================= */
+function setupErr(msg) { $("setupErr").textContent = msg || ""; }
+function driveApi(path, retried) {
+  return fetch("https://www.googleapis.com/drive/v3/" + path, { headers: { Authorization: "Bearer " + state.token } })
+    .then(function (r) {
+      if (r.status === 401 && !retried && state.token) {
+        state.token = null;
+        return refreshToken().then(function (ok) {
+          if (!ok) throw new Error("drive api 401: sign-in expired and silent refresh failed");
+          return driveApi(path, true);
+        });
+      }
+      if (!r.ok) return r.text().then(function (t) { throw new Error("drive api " + r.status + ": " + t.slice(0, 200)); });
+      return r;
+    });
+}
+function listChildren(folderId) {
+  var q = encodeURIComponent("'" + folderId + "' in parents and trashed=false");
+  var out = [];
+  function page(token) {
+    var url = "files?q=" + q + "&pageSize=100&fields=files(id,name,mimeType,modifiedTime,webViewLink),nextPageToken" + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+    return driveApi(url).then(function (r) { return r.json(); }).then(function (j) {
+      out = out.concat(j.files || []);
+      return j.nextPageToken ? page(j.nextPageToken) : out;
+    });
+  }
+  return page("");
+}
+function fetchContent(f) {
+  if (f.mimeType === "application/vnd.google-apps.document")
+    return driveApi("files/" + f.id + "/export?mimeType=text/plain").then(function (r) { return r.text(); });
+  return driveApi("files/" + f.id + "?alt=media").then(function (r) { return r.text(); });
+}
+/* folder furniture only — the same skip list the server api uses.
+   pending-approvals.md and the discourse- files ARE queue items and stay. */
+var SKIP = { "README.md": 1, "index.md": 1 };
+function isTicket(f) { return /\.md$/i.test(f.name) && !SKIP[f.name]; }
+function fetchFolderLogs(folderId) {
+  return listChildren(folderId).then(function (children) {
+    return Promise.all(children.filter(function (f) { return /\.md$/i.test(f.name); }).map(function (f) {
+      return fetchContent(f).then(function (text) { return { id: f.id, name: f.name, folder: "innovator", modified: f.modifiedTime, link: f.webViewLink || "", content: text }; })
+        .catch(function (e) { return { id: f.id, name: f.name, folder: "innovator", modified: f.modifiedTime, link: f.webViewLink || "", content: "", readError: e.message }; });
+    }));
+  });
+}
+function loadLive() {
+  var folderId = $("folderId").value.trim();
+  if (!folderId) { setupErr("paste the queue folder id first."); $("setupPanel").hidden = false; return; }
+  setupErr("");
+  state.viaApi = false;
+  $("connectBtn").textContent = "loading…"; $("connectBtn").disabled = true;
+  var innovId = $("innovFolderId").value.trim() || DEFAULT_INNOVATOR_FOLDER;
+  var innovP = fetchFolderLogs(innovId).catch(function () { return null; });
+  var queueP = listChildren(folderId).then(function (children) {
+    var archive = null;
+    children.forEach(function (f) { if (f.mimeType === "application/vnd.google-apps.folder" && f.name === "archive") archive = f; });
+    var jobs = children.filter(isTicket).map(function (f) {
+      return fetchContent(f).then(function (text) { return { id: f.id, name: f.name, folder: "active", modified: f.modifiedTime, link: f.webViewLink || "", content: text }; })
+        .catch(function (e) { return { id: f.id, name: f.name, folder: "active", modified: f.modifiedTime, link: f.webViewLink || "", content: "", readError: e.message }; });
+    });
+    if (archive) {
+      jobs.push(listChildren(archive.id).then(function (arch) {
+        return Promise.all(arch.filter(isTicket).map(function (f) {
+          return fetchContent(f).then(function (text) { return { id: f.id, name: f.name, folder: "archive", modified: f.modifiedTime, link: f.webViewLink || "", content: text }; })
+            .catch(function (e) { return { id: f.id, name: f.name, folder: "archive", modified: f.modifiedTime, link: f.webViewLink || "", content: "", readError: e.message }; });
+        }));
+      }));
+    }
+    return Promise.all(jobs);
+  });
+  Promise.all([queueP, innovP]).then(function (both) {
+    var results = both[0];
+    var flat = [];
+    results.forEach(function (r) { if (Array.isArray(r)) flat = flat.concat(r); else flat.push(r); });
+    flat.sort(function (a, b) { return (b.modified || "").localeCompare(a.modified || ""); });
+    var now = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date());
+    if (both[1]) loadInnovator(both[1]);
+    loadItems(flat, "live", now + " CST");
+    saveSettings();
+    $("setupPanel").hidden = true;
+  }).catch(function (e) {
+    setupErr("live fetch failed: " + e.message + (state.mode === "live" ? "" : "\nthe snapshot below is still the built-in one."));
+    if (state.mode !== "live") $("setupPanel").hidden = false;
+  }).then(function () { $("connectBtn").disabled = false; renderSource(); });
+}
+/* ---- oauth: one consent, then silent token re-issue from the browser's
+   google session. prompt:"" shows no UI when consent already exists. ---- */
+function ensureTokenClient() {
+  var cid = $("clientId").value.trim() || store.get("aq_client_id") || "";
+  if (!cid) return false;
+  if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
+  if (state.tokenClient && state.tokenClientCid === cid) return true;
+  state.tokenClientCid = cid;
+  state.tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: cid,
+    scope: "https://www.googleapis.com/auth/drive.readonly",
+    callback: function (resp) {
+      if (resp.error) { failAuth(resp.error); return; }
+      state.token = resp.access_token;
+      saveSettings();
+      scheduleRefresh(resp.expires_in);
+      if (state.pendingAuth) { var r = state.pendingAuth; state.pendingAuth = null; r(true); return; }
+      loadLive();
+    },
+    error_callback: function (err) { failAuth(err && err.type ? err.type : "unknown_error"); }
+  });
+  return true;
+}
+function failAuth(err) {
+  if (state.pendingAuth) { var r = state.pendingAuth; state.pendingAuth = null; r(false); return; }
+  if (state.authMode === "silent") {
+    if (state.authSource === "click" && state.tokenClient) {
+      state.authMode = "consent";
+      state.tokenClient.requestAccessToken({ prompt: "consent" });
+      return;
+    }
+    renderSource(); /* boot/refresh: stay on the snapshot, no prompt, no noise */
+    return;
+  }
+  setupErr("sign-in failed: " + err);
+  $("setupPanel").hidden = false;
+}
+function requestToken(mode, source) {
+  if (!ensureTokenClient()) return false;
+  state.authMode = mode; state.authSource = source || "click";
+  state.tokenClient.requestAccessToken({ prompt: mode === "silent" ? "" : "consent" });
+  return true;
+}
+function scheduleRefresh(expiresIn) {
+  if (state.tokenTimer) clearTimeout(state.tokenTimer);
+  var ms = Math.max(60, (expiresIn || 3600) - 300) * 1000;
+  state.tokenTimer = setTimeout(function () { requestToken("silent", "refresh"); }, ms);
+}
+function refreshToken() {
+  return new Promise(function (resolve) {
+    if (!ensureTokenClient()) { resolve(false); return; }
+    state.pendingAuth = resolve;
+    state.authMode = "silent"; state.authSource = "refresh";
+    state.tokenClient.requestAccessToken({ prompt: "" });
+  });
+}
+function maybeSilentSignIn() {
+  if (!store.get("aq_client_id")) return;
+  var tries = 0;
+  var iv = setInterval(function () {
+    tries++;
+    if (window.google && google.accounts && google.accounts.oauth2) {
+      clearInterval(iv);
+      requestToken("silent", "boot");
+    } else if (tries > 40) clearInterval(iv);
+  }, 250);
+}
+$("connectBtn").addEventListener("click", function () {
+  if (state.token) { loadLive(); return; }
+  if (state.mode === "live" || state.apiCached) { refreshFromApi(); return; }
+  var cid = $("clientId").value.trim() || store.get("aq_client_id") || "";
+  if (!cid) { $("setupPanel").hidden = false; setupErr("paste your google oauth client id first — steps above. (the snapshot below already works for browsing.)"); $("clientId").focus(); return; }
+  $("clientId").value = cid;
+  if (!window.google || !google.accounts || !google.accounts.oauth2) { setupErr("google sign-in library hasn't loaded yet — check your connection and try again in a few seconds."); return; }
+  setupErr("");
+  requestToken("silent", "click"); /* falls back to a consent prompt only if silent can't issue */
+});
+
+/* ================= vercel port: server-side live data =================
+   the original card boots from its built-in snapshot and offers google
+   oauth for live data. this port reads live from /api/queue (a serverless
+   function with a read-only service account) and keeps the built-in
+   snapshot only as a fallback. the oauth panel still works if someone
+   connects their own drive, but boot no longer silent-signs-in: the api
+   is the live path now. the oauth load uses the same include-everything
+   rule as the api (only README.md and index.md are skipped), so
+   connecting drive shows the same list. */
+function loadFromApi() {
+  return fetch("/api/queue").then(function (r) {
+    if (!r.ok) throw new Error("api http " + r.status);
+    return r.json();
+  }).then(function (data) {
+    if (!data || !Array.isArray(data.items) || !data.items.length) throw new Error("api returned no items");
+    SNAP = data;
+    state.viaApi = true;
+    if (!store.get("aq_queue_folder")) $("folderId").value = data.queueFolderId || SNAP.queueFolderId;
+    if (data.innovatorFolderId && !store.get("aq_innovator_folder")) $("innovFolderId").value = data.innovatorFolderId;
+    state.apiCached = !data.live;
+    loadInnovator(data.innovator || []);
+    loadItems(data.items, data.live ? "live" : "snapshot", data.fetchedAt);
+  });
+}
+function refreshFromApi() {
+  $("connectBtn").textContent = "loading…"; $("connectBtn").disabled = true;
+  setupErr("");
+  loadFromApi().catch(function (e) {
+    setupErr("refresh failed: " + e.message + " — showing the last data loaded.");
+  }).then(function () { $("connectBtn").disabled = false; renderSource(); });
+}
+function loadSnapshotFallback() {
+  return fetch("assets/queue-snapshot.json").then(function (r) {
+    if (!r.ok) throw new Error("snapshot http " + r.status);
+    return r.json();
+  }).then(function (j) {
+    SNAP = j;
+    state.viaApi = true;
+    if (!store.get("aq_queue_folder")) $("folderId").value = SNAP.queueFolderId;
+    if (SNAP.innovatorFolderId && !store.get("aq_innovator_folder")) $("innovFolderId").value = SNAP.innovatorFolderId;
+    state.apiCached = false;
+    loadInnovator(SNAP.innovator || []);
+    loadItems(SNAP.items, "snapshot", SNAP.fetchedAt);
+  });
+}
+loadFromApi().catch(function () {
+  return loadSnapshotFallback();
+}).catch(function (e) {
+  $("srcText").textContent = "live data and snapshot both failed to load (" + e.message + ")";
+  $("detail").innerHTML = '<div class="empty"><b>queue unavailable.</b><br>check your connection and refresh.</div>';
+});
+
+</script>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel="header, .stat, .ticket, .detail, .setup-card, .vtab, .chip, footer, .search input, .list-count, .toolbar select, .src"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+</body>
+</html>

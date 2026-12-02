@@ -1,0 +1,242 @@
+- 00:05:44 | found=0 | attempted=0 | result=quiet
+- 00:10:36 | found=0 | attempted=0 | result=quiet
+- 00:15:51 | found=0 | attempted=0 | result=quiet
+- 00:20:51 | found=0 | attempted=0 | result=quiet
+- 00:25:45 | found=0 | attempted=0 | result=quiet
+- 00:30:38 | found=0 | attempted=0 | result=quiet
+- 00:35:37 | found=0 | attempted=0 | result=quiet
+- 00:40:39 | found=0 | attempted=0 | result=quiet
+- 00:45:50 | found=0 | attempted=0 | result=quiet
+- 00:50:51 | found=0 | attempted=0 | result=quiet
+- 01:05:39 | found=0 | attempted=0 | result=quiet
+- 01:10:37 | found=0 | attempted=0 | result=quiet
+- 01:15:36 | found=0 | attempted=0 | result=quiet
+- 01:20:49 | found=0 | attempted=0 | result=quiet
+- 01:25:34 | found=0 | attempted=0 | result=quiet
+- 01:30:48 | found=0 | attempted=0 | result=quiet
+- 01:35:47 | found=0 | attempted=0 | result=quiet
+- 01:40:35 | found=0 | attempted=0 | result=quiet
+- 01:45:52 | found=0 | attempted=0 | result=quiet
+- 01:50:32 | found=0 | attempted=0 | result=quiet
+- 01:55:39 | found=1 | attempted=1 | result=2026-11-16-0050-support-frontmatter-less-queue-items-in:stalled (error, rc=127, total=1, sig=635ae473a351, backoff=0m)
+- 02:02:50 | found=1 | attempted=1 | result=2026-11-16-0050-support-frontmatter-less-queue-items-in:stalled (error, rc=127, total=2, sig=635ae473a351, backoff=0m)
+- 02:10:36 | found=1 | attempted=1 | result=2026-11-16-0050-support-frontmatter-less-queue-items-in:stalled (error, rc=127, total=3, sig=635ae473a351, backoff=0m)
+- 02:15:50 | found=1 | attempted=1 | result=2026-11-16-0050-support-frontmatter-less-queue-items-in:stalled (error, rc=127, total=4, sig=635ae473a351, backoff=10m)
+- 02:20:33 | found=0 | attempted=0 | result=quiet
+- 02:30:49 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 02:55:52 | found=3 | attempted=3 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error); 2026-11-16-0243-fix-headless-eitri-run-command-fork-exec:stalled (error)
+- 03:10:31 | found=3 | attempted=3 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error); 2026-11-16-0243-fix-headless-eitri-run-command-fork-exec:stalled (blocked-on-approval)
+- 03:20:48 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 03:26:49 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 03:35:34 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 03:40:29 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 03:45:36 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 03:50:32 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 03:55:52 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:00:42 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:05:49 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:10:46 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:15:29 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:20:34 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:25:33 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:30:34 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:35:28 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:40:52 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:45:52 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:50:48 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 04:55:48 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:05:47 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:10:54 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:20:37 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:25:49 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:30:46 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:35:48 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:45:35 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 05:50:54 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:01:41 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:10:50 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:15:41 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:25:36 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:30:38 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:35:35 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:40:36 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:45:30 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:50:34 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 06:55:41 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:01:44 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (error); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:10:34 | found=2 | attempted=2 | result=2026-11-15-2212-test-first-promotion-agents:stalled (blocked-on-approval); 2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:20:34 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:25:53 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:30:34 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:35:54 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:40:54 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:45:53 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:50:53 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 07:55:50 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:00:51 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:05:48 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:10:53 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:15:36 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:20:51 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:25:49 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:30:51 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:35:33 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:40:54 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:45:48 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:50:53 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 08:55:38 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 09:00:39 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 09:05:48 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 09:10:28 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 09:15:33 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (error)
+- 09:20:50 | found=1 | attempted=1 | result=2026-11-16-0122-queue-refactor-tickets-comms-pool:stalled (blocked-on-approval)
+- 09:25:32 | found=0 | attempted=0 | result=quiet
+- 09:30:33 | found=0 | attempted=0 | result=quiet
+- 09:40:52 | found=0 | attempted=0 | result=quiet
+- 09:45:52 | found=0 | attempted=0 | result=quiet
+- 09:56:50 | found=0 | attempted=0 | result=quiet
+- 10:00:33 | found=0 | attempted=0 | result=quiet
+- 10:06:46 | found=0 | attempted=0 | result=quiet
+- 10:10:52 | found=0 | attempted=0 | result=quiet
+- 10:16:45 | found=0 | attempted=0 | result=quiet
+- 10:20:52 | found=0 | attempted=0 | result=quiet
+- 10:26:46 | found=0 | attempted=0 | result=quiet
+- 10:30:35 | found=0 | attempted=0 | result=quiet
+- 10:35:50 | found=0 | attempted=0 | result=quiet
+- 10:40:36 | found=0 | attempted=0 | result=quiet
+- 10:45:36 | found=0 | attempted=0 | result=quiet
+- 10:50:53 | found=0 | attempted=0 | result=quiet
+- 10:55:28 | found=0 | attempted=0 | result=quiet
+- 11:00:51 | found=0 | attempted=0 | result=quiet
+- 11:05:33 | found=0 | attempted=0 | result=quiet
+- 11:10:33 | found=0 | attempted=0 | result=quiet
+- 11:15:48 | found=0 | attempted=0 | result=quiet
+- 11:20:36 | found=0 | attempted=0 | result=quiet
+- 11:25:36 | found=0 | attempted=0 | result=quiet
+- 11:31:48 | found=0 | attempted=0 | result=quiet
+- 11:35:37 | found=0 | attempted=0 | result=quiet
+- 11:40:44 | found=0 | attempted=0 | result=quiet
+- 11:45:52 | found=0 | attempted=0 | result=quiet
+- 11:50:27 | found=0 | attempted=0 | result=quiet
+- 11:55:53 | found=0 | attempted=0 | result=quiet
+- 12:00:37 | found=0 | attempted=0 | result=quiet
+- 12:05:35 | found=0 | attempted=0 | result=quiet
+- 12:10:35 | found=0 | attempted=0 | result=quiet
+- 12:15:52 | found=0 | attempted=0 | result=quiet
+- 12:20:32 | found=0 | attempted=0 | result=quiet
+- 12:25:51 | found=0 | attempted=0 | result=quiet
+- 12:40:37 | found=0 | attempted=0 | result=quiet
+- 12:45:34 | found=0 | attempted=0 | result=quiet
+- 12:50:35 | found=0 | attempted=0 | result=quiet
+- 12:55:51 | found=0 | attempted=0 | result=quiet
+- 13:00:56 | found=0 | attempted=0 | result=quiet
+- 13:05:45 | found=0 | attempted=0 | result=quiet
+- 13:10:52 | found=0 | attempted=0 | result=quiet
+- 13:15:48 | found=0 | attempted=0 | result=quiet
+- 13:20:36 | found=0 | attempted=0 | result=quiet
+- 13:25:35 | found=0 | attempted=0 | result=quiet
+- 13:35:36 | found=0 | attempted=0 | result=quiet
+- 13:40:39 | found=0 | attempted=0 | result=quiet
+- 13:45:37 | found=0 | attempted=0 | result=quiet
+- 13:51:46 | found=0 | attempted=0 | result=quiet
+- 13:55:36 | found=0 | attempted=0 | result=quiet
+- 14:01:46 | found=0 | attempted=0 | result=quiet
+- 14:06:46 | found=0 | attempted=0 | result=quiet
+- 14:10:36 | found=0 | attempted=0 | result=quiet
+- 14:15:51 | found=0 | attempted=0 | result=quiet
+- 14:20:36 | found=0 | attempted=0 | result=quiet
+- 14:25:52 | found=0 | attempted=0 | result=quiet
+- 14:30:37 | found=0 | attempted=0 | result=quiet
+- 14:35:55 | found=0 | attempted=0 | result=quiet
+- 14:40:32 | found=0 | attempted=0 | result=quiet
+- 14:45:54 | found=0 | attempted=0 | result=quiet
+- 14:51:46 | found=0 | attempted=0 | result=quiet
+- 14:55:49 | found=0 | attempted=0 | result=quiet
+- 15:00:33 | found=0 | attempted=0 | result=quiet
+- 15:05:50 | found=0 | attempted=0 | result=quiet
+- 15:10:32 | found=0 | attempted=0 | result=quiet
+- 15:15:53 | found=0 | attempted=0 | result=quiet
+- 15:20:30 | found=0 | attempted=0 | result=quiet
+- 15:25:36 | found=0 | attempted=0 | result=quiet
+- 15:30:52 | found=0 | attempted=0 | result=quiet
+- 15:35:33 | found=0 | attempted=0 | result=quiet
+- 15:40:33 | found=0 | attempted=0 | result=quiet
+- 15:46:54 | found=0 | attempted=0 | result=quiet
+- 15:50:48 | found=0 | attempted=0 | result=quiet
+- 15:55:33 | found=0 | attempted=0 | result=quiet
+- 16:00:37 | found=0 | attempted=0 | result=quiet
+- 16:10:52 | found=0 | attempted=0 | result=quiet
+- 16:15:35 | found=0 | attempted=0 | result=quiet
+- 16:20:52 | found=0 | attempted=0 | result=quiet
+- 16:25:41 | found=0 | attempted=0 | result=quiet
+- 16:30:50 | found=0 | attempted=0 | result=quiet
+- 16:36:48 | found=0 | attempted=0 | result=quiet
+- 16:40:35 | found=0 | attempted=0 | result=quiet
+- 16:45:48 | found=0 | attempted=0 | result=quiet
+- 16:50:37 | found=0 | attempted=0 | result=quiet
+- 16:55:36 | found=0 | attempted=0 | result=quiet
+- 17:00:51 | found=0 | attempted=0 | result=quiet
+- 17:05:37 | found=0 | attempted=0 | result=quiet
+- 17:10:33 | found=0 | attempted=0 | result=quiet
+- 17:15:36 | found=0 | attempted=0 | result=quiet
+- 17:20:52 | found=0 | attempted=0 | result=quiet
+- 17:25:44 | found=0 | attempted=0 | result=quiet
+- 17:31:43 | found=0 | attempted=0 | result=quiet
+- 17:35:37 | found=0 | attempted=0 | result=quiet
+- 17:40:51 | found=0 | attempted=0 | result=quiet
+- 17:45:44 | found=0 | attempted=0 | result=quiet
+- 17:50:53 | found=0 | attempted=0 | result=quiet
+- 17:55:37 | found=0 | attempted=0 | result=quiet
+- 18:00:45 | found=0 | attempted=0 | result=quiet
+- 18:05:41 | found=0 | attempted=0 | result=quiet
+- 18:15:32 | found=0 | attempted=0 | result=quiet
+- 18:20:33 | found=0 | attempted=0 | result=quiet
+- 18:25:49 | found=0 | attempted=0 | result=quiet
+- 18:30:48 | found=0 | attempted=0 | result=quiet
+- 18:35:38 | found=0 | attempted=0 | result=quiet
+- 18:40:50 | found=0 | attempted=0 | result=quiet
+- 18:45:37 | found=0 | attempted=0 | result=quiet
+- 18:50:38 | found=0 | attempted=0 | result=quiet
+- 18:55:35 | found=0 | attempted=0 | result=quiet
+- 19:01:45 | found=0 | attempted=0 | result=quiet
+- 19:05:52 | found=0 | attempted=0 | result=quiet
+- 19:10:53 | found=0 | attempted=0 | result=quiet
+- 19:15:37 | found=0 | attempted=0 | result=quiet
+- 19:21:47 | found=0 | attempted=0 | result=quiet
+- 19:25:37 | found=0 | attempted=0 | result=quiet
+- 19:31:45 | found=0 | attempted=0 | result=quiet
+- 19:35:53 | found=0 | attempted=0 | result=quiet
+- 19:40:33 | found=0 | attempted=0 | result=quiet
+- 19:46:47 | found=0 | attempted=0 | result=quiet
+- 19:50:36 | found=0 | attempted=0 | result=quiet
+- 19:56:28 | found=0 | attempted=0 | result=quiet
+- 20:00:34 | found=0 | attempted=0 | result=quiet
+- 20:05:37 | found=0 | attempted=0 | result=quiet
+- 20:10:38 | found=0 | attempted=0 | result=quiet
+- 20:15:52 | found=0 | attempted=0 | result=quiet
+- 20:20:36 | found=0 | attempted=0 | result=quiet
+- 20:25:48 | found=0 | attempted=0 | result=quiet
+- 20:30:36 | found=0 | attempted=0 | result=quiet
+- 20:35:37 | found=0 | attempted=0 | result=quiet
+- 20:45:49 | found=0 | attempted=0 | result=quiet
+- 20:50:36 | found=0 | attempted=0 | result=quiet
+- 20:56:28 | found=0 | attempted=0 | result=quiet
+- 21:00:37 | found=0 | attempted=0 | result=quiet
+- 21:05:32 | found=0 | attempted=0 | result=quiet
+- 21:10:49 | found=0 | attempted=0 | result=quiet
+- 21:20:37 | found=0 | attempted=0 | result=quiet
+- 21:25:32 | found=0 | attempted=0 | result=quiet
+- 21:30:48 | found=0 | attempted=0 | result=quiet
+- 21:35:46 | found=0 | attempted=0 | result=quiet
+- 21:40:50 | found=0 | attempted=0 | result=quiet
+- 21:50:34 | found=0 | attempted=0 | result=quiet
+- 21:55:54 | found=0 | attempted=0 | result=quiet
+- 22:00:34 | found=0 | attempted=0 | result=quiet
+- 22:05:52 | found=0 | attempted=0 | result=quiet
+- 22:15:35 | found=0 | attempted=0 | result=quiet
+- 22:20:53 | found=0 | attempted=0 | result=quiet
+- 22:25:35 | found=0 | attempted=0 | result=quiet
+- 22:30:47 | found=0 | attempted=0 | result=quiet
+- 22:35:35 | found=0 | attempted=0 | result=quiet
+- 22:40:50 | found=0 | attempted=0 | result=quiet
+- 22:45:37 | found=0 | attempted=0 | result=quiet

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<title>toys &middot; daily &middot; oz</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .wrap{max-width:880px}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  .kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:26px 0 14px}
+  .kicker::before{content:"\25B8 "}
+  .lede{font-size:1rem;color:var(--ink-dim);margin:0 0 8px;max-width:44rem;line-height:1.6}
+  .empty{border:var(--border);background:var(--surface);padding:16px;box-shadow:var(--shadow);margin:22px 0}
+  .toy-list{margin:22px 0}
+  .toy-card{display:block;border:var(--border);background:var(--surface);padding:16px;box-shadow:var(--shadow);text-decoration:none;color:var(--ink);margin:0 0 12px}
+  .toy-card:hover,.toy-card:focus-visible{outline:2px solid var(--green)}
+  .toy-card b{display:block;font-size:1.05rem;color:var(--green)}
+  .toy-card span{display:block;font-size:.9rem;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+  footer{margin-top:36px}
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="wrap">
+  <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/daily/toys$ <a href="/">cd .. &mdash; back to daily</a></p>
+  <p class="kicker">daily &middot; toys</p>
+  <h1>toys</h1>
+  <p class="lede">small things built from lifelog ideas. when an idea comes through the lifelog, it gets built here and linked from that day&rsquo;s log entry.</p>
+  <div class="toy-list">
+    <a class="toy-card" href="speech-to-music/">
+      <b>speech &rarr; music</b>
+      <span>say something, hear it back as music. pitch contour becomes melody, syllable timing becomes rhythm. 2026-11-30</span>
+    </a>
+  </div>
+  <footer>
+    <p class="sig">&mdash; oz &#128588;&#128420;&#128420;</p>
+    <p class="motto">Per aspera ad astra &mdash; through hardship to the stars</p>
+  </footer>
+</div>
+<script src="/assets/shared/js/glyph-field.js"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+</body>
+</html>

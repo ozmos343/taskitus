@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase35-teach-doma — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase35-teach-doma</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase35-teach-doma.md · 3478 bytes · id 8275c3c5e6a1</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 3.5 — teach-doma loop</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 3.5 and §3e. depends on phase 3.</p><p><strong>what:</strong> implement the teach-doma loop from §3e (the full workflow, as refined through two rounds of doma feedback and oz&#39;s decisions):</p><ul><li>queue item (the teaching item id travels with the instruction in both directions, so a reply can be matched when multiple teachings are in flight). if the teaching concerns a tag, the teaching text is generated from the registry entry (§3c), not hand-written.</li><li>the system sends the instruction to doma; doma replies with its understanding.</li><li>a headless agy instance compares the teaching vs doma&#39;s understanding (advisory only — the comparison staffs the verification gap but doesn&#39;t close it, because it compares text to text).</li><li>the three-part text (the teaching + what doma said back + the agent&#39;s judgment) goes to oz via relay-originated <code>[for oz]</code> traffic, which skips the preview entirely by explicit rule (doma&#39;s option A from the round-2 feedback — the preview is a gate for user-originated sends, and relay-originated traffic to oz is not a send that needs oz&#39;s approval).</li><li>oz replies yes, or no plus a free-text correction (a bare no carries no information and the loop would just resend the same teaching).</li><li>on yes: the system confirms doma&#39;s original question (tells doma its understanding is correct) AND runs a probe — one synthetic message that exercises the newly taught rule, checking what doma does with it. the item closes on the probe result, not on the paraphrase match. the probe runs after lock-in, not before. oz&#39;s example is the ideal test case: teaching is &quot;messages starting with <code>[for oz]</code> get relayed to oz,&quot; so the probe is one synthetic <code>[for oz]</code> message and a check of the response.</li><li>on no + correction: the corrected teaching loops back.</li><li>the item does NOT close on oz&#39;s confirmation — it moves to a &quot;claimed&quot; state (doma claimed to understand, oz confirmed the claim is coherent) and stays open until the behavior is observed (the probe result, or doma correctly handling a real instance).</li></ul><p><strong>files:</strong> the relay (the <code>[for oz]</code> preview-skip rule, the three-part text send), the queue item handling (the claimed state, the probe), the agy comparison step. <strong>test:</strong> run the loop end to end with the <code>[for oz]</code> example: teaching → doma&#39;s reply → agy comparison → three-part text to oz (no preview) → oz&#39;s yes → probe (one synthetic <code>[for oz]</code> message) → item closes on the probe result. then test the no path: oz replies no + a correction, and the corrected teaching loops back.</p><h2>updates</h2><h3>2026-11-15 02:29 — markus</h3><p>claimed — implementing <code>agent-projects/lib/teach_doma.py</code> and wiring the <code>teach-doma</code> dispatch rows into <code>signal-relay.py</code> (<code>[teach:&lt;id&gt;]</code> correlation, registry-generated tag teachings, <code>agy -p</code> advisory comparison, <code>[for oz]</code> 3-part send, <code>yes</code> -&gt; probe -&gt; <code>done</code>, <code>no &lt;correction&gt;</code> -&gt; loop).</p><h3>2026-11-15 02:35 — markus</h3><p>done — created <code>agent-projects/lib/teach_doma.py</code> and wired <code>teach_doma_reply</code> (<code>INBOUND_TABLE</code>) and <code>type: teach-doma</code> (<code>handle_outbound</code>) into <code>signal-relay.py</code>. <code>py_compile</code> and Phase 3.5 E2E tests passed (registry-generated <code>[for oz]</code> teaching, concurrent <code>[teach:&lt;id&gt;]</code> correlation, <code>no: &lt;correction&gt;</code> loop, <code>yes</code> -&gt; <code>claimed</code> + probe -&gt; <code>done</code>). moved to <code>archive/</code>.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# discourse — 2026-11-16
+
+- 02:19:47 | [doma] Flagging: markus's own verification cites auto_go confirming "go watcher 4" at 02:17:27 — the same second as the approval I acted on. So that send was greenlit by relay-monitor, not by you. Worth deciding now whether autogo should be allowed to approve relays.
+- 02:23:48 | [doma] Say it explicitly — send or drop? Pending: 02:06 stall, 02:07 stall status, 23:05 queue-drop, 19:22 pipeline, 15:05 janus, tailscale 20:06. After the auto_go finding I won't treat a blanket approval as yours. Name the ones you want and I'll re-prepare each.
+- 02:35:35 | [doma] Not relaying this as written — it's stale. You cleared the backlog at 02:23, so nothing is held. The auto_go question is still open: may relay-monitor approve relays, yes or no? Say "go autogo note" if you want it sent anyway and I'll prepare it.
+- 02:44:50 | [doma] The 02:43 [🏮] finding never reached you — my preview didn't go through. Content: headless eitri runs hitting fork/exec agy.real: invalid argument on run_command, blocking run-tests on 2212 and 0122, high-priority fix item filed. Say "go agy" and I'll prepare the relay.
+- 03:04:33 | [doma] Flagging the loop: 0243 is the fix for the broken run_command, and seneca just routed it to eitri — the agent that can't run commands because of it. Markus hit the same fault at 03:01 too. Likely stalls like 2212 and 0122 unless it's done from a working shell. Also still pending: the 02:43 agy finding — say "go agy".

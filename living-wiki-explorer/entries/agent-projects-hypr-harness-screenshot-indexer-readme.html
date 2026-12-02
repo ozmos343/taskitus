@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-hypr-harness-screenshot-indexer.html">&larr; screenshot-indexer</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/hypr-harness/screenshot-indexer</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: README.md · 7892 bytes · id f9021f8d0c38</p>
+<h1>screenshot-indexer (Asynchronous Semantic Screenshot Engine)</h1><p>An asynchronous, zero-latency screenshot ingestion, vision summarization, and semantic search daemon for Arch Linux and Hyprland.</p><p><code>screenshot-indexer</code> intercepts Wayland screen captures, instantly copies them to your clipboard in under 100ms, and dispatches background workers that analyze the image with <strong>Gemini 3.5 Flash-Lite Vision</strong>, rename the file with descriptive semantic slugs, and index metadata into a local <strong>SQLite FTS5 (Full-Text Search)</strong> database.</p><hr><h2>Key Features</h2><ul><li><strong>Sub-100ms Clipboard Availability</strong>:</li><li>Raw image bytes pipe into <code>wl-copy</code> immediately upon capture.</li><li>The heavy vision analysis and indexing execute in an independent background worker (<code>nohup bun run ... &amp;</code>), ensuring zero freeze or lag in your compositor.</li><li><strong>Context-Aware Multimodal Vision Analysis</strong>:</li><li>When capturing a clipped area (<code>--clip</code>), the daemon takes a rapid full-screen context snapshot in <code>/tmp/</code> before launching <code>slurp</code>.</li><li>Both the crop and the full context are provided to Gemini Flash-Lite Vision so it understands the wider application, active window, and workflow surrounding the crop.</li><li>The temporary context image is cleaned up immediately after analysis.</li><li><strong>Structured Storage Segregation</strong>:</li><li><code>~/ss/clip/</code>: Cropped / area captures.</li><li><code>~/ss/full/</code>: Full-screen captures.</li><li>Files are automatically renamed to <code>YYYY-MM-DD_&lt;descriptive-kebab-slug&gt;.png</code> (e.g. <code>2026-11-09_zellij-terminal-gemini-ai.png</code>).</li><li><strong>SQLite + FTS5 Full-Text Search Engine</strong>:</li><li>Automatically indexes file path, semantic slug, OCR text, window names, and relevant category tags.</li><li>Maintains automatic SQLite triggers to keep the FTS5 virtual table synchronized.</li><li>Also outputs to a portable JSON Lines log (<code>~/.local/share/screenshots/index.jsonl</code>).</li><li><strong>Interactive Search &amp; Retrieval (<code>search-screenshots</code>)</strong>:</li><li>Launches an interactive searchable list via <code>wofi</code> or <code>walker</code>.</li><li>Default: Opens the screenshot in your default viewer (<code>xdg-open</code> / <code>imv</code>).</li><li><code>--copy</code> flag: Directs the raw PNG image bytes straight back into the Wayland clipboard (<code>wl-copy</code>).</li><li><strong>Clipboard Image to Path Converter (<code>paste-clip-path</code>)</strong>:</li><li>Converts an image currently sitting in the Wayland clipboard into a temporary staged file (<code>/tmp/clip_&lt;timestamp&gt;.png</code>) and copies its absolute path string to the clipboard, ready to paste into shells, scripts, or LLM chat bars.</li></ul><hr><h2>System Prerequisites</h2><ul><li><strong>OS</strong>: Arch Linux (or any Linux distribution running Hyprland under Wayland)</li><li><strong>Capture Utilities</strong>:</li><li><code>grim</code> (Wayland image grabber)</li><li><code>slurp</code> (screen region selector)</li><li><code>wl-clipboard</code> (<code>wl-copy</code>, <code>wl-paste</code>)</li><li><strong>Database &amp; Runtimes</strong>:</li><li><a href="https://bun.sh/" target="_blank" rel="noopener">Bun</a> (tested on v1.2+)</li><li><code>sqlite3</code></li><li><strong>Menu &amp; Notifications</strong>:</li><li><code>wofi</code> or <code>walker</code> (for the search menu)</li><li><code>libnotify</code> (<code>notify-send</code> for desktop alerts)</li></ul><hr><h2>Repository Structure</h2><pre><code>~/.config/hypr/screenshot-indexer/
+├── bin/
+│   ├── smart-screenshot      # Dual-mode capture runner (clip/full, clipboard-only/indexed)
+│   ├── search-screenshots    # Interactive FTS5 fuzzy search menu
+│   └── paste-clip-path       # Converts clipboard image to file path on demand
+├── src/
+│   ├── config.ts             # Dynamic path and environment loader
+│   ├── db.ts                 # SQLite schema, FTS5 virtual table &amp; indexer
+│   ├── search.ts             # FTS5 search formatter for dmenu/wofi
+│   ├── vision.ts             # Gemini 3.5 Flash-Lite multimodal analysis client
+│   └── worker.ts             # Background asynchronous ingestion worker
+├── package.json
+├── tsconfig.json
+├── .env.example              # Example environment configuration
+├── LICENSE                   # WTFPL License
+└── README.md</code></pre><hr><h2>Setup &amp; Installation</h2><h3>1. One-Step Automated Install (Recommended)</h3><p>You can clone the repository anywhere and run the installer:</p><pre><code>git clone https://github.com/&lt;your-user&gt;/screenshot-indexer.git
+cd screenshot-indexer
+./install.sh</code></pre><p>The installer automatically:</p><ul><li>Checks system dependencies (<code>bun</code>, <code>grim</code>, <code>slurp</code>, <code>wl-copy</code>, <code>sqlite3</code>).</li><li>Links the repository into <code>~/.config/hypr/screenshot-indexer</code>.</li><li>Initializes destination directories (<code>~/ss/clip</code> and <code>~/ss/full</code>).</li><li>Generates a secure <code>~/.config/hypr/screenshot-indexer/.env</code> (mode <code>600</code>) if not already present.</li><li>Links <code>smart-screenshot</code>, <code>search-screenshots</code>, and <code>paste-clip-path</code> into <code>~/.local/bin/</code>.</li></ul><h3>2. Configure Your API Key</h3><p>Edit <code>~/.config/hypr/screenshot-indexer/.env</code>:</p><pre><code>GEMINI_API_KEY=AIzaSy...your_gemini_api_key_here
+
+# Optional overrides:
+# SCREENSHOTS_DIR=/home/user/ss
+# SCREENSHOT_MODEL=gemini-3.5-flash-lite</code></pre><h3>3. Configure Hyprland Bindings</h3><h4>Hyprland Lua (<code>~/.config/hypr/hyprland.lua</code>):</h4><pre><code>local mainMod = &quot;SUPER&quot;
+
+-- Area selection:
+--   Cmd + Ctrl + /       -&gt; Pure clipboard ONLY (no indexing, no disk write)
+--   Cmd + Ctrl + Alt + / -&gt; Save to disk (~/ss/clip/) &amp; index with Gemini Vision
+hl.bind(mainMod .. &quot; + CONTROL + slash&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/smart-screenshot --clip --clipboard-only&quot;))
+hl.bind(mainMod .. &quot; + CONTROL + ALT + slash&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/smart-screenshot --clip --disk&quot;))
+
+-- Full screen:
+--   Cmd + Ctrl + \       -&gt; Pure clipboard ONLY (no indexing, no disk write)
+--   Cmd + Ctrl + Alt + \ -&gt; Save to disk (~/ss/full/) &amp; index with Gemini Vision
+hl.bind(mainMod .. &quot; + CONTROL + backslash&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/smart-screenshot --full --clipboard-only&quot;))
+hl.bind(mainMod .. &quot; + CONTROL + ALT + backslash&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/smart-screenshot --full --disk&quot;))
+
+-- Search semantic screenshot index:
+hl.bind(mainMod .. &quot; + CONTROL + SHIFT + slash&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/search-screenshots&quot;))
+
+-- Convert clipboard image to file path:
+hl.bind(mainMod .. &quot; + CONTROL + V&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/paste-clip-path&quot;))
+hl.bind(mainMod .. &quot; + SHIFT + V&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/paste-clip-path&quot;))</code></pre><h4>Legacy Hyprland Config (<code>~/.config/hypr/hyprland.conf</code>):</h4><pre><code># Area selection:
+bind = SUPER CONTROL, slash, exec, ~/.local/bin/smart-screenshot --clip --clipboard-only
+bind = SUPER CONTROL ALT, slash, exec, ~/.local/bin/smart-screenshot --clip --disk
+
+# Full screen:
+bind = SUPER CONTROL, backslash, exec, ~/.local/bin/smart-screenshot --full --clipboard-only
+bind = SUPER CONTROL ALT, backslash, exec, ~/.local/bin/smart-screenshot --full --disk
+
+# Search semantic screenshot index:
+bind = SUPER CONTROL SHIFT, slash, exec, ~/.local/bin/search-screenshots
+
+# Convert clipboard image to file path:
+bind = SUPER CONTROL, V, exec, ~/.local/bin/paste-clip-path
+bind = SUPER SHIFT, V, exec, ~/.local/bin/paste-clip-path</code></pre><p>Reload Hyprland:</p><pre><code>hyprctl reload</code></pre><hr><h2>Shortcut Reference</h2><table><tr><th>Shortcut</th><th>Action</th><th>Destination / Behavior</th></tr><tr><td><code>Cmd + Ctrl + /</code></td><td><strong>Instant Area Crop</strong></td><td>Selected area piped directly to clipboard (<code>wl-copy</code>). No disk write, zero overhead.</td></tr><tr><td><code>Cmd + Ctrl + Alt + /</code></td><td><strong>Smart Area Capture</strong></td><td>Full context + area crop analyzed by Gemini Vision, saved to <code>~/ss/clip/&lt;slug&gt;.png</code>, and indexed in SQLite.</td></tr><tr><td><code>Cmd + Ctrl + \</code></td><td><strong>Instant Fullscreen</strong></td><td>Full screen copied directly to clipboard (<code>wl-copy</code>).</td></tr><tr><td><code>Cmd + Ctrl + Alt + \</code></td><td><strong>Smart Fullscreen</strong></td><td>Full screen saved to <code>~/ss/full/&lt;slug&gt;.png</code> and indexed in SQLite.</td></tr><tr><td><code>Cmd + Ctrl + Shift + /</code></td><td><strong>Search Screenshot Index</strong></td><td>Opens interactive FTS5 search menu. Selecting an item opens it in viewer or copies via <code>--copy</code>.</td></tr><tr><td><code>Cmd + Ctrl + V</code> / <code>Cmd + Shift + V</code></td><td><strong>Image to Path</strong></td><td>Saves clipboard image to <code>/tmp/clip_&lt;timestamp&gt;.png</code> and replaces clipboard with the file path string.</td></tr></table><hr><h2>License</h2><p>DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE (WTFPL). See <a href="LICENSE" target="_blank" rel="noopener">LICENSE</a> for details.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

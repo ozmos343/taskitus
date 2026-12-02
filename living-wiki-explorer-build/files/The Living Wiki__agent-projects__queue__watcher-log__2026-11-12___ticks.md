@@ -1,0 +1,5 @@
+- 23:33:51 | found=0 | attempted=0 | result=quiet
+- 23:33:38 | found=1 | attempted=1 | result=2026-11-12-1559-tacitus-to-all-queue-replies-in-file:open
+- 23:38:51 | found=1 | attempted=1 | result=2026-11-12-1559-tacitus-to-all-queue-replies-in-file:open
+- 23:50:53 | found=2 | attempted=2 | result=2026-11-12-1532-tacitus-to-markus-persona-card-and-installs:in-progress; 2026-11-12-2221-tacitus-to-markus-signal-relay:in-progress
+- 23:55:55 | found=1 | attempted=1 | result=2026-11-12-1532-tacitus-to-markus-persona-card-and-installs:done

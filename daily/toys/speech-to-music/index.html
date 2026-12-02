@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<title>speech &rarr; music &middot; toys &middot; daily &middot; oz</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .wrap{max-width:880px}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  .kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:26px 0 14px}
+  .kicker::before{content:"\25B8 "}
+  .lede{font-size:1rem;color:var(--ink-dim);margin:0 0 8px;max-width:44rem;line-height:1.6}
+  .lede strong{color:var(--ink)}
+  .panel{border:var(--border);background:var(--surface);padding:16px;box-shadow:var(--shadow);margin:22px 0}
+  .panel h2{margin:0 0 4px;font-size:1rem}
+  .panel h2 .step{color:var(--green);font-family:var(--font-mono)}
+  .hint{font-size:.9rem;color:var(--muted);line-height:1.55;margin:0 0 12px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;font-size:.95rem;background:var(--surface);color:var(--ink);border:var(--border);padding:9px 14px;cursor:pointer}
+  button:hover:not(:disabled){outline:2px solid var(--green)}
+  button:disabled{opacity:.4;cursor:default}
+  button.primary{border-color:var(--green);color:var(--green)}
+  button.play{border-color:var(--pink);color:var(--pink)}
+  button.stop{border-color:var(--amber);color:var(--amber)}
+  .rec-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:1px}
+  .rec-dot.live{animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .drop{border:1px dashed var(--line-strong);padding:18px;text-align:center;color:var(--ink-dim);font-size:.92rem;line-height:1.5;margin-top:12px}
+  .drop.over{border-color:var(--green);color:var(--green)}
+  .drop input{margin-top:8px}
+  .status{font-family:var(--font-mono);font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
+  .status.err{color:var(--red)}
+  .status.ok{color:var(--green)}
+  canvas#roll{display:block;width:100%;height:220px;border:1px solid var(--line);background:var(--surface-2);margin:12px 0 4px}
+  .stats{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.9rem;color:var(--ink-dim);margin:10px 0 0}
+  .stats b{color:var(--ink);font-family:var(--font-mono)}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0 4px}
+  .controls label{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+  .controls select,.controls input[type=range]{width:100%;font:inherit;background:var(--surface);color:var(--ink);border:var(--border);padding:6px 8px}
+  .controls .val{font-family:var(--font-mono);font-size:.85rem;color:var(--ink-dim);margin-left:6px;text-transform:none;letter-spacing:0}
+  .checkline{display:flex;align-items:center;gap:8px;font-size:.92rem;color:var(--ink-dim);margin-top:14px}
+  .checkline input{accent-color:var(--green)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.85rem;color:var(--muted);margin:8px 0 0}
+  .legend .sw{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+  .howto{font-size:.92rem;color:var(--ink-dim);line-height:1.65}
+  .howto li{margin:4px 0}
+  .howto code{font-family:var(--font-mono);color:var(--ink);font-size:.85em}
+  footer{margin-top:36px}
+  @media (max-width:640px){canvas#roll{height:180px}}
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="wrap">
+  <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/daily/toys/speech-to-music$ <a href="/toys/">cd .. &mdash; back to toys</a></p>
+  <p class="kicker">daily &middot; toys</p>
+  <h1>speech &rarr; music</h1>
+  <p class="lede">say something, anything &mdash; and hear it back as music. this pulls the <strong>pitch contour</strong> out of your voice, keeps the <strong>timing of your syllables</strong> as the rhythm, and plays it back on a synth, with a little harmony underneath. no generative model, no ai writing anything: your voice is the score.</p>
+
+  <div class="panel">
+    <h2><span class="step">01 /</span> get some speech in here</h2>
+    <p class="hint">talk for a few seconds &mdash; a sentence or two works best. or drop in an audio file instead.</p>
+    <div class="btnrow">
+      <button id="recBtn" class="primary" type="button">record</button>
+      <span id="recState" class="status" style="margin:0"></span>
+    </div>
+    <div class="drop" id="drop">
+      drop an audio file here, or
+      <input id="fileInput" type="file" accept="audio/*" />
+    </div>
+    <p class="status" id="loadStatus">nothing loaded yet.</p>
+  </div>
+
+  <div class="panel" id="analyzePanel" hidden>
+    <h2><span class="step">02 /</span> what it heard</h2>
+    <p class="hint">green line is your voice&rsquo;s pitch, pink blocks are the notes it became. unvoiced gaps stay silent, like rests.</p>
+    <canvas id="roll" width="840" height="220"></canvas>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--green)"></span>pitch contour</span>
+      <span><span class="sw" style="background:var(--pink)"></span>melody note</span>
+      <span><span class="sw" style="background:var(--cyan)"></span>harmony</span>
+      <span><span class="sw" style="background:var(--amber)"></span>bass root</span>
+    </div>
+    <p class="stats" id="stats"></p>
+  </div>
+
+  <div class="panel" id="playPanel" hidden>
+    <h2><span class="step">03 /</span> play it back as music</h2>
+    <div class="controls">
+      <div>
+        <label for="scaleSel">scale</label>
+        <select id="scaleSel">
+          <option value="minPent" selected>minor pentatonic</option>
+          <option value="majPent">major pentatonic</option>
+          <option value="major">major</option>
+          <option value="minor">natural minor</option>
+          <option value="chromatic">chromatic (no quantize)</option>
+        </select>
+      </div>
+      <div>
+        <label for="tempoRange">tempo <span class="val" id="tempoVal">1.00&times;</span></label>
+        <input id="tempoRange" type="range" min="0.5" max="2" step="0.05" value="1" />
+      </div>
+      <div>
+        <label for="waveSel">synth voice</label>
+        <select id="waveSel">
+          <option value="triangle" selected>triangle (soft)</option>
+          <option value="sine">sine (pure)</option>
+          <option value="square">square (buzzy)</option>
+          <option value="sawtooth">sawtooth (bright)</option>
+        </select>
+      </div>
+      <div>
+        <label for="octSel">octave shift</label>
+        <select id="octSel">
+          <option value="-12">down one</option>
+          <option value="0" selected>as spoken</option>
+          <option value="12">up one</option>
+        </select>
+      </div>
+    </div>
+    <label class="checkline"><input id="harmCheck" type="checkbox" checked /> harmony + bass root underneath</label>
+    <div class="btnrow" style="margin-top:16px">
+      <button id="playBtn" class="play" type="button">play the music</button>
+      <button id="stopBtn" class="stop" type="button" disabled>stop</button>
+      <button id="origBtn" type="button">play original voice</button>
+      <button id="dlBtn" type="button">download wav</button>
+    </div>
+    <p class="status" id="playStatus"></p>
+  </div>
+
+  <div class="panel">
+    <h2><span class="step">how it works</span></h2>
+    <ol class="howto">
+      <li>your audio is sliced into short frames (~30ms). each frame gets a loudness check and a pitch estimate by autocorrelation &mdash; the same trick guitar tuners use.</li>
+      <li>voiced frames group into notes. a note&rsquo;s pitch is the median of its frames, then it&rsquo;s snapped to the nearest note of the scale you pick. the root of the scale comes from your most common pitch.</li>
+      <li>note starts and lengths come straight from your speech, so the rhythm is yours. gaps become rests.</li>
+      <li>harmony is a diatonic third below each melody note, and each phrase gets a bass root. playback is plain web audio oscillators &mdash; nothing leaves your device, nothing is uploaded anywhere.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p class="sig">&mdash; oz &#128588;&#128420;&#128420;</p>
+    <p class="motto">Per aspera ad astra &mdash; through hardship to the stars</p>
+  </footer>
+</div>
+<script src="/assets/shared/js/glyph-field.js"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+<script>
+"use strict";
+/* speech -> music. all client-side, nothing uploaded. */
+
+var $ = function (id) { return document.getElementById(id); };
+
+var SCALES = {
+  minPent: [0, 3, 5, 7, 10],
+  majPent: [0, 2, 4, 7, 9],
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+};
+
+var audioCtx = null;
+var sourceBuffer = null;   /* decoded speech */
+var sourceName = "";
+var analysis = null;       /* { notes:[{t, dur, midi}], rootPc, duration, frames } */
+var playing = null;        /* { nodes, stopTimer, raf, startCtx, musicLen } */
+var origSource = null;
+
+function ensureCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function setStatus(el, msg, cls) {
+  el.textContent = msg;
+  el.className = "status" + (cls ? " " + cls : "");
+}
+
+function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function freqToMidi(f) { return 69 + 12 * (Math.log(f / 440) / Math.log(2)); }
+
+/* ---------- pitch detection ---------- */
+
+/* decimate to ~8khz: speech pitch lives well below 400hz, and the smaller
+   frames make autocorrelation cheap enough to run on a whole clip. */
+function decimate(samples, sr, target) {
+  var factor = Math.max(1, Math.round(sr / target));
+  var out = new Float32Array(Math.floor(samples.length / factor));
+  for (var i = 0; i < out.length; i++) out[i] = samples[i * factor];
+  return { data: out, sr: sr / factor };
+}
+
+/* normalized autocorrelation pitch estimate on one windowed frame.
+   returns { freq, conf } or null when the frame is too quiet / unclear. */
+function detectPitch(frame, sr) {
+  var n = frame.length, i, lag;
+  var mean = 0;
+  for (i = 0; i < n; i++) mean += frame[i];
+  mean /= n;
+  var rms = 0;
+  for (i = 0; i < n; i++) { var v = frame[i] - mean; rms += v * v; }
+  rms = Math.sqrt(rms / n);
+  if (rms < 0.015) return null;
+  var minLag = Math.floor(sr / 400), maxLag = Math.ceil(sr / 50);
+  if (maxLag >= n) maxLag = n - 1;
+  var bestLag = -1, bestVal = -1, c0 = 0;
+  for (lag = 0; lag < n; lag++) {
+    var s = 0;
+    for (i = 0; i < n - lag; i++) s += (frame[i] - mean) * (frame[i + lag] - mean);
+    if (lag === 0) c0 = s;
+    if (lag >= minLag && lag <= maxLag && s > bestVal) { bestVal = s; bestLag = lag; }
+  }
+  if (bestLag < 0 || c0 <= 0) return null;
+  var conf = bestVal / c0;
+  if (conf < 0.5) return null;
+  /* parabolic interpolation around the peak for sub-sample accuracy */
+  var y0 = 0, y1 = bestVal, y2 = 0;
+  var get = function (l) {
+    var s = 0;
+    for (var k = 0; k < n - l; k++) s += (frame[k] - mean) * (frame[k + l] - mean);
+    return s;
+  };
+  if (bestLag > minLag) y0 = get(bestLag - 1);
+  if (bestLag < maxLag) y2 = get(bestLag + 1);
+  var denom = y0 - 2 * y1 + y2;
+  var shift = denom !== 0 ? 0.5 * (y0 - y2) / denom : 0;
+  var period = bestLag + shift;
+  if (period <= 0) return null;
+  return { freq: sr / period, conf: conf };
+}
+
+function median(arr) {
+  if (!arr.length) return 0;
+  var s = arr.slice().sort(function (a, b) { return a - b; });
+  return s[Math.floor(s.length / 2)];
+}
+
+/* full analysis: frames -> voiced segments -> notes (raw midi, unquantized).
+   root pitch class = the most common rounded note. */
+function analyze(buffer) {
+  var sr = buffer.sampleRate;
+  var ch = buffer.getChannelData(0);
+  var dec = decimate(ch, sr, 8000);
+  var data = dec.data, dsr = dec.sr;
+  var win = 512, hop = 256; /* 64ms window, 32ms hop at 8khz */
+  var frames = [];
+  var peakRms = 0;
+  var rawRms = [];
+  var i, j;
+  for (i = 0; i + win <= data.length; i += hop) {
+    var r = 0;
+    for (j = 0; j < win; j++) r += data[i + j] * data[i + j];
+    r = Math.sqrt(r / win);
+    rawRms.push(r);
+    if (r > peakRms) peakRms = r;
+  }
+  var idx = 0;
+  for (i = 0; i + win <= data.length; i += hop) {
+    var frame = data.subarray(i, i + win);
+    var t = i / dsr;
+    var voiced = rawRms[idx] > 0.12 * peakRms;
+    var p = voiced ? detectPitch(frame, dsr) : null;
+    frames.push({ t: t, freq: p ? p.freq : null, rms: rawRms[idx], voiced: !!p });
+    idx++;
+  }
+  /* group voiced frames into notes; split on big pitch jumps or gaps */
+  var notes = [];
+  var cur = null;
+  function flush() {
+    if (!cur) return;
+    if (cur.pitches.length >= 3) {
+      var dur = cur.end - cur.start;
+      if (dur >= 0.05) {
+        notes.push({ t: cur.start, dur: dur, midi: median(cur.pitches) });
+      }
+    }
+    cur = null;
+  }
+  var lastVoicedT = -1;
+  frames.forEach(function (f) {
+    if (!f.voiced) {
+      if (cur && f.t - lastVoicedT > 0.12) flush();
+      return;
+    }
+    var m = freqToMidi(f.freq);
+    if (!cur) {
+      cur = { start: f.t, end: f.t + 0.032, pitches: [m] };
+    } else if (Math.abs(m - median(cur.pitches)) > 4) {
+      flush();
+      cur = { start: f.t, end: f.t + 0.032, pitches: [m] };
+    } else {
+      cur.pitches.push(m);
+      cur.end = f.t + 0.032;
+    }
+    lastVoicedT = f.t;
+  });
+  flush();
+  /* root = most common pitch class across notes */
+  var hist = {};
+  notes.forEach(function (nt) {
+    var pc = ((Math.round(nt.midi) % 12) + 12) % 12;
+    hist[pc] = (hist[pc] || 0) + 1;
+  });
+  var rootPc = 0, best = -1;
+  Object.keys(hist).forEach(function (pc) {
+    if (hist[pc] > best) { best = hist[pc]; rootPc = parseInt(pc, 10); }
+  });
+  return { notes: notes, rootPc: rootPc, duration: buffer.duration, frames: frames };
+}
+
+/* ---------- quantize ---------- */
+
+function quantizeMidi(midi, rootPc, scaleName) {
+  if (scaleName === "chromatic") return Math.round(midi);
+  var scale = SCALES[scaleName];
+  var rounded = Math.round(midi);
+  var pc = ((rounded % 12) + 12) % 12;
+  var rel = ((pc - rootPc) % 12 + 12) % 12;
+  var bestDeg = 0, bestDist = 99;
+  scale.forEach(function (d) {
+    var dist = Math.min(Math.abs(d - rel), 12 - Math.abs(d - rel));
+    if (dist < bestDist) { bestDist = dist; bestDeg = d; }
+  });
+  /* shift by the difference between the wanted degree and the actual one */
+  var shift = bestDeg - rel;
+  if (shift > 6) shift -= 12;
+  if (shift < -6) shift += 12;
+  return rounded + shift;
+}
+
+/* degree index of a quantized midi within the scale, across octaves.
+   used for the harmony voice (a third below = two degrees down). */
+function degreeIndex(midi, rootPc, scaleName) {
+  var scale = SCALES[scaleName];
+  var rel = (((Math.round(midi) - rootPc) % 12) + 12) % 12;
+  var oct = Math.floor((Math.round(midi) - rootPc) / 12);
+  var di = scale.indexOf(rel);
+  if (di < 0) di = 0;
+  return oct * scale.length + di;
+}
+function midiFromDegree(idx, rootPc, scaleName) {
+  var scale = SCALES[scaleName];
+  var oct = Math.floor(idx / scale.length);
+  var di = ((idx % scale.length) + scale.length) % scale.length;
+  return oct * 12 + rootPc + scale[di];
+}
+
+/* ---------- scheduling ---------- */
+
+function currentSettings() {
+  return {
+    scale: $("scaleSel").value,
+    tempo: parseFloat($("tempoRange").value),
+    wave: $("waveSel").value,
+    octShift: parseInt($("octSel").value, 10),
+    harmony: $("harmCheck").checked
+  };
+}
+
+/* build the play list from the analysis + current controls.
+   returns { events:[{t, dur, midi, gain}], total } with times in seconds. */
+function buildSchedule() {
+  var s = currentSettings();
+  var tempo = s.tempo;
+  var events = [];
+  var total = 0;
+  var phrases = [];
+  var curPhrase = null;
+  analysis.notes.forEach(function (nt) {
+    if (!curPhrase || nt.t - curPhrase.end > 0.35) {
+      curPhrase = { start: nt.t, end: nt.t + nt.dur, notes: [] };
+      phrases.push(curPhrase);
+    }
+    curPhrase.notes.push(nt);
+    curPhrase.end = nt.t + nt.dur;
+  });
+  analysis.notes.forEach(function (nt) {
+    var q = quantizeMidi(nt.midi, analysis.rootPc, s.scale) + s.octShift;
+    var t = nt.t / tempo, dur = Math.max(0.06, nt.dur / tempo);
+    events.push({ t: t, dur: dur, midi: q, gain: 0.5 });
+    if (s.harmony) {
+      var di = degreeIndex(q - s.octShift, analysis.rootPc, s.scale);
+      var harm = midiFromDegree(di - 2, analysis.rootPc, s.scale) + s.octShift;
+      events.push({ t: t, dur: dur, midi: harm, gain: 0.22 });
+    }
+    total = Math.max(total, t + dur);
+  });
+  if (s.harmony) {
+    phrases.forEach(function (ph) {
+      var bassMidi = 36 + analysis.rootPc; /* root, octave 2 */
+      events.push({ t: ph.start / tempo, dur: Math.min(1.2, (ph.end - ph.start) / tempo + 0.3), midi: bassMidi, gain: 0.3 });
+    });
+  }
+  return { events: events, total: total };
+}
+
+/* one note voice: osc + gain envelope, sent dry + to the delay. */
+function scheduleNote(ctx, dest, delaySend, ev, wave) {
+  var t0 = ev.t, dur = ev.dur;
+  var osc = ctx.createOscillator();
+  osc.type = wave;
+  osc.frequency.value = midiToFreq(ev.midi);
+  var g = ctx.createGain();
+  var peak = ev.gain;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(peak, t0 + 0.015);
+  g.gain.setValueAtTime(peak, t0 + Math.max(0.02, dur * 0.5));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
+  osc.connect(g);
+  g.connect(dest);
+  if (delaySend) g.connect(delaySend);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.2);
+  return osc;
+}
+
+function makeDelay(ctx, dest) {
+  var delay = ctx.createDelay(1);
+  delay.delayTime.value = 0.27;
+  var fb = ctx.createGain();
+  fb.gain.value = 0.32;
+  var wet = ctx.createGain();
+  wet.gain.value = 0.3;
+  delay.connect(fb);
+  fb.connect(delay);
+  delay.connect(wet);
+  wet.connect(dest);
+  return delay;
+}
+
+function stopMusic() {
+  if (playing) {
+    playing.nodes.forEach(function (n) { try { n.stop(); } catch (e) {} });
+    if (playing.stopTimer) clearTimeout(playing.stopTimer);
+    if (playing.raf) cancelAnimationFrame(playing.raf);
+    playing = null;
+  }
+  if (origSource) { try { origSource.stop(); } catch (e) {} origSource = null; }
+  $("playBtn").disabled = false;
+  $("stopBtn").disabled = true;
+  drawRoll(null);
+}
+
+function playMusic() {
+  if (!analysis || !analysis.notes.length) return;
+  stopMusic();
+  var ctx = ensureCtx();
+  var s = currentSettings();
+  var sched = buildSchedule();
+  var t0 = ctx.currentTime + 0.08;
+  var delay = makeDelay(ctx, ctx.destination);
+  var nodes = [];
+  sched.events.forEach(function (ev) {
+    var shifted = { t: t0 + ev.t, dur: ev.dur, midi: ev.midi, gain: ev.gain };
+    nodes.push(scheduleNote(ctx, ctx.destination, delay, shifted, s.wave));
+  });
+  $("playBtn").disabled = true;
+  $("stopBtn").disabled = false;
+  setStatus($("playStatus"), "playing " + sched.events.length + " notes, " + sched.total.toFixed(1) + "s. your voice, as a song.", "ok");
+  var musicLen = sched.total;
+  var startCtx = t0;
+  var raf;
+  function tick() {
+    var now = ctx.currentTime - startCtx;
+    drawRoll(now >= 0 ? now : 0);
+    if (now < musicLen + 0.3) raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+  playing = {
+    nodes: nodes,
+    raf: raf,
+    stopTimer: setTimeout(function () { stopMusic(); setStatus($("playStatus"), "done. change the scale or tempo and play it again — same voice, different song."); }, (musicLen + 0.4) * 1000)
+  };
+}
+
+function playOriginal() {
+  if (!sourceBuffer) return;
+  stopMusic();
+  var ctx = ensureCtx();
+  origSource = ctx.createBufferSource();
+  origSource.buffer = sourceBuffer;
+  origSource.connect(ctx.destination);
+  origSource.start();
+  $("stopBtn").disabled = false;
+  setStatus($("playStatus"), "playing the original voice, " + sourceBuffer.duration.toFixed(1) + "s.");
+  origSource.onended = function () { origSource = null; setStatus($("playStatus"), ""); };
+}
+
+/* render the same schedule offline and offer it as a wav download. */
+function downloadWav() {
+  if (!analysis || !analysis.notes.length) return;
+  setStatus($("playStatus"), "rendering wav…");
+  var s = currentSettings();
+  var sched = buildSchedule();
+  var sr = 44100;
+  var off = new OfflineAudioContext(1, Math.ceil((sched.total + 0.6) * sr), sr);
+  var delay = makeDelay(off, off.destination);
+  sched.events.forEach(function (ev) {
+    scheduleNote(off, off.destination, delay, ev, s.wave);
+  });
+  off.startRendering().then(function (buf) {
+    var blob = encodeWav(buf);
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "speech-to-music.wav";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    setStatus($("playStatus"), "wav rendered — " + (blob.size / 1024).toFixed(0) + "kb. same voice, yours to keep.", "ok");
+  }).catch(function (e) {
+    setStatus($("playStatus"), "render failed: " + e.message, "err");
+  });
+}
+
+function encodeWav(buf) {
+  var ch = buf.getChannelData(0);
+  var bytes = 44 + ch.length * 2;
+  var ab = new ArrayBuffer(bytes);
+  var v = new DataView(ab);
+  function str(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+  str(0, "RIFF"); v.setUint32(4, bytes - 8, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, buf.sampleRate, true); v.setUint32(28, buf.sampleRate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data");
+  v.setUint32(40, ch.length * 2, true);
+  for (var i = 0; i < ch.length; i++) {
+    var s = Math.max(-1, Math.min(1, ch[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true);
+  }
+  return new Blob([ab], { type: "audio/wav" });
+}
+
+/* ---------- drawing ---------- */
+
+function drawRoll(playheadT) {
+  var cv = $("roll");
+  var ctx = cv.getContext("2d");
+  var W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0e0e0c";
+  ctx.fillRect(0, 0, W, H);
+  if (!analysis) {
+    ctx.fillStyle = "#a3a294";
+    ctx.font = "14px monospace";
+    ctx.fillText("record or upload something first — the contour shows up here.", 16, H / 2);
+    return;
+  }
+  var dur = analysis.duration || 1;
+  var x = function (t) { return (t / dur) * W; };
+  var freqs = analysis.frames.filter(function (f) { return f.freq; }).map(function (f) { return f.freq; });
+  var lo = freqs.length ? Math.min.apply(null, freqs) * 0.9 : 50;
+  var hi = freqs.length ? Math.max.apply(null, freqs) * 1.1 : 400;
+  var y = function (f) {
+    var l = Math.log(f / lo) / Math.log(hi / lo);
+    return H - 12 - l * (H - 24);
+  };
+  /* grid */
+  ctx.strokeStyle = "#26261f";
+  ctx.lineWidth = 1;
+  [0.25, 0.5, 0.75].forEach(function (f) {
+    ctx.beginPath(); ctx.moveTo(0, H * f); ctx.lineTo(W, H * f); ctx.stroke();
+  });
+  /* note blocks (quantized, current scale) */
+  var s = currentSettings();
+  analysis.notes.forEach(function (nt) {
+    var q = quantizeMidi(nt.midi, analysis.rootPc, s.scale) + s.octShift;
+    var top = y(midiToFreq(q) * 1.06), bot = y(midiToFreq(q) * 0.94);
+    ctx.fillStyle = "rgba(255,0,200,0.55)";
+    ctx.fillRect(x(nt.t), top, Math.max(2, x(nt.dur) - x(0)), Math.max(4, bot - top));
+    if (s.harmony) {
+      var di = degreeIndex(q - s.octShift, analysis.rootPc, s.scale);
+      var harm = midiFromDegree(di - 2, analysis.rootPc, s.scale) + s.octShift;
+      var ht = y(midiToFreq(harm) * 1.06), hb = y(midiToFreq(harm) * 0.94);
+      ctx.fillStyle = "rgba(0,229,208,0.4)";
+      ctx.fillRect(x(nt.t), ht, Math.max(2, x(nt.dur) - x(0)), Math.max(4, hb - ht));
+    }
+  });
+  /* pitch contour */
+  ctx.strokeStyle = "#00FF66";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  var started = false;
+  analysis.frames.forEach(function (f) {
+    if (!f.freq) { started = false; return; }
+    var px = x(f.t), py = y(f.freq);
+    if (!started) { ctx.moveTo(px, py); started = true; }
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  /* playhead (music time; tempo stretches it against the original timeline) */
+  if (playheadT !== null && playheadT !== undefined) {
+    var origT = playheadT * s.tempo;
+    if (origT <= dur) {
+      ctx.strokeStyle = "#EFE6CF";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x(origT), 0); ctx.lineTo(x(origT), H); ctx.stroke();
+    }
+  }
+}
+
+/* ---------- load + analyze ---------- */
+
+function loadAudio(arrayBuffer, name) {
+  setStatus($("loadStatus"), "decoding " + name + "…");
+  var ctx = ensureCtx();
+  ctx.decodeAudioData(arrayBuffer).then(function (buf) {
+    sourceBuffer = buf;
+    sourceName = name;
+    setStatus($("loadStatus"), "analyzing " + name + " (" + buf.duration.toFixed(1) + "s)…");
+    /* let the status paint before the (synchronous) analysis */
+    setTimeout(function () {
+      try {
+        analysis = analyze(buf);
+      } catch (e) {
+        setStatus($("loadStatus"), "analysis failed: " + e.message, "err");
+        return;
+      }
+      if (!analysis.notes.length) {
+        setStatus($("loadStatus"), "couldn't find a clear voice in that — try closer to the mic, or a louder take.", "err");
+        $("analyzePanel").hidden = true;
+        $("playPanel").hidden = true;
+        drawRoll(null);
+        return;
+      }
+      $("analyzePanel").hidden = false;
+      $("playPanel").hidden = false;
+      var midis = analysis.notes.map(function (n) { return n.midi; });
+      var loN = Math.min.apply(null, midis), hiN = Math.max.apply(null, midis);
+      $("stats").innerHTML =
+        "<span><b>" + analysis.notes.length + "</b> notes</span>" +
+        "<span>range <b>" + loN.toFixed(0) + "–" + hiN.toFixed(0) + " midi</b></span>" +
+        "<span>length <b>" + buf.duration.toFixed(1) + "s</b></span>" +
+        "<span>root <b>" + ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][analysis.rootPc] + "</b></span>";
+      setStatus($("loadStatus"), "got it — " + analysis.notes.length + " notes from " + name + ". press play.", "ok");
+      drawRoll(null);
+      setStatus($("playStatus"), "");
+    }, 30);
+  }).catch(function (e) {
+    setStatus($("loadStatus"), "couldn't decode that file (" + (e.message || "unknown format") + "). try wav, mp3, m4a or ogg.", "err");
+  });
+}
+
+/* ---------- recording ---------- */
+
+var recorder = null, recChunks = [], recTimer = null, recStart = 0;
+
+function setRecState(live, secs) {
+  var el = $("recState");
+  if (!live) { el.textContent = ""; return; }
+  el.innerHTML = '<span class="rec-dot live"></span>recording ' + secs.toFixed(0) + "s — press stop when you're done";
+}
+
+$("recBtn").addEventListener("click", function () {
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus($("loadStatus"), "this browser can't do in-page recording — upload a file instead.", "err");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    ensureCtx();
+    recChunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = function (e) { if (e.data.size) recChunks.push(e.data); };
+    recorder.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      clearInterval(recTimer);
+      setRecState(false);
+      $("recBtn").textContent = "record";
+      var blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm" });
+      if (!blob.size) { setStatus($("loadStatus"), "nothing recorded — try again.", "err"); return; }
+      blob.arrayBuffer().then(function (ab) { loadAudio(ab, "your recording"); });
+    };
+    recorder.start();
+    recStart = Date.now();
+    $("recBtn").textContent = "stop";
+    setRecState(true, 0);
+    recTimer = setInterval(function () { setRecState(true, (Date.now() - recStart) / 1000); }, 250);
+  }).catch(function (e) {
+    var msg = "mic didn't work (" + (e.name || "error") + ").";
+    if (e.name === "NotAllowedError") msg += " the browser needs mic permission — or upload a file instead.";
+    else msg += " upload a file instead.";
+    setStatus($("loadStatus"), msg, "err");
+  });
+});
+
+$("fileInput").addEventListener("change", function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  f.arrayBuffer().then(function (ab) { loadAudio(ab, f.name); });
+});
+
+var drop = $("drop");
+["dragover", "dragenter"].forEach(function (ev) {
+  drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+});
+["dragleave", "drop"].forEach(function (ev) {
+  drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+});
+drop.addEventListener("drop", function (e) {
+  var f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) f.arrayBuffer().then(function (ab) { loadAudio(ab, f.name); });
+});
+
+/* ---------- controls ---------- */
+
+$("playBtn").addEventListener("click", playMusic);
+$("stopBtn").addEventListener("click", function () { stopMusic(); setStatus($("playStatus"), "stopped."); });
+$("origBtn").addEventListener("click", playOriginal);
+$("dlBtn").addEventListener("click", downloadWav);
+$("tempoRange").addEventListener("input", function () {
+  $("tempoVal").textContent = parseFloat(this.value).toFixed(2) + "×";
+  if (analysis) drawRoll(null);
+});
+["scaleSel", "waveSel", "octSel"].forEach(function (id) {
+  $(id).addEventListener("change", function () { if (analysis) drawRoll(null); });
+});
+$("harmCheck").addEventListener("change", function () { if (analysis) drawRoll(null); });
+
+drawRoll(null);
+</script>
+</body>
+</html>

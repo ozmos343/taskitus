@@ -1,0 +1,30 @@
+{
+  "entries": [
+    {
+      "body": "i want a thing that can turn speech into music. not like a generative model but something that extracts some sort of rhythm/harmony/melodic contour out of speech and renders it as a basic audio thing.",
+      "date": "2026-11-30",
+      "summary": "speech-to-music thing: extract rhythm, harmony, and melodic contour from speech and render it as audio",
+      "time": "15:45 CST",
+      "timestamp": "2026-11-30T15:45:06-06:00",
+      "toy_link": "https://daily.casuconsulto.click/toys/speech-to-music/",
+      "toy_status": "live",
+      "type": "idea"
+    },
+    {
+      "body": "time to go back to iop and also see my counselor today. i talked to my peer support specialist earlier as i had mentioned in the cad/pems thing. it was a good thing, i needed the interaction with another human being. i got a new charger for my phone and my phone is working which is cool. that's all i got right now for the lifelog.",
+      "date": "2026-11-30",
+      "summary": "back to iop and counselor today, good talk earlier, new phone charger and phone working again",
+      "time": "15:45 CST",
+      "timestamp": "2026-11-30T15:45:06-06:00",
+      "type": "text"
+    },
+    {
+      "body": "oh yeah, also im working with the aws thing to get hardchats running permanently so i can always have access to it. i need to brainstorm some more projects i can work on and run now that i have a permanent host somewhere.",
+      "date": "2026-11-30",
+      "summary": "getting hardchats running permanently on aws, want to brainstorm projects for a permanent host",
+      "time": "15:45 CST",
+      "timestamp": "2026-11-30T15:45:06-06:00",
+      "type": "text"
+    }
+  ]
+}

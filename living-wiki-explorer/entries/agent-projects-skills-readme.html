@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-skills.html">&larr; skills</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/skills</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: README.md · 1287 bytes · id ce2607b8e10d</p>
+<h1>Central Skills Library</h1><p>This directory (<code>~/skills/</code>) houses the central repository of composable, reusable skills distilled from real operational sessions.</p><h2>Architecture</h2><ul><li><strong>Skill Definition</strong>: Each skill is defined in <code>~/skills/&lt;skill-name&gt;/SKILL.md</code>.</li><li><strong>Index</strong>: Maintained at <code>~/skills/INDEX.md</code>.</li><li><strong>Project Scratchpad</strong>: Every project repository maintains an append-only <code>SESSION-LOG.md</code> recording actions, decisions, and outcomes in real time.</li></ul><h2>Triggering an End-of-Session Review</h2><p>When Oz / Markus indicates:</p><ul><li><code>&quot;session review&quot;</code></li><li><code>&quot;what did you learn&quot;</code></li><li><code>&quot;wrap up&quot;</code></li><li><code>/learn</code> (or equivalent)</li></ul><p>The agent reads <code>SESSION-LOG.md</code>, extracts cross-domain empirical lessons, updates existing skills or drafts new ones in <code>~/skills/</code>, updates <code>INDEX.md</code>, logs the review to <code>SESSION-LOG.md</code>, and reports the outcome.</p><h2>Skill Format</h2><pre><code>---
+name: &lt;short kebab-case name&gt;
+description: &lt;one sentence — what this skill is for and when to reach for it&gt;
+source sessions: &lt;which session logs this came from&gt;
+---
+## when to use
+(the situation this applies to, in plain language)
+## procedure
+(the steps, in order, as they actually worked)
+## gotchas
+(what failed, what almost failed, what to watch for)
+## example
+(one concrete instance from the session it came from)</code></pre></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

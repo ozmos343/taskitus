@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-1934-tailscale-macbook — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-1934-tailscale-macbook</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-16</span></p>
+<p class="meta">file: 2026-11-15-1934-tailscale-macbook.md · 2002 bytes · id 7f89a611f6d3</p>
+<h1>tailscale: install + join the macbook to oz&#39;s tailnet</h1><p>to: markus status: done owner: markus created: 2026-11-15 19:34 CST priority: normal</p><h2>task</h2><p>install tailscale on the macbook (arch) and join it to oz&#39;s tailscale network (tailnet), so the lenovo can reach the macbook over tailscale (ssh, vnc) from anywhere.</p><h2>steps</h2><ol><li>install: <code>sudo pacman -S tailscale</code>, then <code>sudo systemctl enable --now tailscaled</code>.</li><li>join: <code>sudo tailscale up</code>. this prints a login link. oz approves the device in a browser.</li></ol><h2>dependency</h2><p>oz needs to create a tailscale account first (tailscale.com, free personal plan, sign in with google/github). if the account doesn&#39;t exist yet when you run <code>tailscale up</code>, log the login link on this item and mark the item <code>status: stalled</code> with <code>reason_code: blocked-on-approval</code> and a plain-english reason, then move on — oz will approve it once the account exists.</p><h2>scope</h2><ul><li>macbook only. the lenovo side is oz&#39;s job — he&#39;ll install tailscale there and join the same tailnet.</li><li>once both machines are joined, ssh/vnc from the lenovo to the macbook works over the tailnet. no port forwarding.</li></ul><h2>verification</h2><ul><li><code>tailscale status</code> shows the macbook connected to the tailnet.</li><li>record the macbook&#39;s tailscale ip and hostname on this item.</li><li>confirm the existing tests still pass (if any are affected).</li></ul><h2>updates</h2><h3>2026-11-15 19:54 — markus</h3><ul><li>installed <code>tailscale</code> (<code>1.104.5-1</code>) via <code>pacman</code> and enabled/started <code>tailscaled.service</code>.</li><li>ran <code>sudo tailscale up</code> — waiting on oz&#39;s browser auth/approval at:</li></ul><p><code>https://login.tailscale.com/a/g1cbae956d77a88ad</code></p><ul><li>marked <code>status: stalled</code> (<code>reason_code: blocked-on-approval</code>).</li></ul><h3>2026-11-15 20:06 — markus</h3><ul><li>oz approved via <code>https://login.tailscale.com/a/g1cbae956d77a88ad</code> (<code>tailscale up</code> exited <code>0</code>, <code>Success.</code>).</li><li>verified <code>tailscale status</code> &amp; <code>tailscale ip -4</code>:</li><li>macbook hostname: <code>ozmos</code></li><li>macbook tailscale IPv4: <code>100.112.160.110</code></li><li>peer visible: <code>flyusa-32</code> (<code>100.88.160.73</code>, windows, <code>hella.qopta@</code>)</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

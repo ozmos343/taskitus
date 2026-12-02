@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-ay-guy.html">&larr; ay-guy</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/ay-guy</span><span class="pill">2026-11-09</span></p>
+<p class="meta">file: README.md · 2825 bytes · id 60f7ce74516c</p>
+<h1>gemini-tui</h1><p>A lightweight, non-agentic interactive terminal chat interface (TUI) for the Google Gemini API.</p><p>Designed specifically for Arch Linux running inside a Zellij pane in Kitty, focusing on near-zero overhead, fast startup, responsive token streaming, and intelligent memory management.</p><h2>Features</h2><ul><li><strong>Append-Only / Zellij-Native</strong>: Avoids alternate screen mode (<code>smcup</code>/<code>rmcup</code>). Content scrolls into your terminal / Zellij scrollback buffer naturally.</li><li><strong>GNU Readline Navigation</strong>: Standard <code>Ctrl+A</code>, <code>Ctrl+E</code>, <code>Ctrl+B</code>, <code>Ctrl+F</code>, <code>Alt+B</code>, <code>Alt+F</code>, <code>Ctrl+U</code>, <code>Ctrl+K</code>, <code>Ctrl+W</code> shortcuts with editable cursor.</li><li><strong>Slash Command Autocomplete</strong>: Type <code>/</code> to open an interactive command popup with description and <code>Tab</code> completion.</li><li><strong>Instant Abort via ESC</strong>: Press <code>Escape</code> during network calls or token streaming to immediately cancel requests.</li><li><strong>Dynamic Token-Driven Memory Sliding</strong>: Configurable token thresholds (<code>maxActiveTokens</code> / <code>targetActiveTokens</code>). Compresses the minimum oldest rounds into factual bullets using <code>gemini-3.5-flash-lite</code> without amnesia.</li><li><strong>Quota &amp; Demand Failover Interceptor</strong>: Catches HTTP 429 (Rate Limits) and HTTP 503 (High Demand) spikes and offers one-keystroke retry on the lite model without losing your prompt.</li><li><strong>Live Utilization Tracker</strong>: Monitors cumulative session token usage and request counts directly from Google&#39;s <code>usageMetadata</code>.</li><li><strong>Wayland Clipboard Integration</strong>: <code>/copy</code> and <code>/yank</code> automatically extract assistant code blocks or responses directly to <code>wl-copy</code> non-blockingly.</li></ul><h2>Quick Start</h2><h3>1. Installation</h3><p>Clone and install dependencies:</p><pre><code>git clone https://github.com/yourusername/gemini-tui.git
+cd gemini-tui
+npm install</code></pre><h3>2. Configure API Key</h3><p>Copy the <code>.env.example</code> file to <code>.env</code>:</p><pre><code>cp .env.example .env</code></pre><p>And set your API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>:</p><pre><code>GEMINI_API_KEY=your_gemini_api_key_here</code></pre><p><em>(You can also place configuration in <code>~/.config/gemini-tui/config.json</code>)</em>.</p><h3>3. Run</h3><pre><code># Run directly with tsx:
+npm start
+
+# Or build and run compiled JavaScript:
+npm run build
+node dist/index.js</code></pre><h2>Available Slash Commands</h2><table><tr><th>Command</th><th>Description</th></tr><tr><td>`/model [lite\</td><td>flash\</td><td>pro\</td><td>&lt;id&gt;]`</td><td>Dynamically switch the generation model tier</td></tr><tr><td><code>/compress</code></td><td>Manually trigger a background summarization pass</td></tr><tr><td><code>/summary</code></td><td>View active running semantic memory bullets</td></tr><tr><td><code>/tokens</code></td><td>Inspect token breakdown across instructions, summary, and window</td></tr><tr><td><code>/copy</code> or <code>/yank</code></td><td>Pipe the most recent assistant code block or response to <code>wl-copy</code></td></tr><tr><td><code>/new</code> or <code>/clear</code></td><td>Archive current session and start a clean slate</td></tr><tr><td><code>/exit</code></td><td>Archive session to <code>~/.local/share/gemini-tui/sessions/</code> and exit</td></tr><tr><td><code>/help</code></td><td>List available commands</td></tr></table><h2>License</h2><p>MIT</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

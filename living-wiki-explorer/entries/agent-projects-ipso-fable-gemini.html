@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEMINI — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-ipso-fable.html">&larr; ipso-fable</a></p>
+<div class="reader"><h1>GEMINI</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/ipso-fable</span><span class="pill">2026-06-08</span></p>
+<p class="meta">file: GEMINI.md · 2104 bytes · id 4b7fea034dd8</p>
+<h1>LLM Wiki Operating Manual (GEMINI.md)</h1><p>This wiki follows the <strong>Karpathy LLM Wiki Pattern</strong>: &quot;Stop Retrieving, Start Compiling.&quot;</p><h2>Directory Structure</h2><ul><li><code>raw/</code>: Immutable source documents (transcripts, logs, PDFs).</li><li><code>wiki/</code>: Compiled, interlinked knowledge pages.</li><li><code>technomancy/</code>: Methodology, tools, and philosophy of the &quot;Personal Fable.&quot;</li><li><code>hypotheses/</code>: Formalized interpretive frameworks.</li><li><code>motifs/</code>: Recurring forms, patterns, and lived experiences.</li><li><code>throwaway/</code>: Jokes, off-the-record insights, and non-public evidence.</li><li><code>creative/</code>: Tracks, writing, and creative ideas.</li><li><code>notes/</code>: Worldview notes and general reflections.</li><li><code>tarot/</code>: Structured archive of tarot readings.</li><li><code>identity/</code>: Symbolic self-signature and identity material.</li></ul><h2>Core Directives</h2><ol><li><strong>Compile, Don&#39;t Just Retrieve</strong>: When new raw sources are added, synthesize them into the <code>wiki/</code> layer. Link them to existing motifs or hypotheses.</li><li><strong>Evidence/Theory Distinction</strong>: Keep raw observations (Motifs/Logs) distinct from formalized interpretations (Hypotheses).</li><li><strong>Liberal Interlinking</strong>: Create a dense web of connections between entries.</li><li><strong>Iterative Refinement</strong>: Revisit and update pages as more evidence or better frameworks emerge.</li></ol><h2>Wiki Conventions</h2><ul><li><strong>Page Titles</strong>: Concise and semantic.</li><li><strong>Atomicity</strong>: One concept per page.</li><li><strong>Speculation</strong>: Explicitly mark speculative claims.</li><li><strong>Wording</strong>: Preserve symbolic or evidential language from sources.</li></ul><h2>Agent Role</h2><p>As the wiki agent, your job is to:</p><ul><li><strong>Ingest</strong>: Process files in <code>raw/</code> and update <code>wiki/</code>.</li><li><strong>Maintain</strong>: Scan for contradictions, orphaned links, and stale info.</li><li><strong>Synthesize</strong>: Identify new recurring motifs across disparate sources.</li><li><strong>Synchronize</strong>: Run the synchronization script after any major or non-trivial changes to the <code>wiki/</code> directory.</li><li><strong>Environment</strong>: Use the project&#39;s virtual environment: <code>./venv/bin/python3 sync_hierarchy.py</code>.</li><li><strong>Configuration</strong>: Ensure <code>NOTION_TOKEN</code> is set in a local <code>.env</code> file (not committed). The token can be recovered from <code>sync_to_notion.sh</code> if missing.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

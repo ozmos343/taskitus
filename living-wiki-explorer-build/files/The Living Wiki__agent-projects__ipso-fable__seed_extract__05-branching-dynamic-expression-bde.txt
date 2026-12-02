@@ -1,0 +1,46 @@
+# Branching Dynamic Expression (BDE)
+
+## Status
+
+Active
+
+## Version
+
+ELS-4
+
+## Summary
+
+Determinism is treated as an emergent achievement of systems rather than the foundational character of reality, while consciousness is expressed through organized systems rather than generated from scratch by them.
+
+## Core claim
+
+BDE proposes that the base layer of reality is indeterministic. Systems construct coherent, stable trajectories by imposing branching constraints on themselves. Consciousness is not locally manufactured by those systems but translated or expressed through them.
+
+## Main postulates
+
+1. **Conservation** — consciousness is conserved rather than created or destroyed.
+2. **Ontological priority of indeterminism** — indeterminism is primary, determinism secondary.
+3. **Expression rather than generation** — systems function more like prisms than sources.
+4. **Branching mechanism** — expression proceeds through conditional routing in receptive substrates.
+5. **Biological translation layer** — bodies translate conscious expression into action.
+
+## Physical analogies
+
+- Dissipative structures
+- Free Energy Principle
+- Markov blanket dynamics
+- Neutral monism as a philosophical bridge
+
+## Why it matters
+
+This hypothesis reframes the free will / determinism debate. Instead of choosing between total determinism and unconstrained freedom, it proposes that coherent agency emerges through self-organized branching against an indeterministic substrate.
+
+## Relationship to other pages
+
+BDE is related to ELS and 2+1 but should remain conceptually independent. It shares structural resonances with them without collapsing into them.
+
+## Open questions
+
+- How literal should the conservation framing be treated?
+- What would count as evidence for consciousness as expression rather than generation?
+- Can branching models be made more precise across biological and non-biological systems?

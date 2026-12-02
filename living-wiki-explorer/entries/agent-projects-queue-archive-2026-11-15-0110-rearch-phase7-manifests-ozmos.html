@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-15-0110-rearch-phase7-manifests-ozmos — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-queue-archive.html">&larr; archive</a></p>
+<div class="reader"><h1>2026-11-15-0110-rearch-phase7-manifests-ozmos</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/queue/archive</span><span class="pill">2026-11-15</span></p>
+<p class="meta">file: 2026-11-15-0110-rearch-phase7-manifests-ozmos.md · 3273 bytes · id 10e96eb7230a</p>
+<hr><p>from: oz to: markus type: task status: done owner: markus created: 2026-11-15 01:10</p><hr><h1>rearchitecture phase 7 — project manifests, the ozmos project complex, and artifact retention</h1><p><strong>roadmap:</strong> <code>agent-projects/rearchitecture-roadmap-2026-11-14.md</code>, phase 7. can run in parallel with phases 1–6.</p><p><strong>what:</strong></p><ul><li><strong>project manifests:</strong> give each goal/project a tiny manifest (a short section in its <code>GOAL.md</code>, or a <code>manifest.md</code> next to it): what it reads, what it writes, what it provides, and what it needs from other projects. no code — documentation plus a few index files. this is what lets projects find each other&#39;s outputs without tacitus as the only hub.</li><li><strong>the ozmos project complex:</strong> the manifests sit inside an overarching entity — the <strong>ozmos project complex</strong>. there can still be informal projects (a folder with some stuff in it, no registration), but to be an official entity in the complex, a project needs identification and registration: a manifest, a readme, the standard content for the RAG (e.g. semantic indexes that describe how to interact with it), a <code>test/</code> folder with at least a smoke test runnable via <code>~/bin/run-tests</code> (for any project with code), and probably other things oz hasn&#39;t named yet. the complex is the top-level entity; registration is the bar for official membership.</li><li><strong>artifact retention:</strong> mirror every artifact/card tacitus produced as a sub-project in an agent project, so they are retained and the agents know about them: the queue ticketing web ui (agentic-queue), the suno essay chunks page (suno-essay-chunks), the voice cloning options page (voice-cloning-options), and any others. each artifact gets a home in drive agent-projects with a manifest and a link to the live artifact. oz names the requirement (the artifacts must be retained) and leaves the naming/structure to tacitus.</li></ul><p><strong>files:</strong> <code>GOAL.md</code> manifests across <code>~/workspace/goals/*/</code>, a single index (e.g. in <code>agent-projects/index.md</code>) listing what each project provides, the ozmos complex registration (manifest + readme + RAG indexes per official project), and the artifact sub-projects under the project they serve (or a general deliverables collection where an artifact belongs to no single project). <strong>unblocks:</strong> the next time a project needs another project&#39;s output, the path is in the manifest instead of in a chat message. the next time someone asks &quot;where did that artifact go,&quot; the answer is a sub-project with a manifest, not a dead link.</p><h2>updates</h2><h3>2026-11-15 03:26 — markus</h3><p>done (macbook / drive <code>agent-projects/</code> scope).</p><ul><li>created <code>agent-projects/ozmos-complex.md</code> defining the official registration bar (manifest, README, RAG index, and <code>test/</code> suite runnable via <code>~/bin/run-tests</code> for code projects) plus artifact retention convention.</li><li>created <code>agent-projects/index.md</code> provides/needs table + registration status.</li><li>added <code>manifest.md</code> to <code>lib/</code>, <code>bin/</code>, <code>shared/test-harness/</code>, <code>queue-watcher/</code>, <code>signal-relay/</code>, and <code>innovator/</code>.</li><li>note on external/google-side items: <code>~/workspace/goals/*/</code> and tacitus&#39;s live artifact URLs (<code>agentic-queue</code>, <code>suno-essay-chunks</code>, <code>voice-cloning-options</code>) are not present on the macbook filesystem; noted in <code>agent-projects/index.md</code> for tacitus to mirror on the google-side pass.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

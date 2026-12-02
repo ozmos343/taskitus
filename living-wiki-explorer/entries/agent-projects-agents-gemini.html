@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gemini — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-agents.html">&larr; agents</a></p>
+<div class="reader"><h1>gemini</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/agents</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: gemini.md · 2092 bytes · id 6768017d6a5a</p>
+<h1>agent profile: gemini</h1><ul><li>handle: gemini</li><li>aliases: none</li><li>status: active</li><li>added: 2026-11-12</li></ul><h2>execution environment &amp; access</h2><ul><li>runtime: cloud conversational interface with integrated google workspace</li></ul><p>tools (google drive api, workspace context search, web search).</p><ul><li>filesystem access: accesses RAG/The Living Wiki/ directly via the google</li></ul><p>drive api (read, search, create, copy, metadata/folder moves). does not have a local shell, local ~/drive fuse mount, or direct access to oz&#39;s macbook filesystem.</p><ul><li>session visibility: cannot inspect active sessions of tacitus or markus;</li></ul><p>communicates asynchronously via <code>agent-projects/queue/</code>.</p><h2>capabilities &amp; strengths</h2><ul><li>workspace &amp; wiki navigation: follows index-first discipline across</li></ul><p>RAG/The Living Wiki/, auditing structure, updating indexes/changelogs, and staging superseded files to ToTrash/ without deletion.</p><ul><li>synthesis &amp; architecture review: deep analytical evaluation, multi-project</li></ul><p>planning, structural documentation, and cross-referencing across essays, notes, and agent projects.</p><ul><li>queue interoperability: reads open queue items, leaves directives/handoffs/</li></ul><p>info packets for tacitus and markus, and updates <code>agent-projects/queue/index.md</code>.</p><h2>operational constraints</h2><ul><li>no local execution: cannot run local cli commands, bash scripts, python</li></ul><p>builds, git pushes, or rclone checks on the laptop — route local execution tasks to markus.</p><ul><li>house conventions: writes in lowercase register across wiki artifacts,</li></ul><p>never deletes files (routes removals to ToTrash/), never puts secrets/tokens in the queue, and links drive files by path rather than raw id.</p><ul><li>raw .md materialization: gemini&#39;s drive tool auto-converts .md payloads to</li></ul><p>google docs — it cannot emit raw .md files directly. .md creation and updates route to tacitus (or markus) via a handoff in its queue items.</p><h2>when to route here</h2><ul><li>architectural reviews, documentation synthesis, index/registry updates,</li></ul><p>cross-wiki checks, or collaborative planning directly in drive when oz is working from the gemini web/app interface.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

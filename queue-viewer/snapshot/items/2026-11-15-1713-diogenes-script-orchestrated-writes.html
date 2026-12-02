@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>diogenes: script-orchestrated findings writes (structured json io) — agentic queue · static snapshot</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css" />
+<link rel="stylesheet" href="/assets/site.css" />
+<style>
+:root{
+  color-scheme: dark;
+  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#101010; --surface-3:#171712;
+  --ink-dim:#a3a294; --muted:#6d6d60;
+  --line-strong:#4a4a3e;
+  --green-soft:#7dff9e; --green-bg:rgba(0,255,102,.12);
+  --pink:#FF00C8; --cyan-soft:#7df3e8; --amber:#E8A020; --amber-bg:rgba(232,160,32,.14);
+  --chip:#12120e; --accent-ink:#050505;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
+  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --font-display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --font-serif:"Newsreader",Georgia,serif;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#EFE6CF; --surface-2:#E7DEC3; --surface-3:#ddd2ab;
+  --ink:#1a1a12; --ink-dim:#4a4a3c; --muted:#6d6d60;
+  --line:#c9c0a4; --line-strong:#55543f;
+  --green:#0b7a2e; --green-soft:#0b7a2e; --green-bg:#d9e7c2;
+  --pink:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6;
+  --chip:#e4dcbc; --accent-ink:#F3EFE3;
+  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
+  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
+  --shadow:6px 6px 0 rgba(74,66,30,.28);
+}
+:root{--panel:var(--surface);--panel2:var(--surface-2);--ink2:var(--ink-dim);--ink3:var(--muted);--line2:var(--line-strong);--accent:var(--green);--open:var(--cyan);--open-bg:var(--chip);--prog:var(--amber);--prog-bg:var(--amber-bg);--stall:var(--pink);--stall-bg:var(--chip);--done:var(--green);--done-bg:var(--green-bg);--arch:var(--muted);--arch-bg:var(--chip);--ticket:var(--amber);--ticket-bg:var(--amber-bg);--comm:var(--cyan);--comm-bg:var(--chip);--code-bg:var(--surface-2);}
+/* living-background overrides: ALL ambient layers at z-index 0 (verified
+   from the old inline CSS); queue animates header/views/stats/toolbar/board/
+   footer on a VHS flash (shared animates .wrap); .bg-breathe is this
+   property's breathe layer (shared calls it .pulse). The .src .pulse
+   guard keeps the shared .pulse layer rule off the 8px live dot. */
+:root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
+.bg-breathe{ position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 90% 55% at 50% -5%, var(--green), transparent 70%), radial-gradient(ellipse 70% 45% at 85% 105%, var(--magenta), transparent 70%); animation:breathe 11s ease-in-out infinite alternate; }
+body.vhs-flash header, body.vhs-flash .views, body.vhs-flash .stats, body.vhs-flash .toolbar, body.vhs-flash .board, body.vhs-flash footer{ animation:vhsjump .34s steps(2,end) both; }
+body.bg-off .bg-breathe{ display:none; }
+body.bg-off::after{ display:none; }
+.src .pulse{ position:static; inset:auto; animation:none; opacity:1; }
+body.bg-off .src .pulse{ display:block; }
+</style>
+<style>
+.snap-note{max-width:1320px;margin:0 auto;padding:12px 18px 0;font-size:13px;color:var(--ink-dim)}
+.snap-note a{color:var(--accent)}
+.snap-list{max-width:1320px;margin:0 auto;padding:12px 18px 40px}
+.snap-list h2{font-family:var(--font-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;margin:26px 0 12px}
+.snap-list .ticket{margin-bottom:10px;text-decoration:none;color:var(--ink)}
+.snap-list .ticket:hover{border-color:var(--line2)}
+header .head-in{max-width:1320px;margin:0 auto}
+.backbtn{display:inline-block;text-decoration:none}
+</style>
+
+</head>
+<body>
+<header><div class="head-in"><h1>agentic queue<span class="dot">.</span></h1><div class="src"><span class="pulse"></span><span>static snapshot</span></div><div class="head-actions"><a class="btn" href="/snapshot/">all items</a> <a class="btn primary" href="/">live view</a></div></div></header>
+<div class="snap-note"><b>static snapshot</b> · fetched 2026-11-26 23:35 CST · the live view at <a href="/">/</a> shows current data — this snapshot only changes when the site is redeployed.</div><main class="board"><article class="detail" style="grid-column:1 / -1"><div class="detail-head"><a class="btn backbtn" href="/snapshot/">← all items</a> <span class="t-top"><span class="pill done">done</span><span class="tag-arch">in archive/</span></span><h2>diogenes: script-orchestrated findings writes (structured json io)</h2><div class="fname mono">2026-11-15-1713-diogenes-script-orchestrated-writes.md · <a href="https://docs.google.com/document/d/15jBPMdfg-HOzSOkKbf036Lz4MxIey-XD/edit?usp=drivesdk&amp;ouid=117966294110673522858&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener">open in drive</a></div><dl class="meta-grid"><div><dt>status</dt><dd>done · archived</dd></div><div><dt>type</dt><dd>—</dd></div><div><dt>from</dt><dd>—</dd></div><div><dt>to</dt><dd>markus</dd></div><div><dt>owner</dt><dd>markus</dd></div><div><dt>created</dt><dd>2026-11-15 17:13 CST</dd></div><div><dt>modified</dt><dd>Nov 15, 5:47 PM</dd></div><div><dt>priority</dt><dd>high</dd></div></dl></div><div class="detail-body"><div class="md"><h1>diogenes: script-orchestrated findings writes (structured json io)</h1>
+<h2>depends on</h2>
+<p>queue item <code>2026-11-15-1716-disk-service.md</code> (Drive id <code>1RSA9F3KOiIZv2pFRUr33V-Ve-Rbga-V6</code>) — the disk service. build that first. all disk io in this item goes through the disk service, not directly from <code>diogenes.py</code>.</p>
+<h2>the problem</h2>
+<p>diogenes is running (heartbeat: last pass 2026-11-15 17:01, ok (quiet)), and it is producing findings — but the findings never land in <code>innovator/*.md</code>. evidence:</p>
+<ul><li><code>innovator/diogenes.md</code> last modified 2026-11-15 00:52 CST.</li><li><code>innovator/queue.md</code> last modified 2026-11-15 04:54 CST.</li><li>the 2026-11-15 ~15:05 finding (janus holds diogenes in read-only <code>--mode plan</code>, so findings can&#x27;t be written) only exists as a doma preview — it never landed in any innovator file.</li></ul>
+<p>root cause (diogenes&#x27;s own finding, verified by tacitus): <code>janus</code> enforces read-only <code>--mode plan</code> on diogenes, so the diogenes llm instance cannot write findings to <code>innovator/*.md</code>. the findings exist only in the llm&#x27;s output and evaporate.</p>
+<h2>the design — script orchestrates, llm reasons</h2>
+<p>oz&#x27;s design, confirmed 2026-11-15 17:13 CST, refined 17:15 CST (disk io goes through the disk service). the loop:</p>
+<ol><li><code>diogenes.py</code> (the script) is the driver. it asks the disk service (structured json payload) to list the directories diogenes watches.</li><li>the llm picks which file(s) it wants to examine — it may request more than one file, because a finding can require looking across several files.</li><li>the script asks the disk service to read the requested files&#x27; contents.</li><li>the script pushes the contents to a headless instance (via janus, read-only plan mode — unchanged).</li><li>the headless instance reasons over the content and returns its output to the script.</li><li>the script asks the disk service to write the findings to the appropriate <code>innovator/&lt;project-slug&gt;.md</code>.</li></ol>
+<p>the llm never touches the disk. it only sees what the script shows it and returns text. the script does all reading and writing, and it does them through the disk service — never directly.</p>
+<h2>structured json io</h2>
+<p>the communication between the script and the headless instance is structured json payloads, for both reads and writes — not free prose. the script must be able to parse the llm&#x27;s output reliably.</p>
+<ul><li>read requests: the llm requests files in a structured payload (a list of files it wants, so it can ask for several at once).</li><li>findings output: the headless instance returns findings in a structured payload (project, finding text, etc.), so the script can append them to the right <code>&lt;project-slug&gt;.md</code> without guessing at prose.</li><li>the dedup rule still applies: the script reads the existing <code>&lt;project-slug&gt;.md</code> and hands it to the llm along with the new content, so the llm can check whether a finding is already recorded before the script appends it.</li></ul>
+<h2>design notes</h2>
+<ul><li>do not change janus&#x27;s permissions. the headless instance stays in read-only plan mode — it is never asked to write, so the read-only constraint is not a problem. the script does the writing, and the script is not an llm.</li><li>this pattern generalizes: script orchestrates, llm reasons, script persists. build it so other agents can reuse the same loop.</li><li>the listing step should be scoped to the directories diogenes actually watches (signal-relay.log, queue-watcher.log, agent-projects/queue/watcher-log/, agent-projects/queue/, agent-projects/ library material), so the listing does not get unwieldy.</li><li>the existing rules in <code>innovator/index.md</code> still apply: read-only on all sources, record only, one running file per project, deduplicate before appending.</li></ul>
+<h2>verification</h2>
+<ul><li>after the fix, trigger a diogenes pass that produces a finding and confirm the finding lands in the appropriate <code>innovator/&lt;project-slug&gt;.md</code> file (check the file&#x27;s modified time and content).</li><li>confirm the heartbeat in <code>innovator/index.md</code> keeps updating hourly.</li><li>confirm the next new-idea notification to oz carries the <code>[🏮]</code> header (from queue item <code>2026-11-15-1422-diogenes-lantern-header.md</code>).</li></ul>
+<h2>related</h2>
+<ul><li>the 15:05 finding that surfaced this bug: janus enforces read-only <code>--mode plan</code> on diogenes, so diogenes can&#x27;t write findings to <code>innovator/*.md</code>.</li><li>oz also flagged two related gaps (same family, separate from this fix): markus&#x27;s completed work is not triggering queue-update texts to oz, and the doma &quot;go&quot; confirmation is not coming back. those are relay/watcher issues, not this item.</li></ul></div><div class="updates-h">updates · 1</div><div class="update"><h4>2026-11-15 17:47 — markus</h4><div class="md"><ul><li>added reusable structured-JSON orchestration helpers in <code>agent-projects/lib/orchestrator.py</code> (<code>disk_op</code>, <code>extract_json_payload</code>, <code>list_scoped_dirs</code>, <code>read_requested_files</code>, <code>persist_findings</code>, <code>sanitize_slug</code>).</li><li>updated <code>~/miscellanea/bin/diogenes.py</code> so all watched-dir listings, file reads (including <code>config.md</code>, <code>instructions.md</code>, <code>feedback.md</code>, <code>charon.log</code>, <code>seneca.log</code>, and requested files), and <code>innovator/&lt;project-slug&gt;.md</code> finding appends go through <code>~/bin/disk-service</code>, while <code>janus</code> keeps <code>diogenes</code> in read-only <code>--mode plan</code> (pass 1 requests <code>read_files</code> + <code>projects_to_check</code> as JSON; pass 2 returns <code>findings</code> + <code>notify_oz</code> as JSON).</li><li>updated <code>agent-projects/innovator/manifest.md</code> and <code>agent-projects/index.md</code>.</li><li>verified <code>~/bin/run-tests</code>:</li><li><code>~/bin/run-tests disk-service</code>: <code>2 passed in 43.00s</code> (<code>PASS</code>)</li><li><code>~/bin/run-tests lib</code>: <code>10 passed in 12.69s</code> (<code>PASS</code>)</li><li><code>~/bin/run-tests innovator</code>: <code>3 passed in 17.26s</code> (<code>PASS</code>)</li></ul></div></div></div></article></main>
+<footer>read-only viewer for agent-projects/queue/ and agent-projects/innovator/ in google drive — queue statuses: open → in-progress → stalled → done → archived; items are markdown files with frontmatter and replies under ## updates. two item types: comms (date-named, informal) and tickets (Q-&lt;number&gt;, created by q); unassigned work goes to: pool for any worker to claim. innovator logs are one running file per project, maintained by diogenes (the innovator); observations are dated bullets under ## observations.</footer>
+
+</body>
+</html>

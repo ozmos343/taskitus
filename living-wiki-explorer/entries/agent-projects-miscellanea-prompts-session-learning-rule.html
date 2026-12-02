@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>session-learning-rule — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-miscellanea-prompts.html">&larr; prompts</a></p>
+<div class="reader"><h1>session-learning-rule</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/miscellanea/prompts</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: session-learning-rule.md · 3110 bytes · id ea04661e94b9</p>
+<h1>session-learning — always-on global rule for anti-gravity</h1><p>save this file as <code>~/.gemini/config/rules/session-learning.md</code> on the macbook. it is a global rule, so it applies to every project automatically — no pasting the prompt ever again. (run <code>session-learning-prompt.md</code> from the prompts folder once first: that one does the one-time setup — creates ~/skills/, seeds it, writes the README. this file is the permanent behavior.)</p><hr><p>trigger: always_on description: &quot;session learning: log work as you go, reuse skills from ~/skills/, and turn each finished session into reusable cross-domain skills.&quot;</p><hr><h1>session learning</h1><h2>log as you work</h2><ul><li>every project gets a <code>SESSION-LOG.md</code> at its root. create it if missing.</li><li>append-only. never rewrite history — append a correction entry instead.</li><li>log after each meaningful action, not at the end:</li><li><code>## &lt;timestamp&gt; — &lt;one-line summary&gt;</code></li><li><code>action:</code> what you did</li><li><code>changed:</code> files, systems, or state that changed (paths, ids)</li><li><code>why:</code> why you did it that way</li><li><code>result:</code> worked, failed, or surprised you</li><li>log decisions, not just commands. &quot;chose X over Y because...&quot; is the most valuable entry.</li><li>never log secrets: no tokens, passwords, keys, or .env / ~/.ssh contents. log that a credential was used, never the credential.</li></ul><h2>reuse skills</h2><ul><li>the central library is <code>~/skills/</code>. each skill is <code>~/skills/&lt;name&gt;/SKILL.md</code> with an index at <code>~/skills/INDEX.md</code>.</li><li>at the start of any session or project, check <code>~/skills/INDEX.md</code>. if a skill matches the task, read it and follow it.</li><li>if a skill&#39;s procedure fails in a new context, log the failure and flag it in the review. skills that stop working get corrected, not ignored.</li></ul><h2>end-of-session review</h2><ul><li>when oz says &quot;session review&quot;, &quot;what did you learn&quot;, &quot;wrap up&quot;, or anything equivalent, run the review. (typing <code>/learn</code> triggers the same process — it is built into anti-gravity and does this natively. use whichever he invokes.)</li><li>step 1: read the project&#39;s <code>SESSION-LOG.md</code> in full.</li><li>step 2: extract lessons. for each, ask:</li><li>did this actually happen, or am i guessing? keep only what happened.</li><li>what is the domain-independent version? prefer the general form, keep the domain-specific instance as the example.</li><li>does a skill already exist for this? update it instead of duplicating.</li><li>will it recur, or was it a one-off? one-offs stay in the log only.</li><li>step 3: write or update the skill files and <code>~/skills/INDEX.md</code>. skills are earned from the log, never invented.</li><li>step 4: append a review entry to <code>SESSION-LOG.md</code> listing which skills were created or updated.</li><li>step 5: report to oz in plain language: what you learned, which skills you wrote or updated, and which lessons you left as log-only and why.</li></ul><h2>rules of the system</h2><ul><li>small and composable: one skill, one idea.</li><li>prefer updates over new files.</li><li>propose before writing: if a review would create or change a skill, show oz what you intend to write first when the change is significant. routine small updates can go ahead.</li><li>if a session revealed nothing reusable, say so and stop. do not force a skill.</li></ul></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKILL — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-skills-invariant-first-debugging.html">&larr; invariant-first-debugging</a></p>
+<div class="reader"><h1>SKILL</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/skills/invariant-first-debugging</span><span class="pill">2026-11-12</span></p>
+<p class="meta">file: SKILL.md · 1433 bytes · id 6d526129d3ee</p>
+<hr><p>name: invariant-first-debugging description: Pinpoint race conditions, off-by-one errors, and state mutations by checking contract invariants before tracing code paths. source sessions: 2026-11-12 markus assessment trajectory</p><hr><h2>when to use</h2><p>Use when debugging concurrency anomalies, data corruption, silent data truncation, or unexpected state mutations.</p><h2>procedure</h2><ol><li>Define the system invariant (e.g. &quot;every memory reference must point to the canonical instance&quot;, &quot;all event bounds must be explicitly closed or rejected&quot;).</li><li>Check boundary transforms against the invariant (e.g. check array bounds, string length truncation when counter exceeds single digits).</li><li>Reject silent fallbacks or implicit default states: demand explicit error boundaries or sentinel values (e.g. <code>UNKNOWN</code>) rather than guessing missing bounds.</li><li>Verify multi-pass lifecycles: check whether shared references or stale copies are modified out-of-order.</li></ol><h2>gotchas</h2><ul><li>Do not patch symptoms by adding silent defaults or try/catch blocks that swallow context.</li><li>Double-check buffer drain behaviors: verify whether items should drain contiguously or in batches.</li></ul><h2>example</h2><p>From the 2026-11-11 assessment: caught concurrency race conditions (lost updates from stale copies) across pointer lifecycle passes, identified multi-digit string compression truncation bugs, and insisted on explicit schema rejection instead of silent timestamp guessing.</p></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>

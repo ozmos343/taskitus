@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — living wiki explorer</title>
+<link rel="stylesheet" href="/static.css">
+</head>
+<body>
+<div class="pulse" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="glyphstrip" aria-hidden="true"><span style="left:3%;top:12%;color:var(--green)">0 1 Æ &amp;</span><span style="right:4%;top:22%;color:var(--magenta)">{ ? } Ø ß</span><span style="left:6%;top:64%;color:var(--cyan)">£ 0 1 Æ</span><span style="right:5%;top:74%;color:var(--green)">&amp; { } ?</span><span style="left:2%;bottom:4%;color:var(--magenta)">01 Æ &amp;</span><span style="right:3%;bottom:6%;color:var(--cyan)">Ø ß £ 1</span></div>
+<div class="wrap">
+<header>
+<p class="kicker">the living wiki, browsable</p>
+<p class="small"><a href="/">living wiki explorer</a> · <a href="/branches/">all branches — plain index</a> · <a href="/plates/">art plates</a></p>
+</header>
+<main>
+<p><a class="back" href="/branches/agent-projects-dawa.html">&larr; dawa</a></p>
+<div class="reader"><h1>README</h1>
+<p><span class="pill">md</span><span class="pill">The Living Wiki/agent-projects/dawa</span><span class="pill">2026-08-30</span></p>
+<p class="meta">file: README.md · 4676 bytes · id ce5097a0f4fb</p>
+<h1>🎛️ DAWA - Command-Line DAW &amp; Live-Coding Environment</h1><p><strong>DAWA</strong> (Digital Audio Workstation Engine) is a hybrid terminal-based music production system, score renderer, live-coding REPL, and interactive TUI studio designed for high-performance audio synthesis in the terminal.</p><hr><h2>✨ Key Features</h2><ul><li><strong>🚀 Zero-Dependency Engine</strong>: Pure Python audio synthesis engine (oscillators, envelopes, state-variable filters, FX rack) requiring no external dependencies to render high-quality 16-bit PCM WAV audio.</li><li><strong>🎹 Synthesizers &amp; Sound Design</strong>:</li><li><strong>Subtractive Synth</strong>: Customizable waveform (Saw, Sine, Square/PWM, Triangle) + Cutoff &amp; Resonance filters + ADSR.</li><li><strong>FM Synthesizer</strong>: 2-Operator frequency modulation synth for punchy, metallic, or warm digital basslines.</li><li><strong>Karplus-Strong Pluck</strong>: Physical modeling string synth for guitars &amp; harps.</li><li><strong>Drum Synthesizers</strong>: Procedural 808 Kick, Snare, Hi-Hat, Clap.</li><li><strong>🎚️ FX Rack &amp; Mixer</strong>:</li><li>Stereo Pan, Volume faders, Mute &amp; Solo channel buttons.</li><li>Stereo Delay with feedback &amp; cross-feed, Algorithmic Reverb, Overdrive / Soft-clipping distortion, Bitcrusher.</li><li>Master soft-clip limiter to prevent digital clipping.</li><li><strong>🎼 Human-Friendly Score DSL</strong>:</li><li>Write human-readable score files (<code>.dawa</code>).</li><li>Algorithmic generators built-in: Euclidean rhythms (<code>euclid(7, 16)</code>), chord progressions, arpeggiators.</li><li><strong>💻 Interactive TUI Studio</strong>:</li><li>16-Step visual pattern grid sequencer.</li><li>Real-time ASCII stereo VU meters &amp; oscilloscope waveform viewer.</li><li>Mixer console mode with faders &amp; peak telemetry.</li><li><strong>🔥 Live Coding Watcher</strong>:</li><li>Hot-reload score files in real-time on disk save for live performances.</li></ul><hr><h2>🛠️ Installation &amp; Usage</h2><p>Run DAWA directly with Python:</p><pre><code># Initialize a new song project
+python3 -m dawa init my_song.dawa
+
+# Launch the interactive TUI Studio
+python3 -m dawa studio demo_song.dawa
+
+# Render a score file to 16-bit WAV
+python3 -m dawa render demo_song.dawa -o beat.wav
+
+# Render and play preview audio
+python3 -m dawa play demo_song.dawa
+
+# Start live-coding file watcher (hot reloading)
+python3 -m dawa live demo_song.dawa</code></pre><p>Or install locally with <code>pip</code>:</p><pre><code>pip install -e .
+dawa studio demo_song.dawa</code></pre><hr><h2>📜 DAWA Score DSL Syntax (<code>demo_song.dawa</code>)</h2><pre><code>bpm 126
+bars 4
+
+# Define Instrument Tracks
+track &quot;kick&quot;  synth=drum_kick  volume=1.0  pan=0.0
+track &quot;snare&quot; synth=drum_snare volume=0.85 pan=0.0
+track &quot;hihat&quot; synth=drum_hihat volume=0.65 pan=0.25 reverb=0.2
+
+# Synths with FX parameters
+track &quot;bass&quot; synth=fm_bass cutoff=950 res=0.6 overdrive=0.25 volume=0.85
+track &quot;lead&quot; synth=saw_lead cutoff=3500 res=0.65 reverb=0.45 delay=0.3 volume=0.75
+
+# Step Patterns &amp; Euclidean Rhythms
+pattern &quot;kick&quot;  -&gt; | x . . . | x . . . | x . . . | x . . . |
+pattern &quot;snare&quot; -&gt; | . . . . | x . . . | . . . . | x . . . |
+pattern &quot;hihat&quot; -&gt; euclid(7, 16)
+
+# Melodic Notation
+notes &quot;bass&quot; -&gt; C2 . C2 . | D#2 . F2 . | C2 . C2 . | A#1 . G1 .
+notes &quot;lead&quot; -&gt; C4 D4 D#4 G4 | F4 D#4 D4 C4 | G4 F4 D#4 D4 | C4 . D#4 G4</code></pre><hr><h2>⌨️ TUI Keyboard Controls</h2><table><tr><th>Key</th><th>Action</th></tr><tr><td><code>[Tab]</code></td><td>Switch between Pattern Grid View &amp; Mixer Fader View</td></tr><tr><td><code>[Space]</code></td><td>Render &amp; Preview audio</td></tr><tr><td><code>[r]</code></td><td>Render song to <code>output.wav</code></td></tr><tr><td><code>[Arrow Keys] / [h j k l]</code></td><td>Navigate tracks and steps in pattern grid</td></tr><tr><td><code>[x] / [Enter]</code></td><td>Toggle active drum hit or note on highlighted step</td></tr><tr><td><code>[m]</code></td><td>Toggle track Mute</td></tr><tr><td><code>[s]</code></td><td>Toggle track Solo</td></tr><tr><td><code>[q]</code></td><td>Quit TUI</td></tr></table><hr><h2>🏗️ Architecture Layout</h2><pre><code>/home/markus/dawa/
+├── pyproject.toml
+├── README.md
+├── demo_song.dawa
+└── dawa/
+    ├── engine/
+    │   ├── dsp.py          # Math, waveforms, ADSR, state-variable filters, FX rack
+    │   ├── synth.py        # Subtractive, FM synth, Pluck, Drum synths
+    │   ├── mixer.py        # Multi-track mixing console, pan, faders, peak telemetry
+    │   ├── sequencer.py    # Step sequencer timing, BPM engine, timeline scheduler
+    │   └── audio_out.py    # 16-bit PCM WAV exporter &amp; audio playback
+    ├── dsl/
+    │   ├── parser.py       # DSL lexer &amp; AST parser
+    │   ├── interpreter.py  # Evaluates score nodes to engine state
+    │   ├── generator.py    # Euclidean rhythms &amp; chord generators
+    │   └── watcher.py      # Hot-reloading live file watcher
+    ├── tui/
+    │   └── app.py          # Curses TUI Studio interface with ASCII visualizer
+    ├── presets/
+    │   └── synths.py       # Instrument patch presets
+    └── cli.py              # Subcommands CLI handler</code></pre></div>
+</main>
+<footer>static page — same wiki snapshot as the javascript explorer, readable with javascript off. search and the live tree need javascript; every link above is a plain link.</footer>
+</div>
+</body>
+</html>
