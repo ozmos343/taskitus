@@ -464,6 +464,32 @@ const FX = {
 };
 const FX_ORDER = Object.keys(FX);
 
+/* one spec for an effect, from the bundled table when it has the
+   effect, else converted from the live registry. the bundled table
+   wins where it exists: it carries auto ranges, units and slider
+   steps the registry does not. the registry fills the gaps — the
+   eight parity effects live only there. returns null for an
+   unknown name. the converted shape is the bundled shape
+   ({blurb, params:[{k, label, type, min, max, step, def,
+   options}]}), so every consumer below works off fxSpec and never
+   has to know which table the effect came from. */
+function fxSpec(name) {
+  if (FX[name]) return FX[name];
+  const reg = regEffect(name);
+  if (!reg) return null;
+  const params = (reg.params || []).map((p) => {
+    const range = parseRange(p.range);
+    const sp = { k: p.name, label: p.name, type: p.type, def: p.default };
+    if (range) { sp.min = range[0]; sp.max = range[1]; }
+    if (p.type === "int") sp.step = 1;
+    else if (p.type === "float") sp.step = 0.01;
+    if (Array.isArray(p.values)) sp.options = p.values.slice();
+    if (p.percent) sp.percent = true;
+    return sp;
+  });
+  return { blurb: reg.description || "", params };
+}
+
 /* ---------------- layers & the .glitch DSL (dsl.py) ---------------- */
 let layerSeq = 0;
 function defaultStored(sp) {
@@ -471,7 +497,8 @@ function defaultStored(sp) {
 }
 function newLayer(fx) {
   const params = {};
-  for (const sp of FX[fx].params) params[sp.k] = defaultStored(sp);
+  const spec = fxSpec(fx);
+  for (const sp of (spec ? spec.params : [])) params[sp.k] = defaultStored(sp);
   return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: null, blockRef: null, blockArgs: null, aliasName: null, aliasForm: null, aliasArgs: null, layerRef: null, refFx: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: 1 };
 }
 function cloneLayer(l) {
@@ -509,7 +536,8 @@ function aliasParamToken(layer, k) {
   if (!st) return null;
   if (st.raw) return st.raw;
   if (st.v === null || st.v === undefined) return null;
-  const sp = FX[layer.fx] && FX[layer.fx].params.find((p) => p.k === k);
+  const spec = fxSpec(layer.fx);
+  const sp = spec && spec.params.find((p) => p.k === k);
   const v = sp && sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
   return typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v);
 }
@@ -681,7 +709,7 @@ function parseDslLine(toks, li, rng, ctx) {
   if (first === "alias") return { error: at + "alias definitions live at the top level — move it out of here" };
   if (first === "}") return { error: at + "} without a block to close" };
   if (first !== "layer") {
-    if (FX[first]) return { error: at + "“" + first + "” is an effect — a layer line reads `layer " + first + " <param> <value>...`" };
+    if (isEffect(first)) return { error: at + "“" + first + "” is an effect — a layer line reads `layer " + first + " <param> <value>...`" };
     if (ctx.definingName && first === ctx.definingName) return { error: at + "block " + ctx.definingName + " uses itself, directly or through other blocks" };
     const ref = lookupName(first, ctx);
     if (ref) return parseReferenceLine(toks, li, rng, ctx, ref);
@@ -730,11 +758,11 @@ function parseAliasDef(toks, li, rng, ctx) {
   const at = "line " + (li + 1) + ": ";
   const aname = toks[1], fxName = toks[2];
   if (!aname || !fxName) return { error: at + "alias needs a name and an effect after it, e.g. alias softblur blur mode gaussian radius ?" };
-  if (!FX[fxName]) return { error: at + "alias " + aname + " must wrap an effect, got “" + fxName + "”" };
+  if (!isEffect(fxName)) return { error: at + "alias " + aname + " must wrap an effect, got “" + fxName + "”" };
   if (ctx.names[aname] || ctx.blocks[aname] || ctx.aliases[aname]) return { error: at + "name “" + aname + "” is already defined" };
   const sink = [];
   const params = {};
-  const spec = FX[fxName];
+  const spec = fxSpec(fxName);
   for (let j = 3; j < toks.length; j += 2) {
     const k = toks[j], vraw = toks[j + 1];
     if (vraw === undefined) return { error: at + "param “" + k + "” needs a value" };
@@ -954,7 +982,8 @@ function aliasArgsToParams(alias, args, rng, ctx, at) {
 
 /* one alias parameter value -> the param state the sliders use. */
 function valueParam(fxName, paramName, vraw, rng) {
-  const sp = FX[fxName] && FX[fxName].params.find((p) => p.k === paramName);
+  const spec = fxSpec(fxName);
+  const sp = spec && spec.params.find((p) => p.k === paramName);
   const parsed = parseValueToken(vraw, rng);
   let v = parsed.v, range = parsed.range;
   if (sp && sp.unit === "deg" && typeof v === "number") v = v * 180 / Math.PI;
@@ -991,14 +1020,14 @@ function parseLayerLine(toks, li, rng, ctx) {
   if (toks[2] === "as") { lname = toks[1]; nameFirst = true; i = 3; }
   const fxName = toks[i];
   if (!fxName) return { error: at + "layer needs an effect name" };
-  if (!FX[fxName]) {
+  if (!isEffect(fxName)) {
     if (ctx.aliases[fxName]) return parseAliasLayerLine(toks, i, fxName, lname, nameFirst, li, rng, ctx);
     if (ctx.blocks[fxName]) return { error: at + "“" + fxName + "” is a block — reference it by its bare name, not as a layer" };
     return { error: at + "unknown effect “" + fxName + "”" };
   }
   i++;
   const layer = newLayer(fxName);
-  const spec = FX[fxName];
+  const spec = fxSpec(fxName);
   let blendName = "normal", opacityStr = null;
   while (i < toks.length) {
     const tok = toks[i];
@@ -1071,7 +1100,7 @@ function parseAliasLayerLine(toks, i, aliasName, lname, nameFirst, li, rng, ctx)
   const at = "line " + (li + 1) + ": ";
   const alias = ctx.aliases[aliasName];
   i++; // i points at the alias name itself — the params start after it
-  const spec = FX[alias.fx];
+  const spec = fxSpec(alias.fx);
   const phByParam = {};
   alias.placeholders.forEach((d, idx) => { phByParam[d.param] = idx; });
   const params = {};
@@ -1150,7 +1179,9 @@ function resolveAllRanges(seed) {
   const rng = makeRng(seed >>> 0);
   for (const layer of state.layers) {
     if (!layer.fx) continue;
-    for (const sp of FX[layer.fx].params) {
+    const spec = fxSpec(layer.fx);
+    if (!spec) continue;
+    for (const sp of spec.params) {
       const st = layer.params[sp.k];
       if (st && st.range) st.v = sp.type === "int" ? Math.round(sampleRange(rng, st.range[0], st.range[1])) : sampleRange(rng, st.range[0], st.range[1]);
     }
@@ -1202,7 +1233,7 @@ function layerToLine(layer) {
       return parts.join(" ");
     }
     // the alias layer form: `layer <alias> <param> <value> ...`
-    const spec = FX[layer.fx];
+    const spec = fxSpec(layer.fx);
     const parts = ["layer", layer.aliasName];
     const specParts = (sp, st) => {
       if (st.range) {
@@ -1235,7 +1266,7 @@ function layerToLine(layer) {
     }
     return parts.join(" ");
   }
-  const spec = FX[layer.fx];
+  const spec = fxSpec(layer.fx);
   const parts = ["layer"];
   if (layer.nameFirst && layer.name) parts.push(layer.name, "as");
   parts.push(layer.fx);
@@ -1434,6 +1465,7 @@ async function loadApiData() {
       renderLayers();
     }
     renderBlendCount();
+    buildFxPicker(); // the picker rebuilds from the registry now that it has landed
   } catch (e) { /* local tables already in place */ }
 }
 
@@ -3099,11 +3131,12 @@ function renderLayers() {
       body.className = "layer-body";
       const blurb = document.createElement("p");
       blurb.className = "blurb";
+      const spec = fxSpec(layer.fx);
       blurb.textContent = layer.aliasName
         ? "alias “" + layer.aliasName + "” — a parametrized " + layer.fx + ". edits change this use site only, never the definition."
-        : FX[layer.fx].blurb;
+        : (spec ? spec.blurb : "");
       body.appendChild(blurb);
-      for (const sp of FX[layer.fx].params) body.appendChild(buildParamControl(layer, sp));
+      for (const sp of (spec ? spec.params : [])) body.appendChild(buildParamControl(layer, sp));
 
       appendBlendAndMove(layer, body, i);
       li.appendChild(body);
@@ -3822,15 +3855,22 @@ $("btnClear").addEventListener("click", () => {
 });
 $("presetSearch").addEventListener("input", renderPresetGrid);
 
+/* the "+ add effect" picker's entries: the live registry when it
+   is loaded (all 29 effects, registry descriptions), else the
+   bundled table (21). pure — no DOM — so the harness can test it. */
+function fxPickerEntries() {
+  return regEffects().map((e) => ({ name: e.name, blurb: e.description || "" }));
+}
 function buildFxPicker() {
   const grid = $("fxGrid");
-  for (const name of FX_ORDER) {
+  grid.innerHTML = ""; // idempotent: rebuilds when the registry lands
+  for (const { name, blurb } of fxPickerEntries()) {
     const b = document.createElement("button");
     b.type = "button";
     const bold = document.createElement("b");
     bold.textContent = name;
     const span = document.createElement("span");
-    span.textContent = FX[name].blurb;
+    span.textContent = blurb;
     b.append(bold, span);
     b.addEventListener("click", () => {
       const layer = newLayer(name);

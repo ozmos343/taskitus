@@ -122,6 +122,8 @@ const pieces = [
   extractFn(mainJs, "regEffects"),
   extractFn(mainJs, "regEffect"),
   extractFn(mainJs, "isEffect"),
+  extractFn(mainJs, "fxSpec"),
+  extractFn(mainJs, "fxPickerEntries"),
   extractFn(mainJs, "regParam"),
   extractFn(mainJs, "isParamOf"),
   extractFn(mainJs, "regBlends"),
@@ -157,8 +159,8 @@ const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nfunction scheduleValidate(){}\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser } = factory(PRESETS, REGISTRY, state, stubEl);
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser } = factory(PRESETS, REGISTRY, state, stubEl);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -852,6 +854,54 @@ check("mirror: the dirty flag resets once the text is applied", dslDirtyValue() 
 state.layers[0].params.bands.v = 20; state.layers[0].params.bands.raw = null; state.layers[0].params.bands.set = true;
 syncDsl();
 check("mirror: a slider edit writes the text after a mirror", stubEl.value.trim() === "layer scanline bands 20", JSON.stringify(stubEl.value));
+
+// 19. registry-driven picker (Dec 5, 2026) — the "+ add effect"
+// picker renders from the live registry when it is loaded (all 29
+// effects, registry descriptions) and falls back to the bundled
+// table (21) when the api is unreachable. the bundled table is
+// NOT extended with the parity effects. fxSpec is the single
+// spec lookup every consumer uses: bundled first (it carries auto
+// ranges, units and slider steps), registry-converted only for
+// effects the bundle does not have.
+const PARITY = ["grayscale", "pixelate", "rotate", "mirror", "lcd", "polygon", "noise", "scan"];
+const entries = fxPickerEntries();
+check("picker: registry loaded lists all 29 effects", entries.length === 29, "got " + entries.length);
+check("picker: all 8 parity effects are listed", PARITY.every((n) => entries.some((e) => e.name === n)), entries.map((e) => e.name).join(","));
+check("picker: blurbs are the registry descriptions",
+  entries.every((e) => e.blurb === (REGISTRY.effects.find((r) => r.name === e.name) || {}).description), "");
+check("picker: names are unique", new Set(entries.map((e) => e.name)).size === entries.length, "");
+const { fxPickerEntries: fxPickerEntriesOffline, fxSpec: fxSpecOffline } = factory(PRESETS, null, state, stubEl);
+const offEntries = fxPickerEntriesOffline();
+check("picker: registry missing falls back to the bundled 21", offEntries.length === 21, "got " + offEntries.length);
+check("picker: fallback has no parity effects", PARITY.every((n) => !offEntries.some((e) => e.name === n)), "");
+check("picker: fallback keeps the bundled order", offEntries[0].name === "channel_shift" && offEntries[offEntries.length - 1].name === "invert", offEntries[0].name + ".." + offEntries[offEntries.length - 1].name);
+check("picker: fallback blurb is the bundled blurb", offEntries[0].blurb.startsWith("Roll each RGB channel"), offEntries[0].blurb);
+check("fxSpec: pixelate converts from the registry", JSON.stringify(fxSpec("pixelate").params) === JSON.stringify([{ k: "size", label: "size", type: "int", def: 8, min: 1, max: 64, step: 1 }]), JSON.stringify(fxSpec("pixelate").params));
+check("fxSpec: mirror axis is an enum with registry options", JSON.stringify(fxSpec("mirror").params[0].options) === JSON.stringify(["horizontal", "vertical"]) && fxSpec("mirror").params[0].def === "horizontal", JSON.stringify(fxSpec("mirror").params));
+check("fxSpec: grayscale has no params", fxSpec("grayscale").params.length === 0, "");
+check("fxSpec: scan converts all three params", fxSpec("scan").params.length === 3 && fxSpec("scan").params[0].min === 8 && fxSpec("scan").params[0].max === 512 && fxSpec("scan").params[2].max === 360, JSON.stringify(fxSpec("scan").params));
+check("fxSpec: noise amount keeps its percent flag", fxSpec("noise").params[0].percent === true && fxSpec("noise").params[0].def === 0.2, "");
+check("fxSpec: bundled table wins — pixel_sort keeps its auto range", JSON.stringify(fxSpec("pixel_sort").params[0].auto) === JSON.stringify([80, 180]), JSON.stringify(fxSpec("pixel_sort").params[0]));
+check("fxSpec: bundled table wins — moire angle keeps unit and step", fxSpec("moire").params[2].unit === "deg" && fxSpec("moire").params[2].step === 1, JSON.stringify(fxSpec("moire").params[2]));
+check("fxSpec: unknown effect is null", fxSpec("nope") === null, "");
+check("fxSpec: offline, a parity effect is null", fxSpecOffline("pixelate") === null, "");
+check("fxSpec: offline, a bundled effect still resolves", fxSpecOffline("scanline").params[0].k === "bands", "");
+const pixLayer = newLayer("pixelate");
+check("newLayer: a parity layer builds from registry defaults", pixLayer.params.size.v === 8 && pixLayer.fx === "pixelate", JSON.stringify(pixLayer.params));
+const grayLayer = newLayer("grayscale");
+check("newLayer: a param-less parity layer has no params", Object.keys(grayLayer.params).length === 0, "");
+let pp = parseDSL("layer pixelate size 12\nlayer grayscale\n", 343);
+check("parse: parity layers parse clean", pp.errors.length === 0 && pp.layers.length === 2, pp.errors.join("; "));
+state.layers = pp.layers;
+check("parse: a parity layer round-trips through the serialiser", layerToLine(pp.layers[0]) === "layer pixelate size 12", layerToLine(pp.layers[0]));
+pp = parseDSL("alias softpix pixelate size ?\nsoftpix 24\n", 343);
+check("parse: an alias can wrap a parity effect", pp.errors.length === 0 && pp.layers.length === 1, pp.errors.join("; "));
+pp = parseDSL("layer softpix size 24\n", 343); // alias not in this file — must fail cleanly, not crash
+check("parse: unknown alias still errors, no crash", pp.errors.length === 1, pp.errors.join("; "));
+setStack("layer pixelate size 12\n");
+stubEl.value = "layer pixelate size 24\n";
+mirrorStackFromText();
+check("mirror: a parity layer survives the mirror", state.layers.length === 1 && state.layers[0].fx === "pixelate" && state.layers[0].params.size.v === 24, "layers=" + state.layers.length);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
