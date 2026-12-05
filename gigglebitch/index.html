@@ -283,6 +283,11 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
             <div class="fx-grid" id="fxGrid"></div>
           </div>
           <div class="panel-body">
+            <details id="defSection" hidden>
+              <summary>blocks &amp; aliases</summary>
+              <p class="hint">Definitions live in the text — this list is read-only. Click a name to jump to its definition; <em>uses</em> lists every line that references it, <em>rename</em> renames it everywhere.</p>
+              <ol id="defList"></ol>
+            </details>
             <p class="hint">Layers run top → bottom. Each one applies its effect, then blends the result back over the image at its blend. Drag the ⠿ handle or use the arrows to reorder.</p>
             <ol id="layerList"></ol>
             <p class="empty-note" id="noLayers" hidden>No layers — the image passes through untouched. Add an effect, or unpack a preset below to see how one is built.</p>
@@ -467,7 +472,7 @@ function defaultStored(sp) {
 function newLayer(fx) {
   const params = {};
   for (const sp of FX[fx].params) params[sp.k] = defaultStored(sp);
-  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [] };
+  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: null, blockRef: null, blockArgs: null, aliasName: null, aliasForm: null, aliasArgs: null, layerRef: null, refFx: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: 1 };
 }
 function cloneLayer(l) {
   const c = newLayer(l.fx);
@@ -476,14 +481,54 @@ function cloneLayer(l) {
   c.blend = l.blend; c.opacity = l.opacity; c.on = l.on;
   c.name = l.name; c.nameFirst = l.nameFirst; c.opacityRaw = l.opacityRaw; c.blendWritten = l.blendWritten; c.fadeWord = l.fadeWord || "blend";
   c.paramOrder = (l.paramOrder || []).slice();
+  c.blockRef = l.blockRef || null; c.blockArgs = l.blockArgs || null;
+  c.aliasName = l.aliasName || null; c.aliasForm = l.aliasForm || null;
+  c.aliasArgs = l.aliasArgs ? JSON.parse(JSON.stringify(l.aliasArgs)) : null;
+  c.layerRef = l.layerRef || null; c.refFx = l.refFx || null;
+  c.expanded = l.expanded || 1;
   return c;
 }
 /* a graphical edit to a parameter puts it in the layer's written
    order (at the end if it wasn't there), so the serialiser keeps
-   the order the user built. */
+   the order the user built. for a bare-form alias row, the edit
+   also rewrites the use site's argument (never the definition):
+   a named pair keeps its name and takes the new value, a
+   positional value is matched to its parameter by placeholder
+   order. */
 function touchParam(layer, k) {
   if (!layer.paramOrder) layer.paramOrder = [];
   if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
+  if (layer.aliasName && layer.aliasForm === "bare") syncAliasArgs(layer, k);
+}
+
+/* the current value of one alias parameter, as a written token —
+   the same rule the serialiser uses (a raw token when the sliders
+   never touched it, else the value plain). */
+function aliasParamToken(layer, k) {
+  const st = layer.params[k];
+  if (!st) return null;
+  if (st.raw) return st.raw;
+  if (st.v === null || st.v === undefined) return null;
+  const sp = FX[layer.fx] && FX[layer.fx].params.find((p) => p.k === k);
+  const v = sp && sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
+  return typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v);
+}
+function syncAliasArgs(layer, k) {
+  const tok = aliasParamToken(layer, k);
+  if (tok === null || !layer.aliasArgs) return;
+  for (const a of layer.aliasArgs) {
+    if (a.name === k) { a.value = tok; return; }
+  }
+  // a positional value: match it to its parameter by placeholder
+  // order, from the alias definition in state.
+  const def = (state.definitions || []).find((d) => d.kind === "alias" && d.name === layer.aliasName);
+  const ph = def ? def.placeholders || [] : [];
+  let pos = 0;
+  for (const a of layer.aliasArgs) {
+    if (a.name) continue;
+    if (pos < ph.length && ph[pos].param === k) { a.value = tok; return; }
+    pos++;
+  }
 }
 
 function sampleRange(rng, a, b) {
@@ -534,97 +579,570 @@ function parseValueToken(tok, rng) {
    use <name> / use preset <name>
    blank lines and # comments are ignored. a use counts toward the
    20-layer cap as the layers it expands to. */
+/* the DSL, one line per layer:
+   layer <effect> <param> <value> ... [as <name>] [fade <blend> [<opacity>]]
+   layer <name> as <effect> <param> <value> ...
+   layer <alias> <param> <value> ...        (the alias layer form)
+   use <name> / use preset <name>
+   block <name> { ... }                     (a named group of filters)
+   alias <name> <effect> <param> <value-or-?> ...
+   <name> [args ...] [fade <blend> [<opacity>]] [as <name>]   (a bare reference)
+   blank lines and # comments are ignored. definitions count 0
+   toward the 20-layer cap; a block reference counts the layers
+   its expansion produces. a ? value only ever appears inside a
+   definition — it is a placeholder the reference line must fill. */
 function parseDSL(text, seed) {
   const rng = makeRng(seed >>> 0);
-  const layers = [], errors = [];
-  const names = {};
-  let count = 0;
+  const layers = [], errors = [], definitions = [];
+  const names = {};    // layer name -> layer object, top level
+  const blocks = {};   // block name -> {placeholders, template, expanded}
+  const aliases = {};  // alias name -> {fx, placeholders, params}
+  const count = { n: 0 };
   const lines = String(text).split(/\r?\n/);
-  lines.forEach((raw, li) => {
+  let i = 0;
+  const at = (li) => "line " + (li + 1) + ": ";
+  while (i < lines.length) {
+    const raw = lines[i];
+    const li = i; i++;
     const line = raw.trim();
-    const at = "line " + (li + 1) + ": ";
-    if (!line || line.startsWith("#")) return;
+    if (!line || line.startsWith("#")) continue;
     const toks = line.split(/\s+/);
-    if (toks[0] === "use") {
-      if (toks[1] === "preset") {
-        const pname = toks[2];
-        if (!pname) { errors.push(at + "use preset needs a preset name"); return; }
-        if (!Object.prototype.hasOwnProperty.call(PRESETS, pname)) { errors.push(at + "unknown preset “" + pname + "”"); return; }
-        count += Math.max(1, stepCount(PRESETS[pname]));
-        if (count > 20) { errors.push(at + "more than 20 layers — a use counts as the layers it expands to"); return; }
-        layers.push({ id: ++layerSeq, fx: null, params: {}, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: pname, opacityRaw: null, blendWritten: false, paramOrder: [] });
-        return;
+    if (toks[0] === "block") {
+      const bname = toks[1];
+      if (!bname || toks[2] !== "{") { errors.push(at(li) + "block needs a name and { after it, e.g. block celshade {"); continue; }
+      /* collect the body first, before any validation — a broken
+         block (duplicate name, bad body) still consumes its lines,
+         so its } never comes back as a stray brace. */
+      const body = []; let closed = false;
+      while (i < lines.length) {
+        const braw = lines[i]; const bli = i; i++;
+        const bs = braw.trim();
+        if (!bs || bs.startsWith("#")) continue;
+        if (bs === "}") { closed = true; break; }
+        body.push({ raw: braw, li: bli });
       }
-      const lname = toks[1];
-      if (!lname) { errors.push(at + "use needs a layer name"); return; }
-      if (!names[lname]) { errors.push(at + "unknown layer name “" + lname + "” — a name must be defined before it is used"); return; }
-      count += 1;
-      if (count > 20) { errors.push(at + "more than 20 layers"); return; }
-      layers.push({ id: ++layerSeq, fx: null, params: {}, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: lname, usePreset: null, opacityRaw: null, blendWritten: false, paramOrder: [] });
-      return;
+      if (!closed) { errors.push(at(li) + "block " + bname + " is missing its closing }"); continue; }
+      if (!body.length) { errors.push(at(li) + "block " + bname + " has no layers"); continue; }
+      if (names[bname] || blocks[bname] || aliases[bname]) { errors.push(at(li) + "name “" + bname + "” is already defined"); continue; }
+      const sink = [];
+      const template = [];
+      const localNames = {};
+      const ctx = { names: localNames, fileNames: names, blocks, aliases, sink, inBody: true, count, definingName: bname };
+      let bodyOk = true;
+      for (const b of body) {
+        const btoks = b.raw.trim().split(/\s+/);
+        const r = parseDslLine(btoks, b.li, rng, ctx);
+        if (r.error) { errors.push(r.error); bodyOk = false; continue; }
+        if (!r.layer) continue;
+        if (r.layer.name) {
+          if (localNames[r.layer.name] || names[r.layer.name] || blocks[r.layer.name] || aliases[r.layer.name]) { errors.push(at(b.li) + "name “" + r.layer.name + "” is already defined"); bodyOk = false; continue; }
+          localNames[r.layer.name] = r.layer;
+        }
+        template.push(r.layer);
+      }
+      if (!bodyOk || !template.length) continue;
+      const expanded = template.reduce((n, l) => n + (l.expanded || 1), 0);
+      blocks[bname] = { placeholders: sink, template, expanded };
+      definitions.push({ kind: "block", name: bname, line: li + 1, text: [raw, ...body.map((b) => b.raw), "}"].join("\n"), placeholders: sink, expanded, template });
+      continue;
     }
-    if (toks[0] !== "layer") {
-      if (FX[toks[0]]) errors.push(at + "“" + toks[0] + "” is an effect — a layer line reads `layer " + toks[0] + " <param> <value>...`");
-      else errors.push(at + "a layer line starts with `layer`, or `use` to re-use a named layer");
-      return;
+    if (toks[0] === "alias") {
+      const r = parseAliasDef(toks, li, rng, { names, blocks, aliases });
+      if (r.error) { errors.push(r.error); continue; }
+      if (r.def) {
+        aliases[r.def.name] = { fx: r.def.fx, placeholders: r.def.placeholders, params: r.def.params };
+        definitions.push(r.def);
+      }
+      continue;
     }
-    let i = 1, lname = null, nameFirst = false;
-    if (toks[2] === "as") { lname = toks[1]; nameFirst = true; i = 3; }
-    const fxName = toks[i];
-    if (!fxName) { errors.push(at + "layer needs an effect name"); return; }
-    if (!FX[fxName]) { errors.push(at + "unknown effect “" + fxName + "”"); return; }
-    i++;
-    const layer = newLayer(fxName);
-    const spec = FX[fxName];
-    let blendName = "normal", opacityStr = null;
-    while (i < toks.length) {
-      const tok = toks[i];
-      if (tok === "as") {
-        lname = toks[i + 1];
-        if (!lname) errors.push(at + "as needs a layer name");
-        i += 2;
-        continue;
-      }
-      if (tok === "fade" || tok === "blend") {
-        blendName = toks[i + 1];
-        if (!blendName) { errors.push(at + tok + " needs a blend name"); break; }
-        opacityStr = toks[i + 2] || null;
-        layer.blendWritten = true;
-        layer.fadeWord = tok;
-        i = toks.length;
-        continue;
-      }
-      const k = tok, vraw = toks[i + 1];
-      if (vraw === undefined || vraw === "as" || vraw === "fade" || vraw === "blend") { errors.push(at + "param “" + k + "” needs a value"); i++; continue; }
-      const sp = spec.params.find((p) => p.k === k);
+    const ctx = { names, fileNames: names, blocks, aliases, sink: null, inBody: false, count };
+    const r = parseDslLine(toks, li, rng, ctx);
+    if (r.error) { errors.push(r.error); continue; }
+    if (!r.layer) continue;
+    if (r.layer.name) {
+      if (names[r.layer.name]) { errors.push(at(li) + "layer name “" + r.layer.name + "” is already used"); continue; }
+      names[r.layer.name] = r.layer;
+    }
+    layers.push(r.layer);
+  }
+  return { layers, definitions, errors };
+}
+
+/* one line of DSL -> {layer} or {error}. ctx is the parse context:
+   names (the scope's name -> layer map), fileNames (the file-level
+   map, for lookups from inside a block body), blocks, aliases,
+   sink (the definition's placeholder list, or null at the top
+   level), inBody, count ({n}, the expanded layer count). */
+function parseDslLine(toks, li, rng, ctx) {
+  const at = "line " + (li + 1) + ": ";
+  const first = toks[0];
+  if (first === "use") return parseUseLine(toks, li, rng, ctx);
+  if (first === "block") return { error: at + "block definitions live at the top level — move it out of here" };
+  if (first === "alias") return { error: at + "alias definitions live at the top level — move it out of here" };
+  if (first === "}") return { error: at + "} without a block to close" };
+  if (first !== "layer") {
+    if (FX[first]) return { error: at + "“" + first + "” is an effect — a layer line reads `layer " + first + " <param> <value>...`" };
+    if (ctx.definingName && first === ctx.definingName) return { error: at + "block " + ctx.definingName + " uses itself, directly or through other blocks" };
+    const ref = lookupName(first, ctx);
+    if (ref) return parseReferenceLine(toks, li, rng, ctx, ref);
+    return { error: at + "a layer line starts with `layer`, or `use` to re-use a named layer" };
+  }
+  return parseLayerLine(toks, li, rng, ctx);
+}
+
+function lookupName(name, ctx) {
+  if (ctx.names[name]) return { kind: "layer", target: ctx.names[name] };
+  if (ctx.fileNames !== ctx.names && ctx.fileNames[name]) return { kind: "layer", target: ctx.fileNames[name] };
+  if (ctx.blocks[name]) return { kind: "block", target: ctx.blocks[name] };
+  if (ctx.aliases[name]) return { kind: "alias", target: ctx.aliases[name] };
+  return null;
+}
+
+function parseUseLine(toks, li, rng, ctx) {
+  const at = "line " + (li + 1) + ": ";
+  if (toks[1] === "preset") {
+    const pname = toks[2];
+    if (!pname) return { error: at + "use preset needs a preset name" };
+    if (!Object.prototype.hasOwnProperty.call(PRESETS, pname)) return { error: at + "unknown preset “" + pname + "”" };
+    if (!ctx.inBody) {
+      ctx.count.n += Math.max(1, stepCount(PRESETS[pname]));
+      if (ctx.count.n > 20) return { error: at + "more than 20 layers — a use counts as the layers it expands to" };
+    }
+    return { layer: { id: ++layerSeq, fx: null, params: {}, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: pname, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: Math.max(1, stepCount(PRESETS[pname])) } };
+  }
+  const lname = toks[1];
+  if (!lname) return { error: at + "use needs a layer name" };
+  const ref = lookupName(lname, ctx);
+  if (!ref) return { error: at + "unknown layer name “" + lname + "” — a name must be defined before it is used" };
+  if (ref.kind === "block") return { error: at + lname + " is a block — write '" + lname + "' on its own line, not use '" + lname + "'" };
+  if (ref.kind === "alias") return { error: at + lname + " is an alias — write '" + lname + "' on its own line, not use '" + lname + "'" };
+  if (!ctx.inBody) {
+    ctx.count.n += 1;
+    if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+  }
+  return { layer: { id: ++layerSeq, fx: null, params: {}, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: lname, usePreset: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: 1 } };
+}
+
+/* `alias <name> <effect> <param> <value-or-?> ...` — one real
+   effect, local to the file. returns {def} or {error}. a ?
+   value registers a placeholder in the definition's sink. */
+function parseAliasDef(toks, li, rng, ctx) {
+  const at = "line " + (li + 1) + ": ";
+  const aname = toks[1], fxName = toks[2];
+  if (!aname || !fxName) return { error: at + "alias needs a name and an effect after it, e.g. alias softblur blur mode gaussian radius ?" };
+  if (!FX[fxName]) return { error: at + "alias " + aname + " must wrap an effect, got “" + fxName + "”" };
+  if (ctx.names[aname] || ctx.blocks[aname] || ctx.aliases[aname]) return { error: at + "name “" + aname + "” is already defined" };
+  const sink = [];
+  const params = {};
+  const spec = FX[fxName];
+  for (let j = 3; j < toks.length; j += 2) {
+    const k = toks[j], vraw = toks[j + 1];
+    if (vraw === undefined) return { error: at + "param “" + k + "” needs a value" };
+    const sp = spec.params.find((p) => p.k === k);
+    if (!sp) return { error: at + "unknown parameter “" + k + "” on " + fxName };
+    if (vraw === "_") return { error: at + "'_' is not a placeholder — use '?'" };
+    if (vraw === "?") { sink.push({ name: null, param: k, effect: fxName }); params[k] = { v: null, range: null, set: true, raw: "?", unit: null, placeholder: true }; }
+    else if (vraw.startsWith("?")) { sink.push({ name: vraw.slice(1), param: k, effect: fxName }); params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true }; }
+    else {
       const parsed = parseValueToken(vraw, rng);
-      if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
-      if (!sp) { layer.extra[k] = vraw; i += 2; continue; }
       let v = parsed.v, range = parsed.range;
       if (sp.unit === "deg" && typeof v === "number") v = v * 180 / Math.PI;
       if (sp.unit === "deg" && range) range = [range[0] * 180 / Math.PI, range[1] * 180 / Math.PI];
       if (sp.type === "int" && typeof v === "number") v = Math.round(v);
-      layer.params[k] = { v, range, set: true, raw: parsed.raw, unit: parsed.unit };
-      i += 2;
+      params[k] = { v, range, set: true, raw: parsed.raw, unit: parsed.unit };
     }
-    if (blendName && BLENDS.indexOf(blendName) < 0) { errors.push(at + "unknown blend “" + blendName + "”"); return; }
-    layer.blend = blendName || "normal";
-    if (opacityStr) {
-      const op = parseNumToken(opacityStr);
-      layer.opacity = op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0);
-      layer.opacityRaw = opacityStr;
-    }
-    if (lname) {
-      if (names[lname]) { errors.push(at + "layer name “" + lname + "” is already used"); return; }
-      names[lname] = true;
-      layer.name = lname; layer.nameFirst = nameFirst;
-    }
-    count += 1;
-    if (count > 20) { errors.push(at + "more than 20 layers"); return; }
-    layers.push(layer);
-  });
-  return { layers, errors };
+  }
+  return { def: { kind: "alias", name: aname, line: li + 1, text: toks.join(" "), placeholders: sink, fx: fxName, params } };
 }
+
+/* a bare-name reference line: `<name> [args ...] [fade <blend>
+   [<opacity>]] [as <name>]`. the name resolves to a layer, a
+   block or an alias (lookupName, checked by the caller). inside a
+   block body a ? arg is a placeholder of the enclosing block,
+   passed through to the outer use site. */
+function parseReferenceLine(toks, li, rng, ctx, ref) {
+  const at = "line " + (li + 1) + ": ";
+  const name = toks[0];
+  let i = 1;
+  const args = [];
+  while (i < toks.length && toks[i] !== "fade" && toks[i] !== "blend" && toks[i] !== "as") {
+    if (toks[i] === "->") return { error: at + "unexpected token '->'" };
+    args.push(toks[i]); i++;
+  }
+  let blendName = "normal", opacityStr = null, blendWritten = false, fadeWord = "blend";
+  if (i < toks.length && (toks[i] === "fade" || toks[i] === "blend")) {
+    fadeWord = toks[i];
+    blendName = toks[i + 1];
+    if (!blendName) return { error: at + fadeWord + " needs a blend name" };
+    if (BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend “" + blendName + "”" };
+    opacityStr = toks[i + 2] || null;
+    blendWritten = true;
+    if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
+      ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: ref.kind === "alias" ? ref.target.fx : null });
+    }
+    i += 2 + (opacityStr ? 1 : 0);
+  }
+  let asName = null;
+  if (i < toks.length && toks[i] === "as") {
+    asName = toks[i + 1];
+    if (!asName) return { error: at + "as needs a layer name after it" };
+    i += 2;
+  }
+  if (i < toks.length) return { error: at + "unexpected text after “" + name + "”: “" + toks[i] + "”" };
+  const opacity = opacityStr ? (() => { const op = parseNumToken(opacityStr); return op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0); })() : 1;
+  if (ref.kind === "block") {
+    if (asName) return { error: at + "block " + name + " expands to many layers — it can't be named as one layer with as " + asName };
+    const ph = ref.target.placeholders || [];
+    const argErr = checkRefArgs(name, args, ph, ctx, at);
+    if (argErr) return { error: argErr };
+    if (!ctx.inBody) {
+      ctx.count.n += ref.target.expanded || 1;
+      if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+    }
+    return { layer: { id: ++layerSeq, fx: null, params: {}, extra: {}, blend: blendName, opacity, on: true, name: null, nameFirst: false, use: null, usePreset: null, blockRef: name, blockArgs: args.join(" "), opacityRaw: opacityStr, blendWritten, fadeWord, paramOrder: [], expanded: ref.target.expanded || 1 } };
+  }
+  if (ref.kind === "alias") {
+    const alias = ref.target;
+    const ph = alias.placeholders || [];
+    const argErr = checkRefArgs(name, args, ph, ctx, at);
+    if (argErr) return { error: argErr };
+    const filled = aliasArgsToParams(alias, args, rng, ctx, at);
+    if (filled.error) return { error: filled.error };
+    if (!ctx.inBody) {
+      ctx.count.n += 1;
+      if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+    }
+    const layer = newLayer(alias.fx);
+    layer.params = filled.params;
+    layer.paramOrder = Object.keys(filled.params);
+    layer.blend = blendName; layer.opacity = opacity; layer.opacityRaw = opacityStr;
+    layer.blendWritten = blendWritten; layer.fadeWord = fadeWord;
+    layer.aliasName = name; layer.aliasForm = "bare";
+    layer.aliasArgs = argsToPairs(alias, args);
+    layer.name = asName; layer.expanded = 1;
+    return { layer };
+  }
+  // a bare reference to a named layer: a copy, with the reference
+  // line's fade replacing the layer's own fade when one was written.
+  const target = ref.target;
+  if (!ctx.inBody) {
+    ctx.count.n += 1;
+    if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+  }
+  const layer = { id: ++layerSeq, fx: target.fx || null, params: {}, extra: {}, blend: blendWritten ? blendName : (target.blend || "normal"), opacity: blendWritten ? opacity : (target.opacity !== undefined ? target.opacity : 1), on: true, name: asName, nameFirst: false, use: null, usePreset: null, layerRef: name, refFx: target.fx || null, opacityRaw: blendWritten ? opacityStr : target.opacityRaw, blendWritten, fadeWord, paramOrder: [], expanded: 1 };
+  return { layer };
+}
+
+/* the argument list on a block/alias reference line against the
+   definition's placeholders: positional in definition order, or
+   `name value` pairs (the name is the placeholder's name or, when
+   that is unambiguous, its parameter name). a ? arg is only legal
+   inside a definition, where it registers a placeholder of the
+   enclosing block. returns an error string, or null. the api
+   validate is authoritative on types and ranges — this only
+   catches the structural errors (extra, duplicate, unfilled). */
+/* is this token a plausible value for the placeholder's real
+   parameter? a word where a number belongs is a name, not a
+   value — the parser treats it as a `name value` pair and
+   reports the unknown name instead of miscounting the args. */
+function tokenPlausibleFor(tok, ph) {
+  if (!ph || !ph.effect || !ph.param) return true;
+  const rp = regParam(ph.effect, ph.param);
+  if (!rp) return true;
+  if (rp.type === "bool") return tok === "true" || tok === "false";
+  if (rp.type === "enum" || (rp.values && rp.values.length)) return rp.values.indexOf(tok) >= 0;
+  if (rp.type === "int" || rp.type === "float" || rp.type === "number") {
+    if (parseNumToken(tok)) return true;
+    if (tok.indexOf("..") >= 0) {
+      const parts = tok.split("..");
+      return !!(parseNumToken(parts[0]) && parseNumToken(parts[1]));
+    }
+    return false;
+  }
+  return true;
+}
+function checkRefArgs(owner, args, placeholders, ctx, at) {
+  const byName = {};
+  const ambiguous = new Set();
+  placeholders.forEach((d, idx) => {
+    const cands = (d.name ? [d.name] : []).concat([d.param]);
+    for (const c of cands) {
+      if (c in byName && byName[c] !== idx) ambiguous.add(c);
+      if (!(c in byName)) byName[c] = idx;
+    }
+  });
+  let totalValues = 0;
+  for (let j = 0; j < args.length; j++) {
+    if (args[j] in byName && j + 1 < args.length) { totalValues++; j++; }
+    else totalValues++;
+  }
+  const filled = new Set();
+  let pos = 0;
+  for (let j = 0; j < args.length; j++) {
+    const tok = args[j];
+    if (tok === "->") return at + "unexpected token '->'";
+    if (tok.startsWith("?")) {
+      if (!ctx.sink) return at + "“" + tok + "” is a placeholder — it can only appear inside a block or alias definition";
+      while (pos < placeholders.length && filled.has(pos)) pos++;
+      if (pos >= placeholders.length) return at + owner + " takes " + placeholders.length + " values, got " + totalValues;
+      const ph = tok === "?" ? null : tok.slice(1);
+      ctx.sink.push({ name: ph, param: placeholders[pos].param, effect: placeholders[pos].effect });
+      filled.add(pos); pos++;
+      continue;
+    }
+    if (tok in byName) {
+      if (ambiguous.has(tok)) return at + "placeholder “" + tok + "” of " + owner + " is ambiguous — it fills more than one value";
+      const idx = byName[tok];
+      if (filled.has(idx)) return at + "placeholder ?" + (placeholders[idx].name || placeholders[idx].param) + " of " + owner + " is filled twice";
+      if (j + 1 >= args.length) return at + "placeholder ?" + tok + " of " + owner + " needs a value after it";
+      filled.add(idx); j++;
+      continue;
+    }
+    while (pos < placeholders.length && filled.has(pos)) pos++;
+    if (pos >= placeholders.length) return at + owner + " takes " + placeholders.length + " values, got " + totalValues;
+    if (!tokenPlausibleFor(tok, placeholders[pos])) return at + owner + " has no placeholder called " + tok;
+    filled.add(pos); pos++;
+  }
+  for (let idx = 0; idx < placeholders.length; idx++) {
+    if (!filled.has(idx)) {
+      const d = placeholders[idx];
+      return at + owner + " needs a value for " + d.param + " (placeholder ?" + (d.name || "") + ")";
+    }
+  }
+  return null;
+}
+
+/* the filled placeholder params for an alias use, keyed by
+   parameter name: positional values and `name value` pairs resolve
+   against the alias's placeholder list. a ? value inside a
+   definition becomes a placeholder param (the value is supplied
+   at the outer use site). */
+function aliasArgsToParams(alias, args, rng, ctx, at) {
+  const ph = alias.placeholders || [];
+  const byName = {};
+  ph.forEach((d, idx) => {
+    const cands = (d.name ? [d.name] : []).concat([d.param]);
+    for (const c of cands) if (!(c in byName)) byName[c] = idx;
+  });
+  const params = {};
+  let pos = 0;
+  for (let j = 0; j < args.length; j++) {
+    const tok = args[j];
+    if (tok.startsWith("?")) {
+      while (pos < ph.length && params[ph[pos].param]) pos++;
+      const d = ph[pos];
+      params[d.param] = { v: null, range: null, set: true, raw: tok, unit: null, placeholder: true };
+      pos++;
+      continue;
+    }
+    let idx;
+    if (tok in byName) {
+      idx = byName[tok];
+      const vraw = args[j + 1];
+      j++;
+      if (vraw === undefined) return { error: at + "placeholder ?" + tok + " needs a value after it" };
+      params[ph[idx].param] = valueParam(alias.fx, ph[idx].param, vraw, rng);
+    } else {
+      while (pos < ph.length && params[ph[pos].param]) pos++;
+      idx = pos;
+      params[ph[idx].param] = valueParam(alias.fx, ph[idx].param, tok, rng);
+      pos++;
+    }
+  }
+  return { params };
+}
+
+/* one alias parameter value -> the param state the sliders use. */
+function valueParam(fxName, paramName, vraw, rng) {
+  const sp = FX[fxName] && FX[fxName].params.find((p) => p.k === paramName);
+  const parsed = parseValueToken(vraw, rng);
+  let v = parsed.v, range = parsed.range;
+  if (sp && sp.unit === "deg" && typeof v === "number") v = v * 180 / Math.PI;
+  if (sp && sp.unit === "deg" && range) range = [range[0] * 180 / Math.PI, range[1] * 180 / Math.PI];
+  if (sp && sp.type === "int" && typeof v === "number") v = Math.round(v);
+  return { v, range, set: true, raw: parsed.raw, unit: parsed.unit };
+}
+
+/* the args on a bare alias reference, as written, for the
+   serialiser: [{name, value}] — name is the pair name for a
+   `name value` pair, null for a positional value. */
+function argsToPairs(alias, args) {
+  const ph = alias.placeholders || [];
+  const byName = {};
+  ph.forEach((d, idx) => {
+    const cands = (d.name ? [d.name] : []).concat([d.param]);
+    for (const c of cands) if (!(c in byName)) byName[c] = idx;
+  });
+  const pairs = [];
+  for (let j = 0; j < args.length; j++) {
+    const tok = args[j];
+    if (tok in byName && j + 1 < args.length) { pairs.push({ name: tok, value: args[j + 1] }); j++; }
+    else pairs.push({ name: null, value: tok });
+  }
+  return pairs;
+}
+
+/* a `layer ...` line -> {layer} or {error}. the alias layer form
+   (`layer <alias> <param> <value> ...`) is handled here: the
+   params fill the alias's placeholders by parameter name. */
+function parseLayerLine(toks, li, rng, ctx) {
+  const at = "line " + (li + 1) + ": ";
+  let i = 1, lname = null, nameFirst = false;
+  if (toks[2] === "as") { lname = toks[1]; nameFirst = true; i = 3; }
+  const fxName = toks[i];
+  if (!fxName) return { error: at + "layer needs an effect name" };
+  if (!FX[fxName]) {
+    if (ctx.aliases[fxName]) return parseAliasLayerLine(toks, i, fxName, lname, nameFirst, li, rng, ctx);
+    if (ctx.blocks[fxName]) return { error: at + "“" + fxName + "” is a block — reference it by its bare name, not as a layer" };
+    return { error: at + "unknown effect “" + fxName + "”" };
+  }
+  i++;
+  const layer = newLayer(fxName);
+  const spec = FX[fxName];
+  let blendName = "normal", opacityStr = null;
+  while (i < toks.length) {
+    const tok = toks[i];
+    if (tok === "as") {
+      lname = toks[i + 1];
+      if (!lname) { return { error: at + "as needs a layer name" }; }
+      i += 2;
+      continue;
+    }
+    if (tok === "fade" || tok === "blend") {
+      blendName = toks[i + 1];
+      if (!blendName) return { error: at + tok + " needs a blend name" };
+      opacityStr = toks[i + 2] || null;
+      layer.blendWritten = true;
+      layer.fadeWord = tok;
+      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
+        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: fxName });
+      }
+      i = toks.length;
+      continue;
+    }
+    if (tok === "->") return { error: at + "unexpected token '->'" };
+    const k = tok, vraw = toks[i + 1];
+    if (vraw === undefined || vraw === "as" || vraw === "fade" || vraw === "blend") { return { error: at + "param “" + k + "” needs a value" }; }
+    const sp = spec.params.find((p) => p.k === k);
+    if (vraw === "_") return { error: at + "'_' is not a placeholder — use '?'" };
+    if (vraw.startsWith("?")) {
+      if (!ctx.sink) return { error: at + "“" + vraw + "” is a placeholder — it can only appear inside a block or alias definition" };
+      const ph = vraw === "?" ? null : vraw.slice(1);
+      ctx.sink.push({ name: ph, param: k, effect: fxName });
+      if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
+      layer.params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true };
+      i += 2;
+      continue;
+    }
+    const parsed = parseValueToken(vraw, rng);
+    if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
+    if (!sp) { layer.extra[k] = vraw; i += 2; continue; }
+    let v = parsed.v, range = parsed.range;
+    if (sp.unit === "deg" && typeof v === "number") v = v * 180 / Math.PI;
+    if (sp.unit === "deg" && range) range = [range[0] * 180 / Math.PI, range[1] * 180 / Math.PI];
+    if (sp.type === "int" && typeof v === "number") v = Math.round(v);
+    layer.params[k] = { v, range, set: true, raw: parsed.raw, unit: parsed.unit };
+    i += 2;
+  }
+  if (blendName && BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend “" + blendName + "”" };
+  layer.blend = blendName || "normal";
+  if (opacityStr) {
+    const op = parseNumToken(opacityStr);
+    layer.opacity = op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0);
+    layer.opacityRaw = opacityStr;
+  }
+  if (lname) {
+    layer.name = lname; layer.nameFirst = nameFirst;
+  }
+  layer.expanded = 1;
+  if (!ctx.inBody) {
+    ctx.count.n += 1;
+    if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+  }
+  return { layer };
+}
+
+/* the alias layer form: `layer <alias> <param> <value> ... [fade
+   ...] [as <name>]` (or name-first: `layer <name> as <alias>
+   ...`). the param pairs fill the alias's placeholders by
+   parameter name; a parameter that is not a placeholder of the
+   alias is an error. */
+function parseAliasLayerLine(toks, i, aliasName, lname, nameFirst, li, rng, ctx) {
+  const at = "line " + (li + 1) + ": ";
+  const alias = ctx.aliases[aliasName];
+  i++; // i points at the alias name itself — the params start after it
+  const spec = FX[alias.fx];
+  const phByParam = {};
+  alias.placeholders.forEach((d, idx) => { phByParam[d.param] = idx; });
+  const params = {};
+  const argFills = {};
+  let blendName = "normal", opacityStr = null, blendWritten = false, fadeWord = "blend";
+  let name = lname;
+  while (i < toks.length) {
+    const tok = toks[i];
+    if (tok === "fade" || tok === "blend") {
+      blendName = toks[i + 1];
+      if (!blendName) return { error: at + tok + " needs a blend name" };
+      opacityStr = toks[i + 2] || null;
+      blendWritten = true; fadeWord = tok;
+      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
+        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: alias.fx });
+      }
+      i = toks.length;
+      continue;
+    }
+    if (tok === "as") {
+      name = toks[i + 1];
+      if (!name) return { error: at + "as needs a layer name" };
+      i += 2;
+      continue;
+    }
+    if (tok === "->") return { error: at + "unexpected token '->'" };
+    const k = tok, vraw = toks[i + 1];
+    if (vraw === undefined || vraw === "as" || vraw === "fade" || vraw === "blend") return { error: at + "param “" + k + "” needs a value" };
+    const sp = spec.params.find((p) => p.k === k);
+    if (!sp) return { error: at + "unknown parameter “" + k + "” on " + alias.fx };
+    if (!(k in phByParam)) return { error: at + "alias " + aliasName + " has no placeholder called " + k };
+    if (k in params) return { error: at + "parameter “" + k + "” appears twice on one layer" };
+    if (vraw.startsWith("?")) {
+      if (!ctx.sink) return { error: at + "“" + vraw + "” is a placeholder — it can only appear inside a block or alias definition" };
+      const ph = vraw === "?" ? null : vraw.slice(1);
+      ctx.sink.push({ name: ph, param: k, effect: alias.fx });
+      params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true };
+      argFills[phByParam[k]] = { placeholder: true, raw: vraw };
+    } else {
+      params[k] = valueParam(alias.fx, k, vraw, rng);
+      argFills[phByParam[k]] = { placeholder: false, raw: vraw };
+    }
+    i += 2;
+  }
+  for (let idx = 0; idx < alias.placeholders.length; idx++) {
+    if (!(idx in argFills)) {
+      const d = alias.placeholders[idx];
+      return { error: at + aliasName + " needs a value for " + d.param + " (placeholder ?" + (d.name || "") + ")" };
+    }
+  }
+  if (blendName && BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend “" + blendName + "”" };
+  const layer = newLayer(alias.fx);
+  layer.params = params;
+  layer.paramOrder = Object.keys(params);
+  layer.blend = blendName || "normal";
+  if (opacityStr) {
+    const op = parseNumToken(opacityStr);
+    layer.opacity = op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0);
+    layer.opacityRaw = opacityStr;
+  }
+  layer.blendWritten = blendWritten; layer.fadeWord = fadeWord;
+  layer.aliasName = aliasName; layer.aliasForm = "layer";
+  layer.name = name; layer.nameFirst = nameFirst;
+  layer.expanded = 1;
+  if (!ctx.inBody) {
+    ctx.count.n += 1;
+    if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+  }
+  return { layer };
+}
+
 
 /* re-resolve every a..b range from a (new) seed, in stack order.
    use rows have no ranges of their own. */
@@ -651,6 +1169,72 @@ function layerToLine(layer) {
      edit clears raw and the value is written plain. */
   if (layer.use) return "use " + layer.use;
   if (layer.usePreset) return "use preset " + layer.usePreset;
+  if (layer.blockRef) {
+    const parts = [layer.blockRef];
+    if (layer.blockArgs) parts.push(layer.blockArgs);
+    if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
+      parts.push(layer.fadeWord || "blend", layer.blend);
+      if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+    }
+    return parts.join(" ");
+  }
+  if (layer.layerRef) {
+    const parts = [layer.layerRef];
+    if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
+      parts.push(layer.fadeWord || "blend", layer.blend);
+      if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+    }
+    if (layer.name) parts.push("as", layer.name);
+    return parts.join(" ");
+  }
+  if (layer.aliasName) {
+    if (layer.aliasForm === "bare") {
+      const parts = [layer.aliasName];
+      for (const a of layer.aliasArgs || []) {
+        if (a.name) parts.push(a.name, a.value);
+        else parts.push(a.value);
+      }
+      if (layer.name) parts.push("as", layer.name);
+      if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
+        parts.push(layer.fadeWord || "blend", layer.blend);
+        if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+      }
+      return parts.join(" ");
+    }
+    // the alias layer form: `layer <alias> <param> <value> ...`
+    const spec = FX[layer.fx];
+    const parts = ["layer", layer.aliasName];
+    const specParts = (sp, st) => {
+      if (st.range) {
+        const r = sp.unit === "deg" ? st.range.map((x) => x * Math.PI / 180) : st.range;
+        return [sp.k, st.raw || (fmtNum(r[0]) + ".." + fmtNum(r[1]))];
+      }
+      if (st.v === null || st.v === undefined) return null;
+      if (st.raw) return [sp.k, st.raw];
+      const v = sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
+      return [sp.k, typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v)];
+    };
+    const seen = new Set();
+    for (const k of layer.paramOrder || []) {
+      const sp = spec.params.find((p) => p.k === k);
+      if (sp) {
+        const st = layer.params[k];
+        if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(k); }
+      }
+    }
+    for (const sp of spec.params) {
+      if (seen.has(sp.k)) continue;
+      const st = layer.params[sp.k];
+      if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(sp.k); }
+    }
+    if (layer.name && !layer.nameFirst) parts.push("as", layer.name);
+    if (layer.nameFirst && layer.name) parts.splice(1, 0, layer.name, "as");
+    if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
+      parts.push(layer.fadeWord || "blend", layer.blend);
+      if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+    }
+    return parts.join(" ");
+  }
   const spec = FX[layer.fx];
   const parts = ["layer"];
   if (layer.nameFirst && layer.name) parts.push(layer.name, "as");
@@ -699,7 +1283,13 @@ function layerToLine(layer) {
   return parts.join(" ");
 }
 function stackToDSL() {
-  return state.layers.map(layerToLine).join("\n") + (state.layers.length ? "\n" : "");
+  /* definitions first, verbatim (the mirror never rewrites them),
+     then the layers. a document that round-trips through parseDSL
+     keeps its definitions. */
+  const defs = (state.definitions || []).map((d) => d.text);
+  const lines = state.layers.map(layerToLine);
+  const all = defs.concat(lines);
+  return all.join("\n") + (all.length ? "\n" : "");
 }
 
 /* ---------------- api client ----------------
@@ -851,6 +1441,7 @@ async function loadApiData() {
 const state = {
   seed: 343,
   layers: [],
+  definitions: [],  // block/alias definitions, in definition order ({kind, name, line, text, placeholders, ...})
   selectedId: null,
   srcBlob: null,       // original image bytes (full res)
   srcName: "",
@@ -1061,11 +1652,28 @@ function classifyLine(line) {
   let m;
   while ((m = re.exec(line))) words.push({ text: m[0], start: m.index, end: m.index + m[0].length, cls: "", role: "plain", effect: null, param: null });
   let effect = null;
+  /* a bare reference line's definition (block/alias), from the
+     parsed definitions in state — for classifying its arguments. */
+  const refDef = words.length ? refDefinition(words[0].text) : null;
+  const refPlaceholders = refDef && refDef.placeholders ? refDef.placeholders : [];
+  const refByName = {};
+  refPlaceholders.forEach((d, idx) => {
+    const cands = (d.name ? [d.name] : []).concat([d.param]);
+    for (const c of cands) if (!(c in refByName)) refByName[c] = d;
+  });
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     const prev = words[i - 1], next = words[i + 1];
     if (i === 0 && w.text === "layer") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (i === 0 && w.text === "use") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (i === 0 && w.text === "block") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (i === 0 && w.text === "alias") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (w.text === "}") { w.cls = "tok-kw"; w.role = "brace"; continue; }
+    if (i === 1 && words[0].text === "block") { w.cls = "tok-str"; w.role = "defname"; continue; }
+    if (words[0].text === "block" && w.text === "{") { w.cls = "tok-kw"; w.role = "brace"; continue; }
+    if (i === 1 && words[0].text === "alias") { w.cls = "tok-str"; w.role = "defname"; continue; }
+    if (i === 2 && words[0].text === "alias") { w.cls = "tok-fx"; w.role = "effect"; effect = w.text; continue; }
+    if (i === 0 && refDef) { w.cls = "tok-str"; w.role = "ref"; w.refDef = refDef; continue; }
     if (i === 1 && words[0].text === "use") {
       if (w.text === "preset") { w.cls = "tok-kw"; w.role = "keyword"; }
       else { w.cls = "tok-str"; w.role = "name"; }
@@ -1081,7 +1689,25 @@ function classifyLine(line) {
     }
     if (w.text === "fade" || w.text === "blend") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (prev && (prev.text === "fade" || prev.text === "blend")) { w.cls = "tok-blend"; w.role = "blend"; continue; }
+    /* a ? anywhere a value goes is a placeholder of the enclosing
+       definition — it reads as a number slot, not a word. */
+    if (w.text === "?" || /^\?[a-z0-9_-]+$/.test(w.text)) { w.cls = "tok-num"; w.role = "placeholder"; continue; }
     if (prev && prev.role === "blend") { w.cls = "tok-num"; w.role = "opacity"; continue; }
+    if (refDef) {
+      /* an argument on a bare reference line: a `name value` pair's
+         name, or a positional value for the next placeholder. */
+      if (refByName[w.text]) { w.cls = "tok-param"; w.role = "param"; w.param = refByName[w.text].param; w.effect = refByName[w.text].effect; continue; }
+      if (prev && prev.role === "param") {
+        w.role = "value"; w.param = prev.param; w.effect = prev.effect;
+        w.cls = isNumToken(w.text) ? "tok-num" : "tok-str";
+        continue;
+      }
+      const posIdx = words.slice(0, i).filter((x) => x.role === "value").length;
+      const d = refPlaceholders[posIdx];
+      w.role = "value"; w.param = d ? d.param : null; w.effect = d ? d.effect : null;
+      w.cls = isNumToken(w.text) ? "tok-num" : "tok-str";
+      continue;
+    }
     if (w.text === "mode" && !isParamOf(effect, "mode")) { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (prev && prev.text === "mode" && prev.role === "keyword") { w.cls = "tok-str"; w.role = "mode-value"; continue; }
     if (effect && isParamOf(effect, w.text)) { w.cls = "tok-param"; w.role = "param"; w.param = w.text; continue; }
@@ -1095,6 +1721,24 @@ function classifyLine(line) {
   }
   for (const w of words) if (!w.effect) w.effect = effect;
   return words;
+}
+
+/* the definition (block/alias) a bare name refers to, from the
+   parsed definitions in state — or a layer name, which has no
+   placeholders. null when the name is not defined. */
+function refDefinition(name) {
+  for (const d of state.definitions || []) {
+    if (d.name === name) return d;
+  }
+  for (const line of dslTextEl.value.split("\n")) {
+    const toks = line.trim().split(/\s+/);
+    if (toks[0] !== "layer") continue;
+    let nm = null;
+    if (toks[2] === "as") nm = toks[1];
+    else { const ai = toks.indexOf("as"); if (ai > 0) nm = toks[ai + 1]; }
+    if (nm === name) return { kind: "layer", name, placeholders: [] };
+  }
+  return null;
 }
 
 let dslErrorLines = new Set();
@@ -1186,6 +1830,29 @@ function describeAtCaret() {
     return { label: tok.text, desc: k ? k.description + (k.usage ? " — e.g. " + k.usage : "") : "" };
   }
   if (tok.role === "name") return { label: tok.text, desc: "layer name — re-use it later with `use " + tok.text + "`." };
+  if (tok.role === "ref") {
+    const d = tok.refDef;
+    if (!d) return { label: tok.text, desc: "a reference — the name it points at." };
+    if (d.kind === "block") {
+      const ph = (d.placeholders || []).map((p) => (p.name ? "?" + p.name : "?") + " for " + p.param).join(", ");
+      return { label: "block " + tok.text, desc: "a named group of filters — renders against a snapshot of the canvas as it was before the block, then blends back with the blend on this line." + (ph ? " placeholders: " + ph + "." : " no placeholders — takes no arguments.") + (d.expanded ? " expands to " + d.expanded + " layers." : "") };
+    }
+    if (d.kind === "alias") {
+      const ph = (d.placeholders || []).map((p) => (p.name ? "?" + p.name : "?") + " for " + p.param).join(", ");
+      return { label: "alias " + tok.text, desc: "a parametrized " + (d.fx || "effect") + " — one effect with placeholders." + (ph ? " placeholders: " + ph + "." : "") };
+    }
+    return { label: tok.text, desc: "layer name — a copy of the layer named “" + tok.text + "”, with this line's fade replacing its own when one is written." };
+  }
+  if (tok.role === "defname") {
+    const d = (state.definitions || []).find((x) => x.name === tok.text);
+    if (d && d.kind === "block") return { label: "block " + tok.text, desc: "a named group of filters, defined here — reference it by its bare name." };
+    if (d && d.kind === "alias") return { label: "alias " + tok.text, desc: "a parametrized " + (d.fx || "effect") + ", defined here." };
+    return { label: tok.text, desc: "a definition name." };
+  }
+  if (tok.role === "placeholder") {
+    const k = regKeywords().find((x) => x.name === "?");
+    return { label: "?", desc: k ? k.description + (k.usage ? " — e.g. " + k.usage : "") : "a placeholder — a value the reference line must supply." };
+  }
   if (tok.role === "preset") {
     const n = PRESETS[tok.text] ? stepCount(PRESETS[tok.text]) : 0;
     return { label: "preset " + tok.text, desc: n ? n + " layers — inlined at this point in the stack." : "unknown preset." };
@@ -1329,11 +1996,51 @@ function slotItems() {
       if (ex && match(ex)) push(ex + " ", "value", "e.g. " + ex, numericHint(rp));
     }
   };
+  /* every name the file defines, for offering as a reference:
+     blocks and aliases from the parsed definitions, layers from
+     the text. */
+  const offerDefinedNames = () => {
+    for (const d of state.definitions || []) {
+      if (d.kind === "block" && match(d.name)) push(d.name + " ", "block", d.name, "a named group of filters — reference it by its bare name.");
+      else if (d.kind === "alias" && match(d.name)) push(d.name + " ", "alias", d.name, "a parametrized " + (d.fx || "effect") + " — reference it by its bare name, or as `layer " + d.name + " …`.");
+    }
+    for (const n of definedLayerNames()) if (match(n)) push(n + " ", "name", n, "a layer — copy it with `use " + n + "` or reference it by its bare name.");
+  };
+  /* the placeholders of a block/alias, as `name value` pairs. */
+  const offerPlaceholders = (def) => {
+    for (const d of def.placeholders || []) {
+      const label = d.name ? d.name : d.param;
+      if (!match(label)) continue;
+      const rp = d.effect && regParam(d.effect, d.param);
+      const ex = rp ? exampleValue(rp) : null;
+      const text = ex ? label + " " + ex : label + " ";
+      push(text, "param", label, "fills the " + d.param + " of the " + (d.effect || "effect") + (d.range ? " (" + d.range[0] + " to " + d.range[1] + ")" : "") + ".", ex ? [label.length + 1, text.length] : null, true);
+    }
+  };
+  /* an alias in the effect slot of a layer line, with its first
+     placeholder's value selected like an effect's first param. */
+  const offerAliasNames = () => {
+    for (const d of state.definitions || []) {
+      if (d.kind !== "alias" || !match(d.name)) continue;
+      const first = (d.placeholders || [])[0];
+      if (first) {
+        const rp = first.effect && regParam(first.effect, first.param);
+        const ex = rp ? exampleValue(rp) : null;
+        const label = first.name ? first.name : first.param;
+        const text = ex ? d.name + " " + label + " " + ex : d.name + " ";
+        push(text, "alias", d.name, "a parametrized " + (d.fx || "effect") + ".", ex ? [d.name.length + 1 + label.length + 1, text.length] : null, true);
+      } else {
+        push(d.name + " ", "alias", d.name, "a parametrized " + (d.fx || "effect") + ".");
+      }
+    }
+  };
 
   if (!last) {
     for (const k of regKeywords()) if (match(k.name)) push(k.name + " ", "keyword", k.name, k.description + (k.usage ? " — e.g. " + k.usage : ""), null, k.name === "layer" || k.name === "use");
+    offerDefinedNames();
   } else if (last.role === "keyword" && last.text === "layer") {
     offerEffects();
+    offerAliasNames();
   } else if (last.role === "keyword" && last.text === "use") {
     for (const n of definedLayerNames()) if (match(n)) push(n + " ", "name", n, "re-use the layer named “" + n + "” — a flat copy");
     if (match("preset")) push("preset ", "keyword", "preset", "inline another preset's layers", null, true);
@@ -1347,14 +2054,29 @@ function slotItems() {
     // a free name follows — nothing to complete
   } else if (last.role === "keyword" && last.text === "mode") {
     for (const v of ["ramp", "density", "second", "bag"]) if (match(v)) push(v + " ", "mode", v, "");
+  } else if (last.role === "ref") {
+    /* after a bare reference name: its placeholder names, plus a
+       value hint for the next positional placeholder. */
+    const def = last.refDef;
+    if (def) {
+      offerPlaceholders(def);
+      const posIdx = prevWords.filter((x) => x.role === "value").length;
+      const d = (def.placeholders || [])[posIdx];
+      if (d) offerValues(d.effect, d.param);
+    }
   } else if (last.role === "effect") {
-    offerParams(last.text);
+    /* an alias in the effect slot takes its placeholders, not the
+       effect's own params. */
+    const alias = (state.definitions || []).find((d) => d.kind === "alias" && d.name === last.text);
+    if (alias) offerPlaceholders(alias);
+    else offerParams(last.text);
   } else if (last.role === "param") {
     offerValues(last.effect, last.param);
   } else if (last.role === "value" || last.role === "mode-value") {
     offerParams(effectOf);
   } else if (last.role === "plain" && !effectOf) {
     offerEffects();
+    offerDefinedNames();
   }
   return { items, partial, replaceStart, replaceEnd };
 }
@@ -1678,6 +2400,7 @@ function mirrorStackFromText() {
   if (parsed.errors.length) return;
   const selIdx = state.layers.findIndex((l) => l.id === state.selectedId);
   state.layers = parsed.layers;
+  state.definitions = parsed.definitions;
   state.selectedId = selIdx < 0 || !state.layers.length ? null : state.layers[Math.min(selIdx, state.layers.length - 1)].id;
   renderLayers();
   scheduleRender();
@@ -1851,12 +2574,171 @@ function buildParamControl(layer, sp) {
   return wrap;
 }
 
+/* the blend mode + opacity + move row, shared by a normal
+   layer row and by a block / layer reference row. the blend on a
+   reference row is the block's exit blend — it belongs to the
+   reference, not the definition, so it is editable here. */
+function appendBlendAndMove(layer, body, i) {
+  const displayLabel = layer.blockRef ? "block " + layer.blockRef : layer.layerRef ? layer.layerRef : layer.fx;
+  // blend mode
+  const brow = document.createElement("div");
+  brow.className = "param wide";
+  const blab = document.createElement("label");
+  blab.textContent = "blend mode";
+  const bsel = document.createElement("select");
+  bsel.setAttribute("aria-label", displayLabel + " blend mode");
+  for (const b of BLENDS) {
+    const o = document.createElement("option");
+    o.value = b; o.textContent = b;
+    bsel.appendChild(o);
+  }
+  bsel.value = layer.blend;
+  bsel.addEventListener("change", () => { paramEditStart(); layer.blend = bsel.value; layer.blendWritten = true; scheduleRender(); syncDsl(); paramEditEnd(); });
+  brow.append(blab, bsel);
+  body.appendChild(brow);
+
+  // blend opacity
+  const frow = document.createElement("div");
+  frow.className = "param";
+  const flab = document.createElement("label");
+  flab.textContent = "opacity";
+  const fslider = document.createElement("input");
+  fslider.type = "range"; fslider.min = 0; fslider.max = 1; fslider.step = 0.01; fslider.value = layer.opacity;
+  fslider.setAttribute("aria-label", displayLabel + " blend opacity");
+  const fnum = document.createElement("input");
+  fnum.type = "number"; fnum.className = "num"; fnum.min = 0; fnum.max = 1; fnum.step = 0.01; fnum.value = layer.opacity;
+  fnum.setAttribute("aria-label", displayLabel + " blend opacity value");
+  const setOpacity = (raw) => {
+    const v = clamp01(parseFloat(raw) || 0);
+    layer.opacity = v; layer.opacityRaw = null; layer.blendWritten = true; fslider.value = v; fnum.value = v;
+    scheduleRender(); syncDsl();
+  };
+  fslider.addEventListener("pointerdown", paramEditStart);
+  fslider.addEventListener("input", () => { paramEditStart(); setOpacity(fslider.value); });
+  fslider.addEventListener("pointerup", paramEditEnd);
+  fslider.addEventListener("pointercancel", paramEditEnd);
+  fslider.addEventListener("change", paramEditEnd);
+  fslider.addEventListener("blur", paramEditEnd);
+  fnum.addEventListener("change", () => { paramEditStart(); setOpacity(fnum.value); paramEditEnd(); });
+  frow.append(flab, fslider, fnum);
+  body.appendChild(frow);
+
+  const mrow = document.createElement("div");
+  mrow.className = "move-row";
+  const up = document.createElement("button");
+  up.type = "button"; up.textContent = "↑ move up"; up.disabled = i === 0;
+  up.addEventListener("click", () => {
+    const j = layerIndex(layer.id);
+    const t = state.layers[j - 1]; state.layers[j - 1] = layer; state.layers[j] = t;
+    renderLayers(); scheduleRender(); syncDsl();
+  });
+  const down = document.createElement("button");
+  down.type = "button"; down.textContent = "↓ move down"; down.disabled = i === state.layers.length - 1;
+  down.addEventListener("click", () => {
+    const j = layerIndex(layer.id);
+    const t = state.layers[j + 1]; state.layers[j + 1] = layer; state.layers[j] = t;
+    renderLayers(); scheduleRender(); syncDsl();
+  });
+  mrow.append(up, down);
+  body.appendChild(mrow);
+}
+
+/* the definitions section, above the stack — read-only in v1. */
+function renderDefinitions() {
+  const wrap = $("defList");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  const defs = state.definitions || [];
+  const sec = $("defSection");
+  if (sec) sec.hidden = defs.length === 0;
+  if (defs.length === 0) return;
+  defs.forEach((d) => {
+    const li = document.createElement("li");
+    li.className = "def-row";
+    const name = document.createElement("button");
+    name.className = "lname";
+    name.type = "button";
+    name.textContent = (d.kind === "block" ? "block " : "alias ") + d.name;
+    name.title = "Jump to the definition";
+    name.addEventListener("click", () => goToDefinition(d.name));
+    const summary = document.createElement("span");
+    summary.className = "def-summary";
+    if (d.kind === "block") {
+      const ph = (d.placeholders || []).map((p) => (p.name ? "?" + p.name : "?") + " " + p.param).join(", ");
+      summary.textContent = (d.expanded || 0) + " layers" + (ph ? " · placeholders: " + ph : "");
+    } else {
+      summary.textContent = (d.fx || "effect") + ((d.placeholders || []).length ? " · " + d.placeholders.map((p) => (p.name ? "?" + p.name : "?") + " " + p.param).join(", ") : "");
+    }
+    const uses = document.createElement("button");
+    uses.className = "icon-btn";
+    uses.type = "button";
+    uses.textContent = "uses";
+    uses.title = "List every line that references " + d.name;
+    uses.addEventListener("click", () => findAllUses(d.name));
+    const ren = document.createElement("button");
+    ren.className = "icon-btn";
+    ren.type = "button";
+    ren.textContent = "rename";
+    ren.title = "Rename " + d.name + " everywhere it is used";
+    ren.addEventListener("click", () => renameName(d.name));
+    li.append(name, summary, uses, ren);
+    wrap.appendChild(li);
+  });
+}
+
+function findDefinitionLine(name) {
+  const lines = dslTextEl.value.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (t.startsWith("block " + name + " ") || t.startsWith("block " + name + "{") || t.startsWith("alias " + name + " ")) return i;
+  }
+  return -1;
+}
+function goToDefinition(name) {
+  const li = findDefinitionLine(name);
+  if (li < 0) return;
+  const pos = dslTextEl.value.split("\n").slice(0, li).join("\n").length + (li ? 1 : 0);
+  dslTextEl.focus();
+  dslTextEl.setSelectionRange(pos, pos);
+  dslTextEl.scrollTop = Math.max(0, (li - 2) * 22);
+  scheduleDocs();
+}
+function findAllUses(name) {
+  const lines = dslTextEl.value.split("\n");
+  const hits = [];
+  lines.forEach((l, i) => {
+    const toks = l.trim().split(/\s+/);
+    if (!toks.length || toks[0].startsWith("#")) return;
+    if (toks[0] === name || toks[1] === name || toks[2] === name) hits.push(i + 1);
+  });
+  dslErrorEl.textContent = hits.length
+    ? name + " is used on line" + (hits.length > 1 ? "s" : "") + " " + hits.join(", ") + "."
+    : name + " is not used anywhere.";
+}
+function renameName(oldName) {
+  const neu = prompt("Rename " + oldName + " to:", oldName);
+  if (!neu || neu === oldName) return;
+  const trimmed = neu.trim();
+  if (!/^[a-z0-9_-]+$/.test(trimmed)) { dslErrorEl.textContent = "a name is lowercase letters, digits, _ and -."; return; }
+  const taken = new Set((state.definitions || []).map((d) => d.name));
+  definedLayerNames().forEach((n) => taken.add(n));
+  if (taken.has(trimmed)) { dslErrorEl.textContent = "name '" + trimmed + "' is already defined."; return; }
+  const lines = dslTextEl.value.split("\n");
+  const out = lines.map((l) => {
+    const toks = l.split(/(\s+)/);
+    return toks.map((t) => t === oldName ? trimmed : t).join("");
+  });
+  dslTextEl.value = out.join("\n");
+  onDslInput();
+}
+
 function renderLayers() {
+  renderDefinitions();
   layerListEl.innerHTML = "";
   noLayersEl.hidden = state.layers.length > 0;
   state.layers.forEach((layer, i) => {
     const li = document.createElement("li");
-    li.className = "layer" + (layer.on ? "" : " off") + (layer.id === state.selectedId ? " sel" : "") + ((layer.use || layer.usePreset) ? " use-row" : "");
+    li.className = "layer" + (layer.on ? "" : " off") + (layer.id === state.selectedId ? " sel" : "") + ((layer.use || layer.usePreset) ? " use-row" : "") + (layer.blockRef ? " block-row" : "") + (layer.aliasName ? " alias-row" : "") + (layer.layerRef ? " ref-row" : "");
     li.dataset.id = layer.id;
 
     const head = document.createElement("div");
@@ -1890,8 +2772,8 @@ function renderLayers() {
     const nameBtn = document.createElement("button");
     nameBtn.className = "lname";
     nameBtn.type = "button";
-    nameBtn.textContent = layer.use ? "use " + layer.use : layer.usePreset ? "use preset " + layer.usePreset : (layer.name ? layer.fx + " as " + layer.name : layer.fx);
-    nameBtn.title = layer.use ? "Re-uses the layer named “" + layer.use + "” — a flat copy, not a live link" : layer.usePreset ? "Inlines the preset “" + layer.usePreset + "”" : "Select / expand this layer";
+    nameBtn.textContent = layer.use ? "use " + layer.use : layer.usePreset ? "use preset " + layer.usePreset : layer.blockRef ? "block " + layer.blockRef : layer.aliasName ? layer.aliasName + " (" + layer.fx + ")" : layer.layerRef ? layer.layerRef : (layer.name ? layer.fx + " as " + layer.name : layer.fx);
+    nameBtn.title = layer.use ? "Re-uses the layer named “" + layer.use + "” — a flat copy, not a live link" : layer.usePreset ? "Inlines the preset “" + layer.usePreset + "”" : layer.blockRef ? "Renders the block “" + layer.blockRef + "” — " + (layer.expanded || 1) + " layers, blended back with the blend on this row" : layer.aliasName ? "Alias “" + layer.aliasName + "” — a parametrized " + layer.fx + ". edits change this use site only, never the definition." : layer.layerRef ? "A copy of the layer named “" + layer.layerRef + "”, with this row's blend replacing its own when one is written" : "Select / expand this layer";
     nameBtn.addEventListener("click", () => {
       state.selectedId = state.selectedId === layer.id ? null : layer.id;
       renderLayers();
@@ -1909,7 +2791,7 @@ function renderLayers() {
     const dupBtn = document.createElement("button");
     dupBtn.className = "icon-btn"; dupBtn.type = "button"; dupBtn.textContent = "⧉";
     dupBtn.title = "Duplicate layer";
-    dupBtn.hidden = !!(layer.use || layer.usePreset); // a reference has no params to copy
+    dupBtn.hidden = !!(layer.use || layer.usePreset || layer.blockRef || layer.layerRef); // a reference has no params to copy — an alias row does, it copies the use site
     dupBtn.addEventListener("click", () => {
       const c = cloneLayer(layer);
       state.layers.splice(layerIndex(layer.id) + 1, 0, c);
@@ -1937,76 +2819,29 @@ function renderLayers() {
         : "inlines every layer of the preset “" + layer.usePreset + "” at this point in the stack.";
       body.appendChild(blurb);
       li.appendChild(body);
+    } else if (layer.id === state.selectedId && (layer.blockRef || layer.layerRef)) {
+      const body = document.createElement("div");
+      body.className = "layer-body";
+      const blurb = document.createElement("p");
+      blurb.className = "blurb";
+      blurb.textContent = layer.blockRef
+        ? "a block of " + (layer.expanded || 1) + " layers — renders against a snapshot of the canvas as it was before the block, then blends back with the blend below."
+        : "a copy of the layer named “" + layer.layerRef + "”, with the blend below replacing its own when one is written.";
+      body.appendChild(blurb);
+      appendBlendAndMove(layer, body, i);
+      li.appendChild(body);
     } else if (layer.id === state.selectedId) {
       const body = document.createElement("div");
       body.className = "layer-body";
       const blurb = document.createElement("p");
       blurb.className = "blurb";
-      blurb.textContent = FX[layer.fx].blurb;
+      blurb.textContent = layer.aliasName
+        ? "alias “" + layer.aliasName + "” — a parametrized " + layer.fx + ". edits change this use site only, never the definition."
+        : FX[layer.fx].blurb;
       body.appendChild(blurb);
       for (const sp of FX[layer.fx].params) body.appendChild(buildParamControl(layer, sp));
 
-      // blend mode
-      const brow = document.createElement("div");
-      brow.className = "param wide";
-      const blab = document.createElement("label");
-      blab.textContent = "blend mode";
-      const bsel = document.createElement("select");
-      bsel.setAttribute("aria-label", layer.fx + " blend mode");
-      for (const b of BLENDS) {
-        const o = document.createElement("option");
-        o.value = b; o.textContent = b;
-        bsel.appendChild(o);
-      }
-      bsel.value = layer.blend;
-      bsel.addEventListener("change", () => { paramEditStart(); layer.blend = bsel.value; layer.blendWritten = true; scheduleRender(); syncDsl(); paramEditEnd(); });
-      brow.append(blab, bsel);
-      body.appendChild(brow);
-
-      // blend opacity
-      const frow = document.createElement("div");
-      frow.className = "param";
-      const flab = document.createElement("label");
-      flab.textContent = "opacity";
-      const fslider = document.createElement("input");
-      fslider.type = "range"; fslider.min = 0; fslider.max = 1; fslider.step = 0.01; fslider.value = layer.opacity;
-      fslider.setAttribute("aria-label", layer.fx + " blend opacity");
-      const fnum = document.createElement("input");
-      fnum.type = "number"; fnum.className = "num"; fnum.min = 0; fnum.max = 1; fnum.step = 0.01; fnum.value = layer.opacity;
-      fnum.setAttribute("aria-label", layer.fx + " blend opacity value");
-      const setOpacity = (raw) => {
-        const v = clamp01(parseFloat(raw) || 0);
-        layer.opacity = v; layer.opacityRaw = null; layer.blendWritten = true; fslider.value = v; fnum.value = v;
-        scheduleRender(); syncDsl();
-      };
-      fslider.addEventListener("pointerdown", paramEditStart);
-      fslider.addEventListener("input", () => { paramEditStart(); setOpacity(fslider.value); });
-      fslider.addEventListener("pointerup", paramEditEnd);
-      fslider.addEventListener("pointercancel", paramEditEnd);
-      fslider.addEventListener("change", paramEditEnd);
-      fslider.addEventListener("blur", paramEditEnd);
-      fnum.addEventListener("change", () => { paramEditStart(); setOpacity(fnum.value); paramEditEnd(); });
-      frow.append(flab, fslider, fnum);
-      body.appendChild(frow);
-
-      const mrow = document.createElement("div");
-      mrow.className = "move-row";
-      const up = document.createElement("button");
-      up.type = "button"; up.textContent = "↑ move up"; up.disabled = i === 0;
-      up.addEventListener("click", () => {
-        const j = layerIndex(layer.id);
-        const t = state.layers[j - 1]; state.layers[j - 1] = layer; state.layers[j] = t;
-        renderLayers(); scheduleRender(); syncDsl();
-      });
-      const down = document.createElement("button");
-      down.type = "button"; down.textContent = "↓ move down"; down.disabled = i === state.layers.length - 1;
-      down.addEventListener("click", () => {
-        const j = layerIndex(layer.id);
-        const t = state.layers[j + 1]; state.layers[j + 1] = layer; state.layers[j] = t;
-        renderLayers(); scheduleRender(); syncDsl();
-      });
-      mrow.append(up, down);
-      body.appendChild(mrow);
+      appendBlendAndMove(layer, body, i);
       li.appendChild(body);
     }
     layerListEl.appendChild(li);
@@ -2020,6 +2855,7 @@ function stepCount(text) {
 function loadStackFromText(text, name) {
   const parsed = parseDSL(text, state.seed);
   state.layers = parsed.layers;
+  state.definitions = parsed.definitions;
   state.selectedId = state.layers.length ? state.layers[0].id : null;
   if (name) dslNameEl.value = name;
   dslDirty = false;
