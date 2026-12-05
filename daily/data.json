@@ -192,8 +192,16 @@
           "text": "a little anxious about the meeting with my case manager, Taylor \u2014 having to tell her i haven't done the Integral Care / Bridge Clinic thing yet",
           "cause_hypothesis": "having to tell Taylor, my case manager i yet again haven't done the Integral Care / Bridge Clinic thing",
           "action_hypothesis": "",
-          "status": "open",
-          "followups": []
+          "status": "resolved",
+          "followups": [
+            {
+              "time": "14:50 CST Dec 2",
+              "still_there": false,
+              "tried": "went to the meeting with Taylor, my case manager",
+              "worked": true,
+              "note": "summary check-in; confirmed goals, updated them as necessary (2 meetings a week instead of 3, AA meetings), signed off. reported Dec 2."
+            }
+          ]
         }
       ]
     },
@@ -213,7 +221,143 @@
         "Spiritual": "mostly."
       },
       "note": "processing is dictated not typed. so it will be likely looser.",
-      "process": "I got moved out of my room into a different room with someone that my peer support specialist introduced me to when I came back and named DJ or something like that he's working all the time so he's busy and but he's trying to stay on the straighten and narrow too, so I think it'd be a good environment. this is a time where I feel like you genuinely happy and like contented about things you know, I don't know how it's gonna be terrible, but I don't think that's gonna be the case. I don't think Nik, my peer support specialist would have such a positive opinion of him and would have wanted us to be roommates together if there wasn't genuine potential. but I also know that it's entirely on me as far as my half of it goes and you know I gotta do. I gotta clean up my side of the road and keep my side of the road clean you know like the way I show up does matter and a lot of my life. I haven't really paid much attention to that, but I think it would be a lot easier to show up in an environment where someone isn't expecting me to show up any specific kind of way"
+      "process": "I got moved out of my room into a different room with someone that my peer support specialist introduced me to when I came back and named my roommate or something like that he's working all the time so he's busy and but he's trying to stay on the straighten and narrow too, so I think it'd be a good environment. this is a time where I feel like you genuinely happy and like contented about things you know, I don't know how it's gonna be terrible, but I don't think that's gonna be the case. I don't think Nik, my peer support specialist would have such a positive opinion of him and would have wanted us to be roommates together if there wasn't genuine potential. but I also know that it's entirely on me as far as my half of it goes and you know I gotta do. I gotta clean up my side of the road and keep my side of the road clean you know like the way I show up does matter and a lot of my life. I haven't really paid much attention to that, but I think it would be a lot easier to show up in an environment where someone isn't expecting me to show up any specific kind of way"
+    },
+    {
+      "date": "2026-12-02",
+      "time": "14:22 CST",
+      "timestamp": "2026-12-02T14:22:53-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 1,
+        "Anxiety_context": "i am kinda anxious because i still haven't gone back to new obsessions. easy to fix though, just go there.",
+        "Depression": 0
+      },
+      "PEMS": {
+        "Physical": "i am well. managed to not drink a billion cups of coffee by this point so i'm not super wired",
+        "Emotional": "sorta antsy, but otherwise okay. i yet again didn't go to new obsessions and i feel some type of way about that, but no one is expecting me to go so i also know that the feeling i have is entirely something i am putting on myself for the reason that i am not living up to a standard i have never explicitly set.",
+        "Mental": "present, analytical, the usual",
+        "Spiritual": "mostly"
+      },
+      "process": "so it's yet another day that i wanted to go to new obsession but i have not yet gone! admittedly it's because it is wednesday and on wednesdays they close from 1400-1600. had i gone i probably would have left at 1400 and went to wait at RU (arriving likely around 1530) until 1800 for the alumni meeting. i wouldn't see myself sitting around until 1600 to go back when they open back up because then i would just have to immediately leave. either way, it makes sense that i didn't go. i tried to set up an appt with the bridge clinic but they said that i needed a referral from my case manager so i texted Taylor, my case manager about that. still haven't done the walkin at integral care but i will, i am quite certain. maybe not this week, because i want to be able to go to new obsession tomorrow and the nexxt dat and spend a meaningful amount of time there. i just have to not drink a ton of coffee throughout the day today and go to bed earlier. the issue is i have been staying up until like 5 or 6 working on shit with ai and then i sleep for like 5 hours and i am super tired when i wake up and don't want to get up. so if i just go to sleep earlier, then i should hopefully be able to wake up earlier. i'll find out soon enough, i hope",
+      "problems": [
+        {
+          "id": "2026-12-02-1",
+          "text": "staying up until like 5 or 6 working on shit with ai, then sleeping for like 5 hours and super tired when i wake up and don't want to get up",
+          "cause_hypothesis": "staying up until 5 or 6 working on ai stuff, sleeping only ~5 hours",
+          "action_hypothesis": "not drink a ton of coffee throughout the day and go to bed earlier, so i can wake up earlier",
+          "status": "open",
+          "followups": [
+            {
+              "time": "13:27 CST Dec 4",
+              "still_there": true,
+              "tried": "went to bed a little earlier (asleep ~01:00-02:00 instead of 05:00); asked my roommate to wake me up; went downstairs and got coffee",
+              "worked": false,
+              "note": "partial: asleep ~01:00-02:00, not 05:00 \u2014 bed-earlier half worked. first wake 07:10 with my roommate's help, then fell back asleep, woke ~09:00, fell asleep again, finally up when Nik, my peer support specialist knocked. did wake up and tried to stay awake \u2014 went downstairs and got coffee but didn't drink it (too hot, waiting for it to cool), fell asleep. don't know why I didn't just put ice in it."
+            }
+          ],
+          "note": "Dec 4 verdict: partial \u2014 bed earlier worked (asleep ~01:00-02:00 vs 05:00), but staying awake didn't: first wake 07:10 via my roommate, fell back asleep twice, only really up when Nik, my peer support specialist knocked. coffee fetched but not drunk (too hot). still open \u2014 the stay-awake half is the unsolved part; external wake-ups (my roommate, Nik) are what actually got him up."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "time": "12:43 CST",
+      "timestamp": "2026-12-03T12:43:35-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 2,
+        "Anxiety_context": "i'm having to deal with Mint Mobile and getting my number poured over and it's being really annoying but I'm on the line with Support so that should resolve soon hopefully",
+        "Depression": 1,
+        "Depression_context": "I still haven't gone to new obsessions and I think the part of me is feeling bad about it but hopefully once I get this done, I'll head over there"
+      },
+      "PEMS": {
+        "Physical": "hungry but otherwise okay",
+        "Emotional": "annoyed, sorta. but good.",
+        "Mental": "focused",
+        "Spiritual": "mostly"
+      },
+      "process": "yesterday I got locked out of my Google account and it won't let me back in until I send a text to a short code which I cannot send a text to with TEXTNOW all right I just want support three digit short codes so I'm trying to port my number over to Mint Mobile my mother got me one year of service with them and it's getting to be really freaking annoying. Every time I try to initiate the port it fails with an unknown error I guess but I'm on the line with the support people and I'm working it out. This should be something that I should be able to resolve real quickly and then hopefully afterwards I'll head to new obsession",
+      "problems": [
+        {
+          "id": "2026-12-03-1",
+          "text": "porting my number from TextNow to Mint Mobile keeps failing with an unknown error; locked out of my Google account until I can send a text to a short code, which TextNow doesn't support",
+          "cause_hypothesis": "TextNow doesn't support three-digit short codes; the port initiation fails with an unknown error",
+          "action_hypothesis": "on the line with Mint Mobile support, working it out",
+          "status": "open",
+          "followups": [
+            {
+              "time": "12:58 CST Dec 4",
+              "still_there": true,
+              "tried": "hands-off waiting; Google put the account on a 30-day recovery hold (link due ~Jan 2, 2027)",
+              "worked": false,
+              "note": "still annoyed with the whole google thing but at peace with it today."
+            }
+          ],
+          "note": "Dec 3: Mint Mobile support said, verbatim, \"I am so sorry the number is not eligible for the port in\" \u2014 Mint's determination, not TextNow's; TextNow's own docs say port-out is possible and Mint's own guide lists TextNow as a portable-from carrier."
+        },
+        {
+          "id": "2026-12-03-2",
+          "text": "still haven't gone to new obsession and feeling bad about it",
+          "cause_hypothesis": "the Mint Mobile port hassle is eating the day",
+          "action_hypothesis": "head over to new obsession once the port is done",
+          "status": "resolved",
+          "followups": [
+            {
+              "time": "12:58 CST Dec 4",
+              "still_there": false,
+              "tried": "asked Nik, my peer support specialist to make sure I was awake when he got here so I would be awake in time; Nik also gave me a ride",
+              "worked": true,
+              "note": "finally made it out to new obsession today. heard a fellow musician upstairs doing her session with another musician, went upstairs and jammed with her afterwards \u2014 she plays the drums so well. any depression or anxiety i had is gone."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "time": "12:58 CST",
+      "timestamp": "2026-12-04T12:58:49-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 0,
+        "Depression": 0
+      },
+      "PEMS": {
+        "Physical": "awake. hungry. but good.",
+        "Emotional": "peaceful.",
+        "Mental": "focused, analytical",
+        "Spiritual": "mostly"
+      },
+      "process": "i finally made it out to new obsession today. i asked Nik, my peer support specialist to make sure i was awake when he got here so i would be awake in time to make it to new obsession. not only did he do that, he also gave me a ride here, which i did not expect, so that was amazing. i didn't have to deal with riding the bus or anything annoying like that. while here, i heard a fellow musician upstairs doing her session with another musician, and afterwards i ended up going upstairs and jamming with her, which was kinda awesome. she plays the drums so well, and it was awesome having that experience. any depression or anxiety i had is like.. gone. i am still annoyed with the whole google thing but it's something i feel at peace at with today, which is nice."
+    },
+    {
+      "date": "2026-12-05",
+      "time": "13:34 CST",
+      "timestamp": "2026-12-05T13:34:13-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 1,
+        "Anxiety_context": "kinda annoyed that it took this long for the rust thing to build only to find out the memory savings were so small. i feel like i've been getting mixed communications about what it is and isn't that changing to rust would bring about.",
+        "Depression": 0
+      },
+      "PEMS": {
+        "Physical": "hungry, they served fish for lunch and i just don't generally eat seafood.",
+        "Emotional": "okay. sorta irate, but it's really minimal.",
+        "Mental": "focused, present.",
+        "Spiritual": "mostly"
+      },
+      "process": "yeah i am irate about the whole thing with the rust build of gigglebitch not saving as much on memory as i would have hoped it would. but it's really minimal and i am sure it will pass soon. i just feel like i was being told one thing would happen and then that thing didn't happen now that it was implemented. but the thing is it DID genuinely lower memory footprints, maybe not as much as the estimation suggested. but it did accomplish the goal that I had in mind when i made the decision to have it be a thing. so i'm sure this too, like all things, shall pass. honestly it's not not so much irritation even as it is, i just feel like i wasn't communicated to properly. but it's not like it was a human doing it, it was an ai, and i know the pitfalls of ai. anyway. i'm going to continue working on the thing with it and see what comes of it, i'm pretty sure my irritation will fade fairly quickly. will check back in later with an update on that",
+      "problems": [
+        {
+          "id": "2026-12-05-1",
+          "text": "irate about the rust build of gigglebitch not saving as much on memory as i would have hoped; felt like i wasn't communicated to properly about what changing to rust would bring",
+          "cause_hypothesis": "mixed communications about what changing to rust would bring; the estimation suggested more memory savings than it delivered",
+          "action_hypothesis": "continue working on the thing with it and see what comes of it; check back in later with an update",
+          "status": "open",
+          "followups": []
+        }
+      ]
     }
   ],
   "measures": {

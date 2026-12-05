@@ -25,6 +25,76 @@
       "time": "15:45 CST",
       "timestamp": "2026-11-30T15:45:06-06:00",
       "type": "text"
+    },
+    {
+      "body": "i want to capture the fact that the person running this place asked me earlier like yeah they put me in a new room, but they also asked me if i would be interested in going to Esperanza community and having a single occupancy dwelling which is exactly what i was asking my peer support specialist for when i was still in treatment and that's just really amazing i told them yes absolutely i mean i'm happy with this, but i kind of wanted Esperanza community to begin with",
+      "date": "2026-12-01",
+      "summary": "asked about Esperanza community single-occupancy dwelling, said yes \u2014 exactly what i asked for in treatment",
+      "time": "15:17 CST",
+      "timestamp": "2026-12-01T15:17:09-06:00",
+      "type": "text"
+    },
+    {
+      "body": "i want you to take these three audio files and then put them in suno together and have it generate something based off of them. i don't want it to invent a whole bunch of things, i basically want it to just make something based off of these three guitar things and be centered around just that. it can be like understated and calm and you know like say neo folky and it's about the guitars. i wanted to have like just some very simple folky vocal patterns but i want it to be neo folk, like i want it to be a little experimental but with folk style energy, bodily percussion and acoustic percussion and acoustic instrumentation, stuff like that. i am trusting you on this one, i don't want to necessarily hear about all the things, i want you to make all the decisions for it and then embed it in the page as my lifelog thing. you can include the lyrics or whatever that i write, you can also like use the lyrics to help you decide how to structure the style prompt and everything else too.\n\nlyrics:\n\noh i remember a lot\nbut i don't remember much\ni know what i thought\nbut i don't know much\nain't bitter bout the lot\nain't bitter about much\nbut i remember what i fought\nfor, i remember the touch\n\noh i can't quite recall\nthat order seems too tall\ni can't always guarantee\nthat i will be faithfully\nreplicating the thing as it happened\nthe actions that amassed then\nbut i can guarantee that my action\nwill always proceed with passion\n\ncan't recall, not sure i should\nwant to even if i could\ncan't waste my time forever\nlooping around another never\n\ncan't recall, not sure i should\nwant to even if i could\ncan't waste my time forever\nlooping around another never",
+      "date": "2026-12-02",
+      "files": [
+        {
+          "duration_s": 42.88,
+          "name": "REK.m4a",
+          "path": "workspace/user/files/REK.m4a"
+        },
+        {
+          "duration_s": 32.11,
+          "name": "WEK.m4a",
+          "path": "workspace/user/files/WEK.m4a"
+        },
+        {
+          "duration_s": 64.75,
+          "name": "SNEK.m4a",
+          "path": "workspace/user/files/SNEK.m4a"
+        }
+      ],
+      "summary": "three guitar takes for suno \u2014 neo-folky, calm and understated, with lyrics about remembering",
+      "suno_link": "https://suno.com/song/25ca7b32-3034-4a49-b58e-b9e4853020cd",
+      "suno_status": "live",
+      "time": "15:37 CST",
+      "timestamp": "2026-12-02T15:37:15-06:00",
+      "type": "audio",
+      "url": "https://suno.com/song/25ca7b32-3034-4a49-b58e-b9e4853020cd",
+      "title": "can't recall",
+      "duration_s": 122,
+      "version": "v6",
+      "style": "neo-folk, calm and understated",
+      "suno_alt_link": "https://suno.com/song/0ce0b3fe-3758-42d0-b58c-0e4b369e8cca",
+      "suno_alt_duration_s": 103,
+      "suno_alt_note": "second take, same lyrics, not embedded"
+    },
+    {
+      "body": "i finally got gta v. still no mouse or controller though. kinda sucks but i'm playing it anyway so that's cool. upset about the whole google situation. but on the bright side i can do the mint mobile thing and have an actual phone number finally. can't use antigravity to the degree i was before, i'll have to be working with my free accounts and rotating between them which kinda sucks. got my new roommate which is cool, i already knew who it was going to be. so today has been a mix of good and bad things. i feel mostly okay with where it's at at leest. i don't want to go to iop but it's not because i don't wanna go there. it's just because i don't wanna get up and walk to the bus to go there. i'm gonna play gta online for a while and see what's up with that.",
+      "date": "2026-12-03",
+      "summary": "got gta v, no mouse or controller yet, google lockout sucks but mint mobile number is a bright side, mix of good and bad today",
+      "time": "15:27 CST",
+      "timestamp": "2026-12-03T15:27:48-06:00",
+      "type": "text"
+    },
+    {
+      "body": "someone decided to put on rain dogs by tom waits. like, the whole album. i have never sat and listened to the whole album and i am thankful for the chance to hear it. i need to listen to more tom waits, he is one of my favorite musicians. i want to know more about him too. i know very little about him honestly.",
+      "date": "2026-12-04",
+      "summary": "heard rain dogs by tom waits all the way through for the first time, want to listen to more and learn more about him",
+      "time": "15:34 CST",
+      "timestamp": "2026-12-04T15:34:19-06:00",
+      "type": "text"
+    },
+    {
+      "body": "as a brief aside, i think it would be cool if there were a way i could embed arbitrary gigglebitch invocations on my site. like, reference an image url and a series of directives or a preset and embed the result somewhere. or embed an editor somewhere. even more so it would be cool if i could embed it in third party sites that support html / iframes, and what not. but it would also be cool to have a mini embedded editor too. like, here in the daily log as a proof of concept. just some thoughts i had. originally i was thinking about kinesys and embedding it but i thought gigglebitch might be a more appropriate candidate.",
+      "date": "2026-12-04",
+      "summary": "idea: embeddable gigglebitch invocations / mini editor, proof of concept in the daily log",
+      "idea_status": "live",
+      "time": "15:34 CST",
+      "timestamp": "2026-12-04T15:34:19-06:00",
+      "type": "idea",
+      "embed_link": "https://daily.casuconsulto.click/toys/gigglebitch-embed/",
+      "embed_example": "https://daily.casuconsulto.click/toys/gigglebitch-embed/?img=https%3A%2F%2Fdaily.casuconsulto.click%2Ftoys%2Fgigglebitch-embed%2Fdemo-tower.webp&preset=vhs_ghost"
     }
   ]
 }

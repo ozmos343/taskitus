@@ -5,8 +5,14 @@
 // channels are added to the bouncer:channels set, and status (when given)
 // refreshes bouncer:status, which is what the ui uses for the online pill.
 // no persistent socket: the daemon is a plain https client that posts here.
+// push: accepted chat messages (inbound message/action/notice only — not
+// join/part/quit/system, not the daemon's echo of your own sends) are
+// fanned out to stored web-push subscriptions before the response, best
+// effort: a push failure never fails the ingest, and the push counts ride
+// along in the response so the daemon log shows they went out.
 
 const lib = require('./_lib');
+const push = require('./_push');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -70,5 +76,16 @@ module.exports = async (req, res) => {
   } catch (e) { /* heartbeat is best-effort; the ingest itself already landed */ }
 
   const accepted = [...byChannel.values()].reduce((n, msgs) => n + msgs.length, 0);
-  return lib.sendJson(res, 200, { ok: true, accepted, rejected, channels: [...byChannel.keys()] });
+  // web push fan-out, best-effort and never fatal to the ingest.
+  let pushResult = { sent: 0, gone: 0, errors: 0, subs: 0 };
+  try {
+    const pushable = [...byChannel.values()].flat().filter((m) =>
+      (m.type === 'message' || m.type === 'action' || m.type === 'notice') &&
+      m.direction === 'in'
+    );
+    pushResult = await push.fanOut(pushable);
+  } catch {
+    pushResult = { sent: 0, gone: 0, errors: 1, subs: 0 };
+  }
+  return lib.sendJson(res, 200, { ok: true, accepted, rejected, channels: [...byChannel.keys()], push: pushResult });
 };

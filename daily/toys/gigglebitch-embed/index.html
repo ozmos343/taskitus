@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<title>gigglebitch embed &middot; toys &middot; daily &middot; oz</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .wrap{max-width:880px}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  .kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:26px 0 14px}
+  .kicker::before{content:"\25B8 "}
+  .lede{font-size:1rem;color:var(--ink-dim);margin:0 0 8px;max-width:44rem;line-height:1.6}
+  .lede strong{color:var(--ink)}
+  .panel{border:var(--border);background:var(--surface);padding:16px;box-shadow:var(--shadow);margin:22px 0}
+  .panel h2{margin:0 0 4px;font-size:1rem}
+  .panel h2 .step{color:var(--green);font-family:var(--font-mono)}
+  .hint{font-size:.9rem;color:var(--muted);line-height:1.55;margin:0 0 12px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;font-size:.95rem;background:var(--surface);color:var(--ink);border:var(--border);padding:9px 14px;cursor:pointer}
+  button:hover:not(:disabled){outline:2px solid var(--green)}
+  button:disabled{opacity:.4;cursor:default}
+  button.primary{border-color:var(--green);color:var(--green)}
+  .status{font-family:var(--font-mono);font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
+  .status.err{color:var(--red)}
+  .status.ok{color:var(--green)}
+  .fieldrow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+  .fieldrow input[type=text],.fieldrow input[type=url]{flex:1;min-width:220px;font:inherit;font-size:.95rem;background:var(--surface);color:var(--ink);border:var(--border);padding:9px 10px}
+  .fieldrow input[type=number]{width:110px;font:inherit;font-size:.95rem;background:var(--surface);color:var(--ink);border:var(--border);padding:9px 10px}
+  select{font:inherit;font-size:.95rem;background:var(--surface);color:var(--ink);border:var(--border);padding:9px 10px;max-width:100%}
+  textarea#dslText{width:100%;min-height:150px;font-family:var(--font-mono);font-size:.85rem;line-height:1.5;background:var(--surface-2);color:var(--ink);border:var(--border);padding:10px;resize:vertical;margin-top:10px}
+  .drop{border:1px dashed var(--line-strong);padding:14px;text-align:center;color:var(--ink-dim);font-size:.92rem;line-height:1.5;margin-top:12px;position:relative}
+  .drop input{margin-top:8px}
+  .drop.drag-over{outline:3px dashed var(--green);outline-offset:-3px}
+  .drop-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--ink);opacity:0;pointer-events:none;font-family:var(--font-mono);font-weight:700;font-size:.95rem;text-align:center;padding:1rem;z-index:5;transition:opacity .15s ease}
+  .drop.drag-over .drop-overlay{opacity:.92}
+  @media (prefers-reduced-motion: reduce){.drop-overlay{transition:none}}
+  canvas#stage{display:block;width:100%;height:auto;border:1px solid var(--line);background:#000;margin:12px 0 4px}
+  .readout{font-family:var(--font-mono);font-size:.85rem;color:var(--muted);margin:8px 0 0}
+  pre#snippet{white-space:pre-wrap;word-break:break-all;font-family:var(--font-mono);font-size:.8rem;line-height:1.5;background:var(--surface-2);border:var(--border);padding:10px;margin:12px 0 0;color:var(--ink)}
+  .howto{font-size:.92rem;color:var(--ink-dim);line-height:1.65}
+  .howto li{margin:4px 0}
+  .howto code{font-family:var(--font-mono);color:var(--ink);font-size:.85em}
+  footer{margin-top:36px}
+  #embedBar{display:none;font-family:var(--font-mono);font-size:.8rem;color:var(--muted);padding:8px 10px;border-top:1px solid var(--line)}
+  #embedBar a{color:var(--green)}
+  /* embed mode: minimal chrome — just the result */
+  body.embed{background:var(--surface)}
+  body.embed .wrap{max-width:none;margin:0}
+  body.embed #chrome,body.embed #editor,body.embed #notes,body.embed footer,body.embed #stageActions,body.embed #snippetWrap{display:none}
+  body.embed #stagePanel{border:0;background:transparent;padding:0;margin:0;box-shadow:none}
+  body.embed canvas#stage{margin:0;border:0}
+  body.embed #embedBar{display:block}
+  body.embed .readout{padding:0 10px}
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="wrap">
+  <div id="chrome">
+    <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/daily/toys/gigglebitch-embed$ <a href="/toys/">cd .. &mdash; back to toys</a></p>
+    <p class="kicker">daily &middot; toys</p>
+    <h1>gigglebitch embed</h1>
+    <p class="lede">a mini <strong>gigglebitch</strong> — the glitch layer composer, shrunk to one image + one stack of directives. point it at an image, pick a preset or write your own lines, and take the result anywhere as an <strong>iframe embed</strong>. same engine, same strict parser, no backend, nothing uploaded.</p>
+  </div>
+
+  <div id="editor">
+    <div class="panel">
+      <h2><span class="step">01 /</span> the image</h2>
+      <p class="hint">paste a public image url, or upload a file. the image has to come from a host that sends CORS headers (wikimedia, unsplash, imgur all do) — otherwise the browser won&rsquo;t let the glitch read its pixels. uploads from your own device always work.</p>
+      <div class="fieldrow">
+        <input id="imgUrl" type="url" placeholder="https://…/image.jpg" autocomplete="off" spellcheck="false" />
+        <button id="loadUrlBtn" class="primary" type="button">load url</button>
+      </div>
+      <div class="drop" id="imageDropZone">
+        or drop an image file here — a .glitch file loads as directives
+        <div class="drop-overlay" aria-hidden="true">Drop image to open it</div>
+        <input id="fileInput" type="file" accept="image/*" />
+      </div>
+      <div class="btnrow" style="margin-top:12px">
+        <button id="demoBtn" type="button">use the demo tower</button>
+      </div>
+      <p class="status" id="loadStatus">nothing loaded yet — the demo tower loads by default.</p>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">02 /</span> the stack</h2>
+      <p class="hint">pick one of the 77 presets, or edit the directives directly — one effect per line, <code>effect key=value … | blend fade</code>. anything the parser doesn&rsquo;t recognise is skipped and listed below, never executed.</p>
+      <div class="fieldrow">
+        <select id="presetSel" aria-label="preset"></select>
+        <button id="rerollBtn" type="button">re-roll seed</button>
+        <input id="seedInput" type="number" value="343" min="0" step="1" aria-label="seed" />
+      </div>
+      <textarea id="dslText" spellcheck="false"></textarea>
+      <div class="btnrow" style="margin-top:12px">
+        <button id="applyDslBtn" class="primary" type="button">apply directives</button>
+      </div>
+      <p class="status" id="dslError"></p>
+    </div>
+  </div>
+
+  <div class="panel" id="stagePanel">
+    <h2 id="stageTitle"><span class="step">03 /</span> the result</h2>
+    <canvas id="stage"></canvas>
+    <p class="readout" id="readout"></p>
+    <p class="status" id="stageStatus"></p>
+    <div class="btnrow" id="stageActions" style="margin-top:12px">
+      <button id="dlBtn" type="button">download png</button>
+      <button id="copyBtn" class="primary" type="button">copy embed snippet</button>
+    </div>
+    <div id="snippetWrap">
+      <pre id="snippet"></pre>
+      <p class="hint" style="margin-top:8px">paste that iframe into any page that takes raw html. width/height are set from this image&rsquo;s shape — change the numbers to fit your layout. <span id="snippetNote"></span></p>
+    </div>
+  </div>
+
+  <div class="panel" id="notes">
+    <h2><span class="step">honest limits</span></h2>
+    <ol class="howto">
+      <li><strong>cors:</strong> the glitch reads pixels, so the image host has to allow it. no CORS headers, no glitch — the page says so instead of pretending. wikimedia, unsplash and imgur send the headers; most random hotlinks don&rsquo;t.</li>
+      <li><strong>download:</strong> saving a png needs those same readable pixels. if the browser refuses, it says so in plain words — the on-screen result still works.</li>
+      <li><strong>long directives:</strong> a hand-written stack travels in the url, and urls have practical length limits. presets travel as one short name and always fit — use those for embeds.</li>
+      <li><strong>seeds:</strong> ranges like <code>amount=0.01..0.05</code> are re-rolled from the seed, so the same preset can look different each time unless the seed stays put. the snippet keeps your seed.</li>
+      <li><strong>proof of concept:</strong> no accounts, no backend, no storage. the full composer lives at <a href="https://glitch.casuconsulto.click">glitch.casuconsulto.click</a>.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p class="sig">&mdash; oz &#128588;&#128420;&#128420;</p>
+    <p class="motto">Per aspera ad astra &mdash; through hardship to the stars</p>
+  </footer>
+</div>
+<div id="embedBar">gigglebitch &middot; a toy from oz&rsquo;s daily log &middot; <a href="https://daily.casuconsulto.click/toys/gigglebitch-embed/" target="_blank" rel="noopener">open the editor</a></div>
+<script src="/assets/shared/js/glyph-field.js"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+<script>
+"use strict";
+/* ================================================================
+   gigglebitch — a layer composer for the glitche engine.
+   A layer = one line of .glitch DSL:  effect k=v ... | blend fade
+   The pipeline runs the stack top→bottom; each step's effect output
+   is blended back over the running image at the layer's fade.
+   ================================================================ */
+
+/* ---------------- seeded RNG ---------------- */
+function hashStr(s) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeRng(seed) {
+  const f = mulberry32(seed);
+  return {
+    next: f,
+    uniform: (a, b) => a + f() * (b - a),
+    randrange: (a, b) => a + Math.floor(f() * (b - a)),
+    randint: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    choice: (arr) => arr[Math.floor(f() * arr.length)],
+    normal: (mu, sd) => {
+      let u = 0, v = 0;
+      while (u === 0) u = f();
+      while (v === 0) v = f();
+      return mu + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+  };
+}
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+
+/* ---------------- specs ---------------- */
+const PALETTES = {
+  dense: " .:-=+*#%@",
+  sparse: "  ..::##@@",
+  brutal: " .#",
+  matrix: " .01",
+  baroque: " .·:;!|/\\(){}[]~@",
+  wet_socks: "  ~",
+  liturgical: " .:;coO0@",
+  meat_printer: " ░▒▓█",
+  aphasia: "  ..??!!",
+  low_tide: "  ,.~≈≋@",
+  braille_fog: " ⠁⠃⠇⠧⠷⠿",
+  debt: "  .i1$€£",
+  static_litany: "  .:lILX#",
+  moth_ball: "  .oO0@",
+  phoneme_soup: "  əɪʊæɔŋʃ",
+  wet_socks_2: "   ~~~≈≈≋Ω"
+};
+const PALETTE_KEYS = Object.keys(PALETTES).concat(["random"]);
+const DETECTORS = ["lightness", "darkness", "saturation", "edges"];
+const BLENDS = ["normal", "multiply", "screen", "overlay", "difference", "add", "hard_light"];
+
+/* param spec: {k,label,type,min,max,step,def,options,auto:[lo,hi],autoInt,autoFrac,unit}
+   auto / autoFrac: when the stored value is null the engine decides at render
+   time (autoFrac is a fraction of the image height). unit "deg" stores radians. */
+const FX = {
+  channel_shift: { blurb: "Roll each RGB channel by a random offset — the classic chromatic split.",
+    params: [ { k: "amount", label: "amount", type: "float", min: 0, max: 0.15, step: 0.001, def: 0.02 } ] },
+  scanline: { blurb: "Pick random horizontal bands and shove them sideways, like bad reception.",
+    params: [ { k: "bands", label: "bands", type: "int", min: 1, max: 60, def: 12 } ] },
+  pixel_sort: { blurb: "Sort runs of bright pixels along columns or rows so highlights melt and streak.",
+    params: [ { k: "thresh", label: "thresh", type: "int", min: 0, max: 255, def: 130, auto: [80, 180], autoInt: true },
+              { k: "axis", label: "axis", type: "enum", options: ["col", "row"], def: "col" } ] },
+  block_displace: { blurb: "Cut random rectangles out of the image and paste them somewhere wrong.",
+    params: [ { k: "blocks", label: "blocks", type: "int", min: 1, max: 40, def: 8 } ] },
+  jpeg_corrupt: { blurb: "Re-encode as JPEG, flip random bytes in the file, and decode whatever survives.",
+    params: [ { k: "hits", label: "hits", type: "int", min: 1, max: 40, def: 12 } ] },
+  channel_smear: { blurb: "Drag one channel sideways with a max or mean window — light trails and ghosting.",
+    params: [ { k: "window", label: "window", type: "int", min: 2, max: 120, def: 40 },
+              { k: "mode", label: "mode", type: "enum", options: ["max", "mean"], def: "max" },
+              { k: "channel", label: "channel", type: "enum", options: ["auto", "0", "1", "2"], def: "auto" },
+              { k: "axis", label: "axis", type: "enum", options: ["row", "col"], def: "row" } ] },
+  dither: { blurb: "Quantize to a few levels through a Bayer ordered-dither matrix.",
+    params: [ { k: "levels", label: "levels", type: "int", min: 2, max: 8, def: 4 },
+              { k: "per_channel", label: "per_channel", type: "bool", def: true } ] },
+  row_echo: { blurb: "Copy single rows downward at random gaps — a stuttering vertical repeat.",
+    params: [ { k: "echoes", label: "echoes", type: "int", min: 1, max: 40, def: 6 },
+              { k: "max_gap", label: "max_gap", type: "int", min: 1, max: 160, def: 60 } ] },
+  voronoi_shatter: { blurb: "Scatter seed points and shift each Voronoi cell by its own random offset.",
+    params: [ { k: "cells", label: "cells", type: "int", min: 2, max: 40, def: 12 },
+              { k: "max_shift", label: "max_shift", type: "float", min: 0, max: 0.2, step: 0.005, def: 0.06 } ] },
+  moire: { blurb: "Weave a sine grating into the image, weighted by luminance — interference patterns.",
+    params: [ { k: "freq", label: "freq", type: "float", min: 0.05, max: 1, step: 0.01, def: 0.5, auto: [0.35, 0.75] },
+              { k: "amp", label: "amp", type: "float", min: 0, max: 0.8, step: 0.01, def: 0.25 },
+              { k: "angle", label: "angle°", type: "float", min: 0, max: 180, step: 1, def: 35, auto: [0, 180], unit: "deg" } ] },
+  bit_plane: { blurb: "Keep a single bit plane of every channel — the image reduced to one strata of its bits.",
+    params: [ { k: "plane", label: "plane", type: "int", min: 0, max: 7, def: 3, auto: [1, 6], autoInt: true } ] },
+  chroma_drift: { blurb: "Bucket hues and rotate each bucket by its own random amount — colors slide off their objects.",
+    params: [ { k: "buckets", label: "buckets", type: "int", min: 2, max: 12, def: 6 },
+              { k: "drift", label: "drift", type: "float", min: 0, max: 1, step: 0.01, def: 0.5 } ] },
+  feedback: { blurb: "Feed the previous step's image back in, shifted and decaying — trails of the pipeline itself.",
+    params: [ { k: "gens", label: "gens", type: "int", min: 1, max: 8, def: 3 },
+              { k: "decay", label: "decay", type: "float", min: 0, max: 0.95, step: 0.01, def: 0.6 },
+              { k: "shift", label: "shift", type: "int", min: 0, max: 16, def: 4 } ] },
+  sine_warp: { blurb: "Shift each row by a sine of its height — the image goes liquid.",
+    params: [ { k: "amp", label: "amp", type: "float", min: 0, max: 0.2, step: 0.002, def: 0.02 },
+              { k: "wavelength", label: "wavelength", type: "int", min: 10, max: 300, def: 80, autoFrac: [0.05, 0.3] } ] },
+  hist_kidnap: { blurb: "Kidnap the histogram: force luminance onto a ramp, a flat spread, or two separated humps.",
+    params: [ { k: "target", label: "target", type: "enum", options: ["ramp", "flat", "bimodal"], def: "ramp" } ] },
+  automata: { blurb: "Threshold the image into a Game-of-Life grid and let it erode or grow for a few generations.",
+    params: [ { k: "iterations", label: "iterations", type: "int", min: 1, max: 20, def: 6 },
+              { k: "thresh", label: "thresh", type: "float", min: 0, max: 1, step: 0.01, def: 0.5 },
+              { k: "density", label: "density", type: "float", min: 0, max: 1, step: 0.01, def: 0.5 },
+              { k: "mode", label: "mode", type: "enum", options: ["erode", "grow"], def: "erode" } ] },
+  ascii: { blurb: "Rebuild the image out of glyphs, sampled through a detector field. Replaces the image wholesale.",
+    params: [ { k: "palette", label: "palette", type: "enum", options: PALETTE_KEYS, def: "dense" },
+              { k: "detector", label: "detector", type: "enum", options: DETECTORS, def: "lightness" },
+              { k: "cell", label: "cell", type: "int", min: 4, max: 32, def: 10 },
+              { k: "color", label: "color", type: "bool", def: true },
+              { k: "stochastic", label: "stochastic", type: "bool", def: false } ] },
+  ghost_ascii: { blurb: "Ascii glyphs laid over a dimmed copy of the image — text haunting the picture.",
+    params: [ { k: "palette", label: "palette", type: "enum", options: PALETTE_KEYS, def: "random" },
+              { k: "detector", label: "detector", type: "enum", options: DETECTORS, def: "lightness" },
+              { k: "cell", label: "cell", type: "int", min: 4, max: 32, def: 10 },
+              { k: "dim", label: "dim", type: "float", min: 0, max: 1, step: 0.01, def: 0.35 },
+              { k: "glyph_opacity", label: "glyph_opacity", type: "float", min: 0, max: 1, step: 0.01, def: 1 },
+              { k: "stochastic", label: "stochastic", type: "bool", def: false } ] }
+};
+const FX_ORDER = Object.keys(FX);
+
+/* ---------------- image helpers ----------------
+   Images travel through the pipeline as { d: Float32Array (RGB, 0..1), w, h }. */
+function imgFromImageData(id) {
+  const n = id.width * id.height, d = new Float32Array(n * 3), s = id.data;
+  for (let i = 0, j = 0; i < n; i++, j += 3) {
+    d[j] = s[i * 4] / 255; d[j + 1] = s[i * 4 + 1] / 255; d[j + 2] = s[i * 4 + 2] / 255;
+  }
+  return { d, w: id.width, h: id.height };
+}
+function imgToImageData(img) {
+  const n = img.w * img.h, out = new ImageData(img.w, img.h), s = out.data, d = img.d;
+  for (let i = 0, j = 0; i < n; i++, j += 3) {
+    s[i * 4] = clamp01(d[j]) * 255; s[i * 4 + 1] = clamp01(d[j + 1]) * 255; s[i * 4 + 2] = clamp01(d[j + 2]) * 255; s[i * 4 + 3] = 255;
+  }
+  return out;
+}
+const cloneImg = (img) => ({ d: new Float32Array(img.d), w: img.w, h: img.h });
+
+/* roll one channel of a plane by (dy, dx) with wraparound, in place on a copy */
+function rollChannel(src, w, h, c, dy, dx) {
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const sy = (((y - dy) % h) + h) % h;
+    for (let x = 0; x < w; x++) {
+      const sx = (((x - dx) % w) + w) % w;
+      out[y * w + x] = src[(sy * w + sx) * 3 + c];
+    }
+  }
+  return out;
+}
+function rollRows(img, y0, y1, dx) {
+  const { d, w } = img;
+  if (!dx) return;
+  for (let y = y0; y < y1; y++) {
+    const row = [];
+    for (let x = 0; x < w; x++) { const j = (y * w + x) * 3; row.push(d[j], d[j + 1], d[j + 2]); }
+    for (let x = 0; x < w; x++) {
+      const sx = (((x - dx) % w) + w) % w, j = (y * w + x) * 3, sj = sx * 3;
+      d[j] = row[sj]; d[j + 1] = row[sj + 1]; d[j + 2] = row[sj + 2];
+    }
+  }
+}
+
+/* ---------------- the 18 effects ----------------
+   Signature: (img, P, rng, history) -> img | Promise<img>. P = resolved params. */
+const EFFECTS = {
+  channel_shift(img, P, rng) {
+    const out = cloneImg(img), { w, h } = img;
+    for (let c = 0; c < 3; c++) {
+      const dx = Math.trunc(rng.uniform(-P.amount, P.amount) * w);
+      const dy = Math.trunc(rng.uniform(-P.amount, P.amount) * h * 0.3);
+      const plane = rollChannel(img.d, w, h, c, dy, dx);
+      for (let i = 0; i < w * h; i++) out.d[i * 3 + c] = plane[i];
+    }
+    return out;
+  },
+
+  scanline(img, P, rng) {
+    const out = cloneImg(img), { w, h } = img;
+    for (let i = 0; i < P.bands; i++) {
+      const y = rng.randrange(0, h);
+      const bh = rng.randrange(1, Math.max(2, Math.floor(h / 30)));
+      const dx = Math.trunc(rng.uniform(-0.15, 0.15) * w);
+      rollRows(out, y, Math.min(h, y + bh), dx);
+    }
+    return out;
+  },
+
+  pixel_sort(img, P, rng) {
+    const out = cloneImg(img), { d, w, h } = out;
+    const t = P.thresh / 255;
+    const step = rng.randrange(1, 4);
+    const lum = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) lum[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
+    const sortRun = (idxs) => {
+      if (idxs.length <= 8) return;
+      const sorted = idxs.slice().sort((a, b) => lum[a] - lum[b]);
+      const px = idxs.map((i) => [d[i * 3], d[i * 3 + 1], d[i * 3 + 2]]);
+      const order = idxs.map((v, k) => k).sort((a, b) => lum[idxs[a]] - lum[idxs[b]]);
+      idxs.forEach((dst, k) => { const s = px[order[k]]; d[dst * 3] = s[0]; d[dst * 3 + 1] = s[1]; d[dst * 3 + 2] = s[2]; });
+      void sorted;
+    };
+    if (P.axis === "col") {
+      for (let x = 0; x < w; x += step) {
+        const idxs = [];
+        for (let y = 0; y < h; y++) if (lum[y * w + x] > t) idxs.push(y * w + x);
+        sortRun(idxs);
+      }
+    } else {
+      for (let y = 0; y < h; y += step) {
+        const idxs = [];
+        for (let x = 0; x < w; x++) if (lum[y * w + x] > t) idxs.push(y * w + x);
+        sortRun(idxs);
+      }
+    }
+    return out;
+  },
+
+  block_displace(img, P, rng) {
+    const out = cloneImg(img), { d, w, h } = out;
+    for (let i = 0; i < P.blocks; i++) {
+      const bw = rng.randrange(Math.max(2, Math.floor(w / 20)), Math.max(3, Math.floor(w / 4)));
+      const bh = rng.randrange(Math.max(2, Math.floor(h / 40)), Math.max(3, Math.floor(h / 8)));
+      if (w - bw <= 0 || h - bh <= 0) continue;
+      const x = rng.randrange(0, w - bw), y = rng.randrange(0, h - bh);
+      const nx = rng.randrange(0, w - bw), ny = rng.randrange(0, h - bh);
+      const block = [];
+      for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) {
+        const j = ((y + yy) * w + (x + xx)) * 3; block.push(d[j], d[j + 1], d[j + 2]);
+      }
+      let k = 0;
+      for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) {
+        const j = ((ny + yy) * w + (nx + xx)) * 3;
+        d[j] = block[k++]; d[j + 1] = block[k++]; d[j + 2] = block[k++];
+      }
+    }
+    return out;
+  },
+
+  async jpeg_corrupt(img, P, rng) {
+    try {
+      const cv = document.createElement("canvas");
+      cv.width = img.w; cv.height = img.h;
+      cv.getContext("2d").putImageData(imgToImageData(img), 0, 0);
+      const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.92));
+      if (!blob) return img;
+      const data = new Uint8Array(await blob.arrayBuffer());
+      if (data.length < 800) return img;
+      const n = P.hits * rng.randrange(1, 4);
+      for (let i = 0; i < n; i++) data[rng.randrange(400, data.length - 300)] = rng.randrange(0, 256);
+      const bmp = await createImageBitmap(new Blob([data], { type: "image/jpeg" }));
+      const cv2 = document.createElement("canvas");
+      cv2.width = img.w; cv2.height = img.h;
+      const ctx2 = cv2.getContext("2d");
+      ctx2.drawImage(bmp, 0, 0, img.w, img.h);
+      bmp.close && bmp.close();
+      return imgFromImageData(ctx2.getImageData(0, 0, img.w, img.h));
+    } catch (e) { return img; }
+  },
+
+  channel_smear(img, P, rng) {
+    const out = cloneImg(img), { w, h } = img;
+    const c = P.channel === "auto" ? rng.randrange(0, 3) : parseInt(P.channel, 10);
+    const win = Math.max(2, P.window);
+    const alongRows = P.axis === "row";
+    const lines = alongRows ? h : w, len = alongRows ? w : h;
+    for (let li = 0; li < lines; li++) {
+      const line = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        const x = alongRows ? i : li, y = alongRows ? li : i;
+        line[i] = img.d[(y * w + x) * 3 + c];
+      }
+      // wraparound window over indices [i-win+1 .. i], like np.roll in the original
+      const ext = new Float32Array(len + win - 1);
+      for (let i = 0; i < ext.length; i++) ext[i] = line[(((i - (win - 1)) % len) + len) % len];
+      const res = new Float32Array(len);
+      if (P.mode === "mean") {
+        let sum = 0;
+        for (let i = 0; i < ext.length; i++) {
+          sum += ext[i];
+          if (i >= win) sum -= ext[i - win];
+          if (i >= win - 1) res[i - win + 1] = sum / win;
+        }
+      } else {
+        const dq = [];
+        for (let i = 0; i < ext.length; i++) {
+          while (dq.length && ext[dq[dq.length - 1]] <= ext[i]) dq.pop();
+          dq.push(i);
+          if (dq[0] <= i - win) dq.shift();
+          if (i >= win - 1) res[i - win + 1] = ext[dq[0]];
+        }
+      }
+      for (let i = 0; i < len; i++) {
+        const x = alongRows ? i : li, y = alongRows ? li : i;
+        out.d[(y * w + x) * 3 + c] = res[i];
+      }
+    }
+    return out;
+  },
+
+  dither(img, P, rng) {
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const out = cloneImg(img), { d, w, h } = img;
+    const L = Math.max(2, P.levels);
+    const shifts = [0, 1, 2].map(() => (P.per_channel ? rng.randrange(0, 4) : 0));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      for (let c = 0; c < 3; c++) {
+        const by = (((y + shifts[c]) % 4) + 4) % 4;
+        const t = BAYER[by * 4 + (x % 4)] / 16;
+        out.d[i * 3 + c] = clamp01(Math.floor(d[i * 3 + c] * (L - 1) + (t - 0.5)) / (L - 1));
+      }
+    }
+    return out;
+  },
+
+  row_echo(img, P, rng) {
+    const out = cloneImg(img), { d, w, h } = out;
+    for (let i = 0; i < P.echoes; i++) {
+      const y = rng.randrange(0, h);
+      const k = rng.randrange(1, P.max_gap + 1);
+      const n = rng.randrange(1, 4);
+      for (let j = 1; j <= n; j++) {
+        if (y + j * k >= h) break;
+        const srcRow = (y * w) * 3, dstRow = ((y + j * k) * w) * 3;
+        for (let x = 0; x < w * 3; x++) d[dstRow + x] = d[srcRow + x];
+      }
+    }
+    return out;
+  },
+
+  voronoi_shatter(img, P, rng) {
+    const out = cloneImg(img), { d, w, h } = img;
+    const pts = [], shifts = [];
+    for (let i = 0; i < P.cells; i++) {
+      pts.push([rng.next() * h, rng.next() * w]);
+      shifts.push([Math.trunc(rng.uniform(-P.max_shift, P.max_shift) * h),
+                   Math.trunc(rng.uniform(-P.max_shift, P.max_shift) * w)]);
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < P.cells; i++) {
+        const dy = y - pts[i][0], dx = x - pts[i][1], dd = dy * dy + dx * dx;
+        if (dd < bd) { bd = dd; best = i; }
+      }
+      const sy = (((y - shifts[best][0]) % h) + h) % h;
+      const sx = (((x - shifts[best][1]) % w) + w) % w;
+      const s = (sy * w + sx) * 3, t = (y * w + x) * 3;
+      out.d[t] = d[s]; out.d[t + 1] = d[s + 1]; out.d[t + 2] = d[s + 2];
+    }
+    return out;
+  },
+
+  moire(img, P, rng) {
+    const out = cloneImg(img), { d, w, h } = img;
+    const f = P.freq, a = P.angle;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 3;
+      const g = (Math.sin(2 * Math.PI * f * (x * ca + y * sa)) + 1) / 2;
+      const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+      const add = P.amp * (g - 0.5) * (0.3 + lum);
+      out.d[i] = d[i] + add; out.d[i + 1] = d[i + 1] + add; out.d[i + 2] = d[i + 2] + add;
+    }
+    return out;
+  },
+
+  bit_plane(img, P) {
+    const out = cloneImg(img), d = img.d, k = P.plane;
+    for (let i = 0; i < d.length; i++) {
+      const u = Math.round(clamp01(d[i]) * 255);
+      out.d[i] = (u >> k) & 1;
+    }
+    return out;
+  },
+
+  chroma_drift(img, P, rng) {
+    const out = cloneImg(img), d = img.d;
+    const offsets = [];
+    for (let b = 0; b < P.buckets; b++) offsets.push(rng.uniform(-P.drift, P.drift));
+    for (let i = 0; i < d.length; i += 3) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+      let hh = 0;
+      if (df > 1e-9) {
+        if (mx === r) hh = ((g - b) / df) % 6;
+        else if (mx === g) hh = (b - r) / df + 2;
+        else hh = (r - g) / df + 4;
+        hh /= 6; if (hh < 0) hh += 1;
+      }
+      const bucket = Math.floor(hh * P.buckets) % P.buckets;
+      hh = (((hh + offsets[bucket]) % 1) + 1) % 1;
+      // HSV -> RGB with s, v from the original pixel
+      const s = mx <= 1e-9 ? 0 : df / mx, v = mx;
+      const c2 = v * s, x2 = c2 * (1 - Math.abs(((hh * 6) % 2) - 1)), m = v - c2;
+      let rr, gg, bb;
+      const seg = Math.floor(hh * 6) % 6;
+      if (seg === 0) { rr = c2; gg = x2; bb = 0; }
+      else if (seg === 1) { rr = x2; gg = c2; bb = 0; }
+      else if (seg === 2) { rr = 0; gg = c2; bb = x2; }
+      else if (seg === 3) { rr = 0; gg = x2; bb = c2; }
+      else if (seg === 4) { rr = x2; gg = 0; bb = c2; }
+      else { rr = c2; gg = 0; bb = x2; }
+      out.d[i] = rr + m; out.d[i + 1] = gg + m; out.d[i + 2] = bb + m;
+    }
+    return out;
+  }
+};
+
+Object.assign(EFFECTS, {
+  feedback(img, P, rng, history) {
+    const src = history && history.length ? history[history.length - 1] : img;
+    const acc = cloneImg(img);
+    const ghost = cloneImg(src);
+    let op = 1.0;
+    const dx = P.shift === 0 ? 0 : rng.randrange(-P.shift, P.shift + 1);
+    const dy = P.shift === 0 ? 0 : rng.randrange(-P.shift, P.shift + 1);
+    const { w, h } = img;
+    for (let g = 0; g < P.gens; g++) {
+      // roll ghost by (dy, dx)
+      const rolled = new Float32Array(ghost.d.length);
+      for (let y = 0; y < h; y++) {
+        const sy = (((y - dy) % h) + h) % h;
+        for (let x = 0; x < w; x++) {
+          const sx = (((x - dx) % w) + w) % w;
+          const s = (sy * w + sx) * 3, t = (y * w + x) * 3;
+          rolled[t] = ghost.d[s]; rolled[t + 1] = ghost.d[s + 1]; rolled[t + 2] = ghost.d[s + 2];
+        }
+      }
+      ghost.d.set(rolled);
+      const a = op * 0.5;
+      for (let i = 0; i < acc.d.length; i++) acc.d[i] = acc.d[i] * (1 - a) + ghost.d[i] * a;
+      op *= P.decay;
+    }
+    return acc;
+  },
+
+  sine_warp(img, P, rng) {
+    const out = cloneImg(img), { w, h } = img;
+    const lam = P.wavelength, phi = rng.uniform(0, 2 * Math.PI), a = P.amp * w;
+    for (let y = 0; y < h; y++) {
+      const disp = Math.trunc(a * Math.sin(2 * Math.PI * y / lam + phi));
+      if (disp) rollRows(out, y, y + 1, disp);
+    }
+    return out;
+  },
+
+  hist_kidnap(img, P, rng) {
+    const out = cloneImg(img), { d, w, h } = img, n = w * h;
+    const lum = new Float32Array(n);
+    for (let i = 0; i < n; i++) lum[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
+    const ref = new Float32Array(n);
+    if (P.target === "flat") {
+      for (let i = 0; i < n; i++) ref[i] = i / Math.max(1, n - 1);
+    } else if (P.target === "bimodal") {
+      const half = Math.floor(n / 2);
+      for (let i = 0; i < half; i++) ref[i] = 0.35 * (i / Math.max(1, half - 1));
+      for (let i = half; i < n; i++) ref[i] = 0.65 + 0.35 * ((i - half) / Math.max(1, n - half - 1));
+    } else {
+      const rev = rng.next() < 0.5;
+      for (let i = 0; i < n; i++) ref[i] = rev ? 1 - i / Math.max(1, n - 1) : i / Math.max(1, n - 1);
+    }
+    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => lum[a] - lum[b]);
+    const mapped = new Float32Array(n);
+    for (let rank = 0; rank < n; rank++) mapped[order[rank]] = ref[rank];
+    for (let i = 0; i < n; i++) {
+      const scale = mapped[i] / Math.max(lum[i], 1e-4);
+      out.d[i * 3] = clamp01(d[i * 3] * scale);
+      out.d[i * 3 + 1] = clamp01(d[i * 3 + 1] * scale);
+      out.d[i * 3 + 2] = clamp01(d[i * 3 + 2] * scale);
+    }
+    return out;
+  },
+
+  automata(img, P, rng) {
+    const out = cloneImg(img), { d, w, h } = img, n = w * h;
+    let grid = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const lum = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
+      grid[i] = lum > P.thresh ? 1 : 0;
+      if (rng.next() < P.density * 0.1) grid[i] ^= 1;
+    }
+    const cnt = new Uint8Array(n);
+    for (let it = 0; it < P.iterations; it++) {
+      cnt.fill(0);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (!grid[y * w + x]) continue;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dy && !dx) continue;
+          const yy = (((y + dy) % h) + h) % h, xx = (((x + dx) % w) + w) % w;
+          cnt[yy * w + xx]++;
+        }
+      }
+      const next = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        next[i] = grid[i] ? (cnt[i] === 2 || cnt[i] === 3 ? 1 : 0) : (cnt[i] === 3 ? 1 : 0);
+      }
+      grid = next;
+    }
+    for (let i = 0; i < n; i++) {
+      const m = grid[i];
+      if (P.mode === "grow") {
+        out.d[i * 3] = d[i * 3] + m * (1 - d[i * 3]) * 0.8;
+        out.d[i * 3 + 1] = d[i * 3 + 1] + m * (1 - d[i * 3 + 1]) * 0.8;
+        out.d[i * 3 + 2] = d[i * 3 + 2] + m * (1 - d[i * 3 + 2]) * 0.8;
+      } else {
+        const f = 1 - m * 0.85;
+        out.d[i * 3] = d[i * 3] * f; out.d[i * 3 + 1] = d[i * 3 + 1] * f; out.d[i * 3 + 2] = d[i * 3 + 2] * f;
+      }
+    }
+    return out;
+  }
+});
+
+/* ---------------- ascii ---------------- */
+function detectorField(img, name) {
+  const { d, w, h } = img, n = w * h, f = new Float32Array(n);
+  if (name === "saturation") {
+    for (let i = 0; i < n; i++) f[i] = Math.max(d[i * 3], d[i * 3 + 1], d[i * 3 + 2]) - Math.min(d[i * 3], d[i * 3 + 1], d[i * 3 + 2]);
+  } else if (name === "edges") {
+    const g = new Float32Array(n);
+    for (let i = 0; i < n; i++) g[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
+    let mx = 1e-6;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const gx = Math.abs(g[i] - g[y * w + Math.max(0, x - 1)]);
+      const gy = Math.abs(g[i] - g[Math.max(0, y - 1) * w + x]);
+      f[i] = gx + gy; if (f[i] > mx) mx = f[i];
+    }
+    for (let i = 0; i < n; i++) f[i] /= mx;
+  } else {
+    for (let i = 0; i < n; i++) f[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
+    if (name === "darkness") for (let i = 0; i < n; i++) f[i] = 1 - f[i];
+  }
+  return f;
+}
+
+function renderGlyphs(img, P, rng) {
+  const { d, w, h } = img;
+  const cell = Math.max(2, Math.round(P.cell));
+  const field = detectorField(img, P.detector);
+  let paletteName = P.palette;
+  if (paletteName === "random") paletteName = rng.choice(Object.keys(PALETTES));
+  const chars = PALETTES[paletteName] || PALETTES.dense;
+  const cols = Math.max(1, Math.floor(w / cell)), rows = Math.max(1, Math.floor(h / cell));
+  const cv = document.createElement("canvas");
+  cv.width = cols * cell; cv.height = rows * cell;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.font = "700 " + Math.round(cell * 1.4) + "px ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
+  ctx.textBaseline = "top";
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    let fv = 0, cnt = 0, cr = 0, cg = 0, cb = 0;
+    for (let y = r * cell; y < (r + 1) * cell; y++) for (let x = c * cell; x < (c + 1) * cell; x++) {
+      const i = y * w + x;
+      fv += field[i]; cr += d[i * 3]; cg += d[i * 3 + 1]; cb += d[i * 3 + 2]; cnt++;
+    }
+    if (!cnt) continue;
+    const v = fv / cnt;
+    let idx;
+    if (P.stochastic) idx = Math.round(clamp(rng.normal(v * (chars.length - 1), 1.2), 0, chars.length - 1));
+    else idx = Math.min(Math.floor(v * (chars.length - 1) + 0.5), chars.length - 1);
+    const ch = chars[idx];
+    if (ch === " ") continue;
+    if (P.color === false) ctx.fillStyle = "rgb(230,230,230)";
+    else ctx.fillStyle = "rgb(" + Math.round(cr / cnt * 255) + "," + Math.round(cg / cnt * 255) + "," + Math.round(cb / cnt * 255) + ")";
+    ctx.fillText(ch, c * cell, r * cell);
+  }
+  // scale back to full size with nearest-neighbour, like the original
+  const out = document.createElement("canvas");
+  out.width = w; out.height = h;
+  const octx = out.getContext("2d");
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(cv, 0, 0, w, h);
+  return imgFromImageData(octx.getImageData(0, 0, w, h));
+}
+
+Object.assign(EFFECTS, {
+  ascii(img, P, rng) { return renderGlyphs(img, P, rng); },
+  ghost_ascii(img, P, rng) {
+    const glyphs = renderGlyphs(img, Object.assign({}, P, { color: true }), rng);
+    const out = cloneImg(img), d = img.d, g = glyphs.d;
+    for (let i = 0; i < d.length; i += 3) {
+      const mask = (g[i] + g[i + 1] + g[i + 2] > 0.02) ? P.glyph_opacity : 0;
+      for (let c = 0; c < 3; c++) {
+        const base = d[i + c] * P.dim;
+        out.d[i + c] = base * (1 - mask) + g[i + c] * mask;
+      }
+    }
+    return out;
+  }
+});
+
+/* ---------------- blends (blend.py) ---------------- */
+const BLEND_FNS = {
+  normal: (b, n) => n,
+  multiply: (b, n) => b * n,
+  screen: (b, n) => 1 - (1 - b) * (1 - n),
+  overlay: (b, n) => b < 0.5 ? 2 * b * n : 1 - 2 * (1 - b) * (1 - n),
+  difference: (b, n) => Math.abs(b - n),
+  add: (b, n) => b + n,
+  hard_light: (b, n) => n < 0.5 ? 2 * b * n : 1 - 2 * (1 - b) * (1 - n)
+};
+function blendInto(base, newImg, mode, opacity) {
+  const fn = BLEND_FNS[mode] || BLEND_FNS.normal;
+  const b = base.d, n = newImg.d;
+  for (let i = 0; i < b.length; i++) {
+    const mixed = clamp01(fn(b[i], n[i]));
+    b[i] = b[i] * (1 - opacity) + mixed * opacity;
+  }
+  return base;
+}
+
+/* ---------------- pipeline (core.py) ---------------- */
+async function runPipeline(srcImg, layers, seed) {
+  let acc = cloneImg(srcImg);
+  const history = [cloneImg(srcImg)];
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    if (!layer.on) continue;
+    const rng = makeRng(hashStr(seed + ":" + i + ":" + layer.fx));
+    const P = resolveParams(layer, rng, srcImg.h);
+    let out = EFFECTS[layer.fx](acc, P, rng, history);
+    if (out && typeof out.then === "function") out = await out;
+    if (out && out.w === acc.w && out.h === acc.h) blendInto(acc, out, layer.blend, layer.opacity);
+    history.push(cloneImg(acc));
+    if (history.length > 3) history.shift();
+  }
+  return acc;
+}
+
+/* resolve a layer's stored params into concrete values for one render.
+   null values are the engine's "decide for me" params. */
+function resolveParams(layer, rng, imgH) {
+  const spec = FX[layer.fx], P = {};
+  for (const sp of spec.params) {
+    const st = layer.params[sp.k];
+    let v = st ? st.v : sp.def;
+    if (v === null || v === undefined) {
+      if (sp.autoFrac) v = Math.round(rng.uniform(sp.autoFrac[0], sp.autoFrac[1]) * imgH);
+      else if (sp.auto) v = sp.autoInt ? rng.randint(Math.ceil(sp.auto[0]), Math.floor(sp.auto[1])) : rng.uniform(sp.auto[0], sp.auto[1]);
+      else v = sp.def;
+    }
+    if (sp.unit === "deg") v = v * Math.PI / 180;
+    P[sp.k] = v;
+  }
+  return P;
+}
+
+/* ---------------- layers & the .glitch DSL (dsl.py) ---------------- */
+let layerSeq = 0;
+function defaultStored(sp) {
+  return { v: (sp.auto || sp.autoFrac) ? null : sp.def, range: null, set: false };
+}
+function newLayer(fx) {
+  const params = {};
+  for (const sp of FX[fx].params) params[sp.k] = defaultStored(sp);
+  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true };
+}
+function cloneLayer(l) {
+  const c = newLayer(l.fx);
+  c.params = JSON.parse(JSON.stringify(l.params));
+  c.extra = Object.assign({}, l.extra);
+  c.blend = l.blend; c.opacity = l.opacity; c.on = l.on;
+  return c;
+}
+
+function sampleRange(rng, a, b) {
+  if (Number.isInteger(a) && Number.isInteger(b)) return rng.randint(a, b);
+  return rng.uniform(a, b);
+}
+function parseValueToken(tok, rng) {
+  if (tok.indexOf("..") >= 0) {
+    const parts = tok.split("..");
+    const fa = parseFloat(parts[0]), fb = parseFloat(parts[1]);
+    if (!isNaN(fa) && !isNaN(fb) && String(fa) === parts[0].trim() || (!isNaN(fa) && !isNaN(fb) && /^-?[\d.]+$/.test(parts[0]) && /^-?[\d.]+$/.test(parts[1]))) {
+      return { v: sampleRange(rng, fa, fb), range: [fa, fb] };
+    }
+    return { v: rng.choice(parts), range: null };
+  }
+  if (tok === "true" || tok === "false") return { v: tok === "true", range: null };
+  const f = parseFloat(tok);
+  if (!isNaN(f) && /^-?[\d.]+$/.test(tok)) return { v: f, range: null };
+  return { v: tok, range: null };
+}
+
+const LINE_RE = /^\s*([a-z_]+)\s*(.*?)\s*(?:\|\s*([a-z_]+)\s*([\d.]+)?)?\s*$/;
+function parseDSL(text, seed) {
+  const rng = makeRng(seed >>> 0);
+  const layers = [], errors = [];
+  const lines = String(text).split(/\r?\n/);
+  lines.forEach((raw, li) => {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) return;
+    const m = LINE_RE.exec(line);
+    if (!m) { errors.push("line " + (li + 1) + ": can't parse “" + raw.trim() + "”"); return; }
+    const fxName = m[1], paramStr = m[2] || "", blendName = m[3], opacityStr = m[4];
+    if (!FX[fxName]) { errors.push("line " + (li + 1) + ": unknown effect “" + fxName + "”"); return; }
+    if (blendName && BLENDS.indexOf(blendName) < 0) { errors.push("line " + (li + 1) + ": unknown blend “" + blendName + "”"); return; }
+    const layer = newLayer(fxName);
+    const spec = FX[fxName];
+    for (const tok of paramStr.split(/\s+/)) {
+      if (!tok) continue;
+      const eq = tok.indexOf("=");
+      if (eq < 0) { errors.push("line " + (li + 1) + ": bad param “" + tok + "”"); continue; }
+      const k = tok.slice(0, eq), vraw = tok.slice(eq + 1);
+      const sp = spec.params.find((p) => p.k === k);
+      const parsed = parseValueToken(vraw, rng);
+      if (!sp) { layer.extra[k] = vraw; continue; }
+      let v = parsed.v, range = parsed.range;
+      if (sp.unit === "deg" && typeof v === "number") v = v * 180 / Math.PI;
+      if (sp.unit === "deg" && range) range = [range[0] * 180 / Math.PI, range[1] * 180 / Math.PI];
+      if (sp.type === "int" && typeof v === "number") v = Math.round(v);
+      layer.params[k] = { v, range, set: true };
+    }
+    layer.blend = blendName || "normal";
+    layer.opacity = opacityStr ? clamp01(parseFloat(opacityStr)) : 1;
+    layers.push(layer);
+  });
+  return { layers, errors };
+}
+
+/* re-resolve every a..b range from a (new) seed, in stack order */
+function resolveAllRanges(seed) {
+  const rng = makeRng(seed >>> 0);
+  for (const layer of state.layers) {
+    for (const sp of FX[layer.fx].params) {
+      const st = layer.params[sp.k];
+      if (st && st.range) st.v = sp.type === "int" ? Math.round(sampleRange(rng, st.range[0], st.range[1])) : sampleRange(rng, st.range[0], st.range[1]);
+    }
+  }
+}
+
+function fmtNum(v) {
+  if (typeof v !== "number") return String(v);
+  if (Number.isInteger(v)) return String(v);
+  return String(parseFloat(v.toFixed(4)));
+}
+function layerToLine(layer) {
+  const spec = FX[layer.fx];
+  const parts = [layer.fx];
+  for (const sp of spec.params) {
+    const st = layer.params[sp.k];
+    if (!st) continue;
+    if (st.range) {
+      const r = sp.unit === "deg" ? st.range.map((x) => x * Math.PI / 180) : st.range;
+      parts.push(sp.k + "=" + fmtNum(r[0]) + ".." + fmtNum(r[1]));
+    } else if (st.v === null || st.v === undefined) {
+      continue; // engine decides — same as omitting it in the file
+    } else if (st.set) {
+      const v = sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
+      parts.push(sp.k + "=" + (typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v)));
+    }
+  }
+  for (const k of Object.keys(layer.extra)) parts.push(k + "=" + layer.extra[k]);
+  let line = parts.join(" ");
+  if (layer.blend !== "normal" || layer.opacity !== 1) {
+    line += " | " + layer.blend;
+    if (layer.opacity !== 1) line += " " + fmtNum(layer.opacity);
+  } else if (layer.blend !== "normal") {
+    line += " | " + layer.blend;
+  }
+  return line;
+}
+function stackToDSL() {
+  return state.layers.map(layerToLine).join("\n") + (state.layers.length ? "\n" : "");
+}
+const BUILTIN_PRESETS = {"apostle_static": "channel_shift amount=0.03..0.07 | screen 0.85\nascii palette=static_litany detector=edges cell=8..12 | multiply 0.8\nbit_plane plane=5..7 | add 0.25\n", "bad_reception_mass": "scanline bands=15..30 | difference 0.45\nchannel_shift amount=0.02..0.06 | screen 0.9\nascii palette=liturgical detector=darkness cell=12..18 | multiply 0.7\n", "braille_seance": "bit_plane plane=4..6 | normal\nghost_ascii palette=braille_fog detector=edges cell=8..12 dim=0.3 | screen 0.8\n", "cathedral_of_broken_transmissions": "row_echo echoes=12..24 max_gap=50..120 | difference 0.5\nchannel_smear window=40..100 mode=max | screen 0.7\nscanline bands=15..30 | difference 0.4\nbit_plane plane=3..5 | add 0.3\nghost_ascii palette=liturgical detector=darkness cell=10 dim=0.35 | normal\n", "choir_malfunction": "channel_smear window=40..80 mode=mean channel=0..2 | screen 0.75\nghost_ascii palette=liturgical detector=saturation cell=10 dim=0.3 | normal\n", "concrete_tide": "pixel_sort axis=col thresh=70..150 | normal\nascii palette=low_tide detector=lightness cell=11..15 | overlay 0.8\n", "currency_rot": "automata iterations=4..9 thresh=0.5..0.7 mode=erode | difference 0.5\nghost_ascii palette=debt detector=lightness cell=12 dim=0.45 | normal\n", "damp_palindrome": "row_echo echoes=5..10 max_gap=30..70 | overlay 0.55\nascii palette=wet_socks detector=lightness cell=11 | normal\nsine_warp amp=0.015..0.03 | difference 0.35\n", "dim_palindrome": "pixel_sort axis=col thresh=120..180 | overlay 0.3\nsine_warp amp=0.005..0.012 | normal\nghost_ascii palette=wet_socks detector=darkness cell=14 dim=0.6 glyph_opacity=0.4 | normal\n", "dot_matrix_requiem": "ascii palette=moth_ball detector=lightness cell=5..8 | normal\ndither levels=4..6 | multiply 0.6\nmoire amp=0.1..0.2 | add 0.3\n", "eight_layers_of_accountable_damp": "row_echo echoes=5..10 max_gap=20..50 | overlay 0.55\nautomata iterations=4..8 thresh=0.45..0.6 mode=erode | difference 0.5\nhist_kidnap target=ramp | normal\nchannel_smear window=30..60 mode=mean | screen 0.7\nmoire amp=0.15..0.3 | add 0.35\nascii palette=wet_socks detector=lightness cell=11 | normal\ndither levels=3 | multiply 0.7\nfeedback gens=2..3 decay=0.6 | overlay 0.5\n", "esophagus_of_light": "pixel_sort axis=col thresh=90..170 | screen 0.7\nchannel_smear window=50..90 mode=max | overlay 0.6\nghost_ascii palette=dense detector=edges cell=9 dim=0.3 | normal\n", "faint_watermark": "sine_warp amp=0.005..0.012 wavelength=60..120 | normal\nghost_ascii palette=sparse detector=lightness cell=14 dim=0.55 glyph_opacity=0.5 | normal\nchannel_shift amount=0.003..0.008 | screen 0.5\n", "five_fathoms_below_the_typeface": "hist_kidnap target=ramp | normal\nsine_warp amp=0.02..0.05 wavelength=50..90 | normal\nfeedback gens=2..4 decay=0.6..0.75 shift=4..8 | screen 0.8\nmoire amp=0.1..0.2 freq=0.3..0.5 | overlay 0.5\nghost_ascii palette=low_tide detector=lightness cell=10 dim=0.4 | normal\nchannel_shift amount=0.01..0.03 | difference 0.4\n", "fog_numerals": "moire amp=0.2..0.35 freq=0.35..0.55 | overlay 0.55\nascii palette=braille_fog detector=lightness cell=10..14 | screen 0.8\n", "fungal_ledger": "automata iterations=8..14 thresh=0.45..0.6 mode=grow | overlay 0.6\nghost_ascii palette=debt detector=darkness cell=10..14 dim=0.35 | normal\n", "grave_transmission": "row_echo echoes=10..20 max_gap=40..90 | difference 0.6\nchannel_smear window=30..70 mode=max | screen 0.7\njpeg_corrupt hits=6..14 | overlay 0.5\n", "halftone_autopsy": "dither levels=3..5 | overlay 0.5\nascii palette=moth_ball detector=lightness cell=6..10 color=false | normal\n", "heat_stroke_noir": "sine_warp amp=0.02..0.05 wavelength=30..80 | normal\nhist_kidnap target=bimodal | normal\nscanline bands=10..20 | hard_light 0.4\n", "hush_of_the_archives": "hist_kidnap target=flat | overlay 0.4\nascii palette=sparse detector=darkness cell=16 | multiply 0.35\nsine_warp amp=0.004..0.01 | normal\n", "inventory_of_haunted_frequencies": "bit_plane plane=4..6 | screen 0.6\nmoire freq=0.45..0.7 amp=0.25..0.4 | overlay 0.55\nhist_kidnap target=ramp | normal\nchannel_smear window=30..70 mode=mean | screen 0.65\nvoronoi_shatter cells=6..12 max_shift=0.02..0.05 | difference 0.35\nascii palette=braille_fog detector=saturation cell=10 | normal\n", "inverse_psalter": "hist_kidnap target=bimodal | difference 0.6\npixel_sort axis=row thresh=50..110 | overlay 0.6\nghost_ascii palette=liturgical detector=darkness cell=12 dim=0.25 | normal\n", "jpeg_last_rites": "jpeg_corrupt hits=10..25 | normal\nchannel_shift amount=0.01..0.04 | screen 0.8\nascii palette=aphasia detector=lightness cell=14..18 | overlay 0.5\n", "ledger_of_worms": "automata iterations=6..12 thresh=0.4..0.55 mode=erode | difference 0.55\nascii palette=debt detector=darkness cell=10 stochastic=true | screen 0.7\n", "low_tide_vigil": "sine_warp amp=0.01..0.025 | normal\nghost_ascii palette=low_tide detector=darkness cell=13 dim=0.35 | normal\nfeedback gens=2..3 decay=0.6 | overlay 0.5\n", "meat_fax": "dither levels=2 | normal\nascii palette=meat_printer detector=lightness cell=14..20 color=false | normal\nchannel_shift amount=0.01..0.03 | difference 0.4\n", "mildew_sonata": "automata iterations=5..10 thresh=0.45 mode=grow | overlay 0.5\nascii palette=low_tide detector=saturation cell=12 | normal\njpeg_corrupt hits=3..7 | overlay 0.4\n", "nine_forms_of_signal_rot": "jpeg_corrupt hits=8..18 | normal\nscanline bands=12..25 | difference 0.5\nrow_echo echoes=10..20 | screen 0.55\nautomata iterations=3..7 thresh=0.5..0.65 mode=erode | multiply 0.6\nmoire freq=0.35..0.55 amp=0.2..0.35 | overlay 0.5\nchannel_smear window=25..60 mode=max | screen 0.65\nascii palette=aphasia detector=lightness cell=14 stochastic=true | normal\n", "omega_drowning": "hist_kidnap target=ramp | normal\nascii palette=wet_socks_2 detector=darkness cell=10..14 | normal\njpeg_corrupt hits=4..9 | overlay 0.6\n", "oracle_indigestion": "voronoi_shatter cells=10..20 max_shift=0.04..0.09 | difference 0.5\nascii palette=baroque detector=saturation cell=8 stochastic=true | normal\n", "pale_transmission": "row_echo echoes=2..5 max_gap=15..40 | screen 0.3\nchannel_shift amount=0.005..0.012 | screen 0.55\nghost_ascii palette=liturgical detector=lightness cell=15 dim=0.55 glyph_opacity=0.4 | normal\n", "pressure_gauge_heaven": "moire freq=0.5..0.75 amp=0.35..0.55 | normal\nhist_kidnap target=ramp | overlay 0.7\nghost_ascii palette=wet_socks_2 detector=lightness cell=10 dim=0.4 | normal\n", "printer_possession": "dither levels=2..4 per_channel=true | normal\nmoire freq=0.4..0.7 amp=0.3..0.5 | add 0.5\nchannel_shift amount=0.005..0.02 | screen 0.8\n", "procession_of_the_unprintable": "dither levels=2 per_channel=true | normal\nvoronoi_shatter cells=10..18 max_shift=0.04..0.08 | difference 0.5\nblock_displace blocks=8..16 | hard_light 0.5\nmoire freq=0.4..0.65 amp=0.3..0.5 | add 0.45\nascii palette=brutal detector=lightness cell=12..18 | screen 0.75\nchannel_smear window=40..80 mode=max | overlay 0.6\nbit_plane plane=4..6 | add 0.25\njpeg_corrupt hits=4..10 | overlay 0.4\n", "projector_heat_death": "sine_warp amp=0.03..0.06 | normal\nfeedback gens=3..5 decay=0.55..0.75 | screen 0.85\nscanline bands=5..12 | overlay 0.5\n", "quiet_misprint": "dither levels=6..8 per_channel=true | overlay 0.3\nmoire amp=0.05..0.12 freq=0.2..0.35 | add 0.2\nchannel_shift amount=0.004..0.01 | screen 0.6\n", "roman_static": "bit_plane plane=2..5 | screen 0.5\nascii palette=static_litany detector=lightness cell=9..13 stochastic=true | normal\n", "schwa_mirage": "chroma_drift buckets=6..10 drift=0.2..0.45 | normal\nghost_ascii palette=phoneme_soup detector=lightness cell=11 dim=0.4 | normal\n", "seven_sorrows_of_the_color_wheel": "chroma_drift buckets=5..8 drift=0.3..0.6 | normal\nchannel_shift amount=0.02..0.05 | difference 0.45\nhist_kidnap target=bimodal | normal\nautomata iterations=4..9 thresh=0.45..0.6 mode=erode | screen 0.55\nghost_ascii palette=phoneme_soup detector=darkness cell=11 dim=0.35 | normal\njpeg_corrupt hits=5..12 | overlay 0.5\n", "seven_transmissions_from_the_omega_sea": "hist_kidnap target=ramp | normal\nautomata iterations=6..10 thresh=0.4..0.55 mode=grow | screen 0.6\nchannel_smear window=45..85 mode=max | overlay 0.65\nrow_echo echoes=8..16 max_gap=40..90 | difference 0.5\nsine_warp amp=0.02..0.04 | normal\nascii palette=wet_socks_2 detector=darkness cell=11 | multiply 0.85\nmoire amp=0.1..0.25 | add 0.35\nbit_plane plane=4..6 | screen 0.4\n", "six_movements_for_dying_projector": "sine_warp amp=0.01..0.03 wavelength=40..100 | normal\nfeedback gens=2..4 decay=0.5..0.7 shift=2..6 | overlay 0.8\nmoire amp=0.15..0.3 freq=0.4..0.6 | add 0.4\nchannel_shift amount=0.01..0.04 | screen 0.75\npixel_sort axis=col thresh=60..140 | multiply 0.6\nghost_ascii palette=dense detector=edges cell=9 dim=0.4 | normal\n", "six_psalms_for_broken_halftone": "ascii palette=moth_ball detector=lightness cell=6..10 | normal\ndither levels=3..5 | multiply 0.7\nchannel_smear window=25..55 mode=mean | screen 0.6\nrow_echo echoes=4..8 max_gap=25..60 | overlay 0.5\nhist_kidnap target=ramp | difference 0.45\nghost_ascii palette=liturgical detector=darkness cell=12 dim=0.3 | screen 0.8\n", "slight_tide": "sine_warp amp=0.006..0.015 wavelength=80..140 | normal\nchannel_smear window=15..30 mode=mean | screen 0.35\nghost_ascii palette=low_tide detector=darkness cell=15 dim=0.6 glyph_opacity=0.45 | normal\n", "slow_tv_riot": "row_echo echoes=6..14 | screen 0.6\nfeedback gens=2..4 decay=0.5..0.7 shift=3..8 | overlay 0.7\nmoire amp=0.15..0.3 | add 0.35\n", "soft_static_litany": "bit_plane plane=6..7 | add 0.15\nmoire amp=0.05..0.1 | overlay 0.3\nghost_ascii palette=static_litany detector=lightness cell=13 dim=0.55 glyph_opacity=0.45 | normal\n", "spectral_receipt": "hist_kidnap target=flat | normal\nghost_ascii palette=debt detector=edges cell=9 dim=0.5 glyph_opacity=0.8 | normal\n", "spore_accounting": "automata iterations=10..16 thresh=0.35..0.5 mode=grow | add 0.45\ndither levels=3 | multiply 0.7\nascii palette=sparse detector=darkness cell=12 | normal\n", "stained_glass_funeral": "voronoi_shatter cells=8..16 max_shift=0.03..0.08 | normal\nghost_ascii palette=liturgical detector=lightness cell=12 dim=0.4 | multiply 0.9\n", "stutter_evangelism": "row_echo echoes=12..24 max_gap=20..50 | hard_light 0.55\nascii palette=aphasia detector=edges cell=10 stochastic=true | screen 0.75\n", "the_automata_eat_the_city": "pixel_sort axis=col thresh=50..120 | normal\nautomata iterations=10..16 thresh=0.35..0.5 mode=grow | add 0.5\ndither levels=3..5 | multiply 0.7\nblock_displace blocks=6..14 | difference 0.4\nchannel_shift amount=0.005..0.02 | screen 0.8\nascii palette=meat_printer detector=lightness cell=14..20 color=false | normal\nscanline bands=8..16 | overlay 0.5\n", "the_bureau_of_decay": "automata iterations=6..12 thresh=0.4..0.55 mode=erode | difference 0.45\nhist_kidnap target=bimodal | normal\ndither levels=2..4 per_channel=true | multiply 0.75\nrow_echo echoes=8..16 | screen 0.5\nascii palette=debt detector=lightness cell=12 stochastic=true | normal\n", "the_bureaucrat_of_broken_glass": "voronoi_shatter cells=12..20 max_shift=0.03..0.07 | difference 0.5\nhist_kidnap target=flat | normal\ndither levels=2..4 per_channel=true | multiply 0.75\nautomata iterations=5..9 thresh=0.45..0.6 mode=erode | screen 0.5\nchannel_shift amount=0.015..0.035 | overlay 0.6\nascii palette=debt detector=lightness cell=12 stochastic=true | normal\npixel_sort axis=row thresh=50..110 | hard_light 0.5\njpeg_corrupt hits=4..9 | overlay 0.4\nfeedback gens=2..4 decay=0.6 | screen 0.7\n", "the_cathedral_eats_its_own_echo": "row_echo echoes=10..18 max_gap=35..75 | difference 0.5\nfeedback gens=3..5 decay=0.55..0.7 shift=3..7 | screen 0.8\nautomata iterations=4..8 thresh=0.4..0.55 mode=grow | add 0.45\nchannel_smear window=30..60 mode=mean | overlay 0.6\nhist_kidnap target=bimodal | multiply 0.65\nghost_ascii palette=liturgical detector=edges cell=10 dim=0.4 | normal\nmoire amp=0.12..0.22 | add 0.3\nsine_warp amp=0.01..0.02 | screen 0.55\nbit_plane plane=5..7 | overlay 0.35\njpeg_corrupt hits=5..11 | overlay 0.45\n", "the_choir_inverts_at_midnight": "hist_kidnap target=bimodal | difference 0.6\npixel_sort axis=row thresh=40..100 | overlay 0.6\nchannel_shift amount=0.03..0.06 | screen 0.85\nbit_plane plane=2..4 | add 0.3\nautomata iterations=6..11 thresh=0.35..0.5 mode=grow | difference 0.5\nghost_ascii palette=liturgical detector=darkness cell=13 dim=0.25 | normal\nsine_warp amp=0.02..0.04 | overlay 0.5\n", "the_city_remembers_its_static": "bit_plane plane=1..3 | screen 0.5\nrow_echo echoes=15..30 max_gap=30..80 | difference 0.55\nchannel_smear window=35..75 mode=max | screen 0.7\nautomata iterations=5..9 thresh=0.4..0.55 mode=erode | multiply 0.6\ndither levels=2..4 | hard_light 0.5\nascii palette=static_litany detector=edges cell=9 stochastic=true | normal\njpeg_corrupt hits=6..14 | overlay 0.5\n", "the_fog_files_its_report": "moire freq=0.3..0.5 amp=0.2..0.35 | overlay 0.55\nbit_plane plane=3..5 | screen 0.5\nautomata iterations=4..8 thresh=0.45..0.6 mode=grow | add 0.4\nsine_warp amp=0.015..0.03 | normal\nascii palette=braille_fog detector=lightness cell=10..14 | multiply 0.8\nchannel_shift amount=0.008..0.02 | screen 0.75\nhist_kidnap target=flat | overlay 0.5\njpeg_corrupt hits=2..6 | overlay 0.35\n", "the_inventory_of_unquiet_vowels": "chroma_drift buckets=4..7 drift=0.4..0.7 | normal\nchannel_smear window=30..65 mode=max | difference 0.5\npixel_sort axis=col thresh=70..150 | screen 0.65\nhist_kidnap target=bimodal | overlay 0.6\nascii palette=phoneme_soup detector=saturation cell=9 stochastic=true | normal\nrow_echo echoes=6..12 | add 0.3\nautomata iterations=3..6 thresh=0.5..0.65 mode=erode | multiply 0.55\n", "the_ledger_grows_teeth": "hist_kidnap target=bimodal | normal\nautomata iterations=7..13 thresh=0.4..0.55 mode=grow | add 0.55\nvoronoi_shatter cells=5..10 max_shift=0.05..0.1 | difference 0.5\nchannel_shift amount=0.02..0.05 | screen 0.8\nascii palette=debt detector=saturation cell=11 stochastic=true | normal\nmoire amp=0.15..0.3 | overlay 0.55\npixel_sort axis=row thresh=60..130 | multiply 0.65\nfeedback gens=2..3 decay=0.65 | screen 0.7\n", "the_mildew_writes_a_symphony": "automata iterations=8..15 thresh=0.35..0.5 mode=grow | add 0.5\nautomata iterations=4..7 thresh=0.5..0.65 mode=erode | difference 0.45\nchroma_drift buckets=3..6 drift=0.3..0.55 | normal\nhist_kidnap target=ramp | screen 0.6\nrow_echo echoes=5..10 | overlay 0.5\nascii palette=low_tide detector=saturation cell=12 | normal\nchannel_shift amount=0.01..0.025 | difference 0.4\nmoire amp=0.08..0.18 | add 0.3\ndither levels=4..6 | multiply 0.6\nfeedback gens=2..3 decay=0.65 | screen 0.7\n", "the_palindrome_eats_its_own_tail": "pixel_sort axis=col thresh=80..160 | screen 0.7\nrow_echo echoes=8..14 max_gap=40..80 | difference 0.45\nchannel_shift amount=0.015..0.04 | screen 0.8\nhist_kidnap target=bimodal | normal\nsine_warp amp=0.01..0.025 wavelength=30..70 | overlay 0.6\nascii palette=wet_socks_2 detector=darkness cell=10 | normal\nfeedback gens=3..5 decay=0.55 shift=3..7 | screen 0.75\n", "the_projector_learns_to_grieve": "sine_warp amp=0.03..0.06 wavelength=30..60 | normal\nfeedback gens=4..6 decay=0.5..0.65 shift=5..10 | screen 0.85\nfeedback gens=2..3 decay=0.7 shift=2..4 | overlay 0.6\nmoire amp=0.2..0.35 freq=0.45..0.7 | add 0.4\nscanline bands=10..18 | difference 0.45\nghost_ascii palette=dense detector=edges cell=8 dim=0.35 | normal\nchannel_shift amount=0.01..0.03 | screen 0.7\nhist_kidnap target=ramp | multiply 0.6\ndither levels=3 | overlay 0.5\njpeg_corrupt hits=3..7 | overlay 0.3\n", "the_receipt_becomes_the_ghost": "hist_kidnap target=flat | normal\nbit_plane plane=5..7 | add 0.25\nvoronoi_shatter cells=8..14 max_shift=0.03..0.06 | difference 0.4\nghost_ascii palette=debt detector=edges cell=8 dim=0.45 | normal\ndither levels=4..6 | multiply 0.6\nchannel_shift amount=0.01..0.03 | screen 0.7\n", "the_spores_hold_a_census": "automata iterations=8..14 thresh=0.35..0.5 mode=grow | add 0.5\nautomata iterations=3..6 thresh=0.5..0.65 mode=erode | difference 0.4\nhist_kidnap target=flat | normal\nchannel_smear window=20..45 mode=mean | screen 0.6\nascii palette=sparse detector=darkness cell=13 | multiply 0.85\ndither levels=4 | overlay 0.5\nscanline bands=6..12 | screen 0.55\n", "transmission_erosion": "row_echo echoes=8..16 | difference 0.5\nautomata iterations=3..7 thresh=0.5..0.65 | multiply 0.65\nchannel_smear window=20..50 | screen 0.6\n", "transmission_from_the_mildew_garden": "automata iterations=5..10 thresh=0.4..0.55 mode=grow | overlay 0.5\nrow_echo echoes=6..12 max_gap=30..70 | screen 0.6\nmoire amp=0.1..0.25 | add 0.3\nsine_warp amp=0.015..0.035 | normal\nascii palette=low_tide detector=darkness cell=12 | multiply 0.8\nchannel_smear window=20..50 mode=max | overlay 0.6\njpeg_corrupt hits=3..8 | overlay 0.4\n", "two_bit_apocalypse": "dither levels=2 per_channel=true | normal\nblock_displace blocks=8..16 | difference 0.5\nascii palette=brutal detector=lightness cell=12..16 | screen 0.75\n", "veil_of_minor_spores": "automata iterations=2..4 thresh=0.5..0.65 mode=grow | overlay 0.25\nmoire amp=0.06..0.14 | add 0.2\nghost_ascii palette=braille_fog detector=lightness cell=14 dim=0.6 glyph_opacity=0.4 | normal\n", "vowel_collapse": "chroma_drift buckets=4..6 drift=0.4..0.7 | normal\nascii palette=phoneme_soup detector=saturation cell=10 stochastic=true | overlay 0.85\n", "whisper_ledger": "hist_kidnap target=flat | normal\nghost_ascii palette=debt detector=edges cell=13 dim=0.6 glyph_opacity=0.35 | normal\ndither levels=6 | multiply 0.85\n", "vhs_ghost": "channel_shift amount=0.01..0.05 | screen 0.8\nscanline bands=8..24            | normal\nblock_displace blocks=3..6      | hard_light 0.35\n", "concrete_psalm": "pixel_sort axis=col thresh=60..140   | normal\nascii palette=brutal detector=edges cell=10..16 | multiply 0.9\nchannel_shift amount=0.005..0.015    | screen 0.6\n", "wet_socks": "scanline bands=15..30 | difference 0.5\nascii palette=wet_socks detector=darkness cell=12 | normal\njpeg_corrupt hits=4..10 | overlay 0.7\n", "baroque_machine": "block_displace blocks=6..14 | difference 0.4\npixel_sort axis=row | overlay 0.6\nascii palette=baroque detector=saturation cell=8 | normal\n", "matrix_funeral": "ascii palette=matrix detector=lightness cell=10 color=false | normal\nchannel_shift amount=0.02..0.06 | screen 0.9\n", "petri_elegy": "automata iterations=4..12 thresh=0.4..0.6 | difference 0.5\nmoire amp=0.2..0.4 | overlay 0.6\nghost_ascii palette=dense detector=edges cell=10 dim=0.4 | normal\n", "feedback_chapel": "sine_warp amp=0.01..0.03 | normal\nfeedback gens=2..4 decay=0.5..0.7 | screen 0.8\ndither levels=3..5 | overlay 0.4\n", "riso_misprint": "chroma_drift buckets=4..8 drift=0.3..0.6 | normal\nchannel_smear window=20..60 mode=max | screen 0.7\nbit_plane plane=3..6 | overlay 0.25\n"};
+
+/* ================================================================
+   gigglebitch embed — app wiring only.
+   the engine + strict parser above are copied verbatim from the
+   gigglebitch source; nothing here loosens them. url params are
+   untrusted input: they go through parseDSL and nothing else.
+   ================================================================ */
+var EMBED_BASE = "https://daily.casuconsulto.click/toys/gigglebitch-embed/";
+var WORK_MAX = 1200;
+var DEFAULT_PRESET = "vhs_ghost";
+var $ = function (id) { return document.getElementById(id); };
+
+var params = new URLSearchParams(location.search);
+var embedMode = params.has("img");
+var seed = parseInt(params.get("seed") || "343", 10);
+if (!isFinite(seed) || seed < 0) seed = 343;
+
+var layers = [];
+var srcImg = null;      /* float image at working resolution */
+var srcName = "";
+var srcURL = "";        /* absolute url of the loaded image, "" for uploads */
+var presetName = "";
+var dslSource = "preset"; /* "preset" | "dsl" */
+
+function setStatus(el, msg, cls) {
+  el.textContent = msg;
+  el.className = "status" + (cls ? " " + cls : "");
+}
+
+/* ---------------- rendering ---------------- */
+var renderToken = 0;
+async function renderNow() {
+  if (!srcImg) return;
+  var token = ++renderToken;
+  try {
+    var out = await runPipeline(srcImg, layers, seed);
+    if (token !== renderToken) return;
+    var stage = $("stage");
+    if (stage.width !== out.w || stage.height !== out.h) { stage.width = out.w; stage.height = out.h; }
+    stage.getContext("2d").putImageData(imgToImageData(out), 0, 0);
+    $("readout").textContent = srcImg.w + "×" + srcImg.h + " · seed " + seed + " · " +
+      layers.filter(function (l) { return l.on; }).length + "/" + layers.length + " layers on" +
+      (presetName ? " · " + presetName : " · custom stack");
+  } catch (e) {
+    setStatus($("stageStatus"), "render failed: " + (e && e.message ? e.message : String(e)), "err");
+  }
+}
+
+/* ---------------- image loading ---------------- */
+function setSource(img, natW, natH, name, urlForSnippet) {
+  var scale = Math.min(1, WORK_MAX / Math.max(natW, natH));
+  var w = Math.max(1, Math.round(natW * scale)), h = Math.max(1, Math.round(natH * scale));
+  var cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  var ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0, w, h);
+  try {
+    srcImg = imgFromImageData(ctx.getImageData(0, 0, w, h));
+  } catch (e) {
+    setStatus($("loadStatus"), "the browser won't let this page read that image's pixels — its host doesn't send CORS headers. try wikimedia, unsplash or imgur, or upload the file directly.", "err");
+    setStatus($("stageStatus"), "no glitch — the image host doesn't allow its pixels to be read.", "err");
+    return;
+  }
+  srcName = name || "";
+  srcURL = urlForSnippet || "";
+  setStatus($("loadStatus"), "loaded " + natW + "×" + natH + (srcURL ? " — CORS ok, pixels readable." : " — local file, pixels readable."), "ok");
+  setStatus($("stageStatus"), "", "");
+  renderNow();
+  updateSnippet();
+}
+
+function loadImageURL(url) {
+  setStatus($("loadStatus"), "loading…", "");
+  var img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = function () { setSource(img, img.naturalWidth, img.naturalHeight, url, url); };
+  img.onerror = function () {
+    setStatus($("loadStatus"), "couldn't load that image — the host probably doesn't send CORS headers, so the glitch can't read its pixels. try wikimedia, unsplash or imgur, or upload the file directly.", "err");
+    setStatus($("stageStatus"), "no glitch — that image couldn't be loaded.", "err");
+  };
+  img.src = url;
+}
+
+function loadLocalFile(f) {
+  var url = URL.createObjectURL(f);
+  var img = new Image();
+  img.onload = function () { setSource(img, img.naturalWidth, img.naturalHeight, f.name, ""); };
+  img.onerror = function () { setStatus($("loadStatus"), "that file wouldn't load as an image.", "err"); };
+  img.src = url;
+}
+
+function loadDemo() {
+  var url = "demo-tower.webp";
+  var img = new Image();
+  img.onload = function () {
+    setSource(img, img.naturalWidth, img.naturalHeight, "demo tower",
+      new URL(url, location.href).toString());
+  };
+  img.onerror = function () { setStatus($("loadStatus"), "demo image missing.", "err"); };
+  img.src = url;
+}
+
+/* ---------------- presets & dsl ---------------- */
+function showDslErrors(errors) {
+  var el = $("dslError");
+  if (!errors.length) {
+    setStatus(el, layers.length + " layers — every line parsed.", "ok");
+    if (embedMode) setStatus($("stageStatus"), "", "");
+  } else {
+    setStatus(el, errors.join(" · "), "err");
+    if (embedMode) setStatus($("stageStatus"), errors.join(" · "), "err");
+  }
+}
+
+function applyPreset(name) {
+  var text = BUILTIN_PRESETS[name];
+  if (text === undefined) return false;
+  var p = parseDSL(text, seed);
+  layers = p.layers;
+  presetName = name;
+  dslSource = "preset";
+  $("dslText").value = text;
+  $("presetSel").value = name;
+  showDslErrors(p.errors);
+  renderNow();
+  updateSnippet();
+  return true;
+}
+
+function applyDsl() {
+  var text = $("dslText").value;
+  var p = parseDSL(text, seed);
+  layers = p.layers;
+  presetName = "";
+  dslSource = "dsl";
+  showDslErrors(p.errors);
+  renderNow();
+  updateSnippet();
+}
+
+function reseed(v) {
+  seed = v;
+  $("seedInput").value = String(seed);
+  if (dslSource === "dsl") {
+    var p = parseDSL($("dslText").value, seed);
+    layers = p.layers;
+    showDslErrors(p.errors);
+  } else if (presetName) {
+    var p2 = parseDSL(BUILTIN_PRESETS[presetName], seed);
+    layers = p2.layers;
+    showDslErrors(p2.errors);
+  }
+  renderNow();
+  updateSnippet();
+}
+
+/* ---------------- embed snippet ---------------- */
+function snippetDims() {
+  if (srcImg && srcImg.w && srcImg.h) {
+    return { w: 800, h: Math.max(200, Math.round(800 * srcImg.h / srcImg.w)) };
+  }
+  return { w: 800, h: 600 };
+}
+
+function currentSnippet() {
+  var u = new URL(EMBED_BASE);
+  if (srcURL) u.searchParams.set("img", srcURL);
+  if (dslSource === "dsl") u.searchParams.set("dsl", $("dslText").value);
+  else if (presetName) u.searchParams.set("preset", presetName);
+  if (seed !== 343) u.searchParams.set("seed", String(seed));
+  var d = snippetDims();
+  return '<iframe src="' + u.toString() + '" width="' + d.w + '" height="' + d.h +
+    '" style="border:0;max-width:100%" loading="lazy" title="gigglebitch — ' +
+    (presetName || "custom stack") + '"></iframe>';
+}
+
+function updateSnippet() {
+  var sn = $("snippet"), note = $("snippetNote"), btn = $("copyBtn");
+  if (!srcURL) {
+    sn.textContent = "no image url yet — an uploaded file only works on this page. paste a public image url above and the snippet appears here.";
+    note.textContent = "";
+    btn.disabled = true;
+    return;
+  }
+  btn.disabled = false;
+  sn.textContent = currentSnippet();
+  note.textContent = dslSource === "dsl"
+    ? "this snippet carries your hand-written directives in the url — keep them short, or save them as a preset first."
+    : "this snippet carries the preset by name, so it stays short.";
+}
+
+async function copySnippet() {
+  var text = $("snippet").textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus($("stageStatus"), "snippet copied.", "ok");
+  } catch (e) {
+    var r = document.createRange();
+    r.selectNodeContents($("snippet"));
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    setStatus($("stageStatus"), "snippet selected — copy it with your keyboard.", "");
+  }
+}
+
+/* ---------------- download ---------------- */
+async function downloadPNG() {
+  if (!srcImg) { setStatus($("stageStatus"), "nothing to save yet.", "err"); return; }
+  var stage = $("stage");
+  try {
+    var blob = await new Promise(function (res, rej) {
+      try {
+        stage.toBlob(function (b) { b ? res(b) : rej(new Error("empty")); }, "image/png");
+      } catch (e) { rej(e); }
+    });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gigglebitch-" + (presetName || "custom") + "-seed" + seed + ".png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    setStatus($("stageStatus"), "saved " + stage.width + "×" + stage.height + " png.", "ok");
+  } catch (e) {
+    setStatus($("stageStatus"), "couldn't save a png from this image — the browser won't let this page read the pixels back. the glitch still shows on screen; try an image from a host that sends CORS headers, or upload the file directly.", "err");
+  }
+}
+
+/* ---------------- wiring ---------------- */
+$("loadUrlBtn").addEventListener("click", function () {
+  var url = $("imgUrl").value.trim();
+  if (!url) { setStatus($("loadStatus"), "paste an image url first.", "err"); return; }
+  loadImageURL(url);
+});
+$("imgUrl").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); $("loadUrlBtn").click(); }
+});
+$("fileInput").addEventListener("change", function (e) {
+  var f = e.target.files[0];
+  e.target.value = "";
+  if (f) loadLocalFile(f);
+});
+
+/* ---------------- drag & drop for uploads ----------------
+   The drop zone above takes image files (or a .glitch file, which
+   loads as directives); dropping anywhere else on the page routes
+   by file type so a drop never opens the file in the browser. */
+function isImageFile(f) {
+  return !!f && (f.type.indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(f.name || ""));
+}
+function isPresetFile(f) {
+  return !!f && (/\.(glitch|txt)$/i.test(f.name || "") || f.type === "text/plain");
+}
+function firstFile(files, pred) {
+  if (!files) return null;
+  for (var i = 0; i < files.length; i++) if (pred(files[i])) return files[i];
+  return null;
+}
+function loadPresetTextFile(f) {
+  f.text().then(function (text) {
+    $("dslText").value = text;
+    applyDsl();
+    setStatus($("loadStatus"), "loaded “" + f.name + "” as directives.", "ok");
+  }).catch(function () { setStatus($("loadStatus"), "that preset file wouldn't read as text.", "err"); });
+}
+function setupDropZone(el, onDrop) {
+  if (!el) return;
+  var depth = 0;
+  el.addEventListener("dragenter", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    depth++;
+    el.classList.add("drag-over");
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  });
+  el.addEventListener("dragover", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    el.classList.add("drag-over");
+  });
+  el.addEventListener("dragleave", function (e) {
+    e.stopPropagation();
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) el.classList.remove("drag-over");
+  });
+  el.addEventListener("drop", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    depth = 0;
+    el.classList.remove("drag-over");
+    onDrop(e.dataTransfer ? e.dataTransfer.files : null);
+  });
+}
+setupDropZone($("imageDropZone"), function (files) {
+  var image = firstFile(files, isImageFile);
+  var preset = firstFile(files, isPresetFile);
+  if (image) loadLocalFile(image);
+  else if (preset) loadPresetTextFile(preset);
+  else if (files && files.length) setStatus($("loadStatus"), "that wasn't an image — drop a PNG, JPG, WebP or other image file, or a .glitch preset.", "err");
+});
+/* Page-wide fallback: prevent the browser navigating to a dropped
+   file, and route drops outside the zone by type. */
+window.addEventListener("dragover", function (e) { e.preventDefault(); });
+window.addEventListener("dragenter", function (e) { e.preventDefault(); });
+window.addEventListener("drop", function (e) {
+  e.preventDefault();
+  var files = e.dataTransfer ? e.dataTransfer.files : null;
+  if (!files || !files.length) return;
+  var preset = firstFile(files, isPresetFile);
+  var image = firstFile(files, isImageFile);
+  if (image) loadLocalFile(image);
+  if (preset) loadPresetTextFile(preset);
+  if (!image && !preset) setStatus($("loadStatus"), "couldn't use that file — drop an image or a .glitch preset.", "err");
+});
+$("demoBtn").addEventListener("click", loadDemo);
+$("presetSel").addEventListener("change", function () { applyPreset($("presetSel").value); });
+$("applyDslBtn").addEventListener("click", applyDsl);
+$("rerollBtn").addEventListener("click", function () {
+  reseed(Math.floor(Math.random() * 100000));
+});
+$("seedInput").addEventListener("change", function () {
+  var v = parseInt($("seedInput").value, 10);
+  if (!isFinite(v) || v < 0) v = 343;
+  reseed(v);
+});
+$("dlBtn").addEventListener("click", downloadPNG);
+$("copyBtn").addEventListener("click", copySnippet);
+
+/* ---------------- init ---------------- */
+(function init() {
+  var sel = $("presetSel");
+  Object.keys(BUILTIN_PRESETS).sort().forEach(function (name) {
+    var o = document.createElement("option");
+    o.value = name;
+    o.textContent = name + " (" + BUILTIN_PRESETS[name].split(/\r?\n/).filter(function (l) { var t = l.trim(); return t && t.charAt(0) !== "#"; }).length + " layers)";
+    sel.appendChild(o);
+  });
+  $("seedInput").value = String(seed);
+
+  if (embedMode) {
+    document.body.classList.add("embed");
+    document.getElementById("stageTitle").style.display = "none";
+  }
+
+  var dslParam = params.get("dsl");
+  var presetParam = params.get("preset");
+  if (dslParam !== null && dslParam !== "") {
+    $("dslText").value = dslParam;
+    applyDsl();
+  } else if (presetParam && BUILTIN_PRESETS[presetParam]) {
+    applyPreset(presetParam);
+  } else {
+    if (presetParam) {
+      setStatus($("dslError"), "unknown preset “" + presetParam + "” — loaded " + DEFAULT_PRESET + " instead.", "err");
+    }
+    applyPreset(DEFAULT_PRESET);
+  }
+
+  var imgParam = params.get("img");
+  if (imgParam) {
+    $("imgUrl").value = imgParam;
+    loadImageURL(imgParam);
+  } else {
+    loadDemo();
+  }
+  updateSnippet();
+})();
+</script>
+</body>
+</html>

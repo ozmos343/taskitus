@@ -7,7 +7,7 @@
 set -euo pipefail
 SRC="$HOME/workspace/vercel-apps/projects-hub"
 TMP="/tmp/projects-hub"
-REQUIRED="index.html assets how-i-use-ai infra hardchats api cad-pems .vercel"
+REQUIRED="index.html assets how-i-use-ai infra hardchats api cad-pems .vercel vercel.json"
 
 missing=()
 for item in $REQUIRED; do

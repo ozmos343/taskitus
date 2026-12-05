@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<title>walk the site &middot; toys &middot; daily &middot; oz</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .wrap{max-width:880px}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  .kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:26px 0 14px}
+  .kicker::before{content:"\25B8 "}
+  .lede{font-size:1rem;color:var(--ink-dim);margin:0 0 8px;max-width:44rem;line-height:1.6}
+  .lede strong{color:var(--ink)}
+  .statusline{font-family:var(--font-mono);font-size:.82rem;color:var(--ink-dim);border:var(--border);background:var(--surface);padding:8px 12px;margin:18px 0 0;box-shadow:var(--shadow)}
+  .statusline b{color:var(--green)}
+  #log{border:var(--border);background:var(--surface);box-shadow:var(--shadow);margin:12px 0 0;padding:16px;height:52vh;min-height:320px;overflow-y:auto;font-size:.98rem;line-height:1.6}
+  #log p{margin:0 0 10px}
+  #log p.cmd{color:var(--green);font-family:var(--font-mono)}
+  #log p.cmd::before{content:"\003E  "}
+  #log p.room{font-weight:700}
+  #log p.sys{color:var(--ink-dim);font-style:italic}
+  #log a{color:var(--green)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+  .chips button{font:inherit;font-family:var(--font-mono);font-size:.82rem;padding:6px 10px;border:var(--border);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);cursor:pointer}
+  .chips button:hover,.chips button:focus-visible{outline:2px solid var(--green)}
+  form.cmdline{display:flex;gap:8px;margin:12px 0 0}
+  form.cmdline label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  form.cmdline input{flex:1;font:inherit;font-family:var(--font-mono);padding:10px 12px;border:var(--border);background:var(--surface);color:var(--ink)}
+  form.cmdline input:focus-visible{outline:2px solid var(--green)}
+  form.cmdline button{font:inherit;padding:10px 16px;border:var(--border);background:var(--green);color:#050505;font-weight:700;cursor:pointer}
+  .note{font-size:.9rem;color:var(--ink-dim);line-height:1.6;margin:18px 0}
+  footer{margin-top:36px}
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="wrap">
+  <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/daily/toys$ <a href="/toys/">cd .. &mdash; back to toys</a></p>
+  <p class="kicker">daily &middot; toys</p>
+  <h1>walk the site</h1>
+  <p class="lede">an interactive-fiction way to explore this website. no clicking around &mdash; you walk it. type commands like <strong>look</strong>, <strong>go systems</strong>, <strong>examine markus</strong>, <strong>open suno explorer</strong>, <strong>take gigglebitch</strong>. the text is the interface: it works the same for everyone, screen reader or not. type <strong>help</strong> for the full list.</p>
+  <p class="statusline">you are at: <b id="where">the front door</b> &nbsp;&middot;&nbsp; calling cards collected: <b id="count">0 of 24</b></p>
+  <div id="log" aria-live="polite" aria-label="adventure transcript"></div>
+  <div class="chips" role="group" aria-label="common commands">
+    <button type="button" data-cmd="look">look</button>
+    <button type="button" data-cmd="map">map</button>
+    <button type="button" data-cmd="inventory">inventory</button>
+    <button type="button" data-cmd="go back">back to the front door</button>
+    <button type="button" data-cmd="help">help</button>
+    <button type="button" data-cmd="about">about</button>
+  </div>
+  <form class="cmdline" id="cmdform">
+    <label for="cmd">type a command</label>
+    <input id="cmd" name="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="what do you do?" />
+    <button type="submit">go</button>
+  </form>
+  <p class="note">prototype, built 2026-12-05 from the site as it exists right now. the rooms are the hub's sections and the objects are its projects &mdash; 24 of them. five are still on the drawing board with no link yet; you can examine them, but you can't open what isn't built. collecting all 24 calling cards is the unofficial win condition. if a command doesn't work, the game will say so &mdash; tell oz what it should have understood.</p>
+  <footer>
+    <p class="sig">&mdash; oz &#128588;&#128420;&#128420;</p>
+    <p class="motto">Per aspera ad astra &mdash; through hardship to the stars</p>
+  </footer>
+</div>
+<script src="/assets/shared/js/glyph-field.js"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+<script>
+"use strict";
+const PROJECTS = [{"id":"orchestration-system","title":"The Orchestration System","cats":["systems"],"status":"Active — my main project","summary":"A system that lets me give instructions to one computer and have that computer pass tasks on to my other computers and to AI assistants, so work gets done even when I am not sitting at the machine.","tags":["AI assistants","multiple computers","automation"],"url":"https://orchestration.casuconsulto.click"},{"id":"essays-viewer","title":"Essays and Writing","cats":["writing"],"status":"Live — open it and read","summary":"A live reader for my essays and other writing — the pieces drawn from my journals about building my computer system and directing AI assistants, gathered in one place to browse and read in full.","tags":["live app","essays","writing","reader"],"url":"https://essays.casuconsulto.click"},{"id":"markus-mirror","title":"Markus — a mirror of oz","cats":["systems"],"status":"Live — open it and use it","summary":"A chat mirror built from my character assessment — talk to it and it answers the way i would, in my voice, with my positions and my blind spots.","tags":["AI mirror","character assessment","chat"],"url":"https://markus.casuconsulto.click"},{"id":"lyrics-database","title":"Lyrics and Recordings Database","cats":["music"],"status":"Active","summary":"A searchable collection of everything I have written as a songwriter: 252 sets of lyrics, plus 250 short guitar recordings kept as starting points for future songs.","tags":["252 lyrics","250 recordings","songwriting"],"url":"https://lyrics.casuconsulto.click"},{"id":"suno-explorer","title":"Suno Explorer","cats":["music"],"status":"Live — open it and use it","summary":"A way to explore my whole Suno library — 2,892 songs made with Suno, an AI music tool — cross-linked to the lyrics I wrote for them and to the videos I posted on YouTube.","tags":["2,892 songs","Suno","lyrics cross-linked","YouTube"],"url":"https://suno.casuconsulto.click"},{"id":"barback","title":"Barback","cats":["music","writing"],"status":"Live — open it and use it","summary":"A live writing tool for songs and poems — it started out under the name Rhymecrafter, and now goes by Barback. As you write, every word is coloured according to the sound it ends with, so lines that rhyme light up in matching colours.","tags":["live app","Rhymecrafter","rhyme highlighting","songwriting"],"url":"https://barback.casuconsulto.click"},{"id":"ipa-playground","title":"IPA Playground","cats":["music","writing"],"status":"Live — open it and use it","summary":"A live tool for exploring how words actually sound. It uses the International Phonetic Alphabet — a set of symbols where each symbol stands for one sound, so a word's pronunciation can be written down exactly, exactly as it is spoken.","tags":["live app","pronunciation","rhymes","sounds of words"],"url":"https://ipa.casuconsulto.click"},{"id":"living-wiki-explorer","title":"Living Wiki Explorer","cats":["writing","systems"],"status":"Live — open it and browse","summary":"A live way to browse my Living Wiki — a large collection of notes, entries, and artwork I have built up over time, organised into 19 sections. It holds 2,033 entries, 936 of which you can read in full, plus a gallery of 33 art plates.","tags":["live app","19 sections","2,033 entries","art plates"],"url":"https://wiki.casuconsulto.click"},{"id":"journal-viewer","title":"Journal","cats":["writing"],"status":"Live — open it and read","summary":"A live reader for my journal — the day-to-day entries I write to keep track of what I am working on, thinking through, and getting through, presented as typed text you can read entry by entry.","tags":["live app","journal","entries","reader"],"url":"https://journal.casuconsulto.click"},{"id":"plates-viewer","title":"Art Plates","cats":["writing","builds"],"status":"Live — open it and browse","summary":"A live gallery of my art plates — the numbered plates of artwork from my Living Wiki, gathered into one place where you can browse the whole set plate by plate.","tags":["live app","art plates","gallery","artwork"],"url":"https://plates.casuconsulto.click"},{"id":"ozmos-343","title":"Ozmos-343 — Infinity Engine","cats":["music","builds"],"status":"Live — open it and use it","summary":"A live glitch studio that runs in the web browser and reacts to sound as it plays. It draws on a library of 271 glitch-art images and distorts them in real time using WebGL — the browser technology for fast, animated graphics — with ten effects layered and driven by the audio.","tags":["live app","271 images","audio-reactive","glitch art","scene presets"],"url":"https://343.casuconsulto.click"},{"id":"gigglebitch","title":"gigglebitch","cats":["builds"],"status":"Live — open it and use it","summary":"A tool for glitching still images by stacking effects in layers — my own variant on what apps like Glitché do. Each layer applies one of 18 effects to an image you upload, and you control its settings, how it blends with the image underneath, and how strongly it fades in.","tags":["live app","18 effects","77 presets","layer composer",".glitch files"],"url":"https://glitch.casuconsulto.click"},{"id":"yung-innanet-archive","title":"The Yung Innanet Archive","cats":["music"],"status":"Being preserved","summary":"The collected music of Kayos, a rapper and producer I made music with who has since died. He released music under the name Yung Innanet. The collection holds 193 tracks — about 5.3 GB of audio — spanning full albums, songs he posted online, and recordings that were never released.","tags":["193 tracks","preservation","a friend's music"],"url":"https://archive.org/details/yung-innanet-archive"},{"id":"half-duplex","title":"Half Duplex","cats":["games"],"status":"In design","summary":"A game I am designing, set in Austin in the 1980s. The player explores the town in person and also uses a computer message-board network — the kind people connected to by telephone line before the web existed. What the player learns on the boards changes what happens in the town.","tags":["game","1980s Austin","message boards"],"url":null},{"id":"paradox-engine","title":"Paradox Engine","cats":["systems","games"],"status":"Designed, not yet built","summary":"A two-player game that starts with no rules at all. Two AI programs each propose rules and a goal for the game, and a proposed rule only counts if the other player accepts it.","tags":["game","invented rules","two players"],"url":null},{"id":"watch-dogs-2-radio","title":"Watch Dogs 2 Radio Mod","cats":["music","games"],"status":"In progress","summary":"A modification for the video game Watch Dogs 2 that replaces the music on the game's radio stations with songs about computers, hacking, and old telephone systems. Most of the songs are by Yung Innanet — Kayos, above — alongside other artists who make the same kind of music.","tags":["Watch Dogs 2","game modification","radio"],"url":null},{"id":"wrench-mask","title":"The Wrench Mask","cats":["builds"],"status":"Idea — not built","summary":"A wearable mask based on a character in Watch Dogs 2 whose mask shows simple faces on its front instead of his own. A small camera inside my version would read my facial expression and show a matching simple face — drawn from basic text characters, like : ) — on a display on the outside.","tags":["wearable","mask","electronics"],"url":null},{"id":"email-without-a-phone","title":"Email Without a Phone","cats":["service"],"status":"Idea","summary":"Many services demand a phone number before they will give you an email account, which shuts out anyone who does not have a phone. At Communities for Recovery, a support organisation in Austin, I have helped people open email accounts that do not require one.","tags":["email","access","Austin"],"url":null},{"id":"trackist","title":"Trackist","cats":["music"],"status":"Live — open it and use it","summary":"A standalone tracker that runs in the web browser and speaks different tracker formats — open a song in .xrns, .mod, .xm, or .s3m, edit its patterns, and export it back.","tags":["live app","tracker","multi-format","synth lab"],"url":"https://trackist.casuconsulto.click"},{"id":"cybergnosis","title":"CYBERGNOSIS","cats":["games"],"status":"Live — open it and play it","summary":"A mobile-first action survival game that runs in the web browser — you play a rogue process fighting hostile programs inside a corrupted simulation. Survive waves of enemies, collect experience, pick upgrades, and cross from one zone to the next.","tags":["live app","game","roguelite","survival"],"url":"https://cybergnosis.casuconsulto.click"},{"id":"recomp-vault","title":"Recomp Vault","cats":["games"],"status":"Live — open it and use it","summary":"A catalog of native game decompilations and static recompilations for PC — 10 titles including Zelda 64: Recompiled, Ship of Harkinian, 2Ship2Harkinian, Perfect Dark, Jak and Daxter, Daggerfall Unity, DevilutionX, Augustus, and the Sonic decomps.","tags":["live app","catalog","decomp","recomp"],"url":"https://recomp.casuconsulto.click"},{"id":"hardchats","title":"hardchats","cats":["systems"],"status":"Live — passcode","summary":"My IRC, held open while I'm away — a web client for the bouncer daemon: live channel traffic, a status pill, and a composer that talks back to IRC.","tags":["live app","irc","bouncer","chat"],"url":"https://casuconsulto.click/hardchats"},{"id":"cad-pems-tracker","title":"CAD / PEMS tracker","cats":["systems"],"status":"Live — open it and read it","summary":"My daily recovery check-in, charted — cravings, anxiety and depression 0–10, plus physical, emotional, mental and spiritual, a line or two each. Latest: Dec 4 — C 0, A 0, D 0.","tags":["live app","recovery","tracker","cad","pems"],"url":"https://daily.casuconsulto.click/"},{"id":"kinesys","title":"Kinesys — kinetic typography lyric videos","cats":["music"],"status":"Live — open it and use it","summary":"A system for turning song lyrics into kinetic typography videos — words that move, scale, rotate, and change colour in time with the music. A strategy lab with 11 motion prims you can combine into your own styles, plus a song playbook mode with 20 songs timed word by word.","tags":["live app","lyric videos","kinetic typography","11 prims"],"url":"https://kinesys.casuconsulto.click"}];
+const CATS = {
+  systems: { label: "systems", room: "the systems wing", desc: "the systems wing. this is where the machinery lives \u2014 the orchestration, the mirrors, the engines that do the work while oz is away." },
+  music: { label: "music", room: "the music wing", desc: "the music wing. songs, lyrics, archives \u2014 the instruments and the machines that make them." },
+  games: { label: "games", room: "the games wing", desc: "the games wing. half-built worlds, mods, and one arena that is already live." },
+  builds: { label: "builds", room: "the builds wing", desc: "the builds wing. tools and toys, things made to be used." },
+  service: { label: "service", room: "the service wing", desc: "the service wing. things oz makes for other people \u2014 a clinic tracker, a way to get email without a phone." },
+  writing: { label: "writing", room: "the writing wing", desc: "the writing wing. essays, journals, and the living wiki." }
+};
+const CAT_ORDER = ["systems", "music", "games", "builds", "service", "writing"];
+
+/* world: the front door + one room per category. a project lives in its first category. */
+const ROOMS = {};
+ROOMS.front = { id: "front", name: "the front door", desc: "you're standing at the front door of casuconsulto.click, oz's projects hub. six wings open off the entrance hall: systems, music, games, builds, service, and writing. the whole site is here, if you know how to walk it.", exits: CAT_ORDER.slice(), projects: [] };
+for (const c of CAT_ORDER) {
+  ROOMS[c] = { id: c, name: CATS[c].room, desc: CATS[c].desc, exits: ["front"], projects: [] };
+}
+for (const p of PROJECTS) ROOMS[p.cats[0]].projects.push(p);
+
+let here = "front";
+let inv = [];
+let history = [], hpos = -1;
+
+const log = document.getElementById("log");
+const whereEl = document.getElementById("where");
+const countEl = document.getElementById("count");
+const input = document.getElementById("cmd");
+
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function say(html, cls) {
+  const p = document.createElement("p");
+  if (cls) p.className = cls;
+  p.innerHTML = html;
+  log.appendChild(p);
+  log.scrollTop = log.scrollHeight;
+}
+function sayCmd(text) { say(esc(text), "cmd"); }
+function refreshStatus() {
+  whereEl.textContent = ROOMS[here].name;
+  countEl.textContent = inv.length + " of " + PROJECTS.length;
+}
+function roomProjects(room) {
+  return room.projects.map(p => p.title).join(", ");
+}
+function look(roomId, verbose) {
+  const r = ROOMS[roomId || here];
+  say(esc(r.name), "room");
+  say(esc(r.desc));
+  if (r.projects.length) say("here you can see: " + esc(roomProjects(r)) + ".");
+  else if (roomId === "front" || !roomId) say("no projects sit in the entrance hall itself \u2014 they're all out in the wings.");
+  const exits = r.exits.map(e => ROOMS[e].name.replace(/^the /, "")).join(", ");
+  say("exits: " + esc(exits) + ".", "sys");
+  refreshStatus();
+}
+function findProject(q) {
+  q = q.toLowerCase().trim();
+  if (!q) return null;
+  const hereList = ROOMS[here].projects;
+  const pool = hereList.length ? hereList : PROJECTS;
+  const byId = pool.find(p => p.id === q);
+  if (byId) return { one: byId };
+  const exact = pool.filter(p => p.title.toLowerCase() === q);
+  if (exact.length === 1) return { one: exact[0] };
+  const starts = pool.filter(p => p.title.toLowerCase().startsWith(q));
+  if (starts.length === 1) return { one: starts[0] };
+  const words = q.split(/\s+/);
+  const contains = pool.filter(p => { const t = p.title.toLowerCase(); return words.every(w => t.includes(w)); });
+  if (contains.length === 1) return { one: contains[0] };
+  if (contains.length > 1) return { many: contains };
+  if (starts.length > 1) return { many: starts };
+  /* not here \u2014 maybe it lives in another wing */
+  const elsewhere = PROJECTS.filter(p => { const t = p.title.toLowerCase(); return words.every(w => t.includes(w)); });
+  if (elsewhere.length === 1) return { elsewhere: elsewhere[0] };
+  return null;
+}
+function findRoom(q) {
+  q = q.toLowerCase().trim().replace(/^the\s+/, "").replace(/\s+wing$/, "");
+  if (q === "front" || q === "front door" || q === "entrance" || q === "entrance hall" || q === "hub" || q === "back" || q === "out") return "front";
+  for (const c of CAT_ORDER) if (c === q || CATS[c].label === q) return c;
+  return null;
+}
+function examine(q) {
+  const hit = findProject(q);
+  if (!hit) { say("you don't see any " + esc(q) + " here. try <b>look</b> to see what is in this room."); return; }
+  if (hit.many) { say("which one? " + esc(hit.many.map(p => p.title).join(", ")) + "."); return; }
+  if (hit.elsewhere) { say("the " + esc(hit.elsewhere.title) + " isn't in this wing \u2014 it lives in " + esc(ROOMS[hit.elsewhere.cats[0]].name) + ". go there first."); return; }
+  const p = hit.one;
+  say(esc(p.title), "room");
+  say(esc(p.summary));
+  say("status: " + esc(p.status) + ".", "sys");
+  if (p.tags.length) say("tagged: " + esc(p.tags.join(", ")) + ".", "sys");
+  if (p.url) say("you can <b>open</b> it: <a href=\"" + esc(p.url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(p.url) + "</a>");
+  else say("it has no link yet \u2014 still on the drawing board.", "sys");
+}
+function openIt(q) {
+  const hit = findProject(q);
+  if (!hit) { say("open what? there's no " + esc(q) + " here."); return; }
+  if (hit.many) { say("which one? " + esc(hit.many.map(p => p.title).join(", ")) + "."); return; }
+  if (hit.elsewhere) { say("the " + esc(hit.elsewhere.title) + " isn't in this wing \u2014 it lives in " + esc(ROOMS[hit.elsewhere.cats[0]].name) + ". go there first."); return; }
+  const p = hit.one;
+  if (!p.url) { say("the " + esc(p.title) + " isn't built yet \u2014 there's nothing to open. examine it if you want the sketch."); return; }
+  say("you step through into <a href=\"" + esc(p.url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(p.title) + "</a>. it opens in a new tab; this game stays right where you left it.");
+  window.open(p.url, "_blank", "noopener");
+}
+function takeIt(q) {
+  const hit = findProject(q);
+  if (!hit) { say("take what? there's no " + esc(q) + " here."); return; }
+  if (hit.many) { say("which one? " + esc(hit.many.map(p => p.title).join(", ")) + "."); return; }
+  if (hit.elsewhere) { say("the " + esc(hit.elsewhere.title) + " isn't in this wing \u2014 it lives in " + esc(ROOMS[hit.elsewhere.cats[0]].name) + ". go there first."); return; }
+  const p = hit.one;
+  if (inv.includes(p.id)) { say("you already pocketed the " + esc(p.title) + " calling card."); return; }
+  inv.push(p.id);
+  say("taken. you pocket the " + esc(p.title) + " calling card. (" + inv.length + " of " + PROJECTS.length + ")");
+  if (inv.length === PROJECTS.length) say("that's all 24. you've walked the whole site and collected every card. the front door is yours.", "room");
+  refreshStatus();
+}
+function showMap() {
+  say("the site, as a map:", "room");
+  say("the front door sits in the middle. six wings open off it: <b>systems</b>, <b>music</b>, <b>games</b>, <b>builds</b>, <b>service</b>, <b>writing</b>. every wing leads back to the front door. there are no other passages \u2014 yet.");
+  for (const c of CAT_ORDER) {
+    say(esc(CATS[c].room) + ": " + esc(ROOMS[c].projects.map(p => p.title).join(", ")) + ".");
+  }
+}
+function showHelp() {
+  say("commands the game understands:", "room");
+  say("<b>look</b> \u2014 describe where you are. <b>go &lt;wing&gt;</b> \u2014 walk to a wing, or <b>go back</b> to the front door. <b>map</b> \u2014 the whole layout. <b>examine &lt;project&gt;</b> (or <b>x</b>) \u2014 read about it. <b>open &lt;project&gt;</b> (or <b>visit</b>, <b>use</b>) \u2014 step through to the real page. <b>take &lt;project&gt;</b> (or <b>get</b>) \u2014 pocket its calling card. <b>inventory</b> (or <b>i</b>) \u2014 what you've collected. <b>about</b> \u2014 what this experiment is.");
+  say("you can shorten a project to any words that pick it out \u2014 <b>x markus</b> works, so does <b>open suno</b>. if two projects match, the game asks which one.");
+}
+function showAbout() {
+  say("about this toy:", "room");
+  say("most websites expect you to see them. this one doesn't. it's an experiment in text-first navigation: the parser and the text responses <i>are</i> the interface, not a layer on top of a visual site. same rooms, same projects, same links \u2014 just walked instead of clicked. if it works, it's a way in for anyone the visual site leaves out.");
+}
+function showInventory() {
+  if (!inv.length) { say("your pockets are empty. <b>take</b> a project to pocket its calling card."); return; }
+  const names = inv.map(id => PROJECTS.find(p => p.id === id).title);
+  say("you're carrying " + inv.length + " calling card" + (inv.length === 1 ? "" : "s") + ": " + esc(names.join(", ")) + ".");
+}
+function goTo(q) {
+  const dest = findRoom(q);
+  if (!dest) { say("there's no wing called " + esc(q) + ". the wings are: systems, music, games, builds, service, writing. try <b>map</b>."); return; }
+  if (dest === here) { say("you're already in " + esc(ROOMS[dest].name) + "."); return; }
+  if (dest !== "front" && here !== "front") { say("you can't get there from here \u2014 go back to the front door first."); return; }
+  here = dest;
+  look();
+}
+function run(raw) {
+  const text = raw.trim().replace(/\s+/g, " ");
+  if (!text) return;
+  sayCmd(text);
+  history.unshift(text); hpos = -1;
+  let s = text.toLowerCase().replace(/^(the|a|an)\s+/, "");
+  const stripVerb = (verbs) => {
+    for (const v of verbs) { if (s === v) return ""; if (s.startsWith(v + " ")) return s.slice(v.length + 1); }
+    return null;
+  };
+  let rest;
+  if ((rest = stripVerb(["go to", "go", "walk to", "walk", "enter", "move to"])) !== null) { goTo(rest || "front"); return; }
+  if ((rest = stripVerb(["examine", "x", "look at", "read", "inspect"])) !== null) { if (!rest) look(); else examine(rest); return; }
+  if ((rest = stripVerb(["open", "visit", "use", "enter into"])) !== null) { if (!rest) { say("open what?"); return; } openIt(rest); return; }
+  if ((rest = stripVerb(["take", "get", "collect", "grab", "pocket"])) !== null) { if (!rest) { say("take what?"); return; } takeIt(rest); return; }
+  if (s === "look" || s === "l" || s === "look around" || s === "survey") { look(); return; }
+  if (s === "map") { showMap(); return; }
+  if (s === "inventory" || s === "i" || s === "inv") { showInventory(); return; }
+  if (s === "help" || s === "?" || s === "commands") { showHelp(); return; }
+  if (s === "about") { showAbout(); return; }
+  if (s === "back" || s === "out" || s === "exit" || s === "leave") { goTo("front"); return; }
+  if (s === "north" || s === "south" || s === "east" || s === "west" || s === "up" || s === "down") { say("this site doesn't do compass directions \u2014 the wings have names. try <b>go systems</b>, or <b>map</b> for the layout."); return; }
+  if (s === "hello" || s === "hi" || s === "hey") { say("the site says hello back. it doesn't do small talk, but it does do <b>look</b>."); return; }
+  const roomGuess = findRoom(s);
+  if (roomGuess) { goTo(roomGuess); return; }
+  const projGuess = findProject(s);
+  if (projGuess && projGuess.one) { examine(s); return; }
+  say("i don't understand \u201c" + esc(text) + "\u201d. try <b>help</b> for the commands this game knows.");
+}
+
+document.getElementById("cmdform").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = input.value;
+  input.value = "";
+  run(v);
+  input.focus();
+});
+input.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowUp" && history.length) {
+    e.preventDefault();
+    hpos = Math.min(hpos + 1, history.length - 1);
+    input.value = history[hpos];
+  } else if (e.key === "ArrowDown" && history.length) {
+    e.preventDefault();
+    hpos = Math.max(hpos - 1, -1);
+    input.value = hpos === -1 ? "" : history[hpos];
+  }
+});
+document.querySelectorAll(".chips button").forEach(b => {
+  b.addEventListener("click", () => { run(b.dataset.cmd); input.focus(); });
+});
+
+/* opening */
+say("walk the site", "room");
+say("you arrive at casuconsulto.click with nothing but words. no menus, no mouse, no map pinned to the wall \u2014 just a front door and six wings behind it. type <b>help</b> if you want the commands, or just start with <b>look</b>.");
+look();
+input.focus();
+</script>
+</body>
+</html>
