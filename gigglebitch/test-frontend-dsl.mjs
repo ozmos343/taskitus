@@ -109,6 +109,11 @@ const pieces = [
   extractFn(mainJs, "nudgeAtCaret"),
   extractFn(mainJs, "canonDsl"),
   extractFn(mainJs, "mirrorStackFromText"),
+  extractFn(mainJs, "refreshDslState"),
+  extractFn(mainJs, "syncDsl"),
+  extractLine(mainJs, /let dslDirty = /),
+  extractFn(mainJs, "topLevelLineIndexes"),
+  extractFn(mainJs, "deleteLayerRow"),
   extractLine(mainJs, /let sliderActive = /),
   extractFn(mainJs, "paramEditStart"),
   extractFn(mainJs, "paramEditEnd"),
@@ -149,9 +154,9 @@ const state = { seed: 343, layers: [], definitions: [] };
 const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl",
-  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nfunction scheduleValidate(){}\nfunction renderLayers(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser } = factory(PRESETS, REGISTRY, state, stubEl);
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nfunction scheduleValidate(){}\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser } = factory(PRESETS, REGISTRY, state, stubEl);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -762,6 +767,74 @@ check("stream: a failed stream degrades to buffered, never to a blank canvas (so
   "");
 check("stream: the busy notice is untouched by the streaming change",
   html.includes('id="busy"') && html.includes("rendering…"), "");
+
+// 17. deletion-as-text-edit (Dec 5, 2026) — a row deletion deletes
+// the row's line from the text, and the mirror rebuilds the panel.
+// deleting only the panel model used to let the next mirror
+// resurrect the row. drives the stub textarea; deleteLayerRow is
+// the handler the ✕ button calls.
+function delSetup(text) {
+  const p = parseDSL(text, 343);
+  if (p.errors.length) throw new Error("fixture won't parse: " + p.errors.join("; "));
+  state.layers = p.layers;
+  state.definitions = p.definitions;
+  state.selectedId = p.layers.length ? p.layers[0].id : null;
+  stubEl.value = text;
+  return p.layers;
+}
+let dl = delSetup("layer scanline bands 12\nlayer dither levels 3\n");
+deleteLayerRow(dl[0]);
+check("delete: plain layer line leaves the text", stubEl.value === "layer dither levels 3\n", JSON.stringify(stubEl.value));
+check("delete: plain layer leaves the panel via the mirror", state.layers.length === 1 && state.layers[0].fx === "dither", "layers=" + state.layers.length);
+dl = delSetup("layer ascii palette dense cell 10 as grain\nuse grain\n");
+deleteLayerRow(dl[1]);
+check("delete: use row deletes only the use line", stubEl.value === "layer ascii palette dense cell 10 as grain\n", JSON.stringify(stubEl.value));
+check("delete: use row leaves the named layer", state.layers.length === 1 && state.layers[0].name === "grain", "layers=" + state.layers.length);
+dl = delSetup("block celshade {\n  layer edges mode sobel threshold 30%\n  layer invert\n}\ncelshade blend soft_light 60%\nlayer scanline bands 12\n");
+deleteLayerRow(dl[0]);
+check("delete: block reference deletes only its own line, not the definition",
+  stubEl.value === "block celshade {\n  layer edges mode sobel threshold 30%\n  layer invert\n}\nlayer scanline bands 12\n", JSON.stringify(stubEl.value));
+check("delete: block reference leaves the plain layer", state.layers.length === 1 && state.layers[0].fx === "scanline", "layers=" + state.layers.length);
+dl = delSetup("alias softblur blur mode gaussian radius ?\nsoftblur 12\n");
+deleteLayerRow(dl[0]);
+check("delete: bare alias use deletes only the use line, not the definition",
+  stubEl.value === "alias softblur blur mode gaussian radius ?\n", JSON.stringify(stubEl.value));
+check("delete: bare alias use empties the stack", state.layers.length === 0, "layers=" + state.layers.length);
+dl = delSetup("alias softblur blur mode gaussian radius ?\nlayer softblur radius 12\n");
+deleteLayerRow(dl[0]);
+check("delete: alias layer form deletes only the use line",
+  stubEl.value === "alias softblur blur mode gaussian radius ?\n", JSON.stringify(stubEl.value));
+dl = delSetup("layer dither levels 3\nlayer dither levels 3\n");
+deleteLayerRow(dl[1]);
+check("delete: duplicate lines — deleting the second keeps one", stubEl.value === "layer dither levels 3\n" && state.layers.length === 1, JSON.stringify(stubEl.value));
+dl = delSetup("layer dither levels 3\nlayer dither levels 3\n");
+deleteLayerRow(dl[0]);
+check("delete: duplicate lines — deleting the first keeps one", stubEl.value === "layer dither levels 3\n" && state.layers.length === 1, JSON.stringify(stubEl.value));
+dl = delSetup("block celshade {\n  layer edges mode sobel threshold 30%\n}\ncelshade blend normal\nlayer edges mode sobel threshold 30%\n");
+deleteLayerRow(dl[1]);
+check("delete: a block body line identical to the row survives",
+  stubEl.value === "block celshade {\n  layer edges mode sobel threshold 30%\n}\ncelshade blend normal\n", JSON.stringify(stubEl.value));
+check("delete: the block reference survives that deletion", state.layers.length === 1 && !!state.layers[0].blockRef, "layers=" + state.layers.length);
+dl = delSetup("layer scanline bands 12\nlayer dither levels 3\nlayer moire amp 0.2\n");
+state.selectedId = dl[1].id;
+deleteLayerRow(dl[1]);
+check("delete: selection moves to the neighbour by index",
+  state.selectedId === state.layers[1].id && state.layers[1].fx === "moire", "sel=" + state.selectedId);
+dl = delSetup("layer scanline bands 12\nlayer dither levels 3\n");
+stubEl.value = "layer scanline bands 99\nlayer dither levels 3\n"; // un-applied text edit
+deleteLayerRow(dl[0]);
+check("delete: a row whose line changed in un-applied text is left alone",
+  stubEl.value === "layer scanline bands 99\nlayer dither levels 3\n" && state.layers.length === 2, JSON.stringify(stubEl.value));
+// the mirror resets the dirty flag once the text is applied —
+// without this, the next slider edit cannot write the text and
+// its value is lost at the next mirror (proven by probe, Dec 5).
+setStack("layer scanline bands 12\n");
+stubEl.value = "layer scanline bands 13\n";
+mirrorStackFromText();
+check("mirror: the dirty flag resets once the text is applied", dslDirtyValue() === false, String(dslDirtyValue()));
+state.layers[0].params.bands.v = 20; state.layers[0].params.bands.raw = null; state.layers[0].params.bands.set = true;
+syncDsl();
+check("mirror: a slider edit writes the text after a mirror", stubEl.value.trim() === "layer scanline bands 20", JSON.stringify(stubEl.value));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

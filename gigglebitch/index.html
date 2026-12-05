@@ -2581,6 +2581,13 @@ function mirrorStackFromText() {
   state.selectedId = selIdx < 0 || !state.layers.length ? null : state.layers[Math.min(selIdx, state.layers.length - 1)].id;
   renderLayers();
   scheduleRender();
+  /* the mirror applied the text, so the dirty flag must say so —
+     without this it stays true from the typing that triggered
+     the mirror, and the next slider edit cannot write the text
+     (its value is then lost when the next mirror re-applies the
+     text). refreshDslState recomputes it from the text and the
+     stack as they now are. */
+  refreshDslState();
 }
 
 /* ----- the number-stepping spinner ----- */
@@ -2909,6 +2916,68 @@ function renameName(oldName) {
   onDslInput();
 }
 
+/* the top-level layer lines of a text: blank lines, comments,
+   definition lines and block bodies are not layer lines. a block
+   body line can be identical to a top-level layer line (the
+   cel-shading block's `layer edges ...` next to a top-level edges
+   layer), so a deletion must never match inside a definition. */
+function topLevelLineIndexes(lines) {
+  const idx = new Set();
+  let depth = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (!t || t.startsWith("#")) continue;
+    const toks = t.split(/\s+/);
+    if (depth === 0 && toks[0] === "block" && toks[2] === "{") { depth = 1; continue; }
+    if (depth > 0) { if (t === "}") depth--; continue; }
+    if (toks[0] === "alias") continue;
+    idx.add(i);
+  }
+  return idx;
+}
+
+/* a row deletion is a text edit: the line the row serialises to
+   comes out of the textarea, and the normal validation/mirror
+   path rebuilds the panel and re-renders. deleting only the panel
+   model would let the next mirror resurrect the row — the text
+   still holds the line, and the text is the source of truth. the
+   match is on the canonicalised serialised line, so a block
+   reference deletes only its own line (the definition is `block
+   ...`, a different line) and an alias use deletes only its use
+   site, never the definition. duplicates delete the Nth matching
+   line, where N counts the identical rows above this one. when
+   the row's line is not in the text — the text holds un-applied
+   edits that changed it — nothing is deleted and the user is told
+   to apply the text first; deleting the wrong line would be worse
+   than deleting none. */
+function deleteLayerRow(layer) {
+  const canon = (s) => s.trim().replace(/\s+/g, " ");
+  const want = canon(layerToLine(layer));
+  let nth = 0;
+  for (const l of state.layers) {
+    if (l === layer) break;
+    if (canon(layerToLine(l)) === want) nth++;
+  }
+  const lines = dslTextEl.value.split("\n");
+  const top = topLevelLineIndexes(lines);
+  let seen = -1, at = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (!top.has(i)) continue;
+    if (canon(lines[i]) === want) {
+      seen++;
+      if (seen === nth) { at = i; break; }
+    }
+  }
+  if (at < 0) {
+    toast("that row's line isn't in the text — apply the text edits first");
+    return;
+  }
+  lines.splice(at, 1);
+  dslTextEl.value = lines.join("\n");
+  onDslInput();
+  mirrorStackFromText();
+}
+
 function renderLayers() {
   renderDefinitions();
   layerListEl.innerHTML = "";
@@ -2978,11 +3047,7 @@ function renderLayers() {
     const delBtn = document.createElement("button");
     delBtn.className = "icon-btn"; delBtn.type = "button"; delBtn.textContent = "✕";
     delBtn.title = "Delete layer";
-    delBtn.addEventListener("click", () => {
-      state.layers.splice(layerIndex(layer.id), 1);
-      if (state.selectedId === layer.id) state.selectedId = null;
-      renderLayers(); scheduleRender(); syncDsl();
-    });
+    delBtn.addEventListener("click", () => { deleteLayerRow(layer); });
     head.append(handle, idx, nameBtn, onBtn, dupBtn, delBtn);
     li.appendChild(head);
 
