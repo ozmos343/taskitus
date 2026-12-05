@@ -1478,11 +1478,94 @@ function toast(msg) {
 }
 
 /* ---------------- rendering (via the api) ----------------
-   every render is POST /render with the image + the stack as DSL.
+   every preview render is POST /preview/stream with the image +
+   the stack as DSL. the api answers multipart/x-mixed-replace:
+   one ~400px jpeg per layer (the accumulator after that layer),
+   then a final 800px png byte-identical to buffered /render.
+   each part is drawn the moment it parses, so the canvas visibly
+   morphs through the layers instead of popping in at the end.
+   anything wrong with the stream — endpoint missing, sidecar
+   down, plain non-multipart body, a part that never completes —
+   falls back to the old buffered POST /render path, never to a
+   blank canvas or an error. export is untouched (full-res /render).
    previews upload the image downscaled to WORK_MAX as a jpeg;
-   export uploads at full resolution (EXPORT_MAX cap). the api
-   resolves ranges and randoms from the seed, so re-rolling the
-   seed is rolling a new variation, exactly as before. */
+   the api resolves ranges and randoms from the seed, so re-rolling
+   the seed is rolling a new variation, exactly as before. */
+
+/* multipart/x-mixed-replace parsing — pure bytes in, parts out, no
+   DOM: the node harness drives this directly on canned bodies.
+   feed() takes Uint8Array chunks in arrival order and calls onPart
+   ({contentType, bytes}) for each complete part, in order, the
+   moment its closing boundary arrives. a boundary split across
+   two chunks is fine — the unparsed tail is kept until it resolves.
+   headers are read up to the blank line; the body runs to the next
+   CRLF + boundary (LF-only separators tolerated). the preamble
+   before the first boundary is discarded. */
+function mixedReplaceBoundary(contentType) {
+  // no quotes inside the regex: the node harness extracts this function
+  // with a string-aware (not regex-aware) brace matcher, and a quote
+  // inside a regex literal throws its string tracking off.
+  const m = /boundary=([^;]+)/i.exec(contentType || "");
+  if (!m) return null;
+  let b = m[1].trim();
+  if (b.length >= 2 && b[0] === '"' && b[b.length - 1] === '"') b = b.slice(1, -1);
+  return b || null;
+}
+function createMixedReplaceParser(boundary, onPart) {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const delim = enc.encode("--" + boundary);
+  const crlfDelim = enc.encode("\r\n--" + boundary);
+  const lfDelim = enc.encode("\n--" + boundary);
+  const crlf2 = enc.encode("\r\n\r\n"), lf2 = enc.encode("\n\n");
+  function findBytes(hay, needle, from) {
+    outer: for (let i = from || 0; i + needle.length <= hay.length; i++) {
+      for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer;
+      return i;
+    }
+    return -1;
+  }
+  function concatBytes(a, b) {
+    const out = new Uint8Array(a.length + b.length);
+    out.set(a, 0); out.set(b, a.length);
+    return out;
+  }
+  let buf = new Uint8Array(0);
+  let afterDelim = false, done = false;
+  function feed(chunk) {
+    if (done) return;
+    if (chunk && chunk.length) buf = concatBytes(buf, chunk);
+    for (;;) {
+      if (!afterDelim) {
+        const p = findBytes(buf, delim, 0);
+        if (p < 0) {
+          if (buf.length > delim.length) buf = buf.slice(buf.length - delim.length);
+          return;
+        }
+        buf = buf.slice(p + delim.length);
+        afterDelim = true;
+      }
+      if (buf.length < 2) return;
+      if (buf[0] === 45 && buf[1] === 45) { done = true; return; } // "--" ends the stream
+      if (buf[0] === 13 && buf[1] === 10) buf = buf.slice(2);
+      else if (buf[0] === 10) buf = buf.slice(1);
+      let he = findBytes(buf, crlf2, 0), hlen = 4;
+      if (he < 0) { he = findBytes(buf, lf2, 0); hlen = 2; }
+      if (he < 0) return; // headers not complete yet
+      const head = dec.decode(buf.slice(0, he));
+      const cm = /content-type:\s*([^\r\n;]+)/i.exec(head);
+      const contentType = cm ? cm[1].trim().toLowerCase() : "";
+      const bodyStart = he + hlen;
+      let end = findBytes(buf, crlfDelim, bodyStart), sepLen = crlfDelim.length;
+      if (end < 0) { end = findBytes(buf, lfDelim, bodyStart); sepLen = lfDelim.length; }
+      if (end < 0) return; // body not complete yet
+      onPart({ contentType, bytes: buf.slice(bodyStart, end) });
+      buf = buf.slice(end + sepLen);
+      afterDelim = true; // buf now starts right after "--boundary"
+    }
+  }
+  return { feed };
+}
+
 let renderToken = 0, renderTimer = null;
 function scheduleRender() {
   clearTimeout(renderTimer);
@@ -1498,6 +1581,72 @@ function drawOriginal() {
     stage.width = state.srcPreview.width; stage.height = state.srcPreview.height;
   }
   stageCtx.drawImage(state.srcPreview, 0, 0);
+}
+/* one preview render over /preview/stream. returns {frames, sawFinal,
+   firstFrameMs} when the canvas holds the final png, or null when the
+   caller should fall back to buffered /render. null covers: fetch
+   throwing (api unreachable), a non-ok status (endpoint not shipped
+   yet — 404), a body that isn't multipart and isn't an image, no
+   boundary, and a stream that dies or ends before the final png
+   part. a plain image/* body is the api's sidecar-down fallback —
+   one frame, done, no /render retry. parts draw in arrival order;
+   a stale token cancels the reader and returns null. */
+async function renderStreamed(fd, token) {
+  let res;
+  try {
+    res = await fetch(API_BASE + "/preview/stream", { method: "POST", body: fd });
+  } catch (e) { return null; }
+  if (token !== renderToken) { try { if (res.body) res.body.cancel(); } catch (e) {} return null; }
+  if (!res.ok) return null;
+  const ct = (res.headers.get("content-type") || "").toLowerCase();
+  const startedAt = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+  const now = () => ((typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now()) - startedAt;
+  if (ct.indexOf("image/") === 0) {
+    try {
+      const bmp = await createImageBitmap(await res.blob());
+      if (token !== renderToken) { bmp.close(); return null; }
+      if (state.resultBitmap) state.resultBitmap.close();
+      state.resultBitmap = bmp;
+      drawBitmap(bmp);
+      return { frames: 1, sawFinal: true, firstFrameMs: Math.round(now()) };
+    } catch (e) { return null; }
+  }
+  if (ct.indexOf("multipart/") !== 0 || !res.body) return null;
+  const boundary = mixedReplaceBoundary(res.headers.get("content-type") || "");
+  if (!boundary) return null;
+  let frames = 0, sawFinal = false, firstFrameMs = null;
+  const pending = [];
+  const parser = createMixedReplaceParser(boundary, (part) => pending.push(part));
+  async function drain() {
+    while (pending.length) {
+      const part = pending.shift();
+      let bmp;
+      try { bmp = await createImageBitmap(new Blob([part.bytes], { type: part.contentType || "image/jpeg" })); }
+      catch (e) { continue; }
+      if (token !== renderToken) { bmp.close(); return false; }
+      if (frames === 0) firstFrameMs = Math.round(now());
+      frames++;
+      if (part.contentType === "image/png") sawFinal = true;
+      if (state.resultBitmap) state.resultBitmap.close();
+      state.resultBitmap = bmp;
+      drawBitmap(bmp);
+    }
+    return true;
+  }
+  try {
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (token !== renderToken) { try { reader.cancel(); } catch (e) {} return null; }
+      if (done) break;
+      parser.feed(value);
+      if (!await drain()) return null;
+    }
+    if (!await drain()) return null;
+  } catch (e) {
+    return sawFinal ? { frames, sawFinal, firstFrameMs } : null;
+  }
+  return sawFinal ? { frames, sawFinal, firstFrameMs } : null;
 }
 async function renderNow() {
   if (!state.srcBlob || !state.previewBlob) return;
@@ -1515,6 +1664,16 @@ async function renderNow() {
     fd.append("image", state.previewBlob, "preview.jpg");
     fd.append("dsl", stackToDSL());
     fd.append("seed", String(state.seed));
+    const streamed = await renderStreamed(fd, token);
+    if (token !== renderToken) return;
+    if (streamed) {
+      const bmp = state.resultBitmap;
+      readoutEl.textContent = bmp.width + "×" + bmp.height + " · seed " + state.seed + " · " +
+        on.length + "/" + state.layers.length + " layers on · via api · streamed " +
+        streamed.frames + " frame" + (streamed.frames === 1 ? "" : "s") +
+        (streamed.firstFrameMs === null ? "" : ", first in " + streamed.firstFrameMs + "ms");
+      return;
+    }
     const res = await fetch(API_BASE + "/render", { method: "POST", body: fd });
     if (token !== renderToken) return;
     if (!res.ok) {

@@ -130,6 +130,8 @@ const pieces = [
   extractFn(mainJs, "builderSessionExpired"),
   extractFn(mainJs, "builderTurnPayload"),
   extractFn(mainJs, "builderPreviewUrl"),
+  extractFn(mainJs, "mixedReplaceBoundary"),
+  extractFn(mainJs, "createMixedReplaceParser"),
 ].join("\n");
 
 // bundle + registry as the page would see them
@@ -148,8 +150,8 @@ const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nfunction scheduleValidate(){}\nfunction renderLayers(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl } = factory(PRESETS, REGISTRY, state, stubEl);
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser } = factory(PRESETS, REGISTRY, state, stubEl);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -380,7 +382,7 @@ const fb = factory(PRESETS, null, { seed: 343, layers: [], definitions: [] }, st
 const fbEffects = fb.regEffects().map((e) => e.name);
 check("FX fallback offers blur/edges/invert (registry down)",
   ["blur", "edges", "invert"].every((n) => fbEffects.includes(n)), fbEffects.join(","));
-check("live registry lists 21 effects", regEffects().length === 21, "got " + regEffects().length);
+check("live registry lists every effect the registry advertises", regEffects().length === REGISTRY.effects.length, "got " + regEffects().length + ", registry has " + REGISTRY.effects.length);
 // nudging the new params follows the registry ranges
 function nudgeAt(text, caret, dir) {
   stubEl.value = text;
@@ -684,6 +686,82 @@ check("mirror keeps definitions verbatim (stackToDSL includes them)", (() => {
 })(), stackToDSL());
 check("registry keywords now include block, alias, ?", REGISTRY.keywords.some((k) => k.name === "block") && REGISTRY.keywords.some((k) => k.name === "alias") && REGISTRY.keywords.some((k) => k.name === "?"), REGISTRY.keywords.map((k) => k.name).join(","));
 check("dsl_syntax teaches blocks + aliases", /block/.test(REGISTRY.dsl_syntax) && /alias/.test(REGISTRY.dsl_syntax) && /sealed/.test(REGISTRY.dsl_syntax), REGISTRY.dsl_syntax.slice(0, 120));
+
+// 16. preview streaming (Dec 5, 2026) — the multipart/x-mixed-replace
+// parser renderNow draws from, driven on canned bodies. the parser is
+// pure bytes in / parts out; drawing (createImageBitmap) stays in the
+// browser, so the live-API check covers the draw side instead.
+const enc16 = new TextEncoder();
+function cannedStream(boundary, parts) {
+  const chunks = [];
+  for (const p of parts) {
+    chunks.push(enc16.encode("--" + boundary + "\r\nContent-Type: " + p.type + "\r\nContent-Length: " + p.bytes.length + "\r\n\r\n"));
+    chunks.push(p.bytes);
+    chunks.push(enc16.encode("\r\n"));
+  }
+  chunks.push(enc16.encode("--" + boundary + "--\r\n"));
+  const total = chunks.reduce((n, c) => n + c.length, 0);
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}
+function collectParts(body, chunkSizes) {
+  const got = [];
+  const parser = createMixedReplaceParser("frame-boundary", (part) => got.push(part));
+  if (!chunkSizes) { parser.feed(body); return got; }
+  let o = 0;
+  for (const n of chunkSizes) { parser.feed(body.slice(o, o + n)); o += n; }
+  if (o < body.length) parser.feed(body.slice(o));
+  return got;
+}
+const streamParts = [
+  { type: "image/jpeg", bytes: new Uint8Array([1, 2, 3]) },
+  { type: "image/jpeg", bytes: new Uint8Array([4, 5]) },
+  { type: "image/png", bytes: new Uint8Array([6, 7, 8, 9]) },
+];
+const canned = cannedStream("frame-boundary", streamParts);
+function partsMatch(got) {
+  return got.length === 3
+    && got[0].contentType === "image/jpeg" && got[0].bytes.join(",") === "1,2,3"
+    && got[1].contentType === "image/jpeg" && got[1].bytes.join(",") === "4,5"
+    && got[2].contentType === "image/png" && got[2].bytes.join(",") === "6,7,8,9";
+}
+check("stream: canned body parses to 3 frames in order (jpeg, jpeg, final png)",
+  partsMatch(collectParts(canned)), JSON.stringify(collectParts(canned).map((p) => p.contentType)));
+check("stream: 7-byte chunks parse identically (boundaries split across feeds)",
+  partsMatch(collectParts(canned, Array(Math.ceil(canned.length / 7)).fill(7))), "");
+check("stream: 1-byte chunks parse identically",
+  partsMatch(collectParts(canned, Array(canned.length).fill(1))), "");
+check("stream: a feed ending mid-boundary still resolves",
+  partsMatch(collectParts(canned, [canned.indexOf(45, 30) + 3])), "");
+check("stream: trailing -- end marker yields no phantom part",
+  collectParts(canned).length === 3, "");
+check("stream: empty stream (just --boundary--) yields no parts",
+  collectParts(cannedStream("frame-boundary", [])).length === 0, "");
+check("stream: preamble junk before the first boundary is discarded",
+  (() => {
+    const junk = enc16.encode("preamble\r\n");
+    const body = new Uint8Array(junk.length + canned.length);
+    body.set(junk, 0); body.set(canned, junk.length);
+    return partsMatch(collectParts(body));
+  })(), "");
+check("stream: boundary reads from the response content-type, quoted or bare",
+  mixedReplaceBoundary("multipart/x-mixed-replace; boundary=frame-boundary") === "frame-boundary"
+  && mixedReplaceBoundary('multipart/x-mixed-replace; boundary="frame-boundary"') === "frame-boundary"
+  && mixedReplaceBoundary("multipart/x-mixed-replace; boundary=frame-boundary; charset=utf-8") === "frame-boundary"
+  && mixedReplaceBoundary("image/png") === null, "");
+check("stream: renderNow tries /preview/stream first, falls back to buffered /render",
+  html.includes('fetch(API_BASE + "/preview/stream"') && html.includes('fetch(API_BASE + "/render"'),
+  "");
+check("stream: export still uses buffered /render only (no stream on the export path)",
+  (html.match(/fetch\(API_BASE \+ "\/preview\/stream"/g) || []).length === 1
+  && (html.match(/API_BASE \+ "\/render"/g) || []).length === 2, "");
+check("stream: a failed stream degrades to buffered, never to a blank canvas (source)",
+  mainJs.includes("if (streamed) {") && mainJs.includes("const res = await fetch(API_BASE + \"/render\""),
+  "");
+check("stream: the busy notice is untouched by the streaming change",
+  html.includes('id="busy"') && html.includes("rendering…"), "");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
