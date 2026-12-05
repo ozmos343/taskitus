@@ -1517,49 +1517,67 @@ function createMixedReplaceParser(boundary, onPart) {
   const crlfDelim = enc.encode("\r\n--" + boundary);
   const lfDelim = enc.encode("\n--" + boundary);
   const crlf2 = enc.encode("\r\n\r\n"), lf2 = enc.encode("\n\n");
-  function findBytes(hay, needle, from) {
-    outer: for (let i = from || 0; i + needle.length <= hay.length; i++) {
-      for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer;
+  // growable buffer, not concat-per-feed: the first version copied the
+  // whole accumulated body on every chunk (894kb in 1kb chunks cost
+  // ~1.3s of parse time — enough to eat the first-frame budget).
+  // appends are amortised, consumes are one native memmove per part,
+  // and the body-end scan resumes where the last feed left off.
+  let cap = 65536, buf = new Uint8Array(cap), len = 0;
+  function grow(need) {
+    while (cap < need) cap *= 2;
+    const next = new Uint8Array(cap);
+    next.set(buf.subarray(0, len), 0);
+    buf = next;
+  }
+  function append(chunk) {
+    if (len + chunk.length > cap) grow(len + chunk.length);
+    buf.set(chunk, len); len += chunk.length;
+  }
+  function consume(n) { buf.copyWithin(0, n, len); len -= n; }
+  function findBytes(needle, from) {
+    outer: for (let i = from || 0; i + needle.length <= len; i++) {
+      for (let j = 0; j < needle.length; j++) if (buf[i + j] !== needle[j]) continue outer;
       return i;
     }
     return -1;
   }
-  function concatBytes(a, b) {
-    const out = new Uint8Array(a.length + b.length);
-    out.set(a, 0); out.set(b, a.length);
-    return out;
-  }
-  let buf = new Uint8Array(0);
-  let afterDelim = false, done = false;
+  let afterDelim = false, done = false, scanPos = 0;
   function feed(chunk) {
     if (done) return;
-    if (chunk && chunk.length) buf = concatBytes(buf, chunk);
+    if (chunk && chunk.length) append(chunk);
     for (;;) {
       if (!afterDelim) {
-        const p = findBytes(buf, delim, 0);
+        const p = findBytes(delim, 0);
         if (p < 0) {
-          if (buf.length > delim.length) buf = buf.slice(buf.length - delim.length);
+          if (len > delim.length) { consume(len - delim.length); }
           return;
         }
-        buf = buf.slice(p + delim.length);
+        consume(p + delim.length);
         afterDelim = true;
       }
-      if (buf.length < 2) return;
+      if (len < 2) return;
       if (buf[0] === 45 && buf[1] === 45) { done = true; return; } // "--" ends the stream
-      if (buf[0] === 13 && buf[1] === 10) buf = buf.slice(2);
-      else if (buf[0] === 10) buf = buf.slice(1);
-      let he = findBytes(buf, crlf2, 0), hlen = 4;
-      if (he < 0) { he = findBytes(buf, lf2, 0); hlen = 2; }
+      if (buf[0] === 13 && buf[1] === 10) consume(2);
+      else if (buf[0] === 10) consume(1);
+      let he = findBytes(crlf2, 0), hlen = 4;
+      if (he < 0) { he = findBytes(lf2, 0); hlen = 2; }
       if (he < 0) return; // headers not complete yet
       const head = dec.decode(buf.slice(0, he));
       const cm = /content-type:\s*([^\r\n;]+)/i.exec(head);
       const contentType = cm ? cm[1].trim().toLowerCase() : "";
       const bodyStart = he + hlen;
-      let end = findBytes(buf, crlfDelim, bodyStart), sepLen = crlfDelim.length;
-      if (end < 0) { end = findBytes(buf, lfDelim, bodyStart); sepLen = lfDelim.length; }
-      if (end < 0) return; // body not complete yet
+      if (scanPos < bodyStart) scanPos = bodyStart;
+      let end = findBytes(crlfDelim, scanPos), sepLen = crlfDelim.length;
+      if (end < 0) { end = findBytes(lfDelim, scanPos); sepLen = lfDelim.length; }
+      if (end < 0) {
+        // resume the search just before where new data could start a
+        // delimiter, instead of re-scanning the whole body next feed.
+        scanPos = Math.max(bodyStart, len - crlfDelim.length + 1);
+        return;
+      }
       onPart({ contentType, bytes: buf.slice(bodyStart, end) });
-      buf = buf.slice(end + sepLen);
+      consume(end + sepLen);
+      scanPos = 0;
       afterDelim = true; // buf now starts right after "--boundary"
     }
   }
