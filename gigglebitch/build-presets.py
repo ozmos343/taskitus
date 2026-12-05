@@ -92,7 +92,7 @@ def main():
             for n in names) +
         "\n</div>\n</main>\n"
         "<footer><p><span class=\"mono\">gigglebitch</span> — a layer composer over "
-        "the glitche engine's effects: the same 18 effects, 7 blend modes and "
+        "the gigglebitch engine's effects: the same 21 effects, 20 blend modes and "
         ".glitch format as the Python pipeline, re-implemented for the browser.</p></footer>\n")
     (out / "index.html").write_text(page("presets", style, index_body))
 

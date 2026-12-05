@@ -1,0 +1,552 @@
+// Node harness: extract the frontend's pure DSL functions from index.html
+// and test them against the bundle + the API registry. No DOM needed:
+// the editor's DOM-facing parts (slotItems, highlightDSL, the completion
+// popup) are NOT covered here — they get a browser check. nudgeAtCaret
+// runs against a stub textarea.
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+
+const HOME = homedir();
+const html = readFileSync(`${HOME}/workspace/vercel-apps/gigglebitch/index.html`, "utf8");
+const mainJs = html.match(/<script>([\s\S]*?)<\/script>/g)
+  .map((s) => s.replace(/^<script>/, "").replace(/<\/script>$/, ""))
+  .find((s) => s.includes("const FX = "));
+
+// --- extract a top-level const/function source by brace matching ---
+function extract(src, startRe) {
+  const m = src.match(startRe);
+  if (!m) throw new Error("not found: " + startRe);
+  let i = m.index + m[0].length;
+  let depth = 0, started = false;
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (c === "{") { depth++; started = true; }
+    else if (c === "}") { depth--; if (started && depth === 0) { i++; break; } }
+  }
+  return src.slice(m.index, i);
+}
+function extractLine(src, startRe) {
+  const m = src.match(startRe);
+  if (!m) throw new Error("not found: " + startRe);
+  const end = src.indexOf(";\n", m.index);
+  return src.slice(m.index, end + 1);
+}
+function extractArray(src, startRe) {
+  const m = src.match(startRe);
+  if (!m) throw new Error("not found: " + startRe);
+  const end = src.indexOf("];", m.index);
+  return src.slice(m.index, end + 2);
+}
+function extractFn(src, name) {
+  return extract(src, new RegExp(`function ${name}\\s*\\(`));
+}
+function extractConst(src, name) {
+  return extract(src, new RegExp(`const ${name} = `));
+}
+
+const pieces = [
+  extractConst(mainJs, "PALETTES"),
+  extractLine(mainJs, /const PALETTE_KEYS = /),
+  extractArray(mainJs, /const BLENDS = /),
+  extractArray(mainJs, /const DETECTORS = /),
+  extractConst(mainJs, "FX"),
+  extractFn(mainJs, "mulberry32"),
+  extractFn(mainJs, "makeRng"),
+  extractLine(mainJs, /const clamp = /),
+  extractLine(mainJs, /const clamp01 = /),
+  extractFn(mainJs, "fmtNum"),
+  extractFn(mainJs, "stepCount"),
+  extractFn(mainJs, "sampleRange"),
+  extractFn(mainJs, "defaultStored"),
+  extractFn(mainJs, "newLayer"),
+  extractFn(mainJs, "cloneLayer"),
+  extractFn(mainJs, "parseNumToken"),
+  extractFn(mainJs, "parseValueToken"),
+  extractFn(mainJs, "parseDSL"),
+  extractFn(mainJs, "layerToLine"),
+  extractFn(mainJs, "stackToDSL"),
+  extractFn(mainJs, "resolveAllRanges"),
+  extractFn(mainJs, "parseRange"),
+  extractFn(mainJs, "isNumToken"),
+  extractFn(mainJs, "classifyLine"),
+  extractFn(mainJs, "currentLineInfo"),
+  extractLine(mainJs, /const BLEND_SEMANTICS = /),
+  extractFn(mainJs, "blendSection"),
+  extractFn(mainJs, "escHtml"),
+  extractFn(mainJs, "docStripHtml"),
+  extractFn(mainJs, "describeAtCaret"),
+  extractFn(mainJs, "scrollTopForItem"),
+  extractFn(mainJs, "moveCompletionSel"),
+  extractFn(mainJs, "stepNumText"),
+  extractFn(mainJs, "findNumberAt"),
+  extractFn(mainJs, "numberSpanAtCaret"),
+  extractFn(mainJs, "nudgeAtCaret"),
+  extractFn(mainJs, "canonDsl"),
+  extractFn(mainJs, "mirrorStackFromText"),
+  extractLine(mainJs, /let sliderActive = /),
+  extractFn(mainJs, "paramEditStart"),
+  extractFn(mainJs, "paramEditEnd"),
+  extractFn(mainJs, "regEffects"),
+  extractFn(mainJs, "regEffect"),
+  extractFn(mainJs, "isEffect"),
+  extractFn(mainJs, "regParam"),
+  extractFn(mainJs, "isParamOf"),
+  extractFn(mainJs, "regBlends"),
+  extractFn(mainJs, "regPalettes"),
+  extractFn(mainJs, "regKeywords"),
+  extractFn(mainJs, "regDetectors"),
+  extractLine(mainJs, /const BUILDER_LS_USER = /),
+  extractLine(mainJs, /const BUILDER_LS_SESSION = /),
+  extractLine(mainJs, /const BUILDER_TTL_MS = /),
+  extractLine(mainJs, /const BUILDER_MAX_TURNS = /),
+  extractFn(mainJs, "builderWebUserId"),
+  extractFn(mainJs, "builderStoredSessionParse"),
+  extractFn(mainJs, "builderSessionExpired"),
+  extractFn(mainJs, "builderTurnPayload"),
+  extractFn(mainJs, "builderPreviewUrl"),
+].join("\n");
+
+// bundle + registry as the page would see them
+const bundleSrc = html.match(/const BUILTIN_PRESETS = (\{.*?\});\n/s)[1];
+const PRESETS = JSON.parse(bundleSrc);
+const REGISTRY = JSON.parse(readFileSync(`${HOME}/workspace/gigglebitch-api/primitives.json`, "utf8"));
+
+let layerSeq = 0;
+const state = { seed: 343, layers: [] };
+
+// the extracted code references PRESETS / REGISTRY / state as globals;
+// run it inside a factory so its consts stay contained and the
+// functions come back as an object. the nudge tests drive a stub
+// textarea; onDslInput/scheduleRender are no-ops there.
+const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
+  setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
+const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl",
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nfunction scheduleValidate(){}\nfunction renderLayers(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, paramEditStart, paramEditEnd, regEffects, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl } = factory(PRESETS, REGISTRY, state, stubEl);
+
+let pass = 0, fail = 0;
+function check(name, ok, extra = "") {
+  if (ok) { pass++; console.log("pass  " + name + "  " + extra); }
+  else { fail++; console.log("FAIL  " + name + "  " + extra); }
+}
+
+// 1. every bundled preset parses clean and round-trips
+let rtFail = [];
+for (const [name, text] of Object.entries(PRESETS)) {
+  const p = parseDSL(text, 343);
+  if (p.errors.length) { rtFail.push(name + ": parse: " + p.errors.join("; ")); continue; }
+  state.layers = p.layers;
+  const back = stackToDSL();
+  if (back !== text && back !== text + "\n" && back.replace(/\n$/, "") !== text.replace(/\n$/, "")) {
+    rtFail.push(name + ": round-trip differs:\n  in:  " + JSON.stringify(text) + "\n  out: " + JSON.stringify(back));
+  }
+}
+check("all 77 bundled presets parse + round-trip", rtFail.length === 0, rtFail.slice(0, 3).join("\n") || "");
+
+// 2. v2 features
+function parseOk(text) {
+  const p = parseDSL(text, 343);
+  return { p, ok: p.errors.length === 0 };
+}
+let t = parseOk("layer ascii palette dense detector lightness cell 10 as grain\nuse grain\n");
+check("named layer as/use", t.ok && t.p.layers.length === 2 && t.p.layers[0].name === "grain" && t.p.layers[1].use === "grain", JSON.stringify(t.p.errors));
+t = parseOk("layer grain as ascii palette dense cell 10\nuse grain\n");
+check("name-first layer", t.ok && t.p.layers[0].nameFirst && t.p.layers[0].name === "grain", JSON.stringify(t.p.errors));
+t = parseOk("use preset vhs_ghost\n");
+check("use preset", t.ok && t.p.layers[0].usePreset === "vhs_ghost", JSON.stringify(t.p.errors));
+t = parseOk("layer ghost_ascii palette dense dim 35% fade screen 80%\n");
+check("% values + fade %", t.ok && Math.abs(t.p.layers[0].params.dim.v - 0.35) < 1e-9 && Math.abs(t.p.layers[0].opacity - 0.8) < 1e-9 && t.p.layers[0].params.dim.raw === "35%" && t.p.layers[0].opacityRaw === "80%", JSON.stringify(t.p.errors));
+t = parseOk("layer feedback decay 1/2 fade overlay 1/2\n");
+check("fractions", t.ok && Math.abs(t.p.layers[0].params.decay.v - 0.5) < 1e-9 && Math.abs(t.p.layers[0].opacity - 0.5) < 1e-9, JSON.stringify(t.p.errors));
+t = parseOk("layer ascii palette dense cell 10px\n");
+check("px value", t.ok && t.p.layers[0].params.cell.v === 10 && t.p.layers[0].params.cell.raw === "10px", JSON.stringify(t.p.errors));
+// 2b. new effects (Dec 5, 2026): blur, edges, invert
+t = parseOk("layer blur mode gaussian radius 8\n");
+check("blur parses (mode + radius)", t.ok && t.p.layers[0].fx === "blur" && t.p.layers[0].params.mode.v === "gaussian" && t.p.layers[0].params.radius.v === 8, JSON.stringify(t.p.errors));
+t = parseOk("layer blur mode motion radius 16 angle 45\n");
+check("blur motion parses (angle)", t.ok && t.p.layers[0].params.angle.v === 45, JSON.stringify(t.p.errors));
+t = parseOk("layer blur mode box radius 12px\n");
+check("blur radius takes px", t.ok && t.p.layers[0].params.radius.v === 12 && t.p.layers[0].params.radius.raw === "12px", JSON.stringify(t.p.errors));
+t = parseOk("layer edges mode sobel threshold 50%\n");
+check("edges parses (mode + threshold %)", t.ok && t.p.layers[0].fx === "edges" && Math.abs(t.p.layers[0].params.threshold.v - 0.5) < 1e-9 && t.p.layers[0].params.threshold.raw === "50%", JSON.stringify(t.p.errors));
+t = parseOk("layer edges mode laplacian invert true\n");
+check("edges invert bool parses", t.ok && t.p.layers[0].params.invert.v === true, JSON.stringify(t.p.errors));
+t = parseOk("layer invert\n");
+check("invert parses with no params", t.ok && t.p.layers[0].fx === "invert", JSON.stringify(t.p.errors));
+t = parseOk("layer edges mode sobel\nlayer invert blend screen 50%\nlayer blur mode gaussian radius 8\n");
+check("cel-shading stack parses (edges + invert + blur)", t.ok && t.p.layers.length === 3, JSON.stringify(t.p.errors));
+state.layers = t.p.layers;
+check("cel-shading stack round-trips", stackToDSL().trim() === "layer edges mode sobel\nlayer invert blend screen 50%\nlayer blur mode gaussian radius 8", stackToDSL());
+check("newLayer blur has mode/radius/angle", (() => { const l = newLayer("blur"); return !!(l.params.mode && l.params.radius && l.params.angle); })(), "");
+check("newLayer invert has no params", Object.keys(newLayer("invert").params).length === 0, "");
+t = parseOk("layer ascii palette dense mode density\n");
+check("mode word round-trips via extra", t.ok && t.p.layers[0].extra.mode === "density", JSON.stringify(t.p.errors));
+state.layers = t.p.layers;
+check("mode word serialises back", stackToDSL().trim() === "layer ascii palette dense mode density", stackToDSL());
+t = parseOk("layer scanline bands 8..24 fade normal\n# a comment\n\nlayer dither levels 3\n");
+check("ranges + comments + blank lines", t.ok && t.p.layers.length === 2 && t.p.layers[0].params.bands.range !== null, JSON.stringify(t.p.errors));
+t = parseOk("layer channel_shift amount 0.03..0.07 fade screen 0.85\n");
+check("float range round-trips raw", t.ok && t.p.layers[0].params.amount.raw === "0.03..0.07", JSON.stringify(t.p.errors));
+state.layers = t.p.layers;
+check("serialiser preserves written form", stackToDSL().trim() === "layer channel_shift amount 0.03..0.07 fade screen 0.85");
+
+// 3. errors
+t = parseDSL("layer nosuchfx bands 3\n", 343);
+check("unknown effect errors", t.errors.length === 1 && /unknown effect/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("scanline bands 3\n", 343);
+check("bare effect gets the layer hint", t.errors.length === 1 && /a layer line reads/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("layer scanline bands 3 fade nosuchblend\n", 343);
+check("unknown blend errors", t.errors.length === 1 && /unknown blend/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("use grain\n", 343);
+check("use of undefined name errors", t.errors.length === 1 && /unknown layer name/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("use preset nosuchpreset\n", 343);
+check("use of unknown preset errors", t.errors.length === 1 && /unknown preset/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("layer scanline bands 3 as dup\nlayer dither levels 2 as dup\n", 343);
+check("duplicate name errors", t.errors.length === 1 && /already used/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("layer scanline bands 3\nuse later\nlayer dither levels 2 as later\n", 343);
+check("use-before-definition errors", t.errors.length === 1 && /defined before/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL(Array.from({ length: 21 }, () => "layer dither levels 2").join("\n") + "\n", 343);
+check("21 layers errors (20 cap)", t.errors.length === 1 && /more than 20/.test(t.errors[0]), t.errors.join(";"));
+
+// 4. slider edit clears raw -> serialiser writes the new plain value
+t = parseOk("layer ghost_ascii palette dense dim 35% fade screen 80%\n");
+const layer = t.p.layers[0];
+layer.params.dim.v = 0.42; layer.params.dim.raw = null; // what the slider apply() does
+layer.opacity = 0.9; layer.opacityRaw = null; // what setFade() does
+check("edited layer serialises plain", layerToLine(layer) === "layer ghost_ascii palette dense dim 0.42 fade screen 0.9", layerToLine(layer));
+
+// 5. classifyLine roles
+function roles(line) { return classifyLine(line).map((w) => w.role + ":" + w.text).join(" "); }
+check("classify layer line", roles("layer scanline bands 12 fade screen 80%") === "keyword:layer effect:scanline param:bands value:12 keyword:fade blend:screen opacity:80%", roles("layer scanline bands 12 fade screen 80%"));
+check("classify named + use", roles("layer ascii palette dense cell 10 as grain") === "keyword:layer effect:ascii param:palette value:dense param:cell value:10 keyword:as name:grain", roles("layer ascii palette dense cell 10 as grain"));
+check("classify name-first", roles("layer grain as ascii palette dense cell 10") === "keyword:layer name:grain keyword:as effect:ascii param:palette value:dense param:cell value:10", roles("layer grain as ascii palette dense cell 10"));
+check("classify use preset", roles("use preset vhs_ghost") === "keyword:use keyword:preset preset:vhs_ghost", roles("use preset vhs_ghost"));
+check("classify mode word", roles("layer ascii palette dense mode density") === "keyword:layer effect:ascii param:palette value:dense keyword:mode mode-value:density", roles("layer ascii palette dense mode density"));
+check("classify channel_smear mode param (not keyword)", roles("layer channel_smear window 40 mode max") === "keyword:layer effect:channel_smear param:window value:40 param:mode value:max", roles("layer channel_smear window 40 mode max"));
+
+// 6. nudging (drives the stub textarea; caret = index into the text)
+function nudge(text, caret, dir, shift) {
+  stubEl.value = text;
+  stubEl.selectionStart = caret;
+  stubEl.selectionEnd = caret;
+  const handled = nudgeAtCaret(dir, !!shift);
+  return { handled, text: stubEl.value };
+}
+let n = nudge("layer ghost_ascii palette dense dim 0.35", 38, 1, false);
+check("nudge decimal up by 0.01", n.handled && n.text === "layer ghost_ascii palette dense dim 0.36", n.text);
+n = nudge("layer ghost_ascii palette dense dim 0.35", 38, -1, false);
+check("nudge decimal down by 0.01", n.handled && n.text === "layer ghost_ascii palette dense dim 0.34", n.text);
+n = nudge("layer ghost_ascii palette dense dim 35%", 37, 1, false);
+check("nudge percent up by 1 point", n.handled && n.text === "layer ghost_ascii palette dense dim 36%", n.text);
+n = nudge("layer ghost_ascii palette dense dim 1/4", 38, 1, false);
+check("nudge fraction up by 1/4", n.handled && n.text === "layer ghost_ascii palette dense dim 2/4", n.text);
+n = nudge("layer scanline bands 12", 22, 1, true);
+check("nudge int with shift x10", n.handled && n.text === "layer scanline bands 22", n.text);
+// the range limits come from the live registry (the range audit
+// widened them while this work was running) — derive the
+// expectations from it instead of hardcoding the old limits.
+function regRange(fxName, paramName) {
+  const fx = REGISTRY.effects.find((e) => e.name === fxName);
+  const p = fx && fx.params.find((x) => x.name === paramName);
+  const m = p && String(p.range || "").match(/(-?\d+(?:\.\d+)?)\s*to\s*(-?\d+(?:\.\d+)?)/);
+  return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+}
+const bandsMax = regRange("scanline", "bands")[1];
+const bandsAtMax = "layer scanline bands " + bandsMax;
+n = nudge(bandsAtMax, bandsAtMax.length, 1, false);
+check("nudge stops at the range boundary", n.handled && n.text === bandsAtMax, n.text);
+n = nudge("layer ascii palette dense cell 10px", 33, 1, false);
+check("nudge px up by 1", n.handled && n.text === "layer ascii palette dense cell 11px", n.text);
+n = nudge("layer scanline bands 12 fade screen 80%", 37, 1, false);
+check("nudge fade opacity percent", n.handled && n.text === "layer scanline bands 12 fade screen 81%", n.text);
+n = nudge("layer scanline bands 12", 10, 1, false);
+check("nudge off a number does nothing", !n.handled && n.text === "layer scanline bands 12", n.text);
+n = nudge("layer channel_shift amount 0.03..0.07", 36, 1, false);
+check("nudge range end clamps to the param range", n.handled && n.text === "layer channel_shift amount 0.03.." + Math.min(0.08, regRange("channel_shift", "amount")[1]).toFixed(2), n.text);
+n = nudge("layer scanline bands 8..24", "layer scanline bands 8..24".indexOf("..") + 1, 1, false);
+check("nudge on .. steps both range ends", n.handled && n.text === "layer scanline bands 9..25", n.text);
+n = nudge("layer scanline bands 8..24", "layer scanline bands 8..24".indexOf("..") + 1, 1, true);
+check("nudge on .. with shift x10, top end clamps", n.handled && n.text === "layer scanline bands 18.." + Math.min(34, bandsMax), n.text);
+n = nudge("layer feedback decay 1/4..3/4", "layer feedback decay 1/4..3/4".indexOf("..") + 1, 1, false);
+check("nudge on .. with fractions, top end clamps", n.handled && n.text === "layer feedback decay 2/4.." + Math.floor(regRange("feedback", "decay")[1] * 4 + 1e-9) + "/4", n.text);
+
+// 7. stepNumText — the single step the keys and the spinner share
+check("stepNumText decimal", stepNumText("0.35", 1, false, null) === "0.36", String(stepNumText("0.35", 1, false, null)));
+check("stepNumText percent", stepNumText("35%", 1, false, [0, 100]) === "36%", String(stepNumText("35%", 1, false, [0, 100])));
+check("stepNumText fraction", stepNumText("1/4", 1, false, null) === "2/4", String(stepNumText("1/4", 1, false, null)));
+check("stepNumText px", stepNumText("10px", -1, false, null) === "9px", String(stepNumText("10px", -1, false, null)));
+check("stepNumText at boundary is null", stepNumText("30", 1, false, [2, 30]) === null, String(stepNumText("30", 1, false, [2, 30])));
+check("stepNumText clamps into range", stepNumText("0.07", -1, false, [0.005, 0.06]) === "0.06", String(stepNumText("0.07", -1, false, [0.005, 0.06])));
+
+// 8. numberSpanAtCaret — what the spinner sits next to (stub caret)
+function spanAt(text, caret) {
+  stubEl.value = text;
+  stubEl.selectionStart = caret;
+  stubEl.selectionEnd = caret;
+  return numberSpanAtCaret();
+}
+let s = spanAt("layer scanline bands 12", 22);
+check("spinner span on a value", !!s && !s.both && s.sub.text === "12", JSON.stringify(s));
+s = spanAt("layer scanline bands 8..24", "layer scanline bands 8..24".indexOf("..") + 1);
+check("spinner span on .. is both-ends", !!s && s.both && s.tok.text === "8..24", JSON.stringify(s));
+s = spanAt("layer scanline bands 12 fade screen 80%", 37);
+check("spinner span on fade opacity", !!s && !s.both && s.sub.text === "80%", JSON.stringify(s));
+s = spanAt("layer scanline bands 12", 10);
+check("spinner span off a number is null", s === null, JSON.stringify(s));
+s = spanAt("# layer scanline bands 12", 14);
+check("spinner span in a comment is null", s === null, JSON.stringify(s));
+s = spanAt("layer ascii palette dense cell 10 as grain2", 41);
+check("spinner span in a layer name is null", s === null, JSON.stringify(s));
+
+// 9. live mirror — the stack follows valid text, broken text never applies
+function setStack(text) {
+  const p = parseDSL(text, 343);
+  if (p.errors.length) throw new Error("fixture won't parse: " + p.errors.join("; "));
+  state.layers = p.layers;
+  state.selectedId = p.layers.length ? p.layers[0].id : null;
+  return p.layers;
+}
+setStack("layer scanline bands 12\n");
+stubEl.value = "layer scanline bands 12\nlayer dither levels 3\n";
+mirrorStackFromText();
+check("mirror applies valid text to the stack", state.layers.length === 2 && state.layers[1].fx === "dither", "layers=" + state.layers.length);
+const kept = state.layers;
+stubEl.value = "layer scanline bands 12\nlayer nosuchfx levels 3\n";
+mirrorStackFromText();
+check("mirror leaves the stack untouched on broken syntax", state.layers === kept && state.layers.length === 2, "layers=" + state.layers.length);
+stubEl.value = "";
+mirrorStackFromText();
+check("mirror clears the stack on empty text", state.layers.length === 0 && state.selectedId === null, "layers=" + state.layers.length);
+setStack("layer scanline bands 12\nlayer dither levels 3\n");
+const before = state.layers;
+stubEl.value = "layer  scanline  bands 12\nlayer dither levels 3\n"; // re-spaced only
+mirrorStackFromText();
+check("mirror is a no-op for whitespace-only differences", state.layers === before, "rebuilt");
+check("canonDsl ignores re-spacing", canonDsl("layer  scanline  bands 12\n") === canonDsl("layer scanline bands 12\n"), "");
+// selection survives a mirror by index
+setStack("layer scanline bands 12\nlayer dither levels 3\nlayer moire amp 0.2\n");
+state.selectedId = state.layers[1].id;
+stubEl.value = "layer scanline bands 12\nlayer dither levels 3\nlayer moire amp 0.3\n";
+mirrorStackFromText();
+check("mirror keeps the selected layer by index", state.selectedId === state.layers[1].id && state.layers[1].fx === "dither", "sel=" + state.selectedId);
+
+// 9b. two-way live sync guard (Dec 5, 2026): a slider drag owns the
+// panel — the mirror must not rebuild under it, and resumes after.
+setStack("layer scanline bands 12\n");
+stubEl.value = "layer scanline bands 12\nlayer dither levels 3\n";
+paramEditStart();
+mirrorStackFromText();
+check("mirror skips while a slider drag is active", state.layers.length === 1, "layers=" + state.layers.length);
+paramEditEnd();
+mirrorStackFromText();
+check("mirror applies after the drag ends", state.layers.length === 2 && state.layers[1].fx === "dither", "layers=" + state.layers.length);
+check("paramEditStart cancels a pending validation (source)",
+  mainJs.includes("clearTimeout(validateTimer)"), "");
+check("mirror checks the guard (source)",
+  /function mirrorStackFromText\(\) \{\n  if \(sliderActive\) return;/.test(mainJs), "");
+check("slider input wires the guard (source)",
+  html.includes('slider.addEventListener("pointerdown", paramEditStart)')
+  && html.includes('slider.addEventListener("input", () => { paramEditStart(); apply(slider.value); })')
+  && html.includes('slider.addEventListener("pointerup", paramEditEnd)'), "");
+// the FX fallback (registry unreachable) still offers the new effects
+const fb = factory(PRESETS, null, { seed: 343, layers: [] }, stubEl);
+const fbEffects = fb.regEffects().map((e) => e.name);
+check("FX fallback offers blur/edges/invert (registry down)",
+  ["blur", "edges", "invert"].every((n) => fbEffects.includes(n)), fbEffects.join(","));
+check("live registry lists 21 effects", regEffects().length === 21, "got " + regEffects().length);
+// nudging the new params follows the registry ranges
+function nudgeAt(text, caret, dir) {
+  stubEl.value = text;
+  stubEl.selectionStart = caret;
+  stubEl.selectionEnd = caret;
+  nudgeAtCaret(dir, false);
+  return stubEl.value;
+}
+check("nudge blur radius 8 -> 9",
+  nudgeAt("layer blur mode gaussian radius 8", "layer blur mode gaussian radius 8".indexOf("8"), 1) === "layer blur mode gaussian radius 9", "");
+check("nudge edges threshold 50% -> 51%",
+  nudgeAt("layer edges mode sobel threshold 50%", "layer edges mode sobel threshold 50%".indexOf("50%") + 1, 1) === "layer edges mode sobel threshold 51%", "");
+check("nudge blur radius has no cap in the registry (100 -> 101)",
+  nudgeAt("layer blur mode gaussian radius 100", "layer blur mode gaussian radius 100".indexOf("100") + 1, 1) === "layer blur mode gaussian radius 101", "");
+
+// 10. blend reference guide — the docs strip's blend section
+// (drives the stub textarea; caret = index into the text)
+function docAt(text, caret) {
+  stubEl.value = text;
+  stubEl.selectionStart = caret;
+  stubEl.selectionEnd = caret;
+  return describeAtCaret();
+}
+const fadeLine = "layer scanline bands 12 fade screen 80%";
+const blendLine = "layer scanline bands 12 blend screen 80%";
+let d = docAt(fadeLine, fadeLine.indexOf("fade") + 1);
+check("fade keyword still shows the blend section with all registry blends", !!d && d.label === "blend" && Array.isArray(d.list) && d.list.length === REGISTRY.blends.length, JSON.stringify(d && d.list && d.list.map((b) => b.name)));
+check("blend section lists the registry blends in order, with descriptions", !!d && d.list.every((b, i) => b.name === REGISTRY.blends[i].name && b.desc === REGISTRY.blends[i].description), JSON.stringify(d && d.list));
+check("blend section says blend is HOW, % is HOW MUCH — transparency, relative", !!d && /HOW.*combine/.test(d.desc) && /HOW MUCH.*transparency relative to the original/.test(d.desc), d && d.desc);
+check("blend section never describes opacity as brightness", !!d && !/bright/i.test(d.desc), d && d.desc);
+check("blend section says also written fade", !!d && /also written fade/.test(d.desc), d && d.desc);
+check("fade keyword carries no selection", !!d && d.list.every((b) => !b.sel), JSON.stringify(d && d.list));
+d = docAt(blendLine, blendLine.indexOf("blend") + 1);
+check("blend keyword shows the blend section too", !!d && d.label === "blend" && d.list.length === REGISTRY.blends.length, JSON.stringify(d && d.list && d.list.map((b) => b.name)));
+d = docAt(fadeLine, fadeLine.indexOf("screen") + 1);
+check("blend name highlights itself in the blend list", !!d && d.label === "blend screen" && d.list.filter((b) => b.sel).length === 1 && d.list.find((b) => b.sel).name === "screen", JSON.stringify(d && d.list && d.list.filter((b) => b.sel)));
+check("blend case still lists the other blends", !!d && d.list.length === REGISTRY.blends.length, String(d && d.list && d.list.length));
+d = docAt(fadeLine, fadeLine.indexOf("80%") + 1);
+check("blend opacity shows the blend list with the line's blend selected", !!d && d.label === "blend opacity" && d.list.find((b) => b.sel).name === "screen", JSON.stringify(d && d.list && d.list.filter((b) => b.sel)));
+check("opacity detail is relative to the original, not absolute", !!d && /full strength over the original/.test(d.detail || "") && /half-transparent relative/.test(d.detail || "") && !/bright/i.test(d.detail || ""), d && d.detail);
+d = docAt("layer scanline bands 12 fade screen 80%", 10);
+check("non-blend token has no blend list", !!d && !d.list, JSON.stringify(d));
+
+// 11. dropdown keyboard scroll — the pure scroll-target computation
+// renderCompletion() uses to keep the highlighted item in view
+check("scroll: item below view scrolls just enough", scrollTopForItem(300, 30, 0, 200) === 130, String(scrollTopForItem(300, 30, 0, 200)));
+check("scroll: item above view scrolls up to it", scrollTopForItem(0, 30, 100, 200) === 0, String(scrollTopForItem(0, 30, 100, 200)));
+check("scroll: visible item leaves scroll alone", scrollTopForItem(50, 30, 0, 200) === 0, String(scrollTopForItem(50, 30, 0, 200)));
+check("scroll: item exactly at the bottom edge stays", scrollTopForItem(170, 30, 0, 200) === 0, String(scrollTopForItem(170, 30, 0, 200)));
+check("scroll: respects a list already scrolled by mouse", scrollTopForItem(500, 30, 400, 200) === 400, String(scrollTopForItem(500, 30, 400, 200)));
+check("scroll: item just past the bottom after a mouse scroll", scrollTopForItem(580, 30, 400, 200) === 410, String(scrollTopForItem(580, 30, 400, 200)));
+check("no-wrap: arrow down moves one", moveCompletionSel(0, 1, 5) === 1, String(moveCompletionSel(0, 1, 5)));
+check("no-wrap: arrow up moves one", moveCompletionSel(2, -1, 5) === 1, String(moveCompletionSel(2, -1, 5)));
+check("no-wrap: arrow down past the last item stays on the last", moveCompletionSel(4, 1, 5) === 4, String(moveCompletionSel(4, 1, 5)));
+check("no-wrap: arrow up past the first item stays on the first", moveCompletionSel(0, -1, 5) === 0, String(moveCompletionSel(0, -1, 5)));
+check("no-wrap: single-item list stays put either way", moveCompletionSel(0, 1, 1) === 0 && moveCompletionSel(0, -1, 1) === 0, "");
+
+// 12. blend/fade synonym + footer Photoshop blend list
+t = parseOk("layer scanline bands 12 blend screen 80%\n");
+check("blend word parses like fade", t.ok && t.p.layers[0].blend === "screen" && Math.abs(t.p.layers[0].opacity - 0.8) < 1e-9 && t.p.layers[0].fadeWord === "blend", JSON.stringify(t.p.errors));
+t = parseOk("layer scanline bands 12 fade screen 80%\n");
+check("fade word still parses, keeps its word", t.ok && t.p.layers[0].blend === "screen" && t.p.layers[0].fadeWord === "fade", JSON.stringify(t.p.errors));
+setStack("layer scanline bands 12 fade screen 80%\n");
+check("serialiser keeps fade word", stackToDSL().trim() === "layer scanline bands 12 fade screen 80%", stackToDSL().trim());
+setStack("layer scanline bands 12 blend screen 80%\n");
+check("serialiser keeps blend word on a blend line", stackToDSL().trim() === "layer scanline bands 12 blend screen 80%", stackToDSL().trim());
+check("new slider-built layer defaults to the blend word", newLayer("scanline").fadeWord === "blend", newLayer("scanline").fadeWord);
+check("classify blend line", roles("layer scanline bands 12 blend screen 80%") === "keyword:layer effect:scanline param:bands value:12 keyword:blend blend:screen opacity:80%", roles("layer scanline bands 12 blend screen 80%"));
+check("footer: no blend list anymore — plain help text, Photoshop named, count kept",
+  !html.includes('id="blendModes"') && !html.includes('id="blendList"')
+  && !html.includes("blending modes — the full list")
+  && html.includes("Photoshop's blend mode suite") && html.includes('id="blendCount"')
+  && !html.includes("7 blend modes"), "");
+check("autocomplete offers blend before fade", html.indexOf('push("blend ", "keyword"') > 0 && html.indexOf('push("blend ", "keyword"') < html.indexOf('push("fade ", "keyword"'), "");
+
+// 13. guide blend list starts collapsed behind an expander
+let dh = docStripHtml(docAt(fadeLine, fadeLine.indexOf("fade") + 1), false);
+check("guide: collapsed by default — semantics + expander, no list",
+  /HOW.*combine/.test(dh) && dh.includes("all 20 blends") && dh.includes('aria-expanded="false"')
+  && !dh.includes('<ul class="doc-fades">') && !dh.includes("<li"), dh);
+dh = docStripHtml(docAt(fadeLine, fadeLine.indexOf("fade") + 1), true);
+check("guide: open expander shows all 20 registry blends, none selected",
+  dh.includes('<ul class="doc-fades">') && REGISTRY.blends.every((b) => dh.includes("<b>" + b.name + "</b>"))
+  && !dh.includes('class="sel"'), dh.slice(0, 200));
+dh = docStripHtml(docAt(fadeLine, fadeLine.indexOf("screen") + 1), false);
+check("guide: collapsed still shows the caret blend's detail",
+  dh.includes('doc-blend-cur') && dh.includes("<b>screen</b>") && dh.includes(REGISTRY.blends.find((b) => b.name === "screen").description)
+  && !dh.includes('<ul class="doc-fades">'), dh);
+dh = docStripHtml(docAt(fadeLine, fadeLine.indexOf("screen") + 1), true);
+check("guide: open list highlights the caret blend, exactly one sel",
+  dh.includes('<ul class="doc-fades">') && (dh.match(/class="sel"/g) || []).length === 1
+  && /<li class="sel"><b>screen<\/b>/.test(dh), dh.slice(0, 300));
+dh = docStripHtml(docAt(fadeLine, fadeLine.indexOf("80%") + 1), false);
+check("guide: opacity caret shows the line's blend detail, list stays collapsed",
+  dh.includes('doc-blend-cur') && dh.includes("<b>screen</b>") && !dh.includes('<ul class="doc-fades">'), dh);
+const dh2 = docStripHtml(docAt(blendLine, blendLine.indexOf("screen") + 1), true);
+check("guide: expander state survives a caret move (open flag is render input, not DOM)",
+  dh2.includes('<ul class="doc-fades">') && /<li class="sel"><b>screen<\/b>/.test(dh2), dh2.slice(0, 300));
+check("guide: expander state is a module variable, toggled by a delegated listener",
+  html.includes("let docBlendsOpen = false") && html.includes("docBlendsOpen = !docBlendsOpen")
+  && html.includes('dslDocEl.addEventListener("click"') && html.includes(".doc-blends-toggle"), "");
+check("guide: toggle mousedown keeps the textarea focused like the spinner",
+  html.includes('dslDocEl.addEventListener("mousedown"'), "");
+
+// ---- preview size (Dec 5, 2026): 800px working size, full-res export ----
+check("preview: WORK_MAX is 800, EXPORT_MAX stays 4096",
+  /const WORK_MAX = 800, EXPORT_MAX = 4096;/.test(html), "");
+check("preview: downscale uses WORK_MAX, export uses EXPORT_MAX on the full-res blob",
+  html.includes("WORK_MAX / Math.max(natW, natH)") && html.includes("EXPORT_MAX / Math.max(natW, natH)")
+  && html.includes("createImageBitmap(state.srcBlob)"), "");
+check("preview: no stale 1200 working size anywhere (the measurement comment may mention it)",
+  !html.includes("WORK_MAX = 1200") && !/1200px preview/.test(html), "");
+
+// 14. preset builder web chat panel (Dec 5, 2026) — pure helpers +
+// wiring. the panel talks to the same /builder/* backend as the
+// discord threads; the browser holds no token.
+function stubStorage() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null),
+           setItem: (k, v) => { m.set(k, String(v)); },
+           removeItem: (k) => { m.delete(k); } };
+}
+const bs = stubStorage();
+const webId1 = builderWebUserId(bs);
+check("builder: web user id is an 18-digit numeric id (snowflake-shaped)",
+  /^\d{18}$/.test(webId1), webId1);
+check("builder: web user id is stable per browser (stored, reused)",
+  builderWebUserId(bs) === webId1, builderWebUserId(bs));
+const bs2 = stubStorage();
+bs2.setItem("gigglebitch-web-user", "not-a-number");
+const webId2 = builderWebUserId(bs2);
+check("builder: a stored non-numeric id is discarded and a fresh one minted",
+  /^\d{18}$/.test(webId2) && webId2 !== "not-a-number", webId2);
+check("builder: no stored id works too (nothing persisted)",
+  /^\d{18}$/.test(builderWebUserId(null)), "");
+const storedOk = builderStoredSessionParse(JSON.stringify({ id: "bld-ab12cd34", imageName: "tower.jpg", imageKind: "upload", createdAt: 1700000000000 }));
+check("builder: stored session parses (id, image, kind, time)",
+  !!storedOk && storedOk.id === "bld-ab12cd34" && storedOk.imageName === "tower.jpg" && storedOk.imageKind === "upload" && storedOk.createdAt === 1700000000000, JSON.stringify(storedOk));
+check("builder: stored session with unknown kind defaults to demo",
+  builderStoredSessionParse(JSON.stringify({ id: "bld-x", imageKind: "weird" })).imageKind === "demo", "");
+check("builder: garbage stored session is null",
+  builderStoredSessionParse("not json") === null && builderStoredSessionParse(JSON.stringify({ noId: 1 })) === null, "");
+const NOW = 1796450000000;
+check("builder: fresh session is not expired",
+  builderSessionExpired({ createdAt: NOW - 1000 }, NOW) === false, "");
+check("builder: 25h-old session is expired (24h ttl)",
+  builderSessionExpired({ createdAt: NOW - 25 * 3600 * 1000 }, NOW) === true, "");
+check("builder: session with no timestamp is expired",
+  builderSessionExpired({ createdAt: 0 }, NOW) === true && builderSessionExpired(null, NOW) === true, "");
+check("builder: turn payload is {user_id, message}",
+  JSON.stringify(builderTurnPayload("123456789012345678", "make it vhs")) === JSON.stringify({ user_id: "123456789012345678", message: "make it vhs" }), "");
+check("builder: preview url is the api preview with a turn cache-buster",
+  builderPreviewUrl("bld-ab12cd34", 3) === "https://api.casuconsulto.click/builder/sessions/bld-ab12cd34/preview?t=3", builderPreviewUrl("bld-ab12cd34", 3));
+check("builder: preview url encodes the session id",
+  builderPreviewUrl("bld a/b", 0).includes("bld%20a%2Fb"), builderPreviewUrl("bld a/b", 0));
+check("builder: panel markup exists (panel, log, input, image row, controls)",
+  html.includes('id="builderPanel"') && html.includes('id="builderLog"')
+  && html.includes('id="builderInput"') && html.includes('id="builderImageRow"')
+  && html.includes('id="btnBuilderSend"') && html.includes('id="btnBuilderSave"')
+  && html.includes('id="btnBuilderShowDsl"') && html.includes('id="btnBuilderReset"')
+  && html.includes('id="btnBuilderDone"') && html.includes('id="btnBuilderImage"')
+  && html.includes('id="builderTurns"'), "");
+check("builder: topbar button toggles the panel",
+  html.includes('id="btnBuilder"') && html.includes('builderOpen()') && html.includes('builderPanelEl.hidden = true'), "");
+check("builder: panel starts hidden, in the side column",
+  html.includes('<section class="panel" id="builderPanel" hidden'), "");
+check("builder: no token anywhere in the shipped page (no api token, no bearer)",
+  !html.includes("GIGGLE_API_TOKEN") && !html.includes("Bearer "), "");
+check("builder: create posts the session with the web user id, always uploading the 800px ide preview (demo included), demo source only when nothing is loaded",
+  html.includes('builderApi("/builder/sessions", { method: "POST", body: fd })')
+  && html.includes('fd.append("user_id", builder.userId)')
+  && html.includes('fd.append("image", state.previewBlob, "builder.jpg")')
+  && !html.includes('!== "demo tower"'), "");
+check("builder: turn posts json {user_id, message} to the session turn endpoint",
+  html.includes('/turn", {') && html.includes('JSON.stringify(builderTurnPayload(builder.userId, text))'), "");
+check("builder: apply-to-editor loads the turn dsl through the existing mirror path",
+  html.includes('loadStackFromText(dsl,') && html.includes('apply to editor'), "");
+check("builder: save downloads a .glitch file, never calls the gated save endpoint",
+  html.includes('download(name + ".glitch"') && !html.includes('/save", {'), "");
+check("builder: reset + done post to the session endpoints",
+  html.includes('/reset", {') && html.includes('/close", {'), "");
+check("builder: resume reads the stored session and checks it is still open",
+  html.includes('builderApi("/builder/sessions/" + encodeURIComponent(stored.id))')
+  && html.includes('body.status === "open"'), "");
+check("builder: 401 gets a plain blocker message, not a broken panel",
+  html.includes("builderAuthBlocked") && html.includes("aren't open on the api yet"), "");
+check("builder: change-image has a file input and a drop zone (drag & drop rule)",
+  html.includes('id="fileBuilderImage"') && html.includes('setupDropZone($("builderImageRow")'), "");
+check("builder: turn input caps at the server's 1000-char message limit",
+  html.includes('maxlength="1000"'), "");
+check("builder: session id persists in localStorage for refresh-resume",
+  html.includes('localStorage.setItem(BUILDER_LS_SESSION') && html.includes('localStorage.getItem(BUILDER_LS_SESSION)'), "");
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

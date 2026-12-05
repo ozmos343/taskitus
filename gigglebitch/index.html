@@ -47,6 +47,123 @@
    VHS flash (shared animates .wrap). */
 :root{ --lb-glyph-z:0; --lb-scan-z:0; --lb-track-z:0; --lb-scanlines-z:0; --lb-vhs-z:0; --lb-edge-z:0; }
 body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,end) both; }
+/* drag & drop for uploads (ported from the space build, dec 4): images
+   onto the stage, .glitch presets onto the preset panel, anywhere on
+   the page routes by file type. */
+.drop-overlay{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:var(--ink); color:var(--bg); opacity:0; pointer-events:none; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-weight:700; font-size:1rem; text-align:center; padding:1rem; z-index:5; transition:opacity .15s ease; }
+.stage-wrap.drag-over{ outline:3px dashed var(--red); outline-offset:-3px; }
+.stage-wrap.drag-over .drop-overlay{ opacity:.92; }
+.drop-badge{ position:absolute; left:.6rem; bottom:.6rem; pointer-events:none; background:var(--panel); color:var(--ink-dim); border:1px dashed var(--line); border-radius:6px; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:.72rem; padding:.25rem .5rem; }
+.panel.drop-panel{ position:relative; }
+.panel.drop-panel .drop-overlay{ border-radius:8px; }
+.panel.drag-over{ outline:3px dashed var(--cyan); outline-offset:-3px; }
+.panel.drag-over .drop-overlay{ opacity:.92; }
+@media (prefers-reduced-motion: reduce){ .drop-overlay{ transition:none; } }
+/* DSL studio: the text box is an editor, not a plain textarea. the
+   highlight layer sits under a transparent textarea with identical
+   font metrics, so the colours line up with the caret. */
+.dsl-editor{ position:relative; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+.dsl-editor:focus-within{ outline:2px solid var(--focus); outline-offset:-1px; }
+#dslText, #dslHighlight{
+  font-family:var(--font-mono); font-size:.85rem; line-height:1.55;
+  padding:.7rem .8rem; margin:0; border:0; width:100%; box-sizing:border-box;
+  white-space:pre-wrap; overflow-wrap:break-word; tab-size:2;
+}
+#dslText{
+  display:block; position:relative; z-index:2; min-height:11.5rem; resize:vertical;
+  background:transparent; color:transparent; caret-color:var(--ink);
+  overflow:auto;
+}
+#dslText::selection{ background:var(--chroma-c); color:transparent; }
+#dslHighlight{
+  position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden;
+  color:var(--ink); background:transparent;
+}
+#dslHighlight .tok-kw{ color:var(--magenta); font-weight:700; }
+#dslHighlight .tok-fx{ color:var(--cyan); font-weight:700; }
+#dslHighlight .tok-param{ color:var(--ink); }
+#dslHighlight .tok-num{ color:var(--amber); }
+#dslHighlight .tok-str{ color:var(--green); }
+#dslHighlight .tok-bool{ color:var(--amber); }
+#dslHighlight .tok-blend{ color:var(--cyan); }
+#dslHighlight .tok-pal{ color:var(--green); }
+#dslHighlight .tok-comment{ color:var(--ink-dim); font-style:italic; }
+#dslHighlight .tok-errline{ text-decoration:underline wavy var(--red) 1px; text-underline-offset:3px; }
+#dslComplete{
+  position:absolute; z-index:5; display:none; min-width:16rem; max-width:26rem;
+  max-height:16rem; overflow:auto; background:var(--panel); color:var(--ink);
+  border:1px solid var(--line); border-radius:6px; box-shadow:var(--shadow);
+  font-family:var(--font-mono); font-size:.8rem;
+}
+#dslComplete.on{ display:block; }
+#dslComplete .comp-item{ display:block; width:100%; text-align:left; padding:.35rem .6rem; border:0; background:transparent; color:var(--ink); cursor:pointer; }
+#dslComplete .comp-item b{ font-weight:700; }
+#dslComplete .comp-item span{ display:block; color:var(--ink-dim); font-size:.72rem; white-space:normal; }
+#dslComplete .comp-item.sel, #dslComplete .comp-item:hover{ background:var(--panel2); }
+/* number-stepping spinner, after the playbook IDE: a small stacked
+   ▲▼ pair that sits just past the end of the number under the
+   caret — the visible signal that the number can be stepped. it
+   only shows while the caret is on a numeric value, and it yields
+   to an open completion list (never both at once). */
+#dslSpinner{
+  position:absolute; z-index:5; display:flex; flex-direction:column;
+  overflow:hidden; background:var(--panel); color:var(--cyan);
+  border:1px solid var(--line); border-radius:4px;
+}
+#dslSpinner[hidden]{ display:none; }
+#dslSpinner button{
+  min-height:0; padding:0 .3rem; border:0; background:transparent;
+  color:var(--cyan); font-family:var(--font-mono); font-size:7px;
+  line-height:1.2; cursor:pointer;
+}
+#dslSpinner button:hover{ background:var(--panel2); }
+.dsl-doc{ font-size:.78rem; color:var(--ink-dim); min-height:1.1rem; margin-top:.4rem; }
+.dsl-doc b{ color:var(--ink); }
+/* the blend section of the reference guide: the semantics sentence
+   and the blend under the caret are always shown; the full list
+   hides behind an expander that starts collapsed. the strip grows
+   vertically when open; it never scrolls. */
+.dsl-doc .doc-blend-cur{ margin:.3rem 0 0; padding:.1rem .35rem; border-radius:4px; background:var(--panel2); }
+.dsl-doc .doc-blend-cur b{ color:var(--cyan); }
+.dsl-doc .doc-blends-toggle{ display:block; margin:.3rem 0 0; padding:.1rem .35rem; border:0; border-radius:4px; background:transparent; color:var(--cyan); font:inherit; cursor:pointer; text-align:left; }
+.dsl-doc .doc-blends-toggle:hover{ background:var(--panel2); }
+.dsl-doc .doc-fades{ margin:.3rem 0 0; padding:0; list-style:none; }
+.dsl-doc .doc-fades li{ padding:.1rem .35rem; border-radius:4px; }
+.dsl-doc .doc-fades li.sel{ background:var(--panel2); }
+.dsl-doc .doc-fades li.sel b{ color:var(--cyan); }
+#dslError{ white-space:pre-wrap; color:var(--red); font-size:.8rem; font-family:var(--font-mono); margin-top:.4rem; }
+#dslError:empty{ display:none; }
+#dslStatus{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); margin-top:.4rem; }
+#dslStatus:empty{ display:none; }
+.layer.use-row .lname{ font-style:italic; }
+.layer.use-row .layer-body .blurb{ font-style:italic; }
+/* preset builder chat panel: the same backend as the discord
+   threads, second frontend. the log is the conversation; each
+   assistant turn shows its dsl + preview + an apply button. the
+   panel never holds a token — sessions are public on the api. */
+#builderPanel .builder-image{ display:flex; gap:.5rem; align-items:center; margin:0 0 .6rem; }
+#builderPanel .builder-image img{ width:64px; height:64px; object-fit:cover; border:1px solid var(--line); border-radius:4px; background:var(--panel2); }
+#builderPanel .builder-image img[hidden]{ display:none; }
+#builderPanel .builder-image .bimg-name{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); overflow-wrap:anywhere; }
+#builderPanel #btnBuilderImage{ margin-left:auto; }
+#builderPanel .builder-image.drag-over{ outline:3px dashed var(--cyan); outline-offset:-3px; }
+#builderLog{ display:flex; flex-direction:column; gap:.6rem; max-height:26rem; overflow:auto; margin:0 0 .6rem; }
+#builderLog:empty{ display:none; }
+.builder-msg{ border:1px solid var(--line); border-radius:6px; padding:.5rem .6rem; font-size:.85rem; }
+.builder-msg.user{ background:var(--panel2); }
+.builder-msg.assistant{ background:var(--panel); }
+.builder-msg .who{ font-size:.72rem; color:var(--ink-dim); font-family:var(--font-mono); margin-bottom:.3rem; }
+.builder-msg pre{ white-space:pre-wrap; overflow-wrap:break-word; font-family:var(--font-mono); font-size:.8rem; margin:.3rem 0; }
+.builder-msg img{ display:block; max-width:100%; border:1px solid var(--line); border-radius:4px; margin:.3rem 0; }
+.builder-msg .builder-err{ color:var(--red); }
+.builder-msg .builder-note{ font-size:.78rem; color:var(--ink-dim); margin-top:.3rem; }
+.builder-input{ display:flex; gap:.5rem; }
+.builder-input input{ flex:1; min-width:0; }
+.builder-controls{ display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
+#builderDsl pre{ white-space:pre-wrap; overflow-wrap:break-word; font-family:var(--font-mono); font-size:.8rem; background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:.5rem .6rem; max-height:16rem; overflow:auto; margin:0 0 .6rem; }
+#builderStatus{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); margin-top:.4rem; }
+#builderStatus:empty{ display:none; }
+#builderTurns{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); }
 </style>
   </head>
   <body>
@@ -64,9 +181,10 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
       <div class="top-actions">
         <button id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
         <button id="bgToggle" type="button" aria-pressed="true" aria-label="Toggle the living background">living bg · on</button>
-        <button id="btnOpen" type="button">Open image</button>
+        <button id="btnOpen" type="button" title="Open an image — or drag &amp; drop one onto the preview">Open image</button>
         <button id="btnDemo" type="button">Demo image</button>
         <button id="btnExport" type="button" class="primary">Export PNG</button>
+        <button id="btnBuilder" type="button" title="Preset builder — tell it what you want and it builds the preset with you, one preview at a time">Preset builder</button>
         <input id="fileImage" type="file" accept="image/*" hidden />
         <input id="filePreset" type="file" accept=".glitch,.txt,text/plain" hidden />
       </div>
@@ -74,9 +192,11 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 
     <main class="layout">
       <div class="stage-col">
-        <div class="stage-wrap">
+        <div class="stage-wrap" id="imageDropZone">
           <canvas id="stage" width="960" height="640" aria-label="Glitch preview"></canvas>
           <div id="busy">rendering…</div>
+          <div class="drop-badge" aria-hidden="true">drop image here</div>
+          <div class="drop-overlay" aria-hidden="true">Drop image to open it</div>
         </div>
         <div class="transport">
           <div class="grp">
@@ -90,27 +210,68 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
           <div class="readout" id="readout"></div>
         </div>
 
-        <section class="panel" aria-label="Preset file">
+        <section class="panel drop-panel" id="presetDropZone" aria-label="Preset file">
+          <div class="drop-overlay" aria-hidden="true">Drop .glitch file to load it</div>
           <div class="panel-head">
             <h2>Preset · .glitch</h2>
             <span class="spacer"></span>
             <input id="dslName" type="text" value="untitled" aria-label="Preset name" />
             <button id="btnSavePreset" type="button">Save .glitch</button>
-            <button id="btnLoadPreset" type="button">Load .glitch…</button>
+            <button id="btnLoadPreset" type="button" title="Load a .glitch preset — or drag &amp; drop one onto this panel">Load .glitch…</button>
           </div>
           <div class="panel-body">
-            <p class="hint">This text <em>is</em> your stack — one line per layer, in the engine's own format, so a file saved here runs in the Python pipeline too. Edit it and hit “apply text”, or save it and re-upload it later.</p>
-            <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text"></textarea>
-            <div style="display:flex; gap:0.5rem; margin-top:0.5rem; flex-wrap:wrap;">
-              <button id="btnApplyDsl" type="button">Apply text → stack</button>
+            <p class="hint">This text <em>is</em> your stack — one line per layer, in the engine's own format, so a file saved here runs through the API too. The stack follows the text as you type: a line that parses clean rebuilds the layers panel and the sliders at once, and a broken line leaves the stack exactly as it was until you fix it. Put the caret on a number and a small ▲▼ spinner appears next to it — click it, or use ↑/↓ or +/− on the number, to nudge it (shift steps ×10); the step follows the value as written, so 50% steps a point and 1/8 steps an eighth. You can also drag &amp; drop a <span style="font-family:ui-monospace,monospace">.glitch</span> file onto this panel to load it. The box completes as you type (tab to accept), and the API checks the text as you type.</p>
+            <div class="dsl-editor" id="dslEditorWrap">
+              <pre id="dslHighlight" aria-hidden="true"></pre>
+              <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text"></textarea>
+              <div id="dslComplete" role="listbox" aria-label="DSL completions"></div>
+              <div id="dslSpinner" hidden aria-label="Step number">
+                <button type="button" id="dslSpinUp" tabindex="-1" aria-label="Step number up — or use the arrow keys while the caret is in a number">▲</button>
+                <button type="button" id="dslSpinDown" tabindex="-1" aria-label="Step number down — or use the arrow keys while the caret is in a number">▼</button>
+              </div>
+            </div>
+            <div class="dsl-doc" id="dslDoc" aria-live="polite"></div>
+            <div style="display:flex; gap:0.5rem; margin-top:0.5rem; flex-wrap:wrap; align-items:center;">
               <button id="btnCopyDsl" type="button">Copy text</button>
             </div>
+            <div id="dslStatus" role="status"></div>
             <div id="dslError" role="status"></div>
           </div>
         </section>
       </div>
 
       <div class="side-col">
+        <section class="panel" id="builderPanel" hidden aria-label="Preset builder">
+          <div class="panel-head">
+            <h2>Preset builder</h2>
+            <span class="spacer"></span>
+            <span id="builderTurns"></span>
+            <button id="btnBuilderClose" type="button" title="Hide the builder panel — the build keeps going and resumes when you reopen it">× close</button>
+          </div>
+          <div class="panel-body">
+            <p class="hint">Tell it what you want — "make it feel like a wet vhs tape, then add scanlines" — and it builds the preset with you, one preview at a time. Same builder as the Discord threads, same backend; it previews on the image this build started with. Apply a turn's DSL to load it into the editor.</p>
+            <div class="builder-image" id="builderImageRow">
+              <img id="builderThumb" alt="" />
+              <span class="bimg-name" id="builderImageName"></span>
+              <button id="btnBuilderImage" type="button" title="Start a new build on a different image — or drag &amp; drop one here">change image…</button>
+              <input id="fileBuilderImage" type="file" accept="image/*" hidden />
+            </div>
+            <div id="builderLog" aria-live="polite"></div>
+            <div id="builderDsl" hidden><pre id="builderDslText"></pre></div>
+            <div class="builder-input">
+              <input id="builderInput" type="text" maxlength="1000" placeholder="e.g. make it feel like a wet vhs tape, then add scanlines" aria-label="Tell the builder what to change" />
+              <button id="btnBuilderSend" type="button" class="primary">send</button>
+            </div>
+            <div class="builder-controls">
+              <button id="btnBuilderSave" type="button">save .glitch</button>
+              <button id="btnBuilderShowDsl" type="button">show dsl</button>
+              <button id="btnBuilderReset" type="button">reset</button>
+              <button id="btnBuilderDone" type="button">done</button>
+            </div>
+            <p id="builderStatus" role="status"></p>
+          </div>
+        </section>
+
         <section class="panel" style="margin-top:0" aria-label="Layer stack">
           <div class="panel-head">
             <h2>Layers</h2>
@@ -122,7 +283,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
             <div class="fx-grid" id="fxGrid"></div>
           </div>
           <div class="panel-body">
-            <p class="hint">Layers run top → bottom. Each one applies its effect, then blends the result back over the image at its fade. Drag the ⠿ handle or use the arrows to reorder.</p>
+            <p class="hint">Layers run top → bottom. Each one applies its effect, then blends the result back over the image at its blend. Drag the ⠿ handle or use the arrows to reorder.</p>
             <ol id="layerList"></ol>
             <p class="empty-note" id="noLayers" hidden>No layers — the image passes through untouched. Add an effect, or unpack a preset below to see how one is built.</p>
           </div>
@@ -148,7 +309,8 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
     </main>
 
     <footer>
-      <p><span class="mono">gigglebitch</span> — a layer composer over the glitche engine's effects: the same 18 effects, 7 blend modes and .glitch format as the Python pipeline, re-implemented for the browser. Results are a close dialect, not pixel-identical — random ranges resolve from the seed, so re-rolling the seed is rolling a new variation.</p>
+      <p><span class="mono">gigglebitch</span> — a layer composer over the gigglebitch engine: renders run through the Python API — the same 21 effects, <span id="blendCount">20</span> blend modes and .glitch format as the pipeline. Results are the Python engine's own output; random ranges resolve from the seed, so re-rolling the seed is rolling a new variation.</p>
+      <p>The blending modes are Photoshop's blend mode suite — the fade was originally inspired by Photoshop layer blending: the blend picks HOW the layer and what's underneath combine, the % picks HOW MUCH of the layer shows, its transparency relative to the original image.</p>
     </footer>
 
     <div id="toast" role="status"></div>
@@ -156,10 +318,10 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 <script>
 "use strict";
 /* ================================================================
-   gigglebitch — a layer composer for the glitche engine.
-   A layer = one line of .glitch DSL:  effect k=v ... | blend fade
+   gigglebitch — a layer composer for the gigglebitch engine.
+   A layer = one line of .glitch DSL:  layer <effect> <param> <value> ... [blend <blend> [<opacity>]]
    The pipeline runs the stack top→bottom; each step's effect output
-   is blended back over the running image at the layer's fade.
+   is blended back over the running image at the layer's blend.
    ================================================================ */
 
 /* ---------------- seeded RNG ---------------- */
@@ -217,7 +379,7 @@ const PALETTES = {
 };
 const PALETTE_KEYS = Object.keys(PALETTES).concat(["random"]);
 const DETECTORS = ["lightness", "darkness", "saturation", "edges"];
-const BLENDS = ["normal", "multiply", "screen", "overlay", "difference", "add", "hard_light"];
+const BLENDS = ["normal", "multiply", "screen", "overlay", "difference", "add", "hard_light", "darken", "lighten", "color_dodge", "color_burn", "linear_burn", "soft_light", "vivid_light", "linear_light", "pin_light", "hard_mix", "exclusion", "subtract", "divide"];
 
 /* param spec: {k,label,type,min,max,step,def,options,auto:[lo,hi],autoInt,autoFrac,unit}
    auto / autoFrac: when the stored value is null the engine decides at render
@@ -283,617 +445,193 @@ const FX = {
               { k: "cell", label: "cell", type: "int", min: 4, max: 32, def: 10 },
               { k: "dim", label: "dim", type: "float", min: 0, max: 1, step: 0.01, def: 0.35 },
               { k: "glyph_opacity", label: "glyph_opacity", type: "float", min: 0, max: 1, step: 0.01, def: 1 },
-              { k: "stochastic", label: "stochastic", type: "bool", def: false } ] }
+              { k: "stochastic", label: "stochastic", type: "bool", def: false } ] },
+  blur: { blurb: "Parametric blur — gaussian soft focus, flat box average, motion smear along an angle, or a radial zoom out from the centre.",
+    params: [ { k: "mode", label: "mode", type: "enum", options: ["gaussian", "box", "motion", "radial"], def: "gaussian" },
+              { k: "radius", label: "radius", type: "float", min: 0, max: 100, step: 1, def: 8 },
+              { k: "angle", label: "angle", type: "float", min: 0, max: 360, step: 1, def: 0 } ] },
+  edges: { blurb: "Edge detection as a layer — a grayscale edge map that blends like anything else. First half of cel shading.",
+    params: [ { k: "mode", label: "mode", type: "enum", options: ["sobel", "scharr", "prewitt", "roberts", "laplacian"], def: "sobel" },
+              { k: "threshold", label: "threshold", type: "float", min: 0, max: 1, step: 0.01, def: 0.1 },
+              { k: "invert", label: "invert", type: "bool", def: false } ] },
+  invert: { blurb: "Colour inversion — 255 minus the value on every channel. A partial inversion is the blend opacity.",
+    params: [] }
 };
 const FX_ORDER = Object.keys(FX);
-
-/* ---------------- image helpers ----------------
-   Images travel through the pipeline as { d: Float32Array (RGB, 0..1), w, h }. */
-function imgFromImageData(id) {
-  const n = id.width * id.height, d = new Float32Array(n * 3), s = id.data;
-  for (let i = 0, j = 0; i < n; i++, j += 3) {
-    d[j] = s[i * 4] / 255; d[j + 1] = s[i * 4 + 1] / 255; d[j + 2] = s[i * 4 + 2] / 255;
-  }
-  return { d, w: id.width, h: id.height };
-}
-function imgToImageData(img) {
-  const n = img.w * img.h, out = new ImageData(img.w, img.h), s = out.data, d = img.d;
-  for (let i = 0, j = 0; i < n; i++, j += 3) {
-    s[i * 4] = clamp01(d[j]) * 255; s[i * 4 + 1] = clamp01(d[j + 1]) * 255; s[i * 4 + 2] = clamp01(d[j + 2]) * 255; s[i * 4 + 3] = 255;
-  }
-  return out;
-}
-const cloneImg = (img) => ({ d: new Float32Array(img.d), w: img.w, h: img.h });
-
-/* roll one channel of a plane by (dy, dx) with wraparound, in place on a copy */
-function rollChannel(src, w, h, c, dy, dx) {
-  const out = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) {
-    const sy = (((y - dy) % h) + h) % h;
-    for (let x = 0; x < w; x++) {
-      const sx = (((x - dx) % w) + w) % w;
-      out[y * w + x] = src[(sy * w + sx) * 3 + c];
-    }
-  }
-  return out;
-}
-function rollRows(img, y0, y1, dx) {
-  const { d, w } = img;
-  if (!dx) return;
-  for (let y = y0; y < y1; y++) {
-    const row = [];
-    for (let x = 0; x < w; x++) { const j = (y * w + x) * 3; row.push(d[j], d[j + 1], d[j + 2]); }
-    for (let x = 0; x < w; x++) {
-      const sx = (((x - dx) % w) + w) % w, j = (y * w + x) * 3, sj = sx * 3;
-      d[j] = row[sj]; d[j + 1] = row[sj + 1]; d[j + 2] = row[sj + 2];
-    }
-  }
-}
-
-/* ---------------- the 18 effects ----------------
-   Signature: (img, P, rng, history) -> img | Promise<img>. P = resolved params. */
-const EFFECTS = {
-  channel_shift(img, P, rng) {
-    const out = cloneImg(img), { w, h } = img;
-    for (let c = 0; c < 3; c++) {
-      const dx = Math.trunc(rng.uniform(-P.amount, P.amount) * w);
-      const dy = Math.trunc(rng.uniform(-P.amount, P.amount) * h * 0.3);
-      const plane = rollChannel(img.d, w, h, c, dy, dx);
-      for (let i = 0; i < w * h; i++) out.d[i * 3 + c] = plane[i];
-    }
-    return out;
-  },
-
-  scanline(img, P, rng) {
-    const out = cloneImg(img), { w, h } = img;
-    for (let i = 0; i < P.bands; i++) {
-      const y = rng.randrange(0, h);
-      const bh = rng.randrange(1, Math.max(2, Math.floor(h / 30)));
-      const dx = Math.trunc(rng.uniform(-0.15, 0.15) * w);
-      rollRows(out, y, Math.min(h, y + bh), dx);
-    }
-    return out;
-  },
-
-  pixel_sort(img, P, rng) {
-    const out = cloneImg(img), { d, w, h } = out;
-    const t = P.thresh / 255;
-    const step = rng.randrange(1, 4);
-    const lum = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) lum[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
-    const sortRun = (idxs) => {
-      if (idxs.length <= 8) return;
-      const sorted = idxs.slice().sort((a, b) => lum[a] - lum[b]);
-      const px = idxs.map((i) => [d[i * 3], d[i * 3 + 1], d[i * 3 + 2]]);
-      const order = idxs.map((v, k) => k).sort((a, b) => lum[idxs[a]] - lum[idxs[b]]);
-      idxs.forEach((dst, k) => { const s = px[order[k]]; d[dst * 3] = s[0]; d[dst * 3 + 1] = s[1]; d[dst * 3 + 2] = s[2]; });
-      void sorted;
-    };
-    if (P.axis === "col") {
-      for (let x = 0; x < w; x += step) {
-        const idxs = [];
-        for (let y = 0; y < h; y++) if (lum[y * w + x] > t) idxs.push(y * w + x);
-        sortRun(idxs);
-      }
-    } else {
-      for (let y = 0; y < h; y += step) {
-        const idxs = [];
-        for (let x = 0; x < w; x++) if (lum[y * w + x] > t) idxs.push(y * w + x);
-        sortRun(idxs);
-      }
-    }
-    return out;
-  },
-
-  block_displace(img, P, rng) {
-    const out = cloneImg(img), { d, w, h } = out;
-    for (let i = 0; i < P.blocks; i++) {
-      const bw = rng.randrange(Math.max(2, Math.floor(w / 20)), Math.max(3, Math.floor(w / 4)));
-      const bh = rng.randrange(Math.max(2, Math.floor(h / 40)), Math.max(3, Math.floor(h / 8)));
-      if (w - bw <= 0 || h - bh <= 0) continue;
-      const x = rng.randrange(0, w - bw), y = rng.randrange(0, h - bh);
-      const nx = rng.randrange(0, w - bw), ny = rng.randrange(0, h - bh);
-      const block = [];
-      for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) {
-        const j = ((y + yy) * w + (x + xx)) * 3; block.push(d[j], d[j + 1], d[j + 2]);
-      }
-      let k = 0;
-      for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) {
-        const j = ((ny + yy) * w + (nx + xx)) * 3;
-        d[j] = block[k++]; d[j + 1] = block[k++]; d[j + 2] = block[k++];
-      }
-    }
-    return out;
-  },
-
-  async jpeg_corrupt(img, P, rng) {
-    try {
-      const cv = document.createElement("canvas");
-      cv.width = img.w; cv.height = img.h;
-      cv.getContext("2d").putImageData(imgToImageData(img), 0, 0);
-      const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.92));
-      if (!blob) return img;
-      const data = new Uint8Array(await blob.arrayBuffer());
-      if (data.length < 800) return img;
-      const n = P.hits * rng.randrange(1, 4);
-      for (let i = 0; i < n; i++) data[rng.randrange(400, data.length - 300)] = rng.randrange(0, 256);
-      const bmp = await createImageBitmap(new Blob([data], { type: "image/jpeg" }));
-      const cv2 = document.createElement("canvas");
-      cv2.width = img.w; cv2.height = img.h;
-      const ctx2 = cv2.getContext("2d");
-      ctx2.drawImage(bmp, 0, 0, img.w, img.h);
-      bmp.close && bmp.close();
-      return imgFromImageData(ctx2.getImageData(0, 0, img.w, img.h));
-    } catch (e) { return img; }
-  },
-
-  channel_smear(img, P, rng) {
-    const out = cloneImg(img), { w, h } = img;
-    const c = P.channel === "auto" ? rng.randrange(0, 3) : parseInt(P.channel, 10);
-    const win = Math.max(2, P.window);
-    const alongRows = P.axis === "row";
-    const lines = alongRows ? h : w, len = alongRows ? w : h;
-    for (let li = 0; li < lines; li++) {
-      const line = new Float32Array(len);
-      for (let i = 0; i < len; i++) {
-        const x = alongRows ? i : li, y = alongRows ? li : i;
-        line[i] = img.d[(y * w + x) * 3 + c];
-      }
-      // wraparound window over indices [i-win+1 .. i], like np.roll in the original
-      const ext = new Float32Array(len + win - 1);
-      for (let i = 0; i < ext.length; i++) ext[i] = line[(((i - (win - 1)) % len) + len) % len];
-      const res = new Float32Array(len);
-      if (P.mode === "mean") {
-        let sum = 0;
-        for (let i = 0; i < ext.length; i++) {
-          sum += ext[i];
-          if (i >= win) sum -= ext[i - win];
-          if (i >= win - 1) res[i - win + 1] = sum / win;
-        }
-      } else {
-        const dq = [];
-        for (let i = 0; i < ext.length; i++) {
-          while (dq.length && ext[dq[dq.length - 1]] <= ext[i]) dq.pop();
-          dq.push(i);
-          if (dq[0] <= i - win) dq.shift();
-          if (i >= win - 1) res[i - win + 1] = ext[dq[0]];
-        }
-      }
-      for (let i = 0; i < len; i++) {
-        const x = alongRows ? i : li, y = alongRows ? li : i;
-        out.d[(y * w + x) * 3 + c] = res[i];
-      }
-    }
-    return out;
-  },
-
-  dither(img, P, rng) {
-    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    const out = cloneImg(img), { d, w, h } = img;
-    const L = Math.max(2, P.levels);
-    const shifts = [0, 1, 2].map(() => (P.per_channel ? rng.randrange(0, 4) : 0));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      for (let c = 0; c < 3; c++) {
-        const by = (((y + shifts[c]) % 4) + 4) % 4;
-        const t = BAYER[by * 4 + (x % 4)] / 16;
-        out.d[i * 3 + c] = clamp01(Math.floor(d[i * 3 + c] * (L - 1) + (t - 0.5)) / (L - 1));
-      }
-    }
-    return out;
-  },
-
-  row_echo(img, P, rng) {
-    const out = cloneImg(img), { d, w, h } = out;
-    for (let i = 0; i < P.echoes; i++) {
-      const y = rng.randrange(0, h);
-      const k = rng.randrange(1, P.max_gap + 1);
-      const n = rng.randrange(1, 4);
-      for (let j = 1; j <= n; j++) {
-        if (y + j * k >= h) break;
-        const srcRow = (y * w) * 3, dstRow = ((y + j * k) * w) * 3;
-        for (let x = 0; x < w * 3; x++) d[dstRow + x] = d[srcRow + x];
-      }
-    }
-    return out;
-  },
-
-  voronoi_shatter(img, P, rng) {
-    const out = cloneImg(img), { d, w, h } = img;
-    const pts = [], shifts = [];
-    for (let i = 0; i < P.cells; i++) {
-      pts.push([rng.next() * h, rng.next() * w]);
-      shifts.push([Math.trunc(rng.uniform(-P.max_shift, P.max_shift) * h),
-                   Math.trunc(rng.uniform(-P.max_shift, P.max_shift) * w)]);
-    }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      let best = 0, bd = Infinity;
-      for (let i = 0; i < P.cells; i++) {
-        const dy = y - pts[i][0], dx = x - pts[i][1], dd = dy * dy + dx * dx;
-        if (dd < bd) { bd = dd; best = i; }
-      }
-      const sy = (((y - shifts[best][0]) % h) + h) % h;
-      const sx = (((x - shifts[best][1]) % w) + w) % w;
-      const s = (sy * w + sx) * 3, t = (y * w + x) * 3;
-      out.d[t] = d[s]; out.d[t + 1] = d[s + 1]; out.d[t + 2] = d[s + 2];
-    }
-    return out;
-  },
-
-  moire(img, P, rng) {
-    const out = cloneImg(img), { d, w, h } = img;
-    const f = P.freq, a = P.angle;
-    const ca = Math.cos(a), sa = Math.sin(a);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 3;
-      const g = (Math.sin(2 * Math.PI * f * (x * ca + y * sa)) + 1) / 2;
-      const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
-      const add = P.amp * (g - 0.5) * (0.3 + lum);
-      out.d[i] = d[i] + add; out.d[i + 1] = d[i + 1] + add; out.d[i + 2] = d[i + 2] + add;
-    }
-    return out;
-  },
-
-  bit_plane(img, P) {
-    const out = cloneImg(img), d = img.d, k = P.plane;
-    for (let i = 0; i < d.length; i++) {
-      const u = Math.round(clamp01(d[i]) * 255);
-      out.d[i] = (u >> k) & 1;
-    }
-    return out;
-  },
-
-  chroma_drift(img, P, rng) {
-    const out = cloneImg(img), d = img.d;
-    const offsets = [];
-    for (let b = 0; b < P.buckets; b++) offsets.push(rng.uniform(-P.drift, P.drift));
-    for (let i = 0; i < d.length; i += 3) {
-      const r = d[i], g = d[i + 1], b = d[i + 2];
-      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
-      let hh = 0;
-      if (df > 1e-9) {
-        if (mx === r) hh = ((g - b) / df) % 6;
-        else if (mx === g) hh = (b - r) / df + 2;
-        else hh = (r - g) / df + 4;
-        hh /= 6; if (hh < 0) hh += 1;
-      }
-      const bucket = Math.floor(hh * P.buckets) % P.buckets;
-      hh = (((hh + offsets[bucket]) % 1) + 1) % 1;
-      // HSV -> RGB with s, v from the original pixel
-      const s = mx <= 1e-9 ? 0 : df / mx, v = mx;
-      const c2 = v * s, x2 = c2 * (1 - Math.abs(((hh * 6) % 2) - 1)), m = v - c2;
-      let rr, gg, bb;
-      const seg = Math.floor(hh * 6) % 6;
-      if (seg === 0) { rr = c2; gg = x2; bb = 0; }
-      else if (seg === 1) { rr = x2; gg = c2; bb = 0; }
-      else if (seg === 2) { rr = 0; gg = c2; bb = x2; }
-      else if (seg === 3) { rr = 0; gg = x2; bb = c2; }
-      else if (seg === 4) { rr = x2; gg = 0; bb = c2; }
-      else { rr = c2; gg = 0; bb = x2; }
-      out.d[i] = rr + m; out.d[i + 1] = gg + m; out.d[i + 2] = bb + m;
-    }
-    return out;
-  }
-};
-
-Object.assign(EFFECTS, {
-  feedback(img, P, rng, history) {
-    const src = history && history.length ? history[history.length - 1] : img;
-    const acc = cloneImg(img);
-    const ghost = cloneImg(src);
-    let op = 1.0;
-    const dx = P.shift === 0 ? 0 : rng.randrange(-P.shift, P.shift + 1);
-    const dy = P.shift === 0 ? 0 : rng.randrange(-P.shift, P.shift + 1);
-    const { w, h } = img;
-    for (let g = 0; g < P.gens; g++) {
-      // roll ghost by (dy, dx)
-      const rolled = new Float32Array(ghost.d.length);
-      for (let y = 0; y < h; y++) {
-        const sy = (((y - dy) % h) + h) % h;
-        for (let x = 0; x < w; x++) {
-          const sx = (((x - dx) % w) + w) % w;
-          const s = (sy * w + sx) * 3, t = (y * w + x) * 3;
-          rolled[t] = ghost.d[s]; rolled[t + 1] = ghost.d[s + 1]; rolled[t + 2] = ghost.d[s + 2];
-        }
-      }
-      ghost.d.set(rolled);
-      const a = op * 0.5;
-      for (let i = 0; i < acc.d.length; i++) acc.d[i] = acc.d[i] * (1 - a) + ghost.d[i] * a;
-      op *= P.decay;
-    }
-    return acc;
-  },
-
-  sine_warp(img, P, rng) {
-    const out = cloneImg(img), { w, h } = img;
-    const lam = P.wavelength, phi = rng.uniform(0, 2 * Math.PI), a = P.amp * w;
-    for (let y = 0; y < h; y++) {
-      const disp = Math.trunc(a * Math.sin(2 * Math.PI * y / lam + phi));
-      if (disp) rollRows(out, y, y + 1, disp);
-    }
-    return out;
-  },
-
-  hist_kidnap(img, P, rng) {
-    const out = cloneImg(img), { d, w, h } = img, n = w * h;
-    const lum = new Float32Array(n);
-    for (let i = 0; i < n; i++) lum[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
-    const ref = new Float32Array(n);
-    if (P.target === "flat") {
-      for (let i = 0; i < n; i++) ref[i] = i / Math.max(1, n - 1);
-    } else if (P.target === "bimodal") {
-      const half = Math.floor(n / 2);
-      for (let i = 0; i < half; i++) ref[i] = 0.35 * (i / Math.max(1, half - 1));
-      for (let i = half; i < n; i++) ref[i] = 0.65 + 0.35 * ((i - half) / Math.max(1, n - half - 1));
-    } else {
-      const rev = rng.next() < 0.5;
-      for (let i = 0; i < n; i++) ref[i] = rev ? 1 - i / Math.max(1, n - 1) : i / Math.max(1, n - 1);
-    }
-    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => lum[a] - lum[b]);
-    const mapped = new Float32Array(n);
-    for (let rank = 0; rank < n; rank++) mapped[order[rank]] = ref[rank];
-    for (let i = 0; i < n; i++) {
-      const scale = mapped[i] / Math.max(lum[i], 1e-4);
-      out.d[i * 3] = clamp01(d[i * 3] * scale);
-      out.d[i * 3 + 1] = clamp01(d[i * 3 + 1] * scale);
-      out.d[i * 3 + 2] = clamp01(d[i * 3 + 2] * scale);
-    }
-    return out;
-  },
-
-  automata(img, P, rng) {
-    const out = cloneImg(img), { d, w, h } = img, n = w * h;
-    let grid = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      const lum = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
-      grid[i] = lum > P.thresh ? 1 : 0;
-      if (rng.next() < P.density * 0.1) grid[i] ^= 1;
-    }
-    const cnt = new Uint8Array(n);
-    for (let it = 0; it < P.iterations; it++) {
-      cnt.fill(0);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (!grid[y * w + x]) continue;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          if (!dy && !dx) continue;
-          const yy = (((y + dy) % h) + h) % h, xx = (((x + dx) % w) + w) % w;
-          cnt[yy * w + xx]++;
-        }
-      }
-      const next = new Uint8Array(n);
-      for (let i = 0; i < n; i++) {
-        next[i] = grid[i] ? (cnt[i] === 2 || cnt[i] === 3 ? 1 : 0) : (cnt[i] === 3 ? 1 : 0);
-      }
-      grid = next;
-    }
-    for (let i = 0; i < n; i++) {
-      const m = grid[i];
-      if (P.mode === "grow") {
-        out.d[i * 3] = d[i * 3] + m * (1 - d[i * 3]) * 0.8;
-        out.d[i * 3 + 1] = d[i * 3 + 1] + m * (1 - d[i * 3 + 1]) * 0.8;
-        out.d[i * 3 + 2] = d[i * 3 + 2] + m * (1 - d[i * 3 + 2]) * 0.8;
-      } else {
-        const f = 1 - m * 0.85;
-        out.d[i * 3] = d[i * 3] * f; out.d[i * 3 + 1] = d[i * 3 + 1] * f; out.d[i * 3 + 2] = d[i * 3 + 2] * f;
-      }
-    }
-    return out;
-  }
-});
-
-/* ---------------- ascii ---------------- */
-function detectorField(img, name) {
-  const { d, w, h } = img, n = w * h, f = new Float32Array(n);
-  if (name === "saturation") {
-    for (let i = 0; i < n; i++) f[i] = Math.max(d[i * 3], d[i * 3 + 1], d[i * 3 + 2]) - Math.min(d[i * 3], d[i * 3 + 1], d[i * 3 + 2]);
-  } else if (name === "edges") {
-    const g = new Float32Array(n);
-    for (let i = 0; i < n; i++) g[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
-    let mx = 1e-6;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      const gx = Math.abs(g[i] - g[y * w + Math.max(0, x - 1)]);
-      const gy = Math.abs(g[i] - g[Math.max(0, y - 1) * w + x]);
-      f[i] = gx + gy; if (f[i] > mx) mx = f[i];
-    }
-    for (let i = 0; i < n; i++) f[i] /= mx;
-  } else {
-    for (let i = 0; i < n; i++) f[i] = (d[i * 3] + d[i * 3 + 1] + d[i * 3 + 2]) / 3;
-    if (name === "darkness") for (let i = 0; i < n; i++) f[i] = 1 - f[i];
-  }
-  return f;
-}
-
-function renderGlyphs(img, P, rng) {
-  const { d, w, h } = img;
-  const cell = Math.max(2, Math.round(P.cell));
-  const field = detectorField(img, P.detector);
-  let paletteName = P.palette;
-  if (paletteName === "random") paletteName = rng.choice(Object.keys(PALETTES));
-  const chars = PALETTES[paletteName] || PALETTES.dense;
-  const cols = Math.max(1, Math.floor(w / cell)), rows = Math.max(1, Math.floor(h / cell));
-  const cv = document.createElement("canvas");
-  cv.width = cols * cell; cv.height = rows * cell;
-  const ctx = cv.getContext("2d");
-  ctx.fillStyle = "#000";
-  ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.font = "700 " + Math.round(cell * 1.4) + "px ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
-  ctx.textBaseline = "top";
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    let fv = 0, cnt = 0, cr = 0, cg = 0, cb = 0;
-    for (let y = r * cell; y < (r + 1) * cell; y++) for (let x = c * cell; x < (c + 1) * cell; x++) {
-      const i = y * w + x;
-      fv += field[i]; cr += d[i * 3]; cg += d[i * 3 + 1]; cb += d[i * 3 + 2]; cnt++;
-    }
-    if (!cnt) continue;
-    const v = fv / cnt;
-    let idx;
-    if (P.stochastic) idx = Math.round(clamp(rng.normal(v * (chars.length - 1), 1.2), 0, chars.length - 1));
-    else idx = Math.min(Math.floor(v * (chars.length - 1) + 0.5), chars.length - 1);
-    const ch = chars[idx];
-    if (ch === " ") continue;
-    if (P.color === false) ctx.fillStyle = "rgb(230,230,230)";
-    else ctx.fillStyle = "rgb(" + Math.round(cr / cnt * 255) + "," + Math.round(cg / cnt * 255) + "," + Math.round(cb / cnt * 255) + ")";
-    ctx.fillText(ch, c * cell, r * cell);
-  }
-  // scale back to full size with nearest-neighbour, like the original
-  const out = document.createElement("canvas");
-  out.width = w; out.height = h;
-  const octx = out.getContext("2d");
-  octx.imageSmoothingEnabled = false;
-  octx.drawImage(cv, 0, 0, w, h);
-  return imgFromImageData(octx.getImageData(0, 0, w, h));
-}
-
-Object.assign(EFFECTS, {
-  ascii(img, P, rng) { return renderGlyphs(img, P, rng); },
-  ghost_ascii(img, P, rng) {
-    const glyphs = renderGlyphs(img, Object.assign({}, P, { color: true }), rng);
-    const out = cloneImg(img), d = img.d, g = glyphs.d;
-    for (let i = 0; i < d.length; i += 3) {
-      const mask = (g[i] + g[i + 1] + g[i + 2] > 0.02) ? P.glyph_opacity : 0;
-      for (let c = 0; c < 3; c++) {
-        const base = d[i + c] * P.dim;
-        out.d[i + c] = base * (1 - mask) + g[i + c] * mask;
-      }
-    }
-    return out;
-  }
-});
-
-/* ---------------- blends (blend.py) ---------------- */
-const BLEND_FNS = {
-  normal: (b, n) => n,
-  multiply: (b, n) => b * n,
-  screen: (b, n) => 1 - (1 - b) * (1 - n),
-  overlay: (b, n) => b < 0.5 ? 2 * b * n : 1 - 2 * (1 - b) * (1 - n),
-  difference: (b, n) => Math.abs(b - n),
-  add: (b, n) => b + n,
-  hard_light: (b, n) => n < 0.5 ? 2 * b * n : 1 - 2 * (1 - b) * (1 - n)
-};
-function blendInto(base, newImg, mode, opacity) {
-  const fn = BLEND_FNS[mode] || BLEND_FNS.normal;
-  const b = base.d, n = newImg.d;
-  for (let i = 0; i < b.length; i++) {
-    const mixed = clamp01(fn(b[i], n[i]));
-    b[i] = b[i] * (1 - opacity) + mixed * opacity;
-  }
-  return base;
-}
-
-/* ---------------- pipeline (core.py) ---------------- */
-async function runPipeline(srcImg, layers, seed) {
-  let acc = cloneImg(srcImg);
-  const history = [cloneImg(srcImg)];
-  for (let i = 0; i < layers.length; i++) {
-    const layer = layers[i];
-    if (!layer.on) continue;
-    const rng = makeRng(hashStr(seed + ":" + i + ":" + layer.fx));
-    const P = resolveParams(layer, rng, srcImg.h);
-    let out = EFFECTS[layer.fx](acc, P, rng, history);
-    if (out && typeof out.then === "function") out = await out;
-    if (out && out.w === acc.w && out.h === acc.h) blendInto(acc, out, layer.blend, layer.opacity);
-    history.push(cloneImg(acc));
-    if (history.length > 3) history.shift();
-  }
-  return acc;
-}
-
-/* resolve a layer's stored params into concrete values for one render.
-   null values are the engine's "decide for me" params. */
-function resolveParams(layer, rng, imgH) {
-  const spec = FX[layer.fx], P = {};
-  for (const sp of spec.params) {
-    const st = layer.params[sp.k];
-    let v = st ? st.v : sp.def;
-    if (v === null || v === undefined) {
-      if (sp.autoFrac) v = Math.round(rng.uniform(sp.autoFrac[0], sp.autoFrac[1]) * imgH);
-      else if (sp.auto) v = sp.autoInt ? rng.randint(Math.ceil(sp.auto[0]), Math.floor(sp.auto[1])) : rng.uniform(sp.auto[0], sp.auto[1]);
-      else v = sp.def;
-    }
-    if (sp.unit === "deg") v = v * Math.PI / 180;
-    P[sp.k] = v;
-  }
-  return P;
-}
 
 /* ---------------- layers & the .glitch DSL (dsl.py) ---------------- */
 let layerSeq = 0;
 function defaultStored(sp) {
-  return { v: (sp.auto || sp.autoFrac) ? null : sp.def, range: null, set: false };
+  return { v: (sp.auto || sp.autoFrac) ? null : sp.def, range: null, set: false, raw: null, unit: null };
 }
 function newLayer(fx) {
   const params = {};
   for (const sp of FX[fx].params) params[sp.k] = defaultStored(sp);
-  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true };
+  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [] };
 }
 function cloneLayer(l) {
   const c = newLayer(l.fx);
   c.params = JSON.parse(JSON.stringify(l.params));
   c.extra = Object.assign({}, l.extra);
   c.blend = l.blend; c.opacity = l.opacity; c.on = l.on;
+  c.name = l.name; c.nameFirst = l.nameFirst; c.opacityRaw = l.opacityRaw; c.blendWritten = l.blendWritten; c.fadeWord = l.fadeWord || "blend";
+  c.paramOrder = (l.paramOrder || []).slice();
   return c;
+}
+/* a graphical edit to a parameter puts it in the layer's written
+   order (at the end if it wasn't there), so the serialiser keeps
+   the order the user built. */
+function touchParam(layer, k) {
+  if (!layer.paramOrder) layer.paramOrder = [];
+  if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
 }
 
 function sampleRange(rng, a, b) {
   if (Number.isInteger(a) && Number.isInteger(b)) return rng.randint(a, b);
   return rng.uniform(a, b);
 }
+function parseNumToken(tok) {
+  /* one numeric value in written form: 50% -> 0.5, 1/2 -> 0.5,
+     10px -> 10, 0.35 -> 0.35. returns {v, unit} or null. */
+  if (/%$/.test(tok)) {
+    const n = parseFloat(tok.slice(0, -1));
+    return isNaN(n) ? null : { v: n / 100, unit: "%" };
+  }
+  if (/px$/.test(tok)) {
+    const n = parseFloat(tok.slice(0, -2));
+    return isNaN(n) ? null : { v: n, unit: "px" };
+  }
+  const frac = tok.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
+  if (frac && parseFloat(frac[2]) !== 0) return { v: parseFloat(frac[1]) / parseFloat(frac[2]), unit: null };
+  if (/^-?[\d.]+$/.test(tok)) {
+    const n = parseFloat(tok);
+    return isNaN(n) ? null : { v: n, unit: null };
+  }
+  return null;
+}
 function parseValueToken(tok, rng) {
+  /* a value token -> {v, range, raw, unit}. raw is the token exactly
+     as written, so the serialiser can write it back unchanged: 50%
+     stays 50%, 1/8 stays 1/8. v is the numeric value in the slider's
+     domain (percent already divided by 100). */
   if (tok.indexOf("..") >= 0) {
     const parts = tok.split("..");
-    const fa = parseFloat(parts[0]), fb = parseFloat(parts[1]);
-    if (!isNaN(fa) && !isNaN(fb) && String(fa) === parts[0].trim() || (!isNaN(fa) && !isNaN(fb) && /^-?[\d.]+$/.test(parts[0]) && /^-?[\d.]+$/.test(parts[1]))) {
-      return { v: sampleRange(rng, fa, fb), range: [fa, fb] };
+    const a = parseNumToken(parts[0]), b = parseNumToken(parts[1]);
+    if (a && b) {
+      return { v: sampleRange(rng, a.v, b.v), range: [a.v, b.v], raw: tok, unit: a.unit || b.unit };
     }
-    return { v: rng.choice(parts), range: null };
+    return { v: rng.choice(parts), range: null, raw: tok, unit: null };
   }
-  if (tok === "true" || tok === "false") return { v: tok === "true", range: null };
-  const f = parseFloat(tok);
-  if (!isNaN(f) && /^-?[\d.]+$/.test(tok)) return { v: f, range: null };
-  return { v: tok, range: null };
+  if (tok === "true" || tok === "false") return { v: tok === "true", range: null, raw: tok, unit: null };
+  const n = parseNumToken(tok);
+  if (n) return { v: n.v, range: null, raw: tok, unit: n.unit };
+  return { v: tok, range: null, raw: tok, unit: null };
 }
 
-const LINE_RE = /^\s*([a-z_]+)\s*(.*?)\s*(?:\|\s*([a-z_]+)\s*([\d.]+)?)?\s*$/;
+/* the DSL, one line per layer:
+   layer <effect> <param> <value> ... [as <name>] [fade <blend> [<opacity>]]
+   layer <name> as <effect> <param> <value> ...
+   use <name> / use preset <name>
+   blank lines and # comments are ignored. a use counts toward the
+   20-layer cap as the layers it expands to. */
 function parseDSL(text, seed) {
   const rng = makeRng(seed >>> 0);
   const layers = [], errors = [];
+  const names = {};
+  let count = 0;
   const lines = String(text).split(/\r?\n/);
   lines.forEach((raw, li) => {
     const line = raw.trim();
+    const at = "line " + (li + 1) + ": ";
     if (!line || line.startsWith("#")) return;
-    const m = LINE_RE.exec(line);
-    if (!m) { errors.push("line " + (li + 1) + ": can't parse “" + raw.trim() + "”"); return; }
-    const fxName = m[1], paramStr = m[2] || "", blendName = m[3], opacityStr = m[4];
-    if (!FX[fxName]) { errors.push("line " + (li + 1) + ": unknown effect “" + fxName + "”"); return; }
-    if (blendName && BLENDS.indexOf(blendName) < 0) { errors.push("line " + (li + 1) + ": unknown blend “" + blendName + "”"); return; }
+    const toks = line.split(/\s+/);
+    if (toks[0] === "use") {
+      if (toks[1] === "preset") {
+        const pname = toks[2];
+        if (!pname) { errors.push(at + "use preset needs a preset name"); return; }
+        if (!Object.prototype.hasOwnProperty.call(PRESETS, pname)) { errors.push(at + "unknown preset “" + pname + "”"); return; }
+        count += Math.max(1, stepCount(PRESETS[pname]));
+        if (count > 20) { errors.push(at + "more than 20 layers — a use counts as the layers it expands to"); return; }
+        layers.push({ id: ++layerSeq, fx: null, params: {}, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: pname, opacityRaw: null, blendWritten: false, paramOrder: [] });
+        return;
+      }
+      const lname = toks[1];
+      if (!lname) { errors.push(at + "use needs a layer name"); return; }
+      if (!names[lname]) { errors.push(at + "unknown layer name “" + lname + "” — a name must be defined before it is used"); return; }
+      count += 1;
+      if (count > 20) { errors.push(at + "more than 20 layers"); return; }
+      layers.push({ id: ++layerSeq, fx: null, params: {}, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: lname, usePreset: null, opacityRaw: null, blendWritten: false, paramOrder: [] });
+      return;
+    }
+    if (toks[0] !== "layer") {
+      if (FX[toks[0]]) errors.push(at + "“" + toks[0] + "” is an effect — a layer line reads `layer " + toks[0] + " <param> <value>...`");
+      else errors.push(at + "a layer line starts with `layer`, or `use` to re-use a named layer");
+      return;
+    }
+    let i = 1, lname = null, nameFirst = false;
+    if (toks[2] === "as") { lname = toks[1]; nameFirst = true; i = 3; }
+    const fxName = toks[i];
+    if (!fxName) { errors.push(at + "layer needs an effect name"); return; }
+    if (!FX[fxName]) { errors.push(at + "unknown effect “" + fxName + "”"); return; }
+    i++;
     const layer = newLayer(fxName);
     const spec = FX[fxName];
-    for (const tok of paramStr.split(/\s+/)) {
-      if (!tok) continue;
-      const eq = tok.indexOf("=");
-      if (eq < 0) { errors.push("line " + (li + 1) + ": bad param “" + tok + "”"); continue; }
-      const k = tok.slice(0, eq), vraw = tok.slice(eq + 1);
+    let blendName = "normal", opacityStr = null;
+    while (i < toks.length) {
+      const tok = toks[i];
+      if (tok === "as") {
+        lname = toks[i + 1];
+        if (!lname) errors.push(at + "as needs a layer name");
+        i += 2;
+        continue;
+      }
+      if (tok === "fade" || tok === "blend") {
+        blendName = toks[i + 1];
+        if (!blendName) { errors.push(at + tok + " needs a blend name"); break; }
+        opacityStr = toks[i + 2] || null;
+        layer.blendWritten = true;
+        layer.fadeWord = tok;
+        i = toks.length;
+        continue;
+      }
+      const k = tok, vraw = toks[i + 1];
+      if (vraw === undefined || vraw === "as" || vraw === "fade" || vraw === "blend") { errors.push(at + "param “" + k + "” needs a value"); i++; continue; }
       const sp = spec.params.find((p) => p.k === k);
       const parsed = parseValueToken(vraw, rng);
-      if (!sp) { layer.extra[k] = vraw; continue; }
+      if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
+      if (!sp) { layer.extra[k] = vraw; i += 2; continue; }
       let v = parsed.v, range = parsed.range;
       if (sp.unit === "deg" && typeof v === "number") v = v * 180 / Math.PI;
       if (sp.unit === "deg" && range) range = [range[0] * 180 / Math.PI, range[1] * 180 / Math.PI];
       if (sp.type === "int" && typeof v === "number") v = Math.round(v);
-      layer.params[k] = { v, range, set: true };
+      layer.params[k] = { v, range, set: true, raw: parsed.raw, unit: parsed.unit };
+      i += 2;
     }
+    if (blendName && BLENDS.indexOf(blendName) < 0) { errors.push(at + "unknown blend “" + blendName + "”"); return; }
     layer.blend = blendName || "normal";
-    layer.opacity = opacityStr ? clamp01(parseFloat(opacityStr)) : 1;
+    if (opacityStr) {
+      const op = parseNumToken(opacityStr);
+      layer.opacity = op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0);
+      layer.opacityRaw = opacityStr;
+    }
+    if (lname) {
+      if (names[lname]) { errors.push(at + "layer name “" + lname + "” is already used"); return; }
+      names[lname] = true;
+      layer.name = lname; layer.nameFirst = nameFirst;
+    }
+    count += 1;
+    if (count > 20) { errors.push(at + "more than 20 layers"); return; }
     layers.push(layer);
   });
   return { layers, errors };
 }
 
-/* re-resolve every a..b range from a (new) seed, in stack order */
+/* re-resolve every a..b range from a (new) seed, in stack order.
+   use rows have no ranges of their own. */
 function resolveAllRanges(seed) {
   const rng = makeRng(seed >>> 0);
   for (const layer of state.layers) {
+    if (!layer.fx) continue;
     for (const sp of FX[layer.fx].params) {
       const st = layer.params[sp.k];
       if (st && st.range) st.v = sp.type === "int" ? Math.round(sampleRange(rng, st.range[0], st.range[1])) : sampleRange(rng, st.range[0], st.range[1]);
@@ -907,33 +645,206 @@ function fmtNum(v) {
   return String(parseFloat(v.toFixed(4)));
 }
 function layerToLine(layer) {
+  /* the serialiser writes values exactly as written: a param the
+     sliders never touched keeps its raw token (50%, 1/8, 10px, a
+     range), so text -> stack -> text round-trips. any graphical
+     edit clears raw and the value is written plain. */
+  if (layer.use) return "use " + layer.use;
+  if (layer.usePreset) return "use preset " + layer.usePreset;
   const spec = FX[layer.fx];
-  const parts = [layer.fx];
-  for (const sp of spec.params) {
-    const st = layer.params[sp.k];
-    if (!st) continue;
+  const parts = ["layer"];
+  if (layer.nameFirst && layer.name) parts.push(layer.name, "as");
+  parts.push(layer.fx);
+  /* params go out in the order they were written (or first touched),
+     not the FX table's order — `axis col thresh 70..150` stays in
+     that order instead of being re-sorted. */
+  const specParts = (sp, st) => {
     if (st.range) {
       const r = sp.unit === "deg" ? st.range.map((x) => x * Math.PI / 180) : st.range;
-      parts.push(sp.k + "=" + fmtNum(r[0]) + ".." + fmtNum(r[1]));
-    } else if (st.v === null || st.v === undefined) {
-      continue; // engine decides — same as omitting it in the file
-    } else if (st.set) {
-      const v = sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
-      parts.push(sp.k + "=" + (typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v)));
+      return [sp.k, st.raw || (fmtNum(r[0]) + ".." + fmtNum(r[1]))];
+    }
+    if (st.v === null || st.v === undefined) return null; // engine decides — same as omitting it in the file
+    if (st.raw) return [sp.k, st.raw];
+    const v = sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
+    return [sp.k, typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v)];
+  };
+  const seen = new Set();
+  for (const k of layer.paramOrder || []) {
+    const sp = spec.params.find((p) => p.k === k);
+    if (sp) {
+      const st = layer.params[k];
+      if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(k); }
+    } else if (Object.prototype.hasOwnProperty.call(layer.extra, k)) {
+      parts.push(k, layer.extra[k]); seen.add(k);
     }
   }
-  for (const k of Object.keys(layer.extra)) parts.push(k + "=" + layer.extra[k]);
-  let line = parts.join(" ");
-  if (layer.blend !== "normal" || layer.opacity !== 1) {
-    line += " | " + layer.blend;
-    if (layer.opacity !== 1) line += " " + fmtNum(layer.opacity);
-  } else if (layer.blend !== "normal") {
-    line += " | " + layer.blend;
+  for (const sp of spec.params) {
+    if (seen.has(sp.k)) continue;
+    const st = layer.params[sp.k];
+    if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(sp.k); }
   }
-  return line;
+  for (const k of Object.keys(layer.extra)) {
+    if (!seen.has(k)) parts.push(k, layer.extra[k]);
+  }
+  if (layer.name && !layer.nameFirst) parts.push("as", layer.name);
+  /* a blend that was written in the file stays written — `fade normal`
+     is explicit in the shipped presets, and dropping it would change
+     the text on load. a layer built with the sliders has no blend
+     until the blend control is touched. the line keeps the word it
+     was written with — blend or fade — and slider edits never change it. */
+  if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
+    parts.push(layer.fadeWord || "blend", layer.blend);
+    if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+  }
+  return parts.join(" ");
 }
 function stackToDSL() {
   return state.layers.map(layerToLine).join("\n") + (state.layers.length ? "\n" : "");
+}
+
+/* ---------------- api client ----------------
+   renders + preset/effect lists go through the python api over https.
+   renders are public (no token); the browser holds no token, so preset
+   saving to the api is not available here — save downloads a .glitch
+   file instead, as before. the api base is configurable: ?api=<url>
+   wins, else window.GIGGLE_API_URL, else the live host. */
+const API_BASE = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("api");
+    if (q) return q.replace(/\/+$/, "");
+  } catch (e) {}
+  if (typeof window.GIGGLE_API_URL === "string" && window.GIGGLE_API_URL) {
+    return window.GIGGLE_API_URL.replace(/\/+$/, "");
+  }
+  return "https://api.casuconsulto.click";
+})();
+const BUILTIN_PRESETS = {
+  "apostle_static": "layer channel_shift amount 0.03..0.07 fade screen 0.85\nlayer ascii palette static_litany detector edges cell 8..12 fade multiply 0.8\nlayer bit_plane plane 5..7 fade add 0.25",
+  "bad_reception_mass": "layer scanline bands 15..30 fade difference 0.45\nlayer channel_shift amount 0.02..0.06 fade screen 0.9\nlayer ascii palette liturgical detector darkness cell 12..18 fade multiply 0.7",
+  "braille_seance": "layer bit_plane plane 4..6 fade normal\nlayer ghost_ascii palette braille_fog detector edges cell 8..12 dim 0.3 fade screen 0.8",
+  "cathedral_of_broken_transmissions": "layer row_echo echoes 12..24 max_gap 50..120 fade difference 0.5\nlayer channel_smear window 40..100 mode max fade screen 0.7\nlayer scanline bands 15..30 fade difference 0.4\nlayer bit_plane plane 3..5 fade add 0.3\nlayer ghost_ascii palette liturgical detector darkness cell 10 dim 0.35 fade normal",
+  "choir_malfunction": "layer channel_smear window 40..80 mode mean channel 0..2 fade screen 0.75\nlayer ghost_ascii palette liturgical detector saturation cell 10 dim 0.3 fade normal",
+  "concrete_tide": "layer pixel_sort axis col thresh 70..150 fade normal\nlayer ascii palette low_tide detector lightness cell 11..15 fade overlay 0.8",
+  "currency_rot": "layer automata iterations 4..9 thresh 0.5..0.7 mode erode fade difference 0.5\nlayer ghost_ascii palette debt detector lightness cell 12 dim 0.45 fade normal",
+  "damp_palindrome": "layer row_echo echoes 5..10 max_gap 30..70 fade overlay 0.55\nlayer ascii palette wet_socks detector lightness cell 11 fade normal\nlayer sine_warp amp 0.015..0.03 fade difference 0.35",
+  "dim_palindrome": "layer pixel_sort axis col thresh 120..180 fade overlay 0.3\nlayer sine_warp amp 0.005..0.012 fade normal\nlayer ghost_ascii palette wet_socks detector darkness cell 14 dim 0.6 glyph_opacity 0.4 fade normal",
+  "dot_matrix_requiem": "layer ascii palette moth_ball detector lightness cell 5..8 fade normal\nlayer dither levels 4..6 fade multiply 0.6\nlayer moire amp 0.1..0.2 fade add 0.3",
+  "eight_layers_of_accountable_damp": "layer row_echo echoes 5..10 max_gap 20..50 fade overlay 0.55\nlayer automata iterations 4..8 thresh 0.45..0.6 mode erode fade difference 0.5\nlayer hist_kidnap target ramp fade normal\nlayer channel_smear window 30..60 mode mean fade screen 0.7\nlayer moire amp 0.15..0.3 fade add 0.35\nlayer ascii palette wet_socks detector lightness cell 11 fade normal\nlayer dither levels 3 fade multiply 0.7\nlayer feedback gens 2..3 decay 0.6 fade overlay 0.5",
+  "esophagus_of_light": "layer pixel_sort axis col thresh 90..170 fade screen 0.7\nlayer channel_smear window 50..90 mode max fade overlay 0.6\nlayer ghost_ascii palette dense detector edges cell 9 dim 0.3 fade normal",
+  "faint_watermark": "layer sine_warp amp 0.005..0.012 wavelength 60..120 fade normal\nlayer ghost_ascii palette sparse detector lightness cell 14 dim 0.55 glyph_opacity 0.5 fade normal\nlayer channel_shift amount 0.003..0.008 fade screen 0.5",
+  "five_fathoms_below_the_typeface": "layer hist_kidnap target ramp fade normal\nlayer sine_warp amp 0.02..0.05 wavelength 50..90 fade normal\nlayer feedback gens 2..4 decay 0.6..0.75 shift 4..8 fade screen 0.8\nlayer moire amp 0.1..0.2 freq 0.3..0.5 fade overlay 0.5\nlayer ghost_ascii palette low_tide detector lightness cell 10 dim 0.4 fade normal\nlayer channel_shift amount 0.01..0.03 fade difference 0.4",
+  "fog_numerals": "layer moire amp 0.2..0.35 freq 0.35..0.55 fade overlay 0.55\nlayer ascii palette braille_fog detector lightness cell 10..14 fade screen 0.8",
+  "fungal_ledger": "layer automata iterations 8..14 thresh 0.45..0.6 mode grow fade overlay 0.6\nlayer ghost_ascii palette debt detector darkness cell 10..14 dim 0.35 fade normal",
+  "grave_transmission": "layer row_echo echoes 10..20 max_gap 40..90 fade difference 0.6\nlayer channel_smear window 30..70 mode max fade screen 0.7\nlayer jpeg_corrupt hits 6..14 fade overlay 0.5",
+  "halftone_autopsy": "layer dither levels 3..5 fade overlay 0.5\nlayer ascii palette moth_ball detector lightness cell 6..10 color false fade normal",
+  "heat_stroke_noir": "layer sine_warp amp 0.02..0.05 wavelength 30..80 fade normal\nlayer hist_kidnap target bimodal fade normal\nlayer scanline bands 10..20 fade hard_light 0.4",
+  "hush_of_the_archives": "layer hist_kidnap target flat fade overlay 0.4\nlayer ascii palette sparse detector darkness cell 16 fade multiply 0.35\nlayer sine_warp amp 0.004..0.01 fade normal",
+  "inventory_of_haunted_frequencies": "layer bit_plane plane 4..6 fade screen 0.6\nlayer moire freq 0.45..0.7 amp 0.25..0.4 fade overlay 0.55\nlayer hist_kidnap target ramp fade normal\nlayer channel_smear window 30..70 mode mean fade screen 0.65\nlayer voronoi_shatter cells 6..12 max_shift 0.02..0.05 fade difference 0.35\nlayer ascii palette braille_fog detector saturation cell 10 fade normal",
+  "inverse_psalter": "layer hist_kidnap target bimodal fade difference 0.6\nlayer pixel_sort axis row thresh 50..110 fade overlay 0.6\nlayer ghost_ascii palette liturgical detector darkness cell 12 dim 0.25 fade normal",
+  "jpeg_last_rites": "layer jpeg_corrupt hits 10..25 fade normal\nlayer channel_shift amount 0.01..0.04 fade screen 0.8\nlayer ascii palette aphasia detector lightness cell 14..18 fade overlay 0.5",
+  "ledger_of_worms": "layer automata iterations 6..12 thresh 0.4..0.55 mode erode fade difference 0.55\nlayer ascii palette debt detector darkness cell 10 stochastic true fade screen 0.7",
+  "low_tide_vigil": "layer sine_warp amp 0.01..0.025 fade normal\nlayer ghost_ascii palette low_tide detector darkness cell 13 dim 0.35 fade normal\nlayer feedback gens 2..3 decay 0.6 fade overlay 0.5",
+  "meat_fax": "layer dither levels 2 fade normal\nlayer ascii palette meat_printer detector lightness cell 14..20 color false fade normal\nlayer channel_shift amount 0.01..0.03 fade difference 0.4",
+  "mildew_sonata": "layer automata iterations 5..10 thresh 0.45 mode grow fade overlay 0.5\nlayer ascii palette low_tide detector saturation cell 12 fade normal\nlayer jpeg_corrupt hits 3..7 fade overlay 0.4",
+  "nine_forms_of_signal_rot": "layer jpeg_corrupt hits 8..18 fade normal\nlayer scanline bands 12..25 fade difference 0.5\nlayer row_echo echoes 10..20 fade screen 0.55\nlayer automata iterations 3..7 thresh 0.5..0.65 mode erode fade multiply 0.6\nlayer moire freq 0.35..0.55 amp 0.2..0.35 fade overlay 0.5\nlayer channel_smear window 25..60 mode max fade screen 0.65\nlayer ascii palette aphasia detector lightness cell 14 stochastic true fade normal",
+  "omega_drowning": "layer hist_kidnap target ramp fade normal\nlayer ascii palette wet_socks_2 detector darkness cell 10..14 fade normal\nlayer jpeg_corrupt hits 4..9 fade overlay 0.6",
+  "oracle_indigestion": "layer voronoi_shatter cells 10..20 max_shift 0.04..0.09 fade difference 0.5\nlayer ascii palette baroque detector saturation cell 8 stochastic true fade normal",
+  "pale_transmission": "layer row_echo echoes 2..5 max_gap 15..40 fade screen 0.3\nlayer channel_shift amount 0.005..0.012 fade screen 0.55\nlayer ghost_ascii palette liturgical detector lightness cell 15 dim 0.55 glyph_opacity 0.4 fade normal",
+  "pressure_gauge_heaven": "layer moire freq 0.5..0.75 amp 0.35..0.55 fade normal\nlayer hist_kidnap target ramp fade overlay 0.7\nlayer ghost_ascii palette wet_socks_2 detector lightness cell 10 dim 0.4 fade normal",
+  "printer_possession": "layer dither levels 2..4 per_channel true fade normal\nlayer moire freq 0.4..0.7 amp 0.3..0.5 fade add 0.5\nlayer channel_shift amount 0.005..0.02 fade screen 0.8",
+  "procession_of_the_unprintable": "layer dither levels 2 per_channel true fade normal\nlayer voronoi_shatter cells 10..18 max_shift 0.04..0.08 fade difference 0.5\nlayer block_displace blocks 8..16 fade hard_light 0.5\nlayer moire freq 0.4..0.65 amp 0.3..0.5 fade add 0.45\nlayer ascii palette brutal detector lightness cell 12..18 fade screen 0.75\nlayer channel_smear window 40..80 mode max fade overlay 0.6\nlayer bit_plane plane 4..6 fade add 0.25\nlayer jpeg_corrupt hits 4..10 fade overlay 0.4",
+  "projector_heat_death": "layer sine_warp amp 0.03..0.06 fade normal\nlayer feedback gens 3..5 decay 0.55..0.75 fade screen 0.85\nlayer scanline bands 5..12 fade overlay 0.5",
+  "quiet_misprint": "layer dither levels 6..8 per_channel true fade overlay 0.3\nlayer moire amp 0.05..0.12 freq 0.2..0.35 fade add 0.2\nlayer channel_shift amount 0.004..0.01 fade screen 0.6",
+  "roman_static": "layer bit_plane plane 2..5 fade screen 0.5\nlayer ascii palette static_litany detector lightness cell 9..13 stochastic true fade normal",
+  "schwa_mirage": "layer chroma_drift buckets 6..10 drift 0.2..0.45 fade normal\nlayer ghost_ascii palette phoneme_soup detector lightness cell 11 dim 0.4 fade normal",
+  "seven_sorrows_of_the_color_wheel": "layer chroma_drift buckets 5..8 drift 0.3..0.6 fade normal\nlayer channel_shift amount 0.02..0.05 fade difference 0.45\nlayer hist_kidnap target bimodal fade normal\nlayer automata iterations 4..9 thresh 0.45..0.6 mode erode fade screen 0.55\nlayer ghost_ascii palette phoneme_soup detector darkness cell 11 dim 0.35 fade normal\nlayer jpeg_corrupt hits 5..12 fade overlay 0.5",
+  "seven_transmissions_from_the_omega_sea": "layer hist_kidnap target ramp fade normal\nlayer automata iterations 6..10 thresh 0.4..0.55 mode grow fade screen 0.6\nlayer channel_smear window 45..85 mode max fade overlay 0.65\nlayer row_echo echoes 8..16 max_gap 40..90 fade difference 0.5\nlayer sine_warp amp 0.02..0.04 fade normal\nlayer ascii palette wet_socks_2 detector darkness cell 11 fade multiply 0.85\nlayer moire amp 0.1..0.25 fade add 0.35\nlayer bit_plane plane 4..6 fade screen 0.4",
+  "six_movements_for_dying_projector": "layer sine_warp amp 0.01..0.03 wavelength 40..100 fade normal\nlayer feedback gens 2..4 decay 0.5..0.7 shift 2..6 fade overlay 0.8\nlayer moire amp 0.15..0.3 freq 0.4..0.6 fade add 0.4\nlayer channel_shift amount 0.01..0.04 fade screen 0.75\nlayer pixel_sort axis col thresh 60..140 fade multiply 0.6\nlayer ghost_ascii palette dense detector edges cell 9 dim 0.4 fade normal",
+  "six_psalms_for_broken_halftone": "layer ascii palette moth_ball detector lightness cell 6..10 fade normal\nlayer dither levels 3..5 fade multiply 0.7\nlayer channel_smear window 25..55 mode mean fade screen 0.6\nlayer row_echo echoes 4..8 max_gap 25..60 fade overlay 0.5\nlayer hist_kidnap target ramp fade difference 0.45\nlayer ghost_ascii palette liturgical detector darkness cell 12 dim 0.3 fade screen 0.8",
+  "slight_tide": "layer sine_warp amp 0.006..0.015 wavelength 80..140 fade normal\nlayer channel_smear window 15..30 mode mean fade screen 0.35\nlayer ghost_ascii palette low_tide detector darkness cell 15 dim 0.6 glyph_opacity 0.45 fade normal",
+  "slow_tv_riot": "layer row_echo echoes 6..14 fade screen 0.6\nlayer feedback gens 2..4 decay 0.5..0.7 shift 3..8 fade overlay 0.7\nlayer moire amp 0.15..0.3 fade add 0.35",
+  "soft_static_litany": "layer bit_plane plane 6..7 fade add 0.15\nlayer moire amp 0.05..0.1 fade overlay 0.3\nlayer ghost_ascii palette static_litany detector lightness cell 13 dim 0.55 glyph_opacity 0.45 fade normal",
+  "spectral_receipt": "layer hist_kidnap target flat fade normal\nlayer ghost_ascii palette debt detector edges cell 9 dim 0.5 glyph_opacity 0.8 fade normal",
+  "spore_accounting": "layer automata iterations 10..16 thresh 0.35..0.5 mode grow fade add 0.45\nlayer dither levels 3 fade multiply 0.7\nlayer ascii palette sparse detector darkness cell 12 fade normal",
+  "stained_glass_funeral": "layer voronoi_shatter cells 8..16 max_shift 0.03..0.08 fade normal\nlayer ghost_ascii palette liturgical detector lightness cell 12 dim 0.4 fade multiply 0.9",
+  "stutter_evangelism": "layer row_echo echoes 12..24 max_gap 20..50 fade hard_light 0.55\nlayer ascii palette aphasia detector edges cell 10 stochastic true fade screen 0.75",
+  "the_automata_eat_the_city": "layer pixel_sort axis col thresh 50..120 fade normal\nlayer automata iterations 10..16 thresh 0.35..0.5 mode grow fade add 0.5\nlayer dither levels 3..5 fade multiply 0.7\nlayer block_displace blocks 6..14 fade difference 0.4\nlayer channel_shift amount 0.005..0.02 fade screen 0.8\nlayer ascii palette meat_printer detector lightness cell 14..20 color false fade normal\nlayer scanline bands 8..16 fade overlay 0.5",
+  "the_bureau_of_decay": "layer automata iterations 6..12 thresh 0.4..0.55 mode erode fade difference 0.45\nlayer hist_kidnap target bimodal fade normal\nlayer dither levels 2..4 per_channel true fade multiply 0.75\nlayer row_echo echoes 8..16 fade screen 0.5\nlayer ascii palette debt detector lightness cell 12 stochastic true fade normal",
+  "the_bureaucrat_of_broken_glass": "layer voronoi_shatter cells 12..20 max_shift 0.03..0.07 fade difference 0.5\nlayer hist_kidnap target flat fade normal\nlayer dither levels 2..4 per_channel true fade multiply 0.75\nlayer automata iterations 5..9 thresh 0.45..0.6 mode erode fade screen 0.5\nlayer channel_shift amount 0.015..0.035 fade overlay 0.6\nlayer ascii palette debt detector lightness cell 12 stochastic true fade normal\nlayer pixel_sort axis row thresh 50..110 fade hard_light 0.5\nlayer jpeg_corrupt hits 4..9 fade overlay 0.4\nlayer feedback gens 2..4 decay 0.6 fade screen 0.7",
+  "the_cathedral_eats_its_own_echo": "layer row_echo echoes 10..18 max_gap 35..75 fade difference 0.5\nlayer feedback gens 3..5 decay 0.55..0.7 shift 3..7 fade screen 0.8\nlayer automata iterations 4..8 thresh 0.4..0.55 mode grow fade add 0.45\nlayer channel_smear window 30..60 mode mean fade overlay 0.6\nlayer hist_kidnap target bimodal fade multiply 0.65\nlayer ghost_ascii palette liturgical detector edges cell 10 dim 0.4 fade normal\nlayer moire amp 0.12..0.22 fade add 0.3\nlayer sine_warp amp 0.01..0.02 fade screen 0.55\nlayer bit_plane plane 5..7 fade overlay 0.35\nlayer jpeg_corrupt hits 5..11 fade overlay 0.45",
+  "the_choir_inverts_at_midnight": "layer hist_kidnap target bimodal fade difference 0.6\nlayer pixel_sort axis row thresh 40..100 fade overlay 0.6\nlayer channel_shift amount 0.03..0.06 fade screen 0.85\nlayer bit_plane plane 2..4 fade add 0.3\nlayer automata iterations 6..11 thresh 0.35..0.5 mode grow fade difference 0.5\nlayer ghost_ascii palette liturgical detector darkness cell 13 dim 0.25 fade normal\nlayer sine_warp amp 0.02..0.04 fade overlay 0.5",
+  "the_city_remembers_its_static": "layer bit_plane plane 1..3 fade screen 0.5\nlayer row_echo echoes 15..30 max_gap 30..80 fade difference 0.55\nlayer channel_smear window 35..75 mode max fade screen 0.7\nlayer automata iterations 5..9 thresh 0.4..0.55 mode erode fade multiply 0.6\nlayer dither levels 2..4 fade hard_light 0.5\nlayer ascii palette static_litany detector edges cell 9 stochastic true fade normal\nlayer jpeg_corrupt hits 6..14 fade overlay 0.5",
+  "the_fog_files_its_report": "layer moire freq 0.3..0.5 amp 0.2..0.35 fade overlay 0.55\nlayer bit_plane plane 3..5 fade screen 0.5\nlayer automata iterations 4..8 thresh 0.45..0.6 mode grow fade add 0.4\nlayer sine_warp amp 0.015..0.03 fade normal\nlayer ascii palette braille_fog detector lightness cell 10..14 fade multiply 0.8\nlayer channel_shift amount 0.008..0.02 fade screen 0.75\nlayer hist_kidnap target flat fade overlay 0.5\nlayer jpeg_corrupt hits 2..6 fade overlay 0.35",
+  "the_inventory_of_unquiet_vowels": "layer chroma_drift buckets 4..7 drift 0.4..0.7 fade normal\nlayer channel_smear window 30..65 mode max fade difference 0.5\nlayer pixel_sort axis col thresh 70..150 fade screen 0.65\nlayer hist_kidnap target bimodal fade overlay 0.6\nlayer ascii palette phoneme_soup detector saturation cell 9 stochastic true fade normal\nlayer row_echo echoes 6..12 fade add 0.3\nlayer automata iterations 3..6 thresh 0.5..0.65 mode erode fade multiply 0.55",
+  "the_ledger_grows_teeth": "layer hist_kidnap target bimodal fade normal\nlayer automata iterations 7..13 thresh 0.4..0.55 mode grow fade add 0.55\nlayer voronoi_shatter cells 5..10 max_shift 0.05..0.1 fade difference 0.5\nlayer channel_shift amount 0.02..0.05 fade screen 0.8\nlayer ascii palette debt detector saturation cell 11 stochastic true fade normal\nlayer moire amp 0.15..0.3 fade overlay 0.55\nlayer pixel_sort axis row thresh 60..130 fade multiply 0.65\nlayer feedback gens 2..3 decay 0.65 fade screen 0.7",
+  "the_mildew_writes_a_symphony": "layer automata iterations 8..15 thresh 0.35..0.5 mode grow fade add 0.5\nlayer automata iterations 4..7 thresh 0.5..0.65 mode erode fade difference 0.45\nlayer chroma_drift buckets 3..6 drift 0.3..0.55 fade normal\nlayer hist_kidnap target ramp fade screen 0.6\nlayer row_echo echoes 5..10 fade overlay 0.5\nlayer ascii palette low_tide detector saturation cell 12 fade normal\nlayer channel_shift amount 0.01..0.025 fade difference 0.4\nlayer moire amp 0.08..0.18 fade add 0.3\nlayer dither levels 4..6 fade multiply 0.6\nlayer feedback gens 2..3 decay 0.65 fade screen 0.7",
+  "the_palindrome_eats_its_own_tail": "layer pixel_sort axis col thresh 80..160 fade screen 0.7\nlayer row_echo echoes 8..14 max_gap 40..80 fade difference 0.45\nlayer channel_shift amount 0.015..0.04 fade screen 0.8\nlayer hist_kidnap target bimodal fade normal\nlayer sine_warp amp 0.01..0.025 wavelength 30..70 fade overlay 0.6\nlayer ascii palette wet_socks_2 detector darkness cell 10 fade normal\nlayer feedback gens 3..5 decay 0.55 shift 3..7 fade screen 0.75",
+  "the_projector_learns_to_grieve": "layer sine_warp amp 0.03..0.06 wavelength 30..60 fade normal\nlayer feedback gens 4..6 decay 0.5..0.65 shift 5..10 fade screen 0.85\nlayer feedback gens 2..3 decay 0.7 shift 2..4 fade overlay 0.6\nlayer moire amp 0.2..0.35 freq 0.45..0.7 fade add 0.4\nlayer scanline bands 10..18 fade difference 0.45\nlayer ghost_ascii palette dense detector edges cell 8 dim 0.35 fade normal\nlayer channel_shift amount 0.01..0.03 fade screen 0.7\nlayer hist_kidnap target ramp fade multiply 0.6\nlayer dither levels 3 fade overlay 0.5\nlayer jpeg_corrupt hits 3..7 fade overlay 0.3",
+  "the_receipt_becomes_the_ghost": "layer hist_kidnap target flat fade normal\nlayer bit_plane plane 5..7 fade add 0.25\nlayer voronoi_shatter cells 8..14 max_shift 0.03..0.06 fade difference 0.4\nlayer ghost_ascii palette debt detector edges cell 8 dim 0.45 fade normal\nlayer dither levels 4..6 fade multiply 0.6\nlayer channel_shift amount 0.01..0.03 fade screen 0.7",
+  "the_spores_hold_a_census": "layer automata iterations 8..14 thresh 0.35..0.5 mode grow fade add 0.5\nlayer automata iterations 3..6 thresh 0.5..0.65 mode erode fade difference 0.4\nlayer hist_kidnap target flat fade normal\nlayer channel_smear window 20..45 mode mean fade screen 0.6\nlayer ascii palette sparse detector darkness cell 13 fade multiply 0.85\nlayer dither levels 4 fade overlay 0.5\nlayer scanline bands 6..12 fade screen 0.55",
+  "transmission_erosion": "layer row_echo echoes 8..16 fade difference 0.5\nlayer automata iterations 3..7 thresh 0.5..0.65 fade multiply 0.65\nlayer channel_smear window 20..50 fade screen 0.6",
+  "transmission_from_the_mildew_garden": "layer automata iterations 5..10 thresh 0.4..0.55 mode grow fade overlay 0.5\nlayer row_echo echoes 6..12 max_gap 30..70 fade screen 0.6\nlayer moire amp 0.1..0.25 fade add 0.3\nlayer sine_warp amp 0.015..0.035 fade normal\nlayer ascii palette low_tide detector darkness cell 12 fade multiply 0.8\nlayer channel_smear window 20..50 mode max fade overlay 0.6\nlayer jpeg_corrupt hits 3..8 fade overlay 0.4",
+  "two_bit_apocalypse": "layer dither levels 2 per_channel true fade normal\nlayer block_displace blocks 8..16 fade difference 0.5\nlayer ascii palette brutal detector lightness cell 12..16 fade screen 0.75",
+  "veil_of_minor_spores": "layer automata iterations 2..4 thresh 0.5..0.65 mode grow fade overlay 0.25\nlayer moire amp 0.06..0.14 fade add 0.2\nlayer ghost_ascii palette braille_fog detector lightness cell 14 dim 0.6 glyph_opacity 0.4 fade normal",
+  "vowel_collapse": "layer chroma_drift buckets 4..6 drift 0.4..0.7 fade normal\nlayer ascii palette phoneme_soup detector saturation cell 10 stochastic true fade overlay 0.85",
+  "whisper_ledger": "layer hist_kidnap target flat fade normal\nlayer ghost_ascii palette debt detector edges cell 13 dim 0.6 glyph_opacity 0.35 fade normal\nlayer dither levels 6 fade multiply 0.85",
+  "vhs_ghost": "layer channel_shift amount 0.01..0.05 fade screen 0.8\nlayer scanline bands 8..24 fade normal\nlayer block_displace blocks 3..6 fade hard_light 0.35\n",
+  "concrete_psalm": "layer pixel_sort axis col thresh 60..140 fade normal\nlayer ascii palette brutal detector edges cell 10..16 fade multiply 0.9\nlayer channel_shift amount 0.005..0.015 fade screen 0.6\n",
+  "wet_socks": "layer scanline bands 15..30 fade difference 0.5\nlayer ascii palette wet_socks detector darkness cell 12 fade normal\nlayer jpeg_corrupt hits 4..10 fade overlay 0.7\n",
+  "baroque_machine": "layer block_displace blocks 6..14 fade difference 0.4\nlayer pixel_sort axis row fade overlay 0.6\nlayer ascii palette baroque detector saturation cell 8 fade normal\n",
+  "matrix_funeral": "layer ascii palette matrix detector lightness cell 10 color false fade normal\nlayer channel_shift amount 0.02..0.06 fade screen 0.9\n",
+  "petri_elegy": "layer automata iterations 4..12 thresh 0.4..0.6 fade difference 0.5\nlayer moire amp 0.2..0.4 fade overlay 0.6\nlayer ghost_ascii palette dense detector edges cell 10 dim 0.4 fade normal\n",
+  "feedback_chapel": "layer sine_warp amp 0.01..0.03 fade normal\nlayer feedback gens 2..4 decay 0.5..0.7 fade screen 0.8\nlayer dither levels 3..5 fade overlay 0.4\n",
+  "riso_misprint": "layer chroma_drift buckets 4..8 drift 0.3..0.6 fade normal\nlayer channel_smear window 20..60 mode max fade screen 0.7\nlayer bit_plane plane 3..6 fade overlay 0.25\n"
+};
+let PRESETS = BUILTIN_PRESETS;
+/* the live registry from GET /builder/primitives — the studio's
+   autocomplete, hover docs and nudge limits read this, never a
+   hardcoded copy. null until loadApiData answers; the studio falls
+   back to the local FX/BLENDS/DETECTORS tables without descriptions. */
+let REGISTRY = null;
+async function apiGet(path) {
+  const res = await fetch(API_BASE + path);
+  if (!res.ok) throw new Error("api " + path + " -> http " + res.status);
+  return res.json();
+}
+/* preset list + effect/palette metadata come from the api; the bundled
+   BUILTIN_PRESETS and local tables stay as the fallback when the api
+   is unreachable, so the tool still opens. */
+async function loadApiData() {
+  try {
+    const data = await apiGet("/presets");
+    const map = {};
+    for (const p of data.presets || []) if (p.name && typeof p.dsl === "string") map[p.name] = p.dsl;
+    if (Object.keys(map).length) {
+      PRESETS = map;
+      renderPresetGrid();
+    }
+  } catch (e) { /* fallback list already showing */ }
+  try {
+    const reg = await apiGet("/builder/primitives");
+    /* the studio's autocomplete, hover docs and nudge limits read the
+       registry live — never a hardcoded copy. REGISTRY stays null when
+       the api is unreachable and the studio falls back to the local
+       tables (FX/BLENDS/DETECTORS) with no descriptions. */
+    REGISTRY = reg;
+    if (Array.isArray(reg.blends) && reg.blends.length) {
+      const names = reg.blends.map((b) => b.name || b);
+      if (names.every((n) => typeof n === "string")) { BLENDS.length = 0; BLENDS.push(...names); }
+    }
+    if (Array.isArray(reg.detectors) && reg.detectors.length) {
+      DETECTORS.length = 0; DETECTORS.push(...reg.detectors);
+    }
+    if (Array.isArray(reg.palettes) && reg.palettes.length) {
+      const pals = reg.palettes.slice();
+      for (const fx of ["ascii", "ghost_ascii"]) {
+        const sp = FX[fx].params.find((p) => p.k === "palette");
+        if (sp) sp.options = fx === "ghost_ascii" ? pals.concat(["random"]) : pals;
+      }
+      renderLayers();
+    }
+    renderBlendCount();
+  } catch (e) { /* local tables already in place */ }
 }
 
 /* ---------------- app state ---------------- */
@@ -941,13 +852,22 @@ const state = {
   seed: 343,
   layers: [],
   selectedId: null,
-  srcImg: null,        // float image at working resolution
-  srcElement: null,    // full-res source (HTMLImageElement / canvas)
+  srcBlob: null,       // original image bytes (full res)
   srcName: "",
-  result: null,        // last rendered float image
+  srcPreview: null,    // canvas at working resolution, the untouched original
+  previewBlob: null,   // srcPreview as a jpeg — what preview renders upload
+  resultBitmap: null,  // last rendered ImageBitmap
   session: []          // {name, text} presets saved/loaded this session
 };
-const WORK_MAX = 1200, EXPORT_MAX = 4096;
+/* preview working size, measured Dec 5, 2026 (demo tower, seed 343):
+   heaviest preset (the_bureaucrat_of_broken_glass) renders 2.0s at
+   1200px, 0.61s at 800px, 0.41s at 640px, 0.24s at 512px; light
+   preset (vhs_ghost) 0.12s / 0.04s / 0.02s / 0.01s. 800px is the
+   pick: ~3x faster than 1200px for the heavy case, and still large
+   enough to judge the glitch (ascii cell 12 stays ~8px glyphs);
+   640px buys only ~0.2s more and starts losing legibility.
+   export is separate (EXPORT_MAX, full res). */
+const WORK_MAX = 800, EXPORT_MAX = 4096;
 
 /* ---------------- DOM ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -955,6 +875,8 @@ const stage = $("stage"), stageCtx = stage.getContext("2d");
 const busyEl = $("busy"), readoutEl = $("readout");
 const layerListEl = $("layerList"), noLayersEl = $("noLayers");
 const dslTextEl = $("dslText"), dslNameEl = $("dslName"), dslErrorEl = $("dslError");
+const dslHighlightEl = $("dslHighlight"), dslCompleteEl = $("dslComplete"), dslDocEl = $("dslDoc"), dslStatusEl = $("dslStatus"), dslEditorWrap = $("dslEditorWrap");
+const dslSpinnerEl = $("dslSpinner"), dslSpinUpEl = $("dslSpinUp"), dslSpinDownEl = $("dslSpinDown");
 let toastTimer = null;
 function toast(msg) {
   const t = $("toast");
@@ -964,39 +886,865 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove("on"), 2600);
 }
 
-/* ---------------- rendering ---------------- */
+/* ---------------- rendering (via the api) ----------------
+   every render is POST /render with the image + the stack as DSL.
+   previews upload the image downscaled to WORK_MAX as a jpeg;
+   export uploads at full resolution (EXPORT_MAX cap). the api
+   resolves ranges and randoms from the seed, so re-rolling the
+   seed is rolling a new variation, exactly as before. */
 let renderToken = 0, renderTimer = null;
 function scheduleRender() {
   clearTimeout(renderTimer);
   renderTimer = setTimeout(renderNow, 90);
 }
+function drawBitmap(bmp) {
+  if (stage.width !== bmp.width || stage.height !== bmp.height) { stage.width = bmp.width; stage.height = bmp.height; }
+  stageCtx.drawImage(bmp, 0, 0);
+}
+function drawOriginal() {
+  if (!state.srcPreview) return;
+  if (stage.width !== state.srcPreview.width || stage.height !== state.srcPreview.height) {
+    stage.width = state.srcPreview.width; stage.height = state.srcPreview.height;
+  }
+  stageCtx.drawImage(state.srcPreview, 0, 0);
+}
 async function renderNow() {
-  if (!state.srcImg) return;
+  if (!state.srcBlob || !state.previewBlob) return;
   const token = ++renderToken;
   const busyTimer = setTimeout(() => { if (token === renderToken) busyEl.classList.add("on"); }, 120);
   try {
-    const out = await runPipeline(state.srcImg, state.layers, state.seed);
+    const on = state.layers.filter((l) => l.on);
+    if (!on.length) {
+      if (state.resultBitmap) { state.resultBitmap.close(); state.resultBitmap = null; }
+      drawOriginal();
+      readoutEl.textContent = state.srcPreview.width + "×" + state.srcPreview.height + " · seed " + state.seed + " · 0/" + state.layers.length + " layers on";
+      return;
+    }
+    const fd = new FormData();
+    fd.append("image", state.previewBlob, "preview.jpg");
+    fd.append("dsl", stackToDSL());
+    fd.append("seed", String(state.seed));
+    const res = await fetch(API_BASE + "/render", { method: "POST", body: fd });
     if (token !== renderToken) return;
-    state.result = out;
-    drawToStage(out);
-    readoutEl.textContent = state.srcImg.w + "×" + state.srcImg.h + " · seed " + state.seed + " · " +
-      state.layers.filter((l) => l.on).length + "/" + state.layers.length + " layers on";
+    if (!res.ok) {
+      let detail = "http " + res.status;
+      try { const j = await res.json(); if (j.detail) detail = j.detail + (j.errors && j.errors.length ? ": " + j.errors.join("; ") : ""); } catch (e) {}
+      readoutEl.textContent = "render failed — " + detail;
+      toast("render failed — " + detail);
+      return;
+    }
+    const bmp = await createImageBitmap(await res.blob());
+    if (token !== renderToken) { bmp.close(); return; }
+    if (state.resultBitmap) state.resultBitmap.close();
+    state.resultBitmap = bmp;
+    drawBitmap(bmp);
+    readoutEl.textContent = bmp.width + "×" + bmp.height + " · seed " + state.seed + " · " +
+      on.length + "/" + state.layers.length + " layers on · via api";
+  } catch (e) {
+    if (token !== renderToken) return;
+    readoutEl.textContent = "render failed — could not reach the api";
+    toast("render failed — could not reach the api (" + API_BASE + ")");
   } finally {
     clearTimeout(busyTimer);
     if (token === renderToken) busyEl.classList.remove("on");
   }
 }
-function drawToStage(img) {
-  if (stage.width !== img.w || stage.height !== img.h) { stage.width = img.w; stage.height = img.h; }
-  stageCtx.putImageData(imgToImageData(img), 0, 0);
-}
 
-/* ---------------- DSL sync ---------------- */
+/* ---------------- DSL sync ----------------
+   the text and the stack are two views of one thing, and the text
+   is the source: a valid edit mirrors into the stack live (see
+   mirrorStackFromText, driven by live validation), and a slider
+   edit writes the stack back into the text. dslDirty only guards
+   that slider direction — it must not fire on whitespace the
+   serialiser normalises away, or a slider edit would stop writing
+   the text after a merely re-spaced line. */
 let dslDirty = false;
-dslTextEl.addEventListener("input", () => { dslDirty = true; });
+function canonDsl(s) {
+  return String(s).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).join("\n").replace(/\s+$/, "");
+}
 function syncDsl() {
   if (!dslDirty) dslTextEl.value = stackToDSL();
+  refreshDslState();
+  highlightDSL();
 }
+
+/* ---------------- DSL studio ----------------
+   the text box is an editor: syntax highlighting (a <pre> under a
+   transparent textarea, identical font metrics), slot-aware
+   autocomplete from the live registry, number nudging with a
+   playbook-style ▲▼ spinner next to the number under the caret,
+   live validation against POST /dsl/validate, and docs for the
+   token under the caret. the graphical sliders and this text are
+   two views of one stack and stay in sync in both directions: a
+   slider edit writes the text live, per input event, and a valid
+   text edit mirrors into the stack at once — there is no apply
+   step. the two directions never fight: while a slider is dragged
+   the mirror is guarded off (sliderActive — see paramEditStart /
+   paramEditEnd by mirrorStackFromText), so a text edit's pending
+   validation can never rebuild the panel under a drag, and a
+   slider write never re-triggers a mirror rebuild. the serialiser
+   writes values exactly as written, so text -> stack -> text
+   round-trips and the text view never rewrites what you typed. */
+function escHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function refreshDslState() {
+  dslDirty = canonDsl(dslTextEl.value) !== canonDsl(stackToDSL());
+}
+
+/* ----- the registry, with local fallbacks ----- */
+function regEffects() {
+  if (REGISTRY && Array.isArray(REGISTRY.effects)) return REGISTRY.effects;
+  return Object.keys(FX).map((n) => ({ name: n, description: FX[n].blurb || "", params: FX[n].params.map((p) => ({ name: p.k, type: p.type, range: (p.min !== undefined && p.max !== undefined) ? p.min + " to " + p.max : undefined, default: p.def, values: p.options, description: "" })) }));
+}
+function regEffect(name) {
+  return regEffects().find((e) => e.name === name) || null;
+}
+function isEffect(name) {
+  return !!regEffect(name);
+}
+function regParam(fxName, paramName) {
+  const fx = fxName && regEffect(fxName);
+  return fx && fx.params ? fx.params.find((p) => p.name === paramName) || null : null;
+}
+function isParamOf(fxName, paramName) {
+  return !!regParam(fxName, paramName);
+}
+function regBlends() {
+  if (REGISTRY && Array.isArray(REGISTRY.blends)) return REGISTRY.blends;
+  return BLENDS.map((b) => ({ name: b, description: "" }));
+}
+/* the footer blend count, from the live registry (regBlends) —
+   the full list itself lives in the guide strip now, not the
+   footer, so the footer is plain help text plus this count. */
+function renderBlendCount() {
+  const n = document.getElementById("blendCount");
+  if (n) n.textContent = String(regBlends().length);
+}
+function regPalettes() {
+  if (REGISTRY && Array.isArray(REGISTRY.palettes)) return REGISTRY.palettes;
+  return Object.keys(PALETTES);
+}
+function regKeywords() {
+  if (REGISTRY && Array.isArray(REGISTRY.keywords)) return REGISTRY.keywords;
+  return [
+    { name: "layer", description: "starts a layer line: layer <effect> <param> <value> ... .", usage: "layer scanline bands 12 blend screen 80%" },
+    { name: "use", description: "re-uses a layer or a preset at the point it appears.", usage: "use grain" },
+    { name: "as", description: "names a layer so a later use line can copy it.", usage: "layer ascii palette dense cell 10 as grain" },
+    { name: "blend", description: "the blend: blend <blend> [<opacity>] at the end of a layer line.", usage: "blend screen 80%" },
+    { name: "fade", description: "fade means the same thing as blend: fade <blend> [<opacity>] at the end of a layer line.", usage: "fade screen 80%" },
+    { name: "mode", description: "palette mode after the palette name.", usage: "palette dense mode density" },
+  ];
+}
+function regDetectors() {
+  if (REGISTRY && Array.isArray(REGISTRY.detectors)) return REGISTRY.detectors;
+  return DETECTORS;
+}
+function parseRange(str) {
+  if (!str) return null;
+  const m = String(str).match(/(-?\d+(?:\.\d+)?)\s*to\s*(-?\d+(?:\.\d+)?)/);
+  if (m) return [parseFloat(m[1]), parseFloat(m[2])];
+  const up = String(str).match(/(-?\d+(?:\.\d+)?)\s*and up/);
+  if (up) return [parseFloat(up[1]), Infinity];
+  return null;
+}
+const PX_PARAMS = ["cell", "wavelength", "window", "shift", "max_gap", "radius"];
+
+/* ----- one line, classified ----- */
+function isNumToken(tok) {
+  return /^-?[\d.]+(%|px)?$/.test(tok) || /^\d+\/\d+$/.test(tok) ||
+    /^-?[\d.]+(%|px)?\.\.-?[\d.]+(%|px)?$/.test(tok) || /^\d+\/\d+\.\.\d+\/\d+$/.test(tok);
+}
+function classifyLine(line) {
+  const words = [];
+  const re = /\S+/g;
+  let m;
+  while ((m = re.exec(line))) words.push({ text: m[0], start: m.index, end: m.index + m[0].length, cls: "", role: "plain", effect: null, param: null });
+  let effect = null;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const prev = words[i - 1], next = words[i + 1];
+    if (i === 0 && w.text === "layer") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (i === 0 && w.text === "use") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (i === 1 && words[0].text === "use") {
+      if (w.text === "preset") { w.cls = "tok-kw"; w.role = "keyword"; }
+      else { w.cls = "tok-str"; w.role = "name"; }
+      continue;
+    }
+    if (words[0].text === "use" && prev && prev.text === "preset") { w.cls = "tok-str"; w.role = "preset"; continue; }
+    if (i === 1 && words[0].text === "layer" && next && next.text === "as") { w.cls = "tok-str"; w.role = "name"; continue; }
+    if (w.text === "as") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (prev && prev.text === "as") {
+      if (isEffect(w.text)) { w.cls = "tok-fx"; w.role = "effect"; effect = w.text; }
+      else { w.cls = "tok-str"; w.role = "name"; }
+      continue;
+    }
+    if (w.text === "fade" || w.text === "blend") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (prev && (prev.text === "fade" || prev.text === "blend")) { w.cls = "tok-blend"; w.role = "blend"; continue; }
+    if (prev && prev.role === "blend") { w.cls = "tok-num"; w.role = "opacity"; continue; }
+    if (w.text === "mode" && !isParamOf(effect, "mode")) { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (prev && prev.text === "mode" && prev.role === "keyword") { w.cls = "tok-str"; w.role = "mode-value"; continue; }
+    if (effect && isParamOf(effect, w.text)) { w.cls = "tok-param"; w.role = "param"; w.param = w.text; continue; }
+    if (prev && prev.role === "param") {
+      const p = prev.param;
+      w.role = "value"; w.param = p;
+      w.cls = p === "palette" ? "tok-pal" : /^(true|false)$/.test(w.text) ? "tok-bool" : isNumToken(w.text) ? "tok-num" : "tok-str";
+      continue;
+    }
+    if (isEffect(w.text)) { w.cls = "tok-fx"; w.role = "effect"; effect = w.text; continue; }
+  }
+  for (const w of words) if (!w.effect) w.effect = effect;
+  return words;
+}
+
+let dslErrorLines = new Set();
+function highlightDSL() {
+  const text = dslTextEl.value;
+  const lines = text.split("\n");
+  const out = lines.map((raw, li) => {
+    if (!raw.trim()) return "";
+    if (raw.trimStart().startsWith("#")) return '<span class="tok-comment">' + escHtml(raw) + "</span>";
+    const words = classifyLine(raw);
+    let html = "", at = 0;
+    for (const w of words) {
+      if (w.start > at) html += escHtml(raw.slice(at, w.start));
+      html += w.cls ? '<span class="' + w.cls + '">' + escHtml(w.text) + "</span>" : escHtml(w.text);
+      at = w.end;
+    }
+    if (at < raw.length) html += escHtml(raw.slice(at));
+    return dslErrorLines.has(li + 1) ? '<span class="tok-errline">' + html + "</span>" : html;
+  }).join("\n");
+  dslHighlightEl.innerHTML = out + "\n";
+  dslHighlightEl.scrollTop = dslTextEl.scrollTop;
+  dslHighlightEl.scrollLeft = dslTextEl.scrollLeft;
+}
+
+/* ----- docs for the token under the caret ----- */
+function currentLineInfo() {
+  const pos = dslTextEl.selectionStart;
+  const text = dslTextEl.value;
+  const lineStart = text.lastIndexOf("\n", pos - 1) + 1;
+  let lineEnd = text.indexOf("\n", pos);
+  if (lineEnd < 0) lineEnd = text.length;
+  return { line: text.slice(lineStart, lineEnd), before: text.slice(lineStart, pos), pos, lineStart };
+}
+/* the blend section of the reference guide. a blend is a blend mode
+   + an opacity: the blend picks HOW the layer and what's
+   underneath combine, the % picks HOW MUCH of the layer shows —
+   its transparency relative to the original/underlying image.
+   the opacity is never an absolute brightness, and never a
+   property of the effect itself. the list is the live registry's
+   blends (regBlends), so it stays true when blends change.
+   `fade` means the same thing as `blend` — the guide answers for
+   either word. */
+const BLEND_SEMANTICS = "the blend picks HOW the layer and what's underneath combine; the % picks HOW MUCH of the layer shows — its transparency relative to the original. (also written fade.)";
+function blendSection(selBlend) {
+  return { label: "blend", desc: BLEND_SEMANTICS, detail: null, list: regBlends().map((b) => ({ name: b.name, desc: b.description || "", sel: b.name === selBlend })) };
+}
+function describeAtCaret() {
+  const info = currentLineInfo();
+  const words = classifyLine(info.line);
+  const col = info.pos - info.lineStart;
+  let tok = null;
+  for (const w of words) if (col >= w.start && col <= w.end) { tok = w; break; }
+  if (!tok) tok = words.filter((w) => w.end <= col).pop() || null;
+  if (!tok) return null;
+  const paramDesc = (fxName, paramName) => {
+    const p = regParam(fxName, paramName);
+    if (!p) return "";
+    let d = p.description || "";
+    const bits = [];
+    if (p.range) bits.push("range " + p.range);
+    if (p.default !== undefined && p.default !== null) bits.push("default " + p.default);
+    if (bits.length) d += (d ? " — " : "") + bits.join(", ");
+    return d;
+  };
+  if (tok.role === "effect") {
+    const fx = regEffect(tok.text);
+    return { label: tok.text, desc: fx ? fx.description : "" };
+  }
+  if (tok.role === "param") return { label: (tok.effect || "") + " " + tok.text, desc: paramDesc(tok.effect, tok.text) };
+  if (tok.role === "value") {
+    if (tok.param === "palette") {
+      const custom = REGISTRY && Array.isArray(REGISTRY.custom_palettes) && REGISTRY.custom_palettes.find((c) => c.name === tok.text);
+      return { label: "palette " + tok.text, desc: (custom ? "custom palette (" + custom.source + ")" + (custom.default_mode ? ", default mode " + custom.default_mode : "") + ". " : "system palette. ") + paramDesc(tok.effect, "palette") };
+    }
+    return { label: (tok.effect || "") + " " + (tok.param || ""), desc: paramDesc(tok.effect, tok.param) };
+  }
+  if (tok.role === "blend") {
+    const s = blendSection(tok.text);
+    s.label = "blend " + tok.text;
+    return s;
+  }
+  if (tok.role === "keyword") {
+    if (tok.text === "fade" || tok.text === "blend") {
+      const s = blendSection(null);
+      s.detail = "blend <blend> [<opacity>] at the end of a layer line — e.g. blend screen 80%. omitting the blend means normal at full strength. fade means the same thing as blend.";
+      return s;
+    }
+    const k = regKeywords().find((x) => x.name === tok.text);
+    return { label: tok.text, desc: k ? k.description + (k.usage ? " — e.g. " + k.usage : "") : "" };
+  }
+  if (tok.role === "name") return { label: tok.text, desc: "layer name — re-use it later with `use " + tok.text + "`." };
+  if (tok.role === "preset") {
+    const n = PRESETS[tok.text] ? stepCount(PRESETS[tok.text]) : 0;
+    return { label: "preset " + tok.text, desc: n ? n + " layers — inlined at this point in the stack." : "unknown preset." };
+  }
+  if (tok.role === "opacity") {
+    const bw = words.find((w) => w.role === "blend");
+    const s = blendSection(bw ? bw.text : null);
+    s.label = "blend opacity";
+    s.detail = "a percent (80%), a fraction (1/2), or a plain number (0.8). 100% is the layer at full strength over the original; 50% is half-transparent relative to what's underneath.";
+    return s;
+  }
+  if (tok.role === "mode-value") return { label: "mode " + tok.text, desc: paramDesc(tok.effect, "palette_mode") };
+  return null;
+}
+/* the guide strip's blend list starts collapsed: the strip always
+   shows the semantics sentence and the detail of the blend under
+   the caret, and the full list hides behind an expander. the open
+   state is a module variable, not DOM state, so caret moves and
+   mirror re-renders — which rebuild the strip's innerHTML — never
+   re-collapse it, and the open list keeps highlighting the caret's
+   blend as it moves. */
+let docBlendsOpen = false;
+function docStripHtml(d, blendsOpen) {
+  if (!d || !d.desc) return "";
+  let html = "<b>" + escHtml(d.label) + "</b> — " + escHtml(d.desc);
+  if (d.detail) html += "<br>" + escHtml(d.detail);
+  if (d.list && d.list.length) {
+    const cur = d.list.find((b) => b.sel);
+    if (cur) html += '<div class="doc-blend-cur"><b>' + escHtml(cur.name) + "</b> — " + escHtml(cur.desc) + "</div>";
+    html += '<button type="button" class="doc-blends-toggle" aria-expanded="' + (blendsOpen ? "true" : "false") + '">all ' + d.list.length + " blends " + (blendsOpen ? "▾" : "▸") + "</button>";
+    if (blendsOpen) {
+      html += '<ul class="doc-fades">' + d.list.map((b) => '<li' + (b.sel ? ' class="sel"' : "") + '><b>' + escHtml(b.name) + "</b> — " + escHtml(b.desc) + "</li>").join("") + "</ul>";
+    }
+  }
+  return html;
+}
+function refreshDslDoc() {
+  dslDocEl.innerHTML = docStripHtml(describeAtCaret(), docBlendsOpen);
+}
+/* the expander toggle lives on the strip element itself, so it
+   survives the innerHTML rebuilds: one delegated listener, state
+   in docBlendsOpen. mousedown preventDefault keeps the textarea
+   focused and the caret where it was, like the spinner. */
+dslDocEl.addEventListener("mousedown", (e) => {
+  if (e.target.closest && e.target.closest(".doc-blends-toggle")) e.preventDefault();
+});
+dslDocEl.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest(".doc-blends-toggle")) {
+    docBlendsOpen = !docBlendsOpen;
+    refreshDslDoc();
+  }
+});
+
+/* ----- autocomplete: only tokens valid at the caret ----- */
+let compState = null;
+function exampleValue(rp) {
+  if (rp && typeof rp.default === "number") return String(rp.default);
+  if (rp && rp.type === "int") return "10";
+  if (rp && rp.type === "float") return "0.35";
+  return "";
+}
+function numericHint(rp) {
+  let h = "a number — 50% is a percent, 1/2 a fraction";
+  if (rp && PX_PARAMS.indexOf(rp.name) >= 0) h += ", 10px is pixels";
+  if (rp && rp.range) h += " — range " + rp.range;
+  return h + ".";
+}
+function definedLayerNames() {
+  const names = [];
+  for (const line of dslTextEl.value.split("\n")) {
+    const toks = line.trim().split(/\s+/);
+    if (toks[0] !== "layer") continue;
+    let name = null;
+    if (toks[2] === "as") name = toks[1];
+    else { const ai = toks.indexOf("as"); if (ai > 0) name = toks[ai + 1]; }
+    if (name) names.push(name);
+  }
+  return names;
+}
+function slotItems() {
+  const info = currentLineInfo();
+  const before = info.before;
+  const words = classifyLine(before);
+  const endsSpace = before === "" || /\s$/.test(before);
+  const curWord = endsSpace ? null : words[words.length - 1];
+  const prevWords = curWord ? words.slice(0, -1) : words;
+  const partial = curWord ? curWord.text : "";
+  const replaceStart = info.lineStart + (curWord ? curWord.start : info.pos - info.lineStart);
+  const replaceEnd = info.lineStart + (curWord ? curWord.end : info.pos - info.lineStart);
+  const last = prevWords[prevWords.length - 1] || null;
+  const items = [];
+  const push = (text, kind, label, desc, select, reopen) => items.push({ text, kind, label: label || text, desc: desc || "", select: select || null, reopen: !!reopen });
+  const match = (s) => s.toLowerCase().startsWith(partial.toLowerCase());
+  const effectOf = last ? last.effect : null;
+  const usedParams = new Set(prevWords.filter((w) => w.role === "param").map((w) => w.param));
+
+  const offerEffects = () => {
+    for (const fx of regEffects()) {
+      if (!match(fx.name)) continue;
+      const params = fx.params || [];
+      const first = params.find((p) => p.default !== undefined && p.default !== null) || params[0];
+      if (first) {
+        const ex = exampleValue(first);
+        const text = fx.name + " " + first.name + " " + ex;
+        push(text, "effect", fx.name, fx.description || "", [fx.name.length + 1 + first.name.length + 1, text.length]);
+      } else {
+        push(fx.name + " ", "effect", fx.name, fx.description || "");
+      }
+    }
+  };
+  const offerParams = (fxName) => {
+    const fx = fxName && regEffect(fxName);
+    if (!fx) return;
+    for (const p of fx.params || []) {
+      if (usedParams.has(p.name) || !match(p.name)) continue;
+      const ex = exampleValue(p);
+      const text = p.name + " " + ex;
+      push(text, "param", p.name, p.description || "", [p.name.length + 1, text.length]);
+    }
+    if (match("as")) push("as ", "keyword", "as", "name this layer so a later use line can copy it");
+    if (match("blend")) push("blend ", "keyword", "blend", "the blend — blend <blend> [<opacity>]", null, true);
+    if (match("fade")) push("fade ", "keyword", "fade", "fade means the same thing as blend", null, true);
+  };
+  const offerValues = (fxName, paramName) => {
+    const rp = regParam(fxName, paramName);
+    if (!rp) return;
+    if (rp.type === "enum" && Array.isArray(rp.values)) {
+      for (const v of rp.values) if (match(v)) push(v + " ", "enum", v, "");
+    } else if (rp.type === "bool") {
+      if (match("true")) push("true ", "bool", "true", "");
+      if (match("false")) push("false ", "bool", "false", "");
+    } else if (paramName === "palette") {
+      for (const n of regPalettes()) if (match(n)) push(n + " ", "palette", n, "");
+    } else if (paramName === "detector") {
+      for (const n of regDetectors()) if (match(n)) push(n + " ", "detector", n, "");
+    } else if (paramName === "mode" || paramName === "palette_mode" || paramName === "second_detector") {
+      const vals = paramName === "second_detector" ? ["saturation", "edges"] : (rp.values || ["ramp", "density", "second", "bag"]);
+      for (const v of vals) if (match(v)) push(v + " ", "enum", v, "");
+    } else {
+      const ex = exampleValue(rp);
+      if (ex && match(ex)) push(ex + " ", "value", "e.g. " + ex, numericHint(rp));
+    }
+  };
+
+  if (!last) {
+    for (const k of regKeywords()) if (match(k.name)) push(k.name + " ", "keyword", k.name, k.description + (k.usage ? " — e.g. " + k.usage : ""), null, k.name === "layer" || k.name === "use");
+  } else if (last.role === "keyword" && last.text === "layer") {
+    offerEffects();
+  } else if (last.role === "keyword" && last.text === "use") {
+    for (const n of definedLayerNames()) if (match(n)) push(n + " ", "name", n, "re-use the layer named “" + n + "” — a flat copy");
+    if (match("preset")) push("preset ", "keyword", "preset", "inline another preset's layers", null, true);
+  } else if (last.role === "keyword" && last.text === "preset") {
+    for (const n of Object.keys(PRESETS).sort()) if (match(n)) push(n + " ", "preset", n, stepCount(PRESETS[n]) + " layers");
+  } else if (last.role === "keyword" && (last.text === "fade" || last.text === "blend")) {
+    for (const b of regBlends()) if (match(b.name)) push(b.name + " ", "blend", b.name, b.description || "");
+  } else if (last.role === "blend") {
+    if (match("80%")) push("80% ", "value", "e.g. 80%", "blend opacity — a percent (80%), a fraction (1/2), or a plain number (0.8).");
+  } else if (last.role === "keyword" && last.text === "as") {
+    // a free name follows — nothing to complete
+  } else if (last.role === "keyword" && last.text === "mode") {
+    for (const v of ["ramp", "density", "second", "bag"]) if (match(v)) push(v + " ", "mode", v, "");
+  } else if (last.role === "effect") {
+    offerParams(last.text);
+  } else if (last.role === "param") {
+    offerValues(last.effect, last.param);
+  } else if (last.role === "value" || last.role === "mode-value") {
+    offerParams(effectOf);
+  } else if (last.role === "plain" && !effectOf) {
+    offerEffects();
+  }
+  return { items, partial, replaceStart, replaceEnd };
+}
+function caretCoords(pos) {
+  const el = dslTextEl;
+  const style = getComputedStyle(el);
+  const mirror = document.createElement("div");
+  mirror.style.cssText = "position:absolute; visibility:hidden; white-space:pre-wrap; overflow-wrap:break-word; box-sizing:border-box; font-family:" + style.fontFamily + "; font-size:" + style.fontSize + "; line-height:" + style.lineHeight + "; padding:" + style.padding + "; width:" + el.clientWidth + "px;";
+  mirror.textContent = el.value.slice(0, pos === undefined ? el.selectionStart : pos);
+  const marker = document.createElement("span");
+  marker.textContent = "\u200b";
+  mirror.appendChild(marker);
+  document.body.appendChild(mirror);
+  const top = marker.offsetTop, left = marker.offsetLeft;
+  const lh = parseFloat(style.lineHeight) || 22;
+  mirror.remove();
+  const wrap = dslEditorWrap.getBoundingClientRect();
+  const elRect = el.getBoundingClientRect();
+  return { top: top - el.scrollTop + (elRect.top - wrap.top), left: left - el.scrollLeft + (elRect.left - wrap.left), lh };
+}
+/* the scrollTop a list container needs so the item at itemTop
+   with itemHeight is fully visible, given its current scrollTop
+   and clientHeight — the pure half of the completion dropdown's
+   keyboard scrolling. unchanged when the item is already fully
+   visible, so a list the user scrolled by mouse first is
+   respected. only the container's scrollTop ever moves, so the
+   page itself can never jump. */
+function scrollTopForItem(itemTop, itemHeight, scrollTop, clientHeight) {
+  if (itemTop < scrollTop) return itemTop;
+  const bottom = itemTop + itemHeight;
+  if (bottom > scrollTop + clientHeight) return bottom - clientHeight;
+  return scrollTop;
+}
+/* the completion dropdown does NOT wrap around: arrowing down
+   stops at the last item, arrowing up stops at the first. wrap
+   reads as a confusing endless staircase here and makes it hard
+   to tell options apart when scrolling rapidly. the selection
+   clamps at the ends instead. */
+function moveCompletionSel(sel, delta, count) {
+  if (count <= 0) return 0;
+  return Math.max(0, Math.min(count - 1, sel + delta));
+}
+function renderCompletion() {
+  const el = dslCompleteEl;
+  el.innerHTML = "";
+  compState.items.forEach((item, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "comp-item" + (i === compState.sel ? " sel" : "");
+    const lab = document.createElement("b");
+    lab.textContent = item.label;
+    b.appendChild(lab);
+    if (item.desc) {
+      const sp = document.createElement("span");
+      sp.textContent = item.desc;
+      b.appendChild(sp);
+    }
+    b.addEventListener("mousedown", (e) => { e.preventDefault(); acceptCompletion(item); });
+    b.addEventListener("mousemove", () => { if (compState.sel !== i) { compState.sel = i; renderCompletion(); } });
+    el.appendChild(b);
+  });
+  el.classList.add("on");
+  const c = caretCoords();
+  const wrapW = dslEditorWrap.clientWidth, wrapH = dslEditorWrap.clientHeight;
+  el.style.left = Math.max(0, Math.min(c.left, wrapW - 180)) + "px";
+  const below = c.top + c.lh + 4;
+  el.style.top = (below + el.offsetHeight > wrapH && c.top - el.offsetHeight - 4 > 0 ? c.top - el.offsetHeight - 4 : below) + "px";
+  el.style.maxHeight = Math.min(16 * 16, wrapH - 8) + "px";
+  /* arrow-key navigation must keep the highlighted item in view:
+     when the selection moves past the visible items, scroll just
+     enough to bring it fully into view — the list scrolls, never
+     the page. */
+  const selEl = el.children[compState.sel];
+  if (selEl) el.scrollTop = scrollTopForItem(selEl.offsetTop, selEl.offsetHeight, el.scrollTop, el.clientHeight);
+}
+function hideCompletion() {
+  compState = null;
+  dslCompleteEl.classList.remove("on");
+  refreshSpinner();
+}
+function showCompletion(explicit) {
+  const slot = slotItems();
+  if (!slot.items.length) { hideCompletion(); return false; }
+  if (!explicit) {
+    if (!slot.items.some((it) => it.kind !== "value")) { hideCompletion(); return false; }
+    if (!slot.partial && !compState) { hideCompletion(); return false; }
+  }
+  compState = { items: slot.items, sel: 0, replaceStart: slot.replaceStart, replaceEnd: slot.replaceEnd };
+  renderCompletion();
+  if (dslSpinnerEl) dslSpinnerEl.hidden = true; // only one popup at a time — the completion wins
+  return true;
+}
+function acceptCompletion(item) {
+  if (!compState) return;
+  const el = dslTextEl;
+  el.value = el.value.slice(0, compState.replaceStart) + item.text + el.value.slice(compState.replaceEnd);
+  const base = compState.replaceStart;
+  if (item.select) el.setSelectionRange(base + item.select[0], base + item.select[1]);
+  else el.setSelectionRange(base + item.text.length, base + item.text.length);
+  const reopen = item.reopen;
+  hideCompletion();
+  onDslInput();
+  if (reopen) showCompletion(true);
+}
+
+/* ----- nudging: arrow keys / + / - / spinner on a number -----
+   one step of one numeric token, in the form it was written:
+   50% steps a point, 0.35 steps 0.01, 1/8 steps an eighth, 10px
+   steps 1. returns the new text, or null when the step changes
+   nothing (already at the range boundary). the keyboard, the +/-
+   keys and the spinner all go through this one function, so the
+   step, the shift ×10 and the range clamp can never drift apart. */
+function stepNumText(text, dir, times10, range) {
+  const frac = text.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
+  if (frac) {
+    const den = parseInt(frac[2], 10), num = parseInt(frac[1], 10);
+    let next = num + dir * (times10 ? 10 : 1);
+    if (range) next = Math.max(Math.ceil(range[0] * den - 1e-9), Math.min(Math.floor(range[1] * den + 1e-9), next));
+    if (next === num) return null;
+    return next + "/" + den;
+  }
+  const isPercent = text.endsWith("%");
+  const dec = (text.split(".")[1] || "").replace(/[%px]/g, "").length;
+  const step = Math.pow(10, -dec) * (times10 ? 10 : 1);
+  const cur = parseFloat(text);
+  let next = parseFloat((cur + dir * step).toFixed(dec));
+  if (range) next = Math.min(range[1], Math.max(range[0], next));
+  if (next === cur) return null;
+  let out = dec ? next.toFixed(dec) : String(Math.round(next));
+  if (isPercent) out += "%";
+  else if (text.endsWith("px")) out += "px";
+  return out;
+}
+/* the numeric span under a caret column on one line: the single
+   end the caret sits in, or — when the caret sits on the ".." of a
+   range token — both ends at once, so one step slides the whole
+   range and keeps its width (each end clamps to the parameter
+   range on its own, so a range pinned against a boundary narrows
+   there instead of refusing to move). positions are columns
+   within the line. */
+function findNumberAt(line, col) {
+  const re = /\S+/g;
+  let m, tok = null;
+  while ((m = re.exec(line))) {
+    if (col >= m.index && col <= m.index + m[0].length) { tok = { text: m[0], start: m.index, end: m.index + m[0].length }; break; }
+  }
+  if (!tok) return null;
+  const numRe = /-?\d+\s*\/\s*-?\d+|-?\d+(?:\.\d+)?(?:%|px)?/g;
+  let nm;
+  while ((nm = numRe.exec(tok.text))) {
+    const s = tok.start + nm.index, e = s + nm[0].length;
+    if (col >= s && col <= e) return { tok, sub: { text: nm[0], start: s, end: e }, both: false };
+  }
+  const dots = tok.text.indexOf("..");
+  if (dots >= 0) {
+    const ds = tok.start + dots, de = ds + 2;
+    if (col >= ds && col <= de) {
+      const parts = tok.text.split("..");
+      if (parts.length === 2 && isNumToken(parts[0]) && isNumToken(parts[1])) return { tok, sub: null, both: true };
+    }
+  }
+  return null;
+}
+/* the numeric span the spinner sits next to: the number under the
+   caret, but only when it is a parameter value or a blend opacity —
+   the token the docs strip already identifies. a number inside a
+   layer name, a typo'd line or a comment gets no spinner, even
+   though the keyboard nudge still works there. */
+function numberSpanAtCaret() {
+  const info = currentLineInfo();
+  const line = info.line;
+  if (!line.trim() || line.trimStart().startsWith("#")) return null;
+  const col = info.pos - info.lineStart;
+  const words = classifyLine(line);
+  let word = null;
+  for (const w of words) if (col >= w.start && col <= w.end) { word = w; break; }
+  if (!word || (word.role !== "value" && word.role !== "opacity")) return null;
+  const found = findNumberAt(line, col);
+  if (!found) return null;
+  return { tok: found.tok, sub: found.sub, both: found.both, lineStart: info.lineStart };
+}
+function nudgeAtCaret(dir, times10) {
+  const info = currentLineInfo();
+  const line = info.line;
+  const col = info.pos - info.lineStart;
+  const found = findNumberAt(line, col);
+  if (!found) return false;
+  // which parameter does this number belong to? the token before it.
+  const beforeToks = line.slice(0, found.tok.start).trim().split(/\s+/).filter(Boolean);
+  const prevTok = beforeToks[beforeToks.length - 1];
+  const prevPrev = beforeToks[beforeToks.length - 2];
+  const toks = line.trim().split(/\s+/);
+  const effect = toks[0] === "layer" ? (toks[2] === "as" ? toks[3] : toks[1]) : null;
+  const rangeFor = (isPercent) => {
+    if (prevPrev === "fade" || prevPrev === "blend") return isPercent ? [0, 100] : [0, 1];
+    if (!prevTok) return null;
+    const rp = effect && regParam(effect, prevTok);
+    if (rp && rp.range) {
+      const r = parseRange(rp.range);
+      if (r) return isPercent ? [r[0] * 100, r[1] * 100] : r;
+    }
+    if (effect && FX[effect]) {
+      const sp = FX[effect].params.find((p) => p.k === prevTok);
+      if (sp && sp.min !== undefined && sp.max !== undefined) return isPercent ? [sp.min * 100, sp.max * 100] : [sp.min, sp.max];
+    }
+    return null;
+  };
+  const lineStart = info.lineStart;
+  const splice = (start, end, nextText) => {
+    dslTextEl.value = dslTextEl.value.slice(0, lineStart + start) + nextText + dslTextEl.value.slice(lineStart + end);
+    const caret = lineStart + start + nextText.length;
+    dslTextEl.setSelectionRange(caret, caret);
+    onDslInput();
+    scheduleRender();
+  };
+  if (found.both) {
+    const parts = found.tok.text.split("..");
+    const a = stepNumText(parts[0], dir, times10, rangeFor(parts[0].endsWith("%")));
+    const b = stepNumText(parts[1], dir, times10, rangeFor(parts[1].endsWith("%")));
+    if (a === null && b === null) return true;
+    const nextTok = (a === null ? parts[0] : a) + ".." + (b === null ? parts[1] : b);
+    if (nextTok === found.tok.text) return true;
+    splice(found.tok.start, found.tok.end, nextTok);
+    return true;
+  }
+  const nextText = stepNumText(found.sub.text, dir, times10, rangeFor(found.sub.text.endsWith("%")));
+  if (nextText === null) return true;
+  splice(found.sub.start, found.sub.end, nextText);
+  return true;
+}
+
+/* ----- live validation against the api ----- */
+let validateTimer = null, validateSeq = 0;
+function scheduleValidate() {
+  clearTimeout(validateTimer);
+  validateTimer = setTimeout(runValidate, 350);
+}
+async function runValidate() {
+  const text = dslTextEl.value;
+  const seq = ++validateSeq;
+  if (!text.trim()) { setValidation({ valid: true, layers: 0, errors: [] }); return; }
+  try {
+    const res = await fetch(API_BASE + "/dsl/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dsl: text, seed: state.seed }) });
+    if (!res.ok) throw new Error("http " + res.status);
+    const data = await res.json();
+    if (seq !== validateSeq) return;
+    setValidation(data);
+  } catch (e) {
+    const p = parseDSL(text, state.seed);
+    setValidation({ valid: p.errors.length === 0, layers: p.layers.length, errors: p.errors, local: true });
+  }
+}
+function setValidation(data) {
+  dslErrorLines = new Set();
+  const errs = data.errors || [];
+  for (const e of errs) {
+    const m = String(e).match(/dsl:(\d+):(\d+)/);
+    if (m) dslErrorLines.add(parseInt(m[1], 10));
+  }
+  dslErrorEl.textContent = errs.join("\n");
+  dslStatusEl.textContent = data.valid ? ("✓ valid — " + data.layers + (data.layers === 1 ? " layer" : " layers") + (data.local ? " (local check — api unreachable)" : "")) : "";
+  highlightDSL();
+  /* the live mirror: a text that validates rebuilds the stack
+     from the text at once, on the same debounced cadence as this
+     validation. a broken line never applies — the stack stays
+     exactly as it was, and only the error above shows it. */
+  if (data.valid) mirrorStackFromText();
+}
+
+/* ----- two-way live sync: the guard -----
+   sliders and text are two views of one stack. a slider drag writes
+   the text live (syncDsl, per input event — the text write itself
+   is cheap: a serialisation plus a highlight pass over a few
+   hundred characters, and the render stays on its own 90ms
+   debounce, so live per-input-event text writes stay smooth) and a
+   valid text edit mirrors into the stack (mirrorStackFromText, on
+   the 350ms validation cadence). the two must never fight:
+   - while a slider is being dragged the mirror must not rebuild the
+     panel under it — sliderActive is the flag, set on the first
+     input event of a drag (or a pointerdown) and cleared on the
+     drag's commit (change / pointerup / blur). a text edit's pending
+     validation is cancelled when a drag starts and re-scheduled
+     when it ends, so a stale validation can never fire mid-drag
+     either. an in-flight validation response is harmless: the
+     mirror itself checks the flag.
+   - a slider write must not re-trigger a mirror rebuild: the
+     mirror's canonDsl check already skips it (text the slider wrote
+     serialises identically to the stack), and the flag covers the
+     rest.
+   residual edge, documented not hidden: if the text holds
+   un-applied typed edits (dslDirty) when a drag starts, the slider
+   still owns the preview but its value cannot reach the text until
+   the typed edits are applied — syncDsl will not overwrite text the
+   user typed. on drag end the pending text wins the mirror and the
+   dragged value is lost for that param. typed text is never lost;
+   the drag is never interrupted. */
+let sliderActive = false;
+function paramEditStart() {
+  sliderActive = true;
+  clearTimeout(validateTimer); // a text edit's validation must not fire mid-drag
+}
+function paramEditEnd() {
+  sliderActive = false;
+  scheduleValidate(); // re-validate now the text is stable again
+}
+
+/* the stack follows the text: when the text parses clean and
+   differs from the stack, rebuild the layers panel and the
+   sliders from it and re-render. the local parse is a second
+   gate on top of the api validation above — if the two disagree
+   the stack stays put. the text itself is never rewritten here:
+   the serialiser preserves the written form, so after a mirror
+   the text and the stack agree and the next slider edit can
+   still write the text. the selected layer survives by index, so
+   typing does not collapse the panel you are looking at. */
+function mirrorStackFromText() {
+  if (sliderActive) return; // a drag owns the panel right now — never rebuild under it
+  const text = dslTextEl.value;
+  if (canonDsl(text) === canonDsl(stackToDSL())) return;
+  const parsed = parseDSL(text, state.seed);
+  if (parsed.errors.length) return;
+  const selIdx = state.layers.findIndex((l) => l.id === state.selectedId);
+  state.layers = parsed.layers;
+  state.selectedId = selIdx < 0 || !state.layers.length ? null : state.layers[Math.min(selIdx, state.layers.length - 1)].id;
+  renderLayers();
+  scheduleRender();
+}
+
+/* ----- the number-stepping spinner ----- */
+function refreshSpinner() {
+  if (!dslSpinnerEl) return;
+  if (compState) { dslSpinnerEl.hidden = true; return; } // the spinner yields to an open completion list
+  const span = numberSpanAtCaret();
+  if (!span) { dslSpinnerEl.hidden = true; return; }
+  /* after the playbook IDE: just past the end of the number (or
+     the end of the whole range, when the caret sits on its ".."),
+     on the number's own line, clamped inside the editor. */
+  const anchor = span.both ? span.tok.end : span.sub.end;
+  const c = caretCoords(span.lineStart + anchor);
+  const wrapW = dslEditorWrap.clientWidth;
+  dslSpinnerEl.style.left = Math.max(0, Math.min(c.left + 3, wrapW - 18)) + "px";
+  dslSpinnerEl.style.top = Math.max(2, c.top + 2) + "px";
+  dslSpinnerEl.hidden = false;
+}
+
+/* ----- wiring ----- */
+function onDslInput() {
+  refreshDslState();
+  highlightDSL();
+  refreshDslDoc();
+  refreshSpinner();
+  scheduleValidate();
+  if (compState || slotItems().partial) showCompletion(false);
+}
+dslTextEl.addEventListener("input", onDslInput);
+dslTextEl.addEventListener("scroll", () => {
+  dslHighlightEl.scrollTop = dslTextEl.scrollTop;
+  dslHighlightEl.scrollLeft = dslTextEl.scrollLeft;
+  refreshSpinner();
+});
+dslTextEl.addEventListener("keyup", () => { refreshDslDoc(); refreshSpinner(); });
+dslTextEl.addEventListener("click", () => { refreshDslDoc(); hideCompletion(); refreshSpinner(); });
+dslTextEl.addEventListener("focus", refreshSpinner);
+dslTextEl.addEventListener("blur", () => { dslSpinnerEl.hidden = true; });
+/* the spinner steps one unit per click, shift ×10 — the same
+   step/shift/range rules as the arrow keys, through the same
+   nudgeAtCaret path. mousedown (not click) with preventDefault,
+   after the playbook: the textarea keeps focus and the caret
+   stays in the number while it steps. */
+dslSpinUpEl.addEventListener("mousedown", (e) => { e.preventDefault(); nudgeAtCaret(1, e.shiftKey); });
+dslSpinDownEl.addEventListener("mousedown", (e) => { e.preventDefault(); nudgeAtCaret(-1, e.shiftKey); });
+dslTextEl.addEventListener("keydown", (e) => {
+  if (compState) {
+    if (e.key === "ArrowDown") { e.preventDefault(); compState.sel = moveCompletionSel(compState.sel, 1, compState.items.length); renderCompletion(); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); compState.sel = moveCompletionSel(compState.sel, -1, compState.items.length); renderCompletion(); return; }
+    if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); acceptCompletion(compState.items[compState.sel]); return; }
+    if (e.key === "Escape") { e.preventDefault(); hideCompletion(); return; }
+  }
+  if ((e.ctrlKey || e.metaKey) && e.code === "Space") { e.preventDefault(); showCompletion(true); return; }
+  if (e.key === "Tab") { if (showCompletion(true)) e.preventDefault(); return; }
+  if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+    if (nudgeAtCaret(e.key === "ArrowUp" ? 1 : -1, e.shiftKey)) e.preventDefault();
+    return;
+  }
+  if ((e.key === "+" || e.key === "-") && !e.ctrlKey && !e.metaKey) {
+    if (nudgeAtCaret(e.key === "+" ? 1 : -1, e.shiftKey)) e.preventDefault();
+    return;
+  }
+});
+document.addEventListener("click", (e) => { if (!dslEditorWrap.contains(e.target)) hideCompletion(); });
 
 /* ---------------- layer list UI ---------------- */
 function layerIndex(id) { return state.layers.findIndex((l) => l.id === id); }
@@ -1019,8 +1767,10 @@ function buildParamControl(layer, sp) {
     }
     sel.value = String(st.v);
     sel.addEventListener("change", () => {
-      st.v = sel.value; st.range = null; st.set = true;
+      paramEditStart();
+      st.v = sel.value; st.range = null; st.set = true; st.raw = null; touchParam(layer, sp.k);
       scheduleRender(); syncDsl();
+      paramEditEnd();
     });
     wrap.appendChild(sel);
     return wrap;
@@ -1032,10 +1782,12 @@ function buildParamControl(layer, sp) {
     btn.textContent = st.v ? "true" : "false";
     btn.style.fontFamily = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
     btn.addEventListener("click", () => {
-      st.v = !st.v; st.range = null; st.set = true;
+      paramEditStart();
+      st.v = !st.v; st.range = null; st.set = true; st.raw = null; touchParam(layer, sp.k);
       btn.setAttribute("aria-pressed", st.v ? "true" : "false");
       btn.textContent = st.v ? "true" : "false";
       scheduleRender(); syncDsl();
+      paramEditEnd();
     });
     wrap.appendChild(btn);
     return wrap;
@@ -1060,12 +1812,17 @@ function buildParamControl(layer, sp) {
     if (isNaN(v)) return;
     v = clamp(v, sp.min, sp.max);
     if (sp.type === "int") v = Math.round(v);
-    st.v = v; st.range = null; st.set = true;
+    st.v = v; st.range = null; st.set = true; st.raw = null; touchParam(layer, sp.k);
     showVal();
     scheduleRender(); syncDsl();
   };
-  slider.addEventListener("input", () => apply(slider.value));
-  num.addEventListener("change", () => apply(num.value));
+  slider.addEventListener("pointerdown", paramEditStart);
+  slider.addEventListener("input", () => { paramEditStart(); apply(slider.value); });
+  slider.addEventListener("pointerup", paramEditEnd);
+  slider.addEventListener("pointercancel", paramEditEnd);
+  slider.addEventListener("change", paramEditEnd);
+  slider.addEventListener("blur", paramEditEnd);
+  num.addEventListener("change", () => { paramEditStart(); apply(num.value); paramEditEnd(); });
   wrap.appendChild(slider);
   const valWrap = document.createElement("div");
   valWrap.style.display = "flex"; valWrap.style.flexDirection = "column"; valWrap.style.gap = "0.2rem";
@@ -1073,7 +1830,7 @@ function buildParamControl(layer, sp) {
   if (st.range) {
     const chip = document.createElement("span");
     chip.className = "range-chip";
-    chip.textContent = fmtNum(st.range[0]) + ".." + fmtNum(st.range[1]);
+    chip.textContent = st.raw || (fmtNum(st.range[0]) + ".." + fmtNum(st.range[1]));
     chip.title = "This value came from a range in the preset — the seed picks within it. Dragging the slider pins it.";
     valWrap.appendChild(chip);
   } else if (sp.auto || sp.autoFrac) {
@@ -1085,7 +1842,7 @@ function buildParamControl(layer, sp) {
     chip.setAttribute("aria-pressed", st.v === null ? "true" : "false");
     chip.addEventListener("click", () => {
       if (st.v === null) { st.v = sp.def; } else { st.v = null; }
-      st.range = null; st.set = true;
+      st.range = null; st.set = true; st.raw = null; touchParam(layer, sp.k);
       renderLayers(); scheduleRender(); syncDsl();
     });
     valWrap.appendChild(chip);
@@ -1099,7 +1856,7 @@ function renderLayers() {
   noLayersEl.hidden = state.layers.length > 0;
   state.layers.forEach((layer, i) => {
     const li = document.createElement("li");
-    li.className = "layer" + (layer.on ? "" : " off") + (layer.id === state.selectedId ? " sel" : "");
+    li.className = "layer" + (layer.on ? "" : " off") + (layer.id === state.selectedId ? " sel" : "") + ((layer.use || layer.usePreset) ? " use-row" : "");
     li.dataset.id = layer.id;
 
     const head = document.createElement("div");
@@ -1133,8 +1890,8 @@ function renderLayers() {
     const nameBtn = document.createElement("button");
     nameBtn.className = "lname";
     nameBtn.type = "button";
-    nameBtn.textContent = layer.fx;
-    nameBtn.title = "Select / expand this layer";
+    nameBtn.textContent = layer.use ? "use " + layer.use : layer.usePreset ? "use preset " + layer.usePreset : (layer.name ? layer.fx + " as " + layer.name : layer.fx);
+    nameBtn.title = layer.use ? "Re-uses the layer named “" + layer.use + "” — a flat copy, not a live link" : layer.usePreset ? "Inlines the preset “" + layer.usePreset + "”" : "Select / expand this layer";
     nameBtn.addEventListener("click", () => {
       state.selectedId = state.selectedId === layer.id ? null : layer.id;
       renderLayers();
@@ -1152,6 +1909,7 @@ function renderLayers() {
     const dupBtn = document.createElement("button");
     dupBtn.className = "icon-btn"; dupBtn.type = "button"; dupBtn.textContent = "⧉";
     dupBtn.title = "Duplicate layer";
+    dupBtn.hidden = !!(layer.use || layer.usePreset); // a reference has no params to copy
     dupBtn.addEventListener("click", () => {
       const c = cloneLayer(layer);
       state.layers.splice(layerIndex(layer.id) + 1, 0, c);
@@ -1169,7 +1927,17 @@ function renderLayers() {
     head.append(handle, idx, nameBtn, onBtn, dupBtn, delBtn);
     li.appendChild(head);
 
-    if (layer.id === state.selectedId) {
+    if (layer.id === state.selectedId && (layer.use || layer.usePreset)) {
+      const body = document.createElement("div");
+      body.className = "layer-body";
+      const blurb = document.createElement("p");
+      blurb.className = "blurb";
+      blurb.textContent = layer.use
+        ? "a flat copy of the layer named “" + layer.use + "” — edit the original to change it."
+        : "inlines every layer of the preset “" + layer.usePreset + "” at this point in the stack.";
+      body.appendChild(blurb);
+      li.appendChild(body);
+    } else if (layer.id === state.selectedId) {
       const body = document.createElement("div");
       body.className = "layer-body";
       const blurb = document.createElement("p");
@@ -1182,7 +1950,7 @@ function renderLayers() {
       const brow = document.createElement("div");
       brow.className = "param wide";
       const blab = document.createElement("label");
-      blab.textContent = "blend";
+      blab.textContent = "blend mode";
       const bsel = document.createElement("select");
       bsel.setAttribute("aria-label", layer.fx + " blend mode");
       for (const b of BLENDS) {
@@ -1191,28 +1959,33 @@ function renderLayers() {
         bsel.appendChild(o);
       }
       bsel.value = layer.blend;
-      bsel.addEventListener("change", () => { layer.blend = bsel.value; scheduleRender(); syncDsl(); });
+      bsel.addEventListener("change", () => { paramEditStart(); layer.blend = bsel.value; layer.blendWritten = true; scheduleRender(); syncDsl(); paramEditEnd(); });
       brow.append(blab, bsel);
       body.appendChild(brow);
 
-      // fade (blend opacity)
+      // blend opacity
       const frow = document.createElement("div");
       frow.className = "param";
       const flab = document.createElement("label");
-      flab.textContent = "fade";
+      flab.textContent = "opacity";
       const fslider = document.createElement("input");
       fslider.type = "range"; fslider.min = 0; fslider.max = 1; fslider.step = 0.01; fslider.value = layer.opacity;
-      fslider.setAttribute("aria-label", layer.fx + " fade");
+      fslider.setAttribute("aria-label", layer.fx + " blend opacity");
       const fnum = document.createElement("input");
       fnum.type = "number"; fnum.className = "num"; fnum.min = 0; fnum.max = 1; fnum.step = 0.01; fnum.value = layer.opacity;
-      fnum.setAttribute("aria-label", layer.fx + " fade value");
-      const setFade = (raw) => {
+      fnum.setAttribute("aria-label", layer.fx + " blend opacity value");
+      const setOpacity = (raw) => {
         const v = clamp01(parseFloat(raw) || 0);
-        layer.opacity = v; fslider.value = v; fnum.value = v;
+        layer.opacity = v; layer.opacityRaw = null; layer.blendWritten = true; fslider.value = v; fnum.value = v;
         scheduleRender(); syncDsl();
       };
-      fslider.addEventListener("input", () => setFade(fslider.value));
-      fnum.addEventListener("change", () => setFade(fnum.value));
+      fslider.addEventListener("pointerdown", paramEditStart);
+      fslider.addEventListener("input", () => { paramEditStart(); setOpacity(fslider.value); });
+      fslider.addEventListener("pointerup", paramEditEnd);
+      fslider.addEventListener("pointercancel", paramEditEnd);
+      fslider.addEventListener("change", paramEditEnd);
+      fslider.addEventListener("blur", paramEditEnd);
+      fnum.addEventListener("change", () => { paramEditStart(); setOpacity(fnum.value); paramEditEnd(); });
       frow.append(flab, fslider, fnum);
       body.appendChild(frow);
 
@@ -1241,7 +2014,6 @@ function renderLayers() {
 }
 
 /* ---------------- presets ---------------- */
-const BUILTIN_PRESETS = {"apostle_static": "channel_shift amount=0.03..0.07 | screen 0.85\nascii palette=static_litany detector=edges cell=8..12 | multiply 0.8\nbit_plane plane=5..7 | add 0.25\n", "bad_reception_mass": "scanline bands=15..30 | difference 0.45\nchannel_shift amount=0.02..0.06 | screen 0.9\nascii palette=liturgical detector=darkness cell=12..18 | multiply 0.7\n", "braille_seance": "bit_plane plane=4..6 | normal\nghost_ascii palette=braille_fog detector=edges cell=8..12 dim=0.3 | screen 0.8\n", "cathedral_of_broken_transmissions": "row_echo echoes=12..24 max_gap=50..120 | difference 0.5\nchannel_smear window=40..100 mode=max | screen 0.7\nscanline bands=15..30 | difference 0.4\nbit_plane plane=3..5 | add 0.3\nghost_ascii palette=liturgical detector=darkness cell=10 dim=0.35 | normal\n", "choir_malfunction": "channel_smear window=40..80 mode=mean channel=0..2 | screen 0.75\nghost_ascii palette=liturgical detector=saturation cell=10 dim=0.3 | normal\n", "concrete_tide": "pixel_sort axis=col thresh=70..150 | normal\nascii palette=low_tide detector=lightness cell=11..15 | overlay 0.8\n", "currency_rot": "automata iterations=4..9 thresh=0.5..0.7 mode=erode | difference 0.5\nghost_ascii palette=debt detector=lightness cell=12 dim=0.45 | normal\n", "damp_palindrome": "row_echo echoes=5..10 max_gap=30..70 | overlay 0.55\nascii palette=wet_socks detector=lightness cell=11 | normal\nsine_warp amp=0.015..0.03 | difference 0.35\n", "dim_palindrome": "pixel_sort axis=col thresh=120..180 | overlay 0.3\nsine_warp amp=0.005..0.012 | normal\nghost_ascii palette=wet_socks detector=darkness cell=14 dim=0.6 glyph_opacity=0.4 | normal\n", "dot_matrix_requiem": "ascii palette=moth_ball detector=lightness cell=5..8 | normal\ndither levels=4..6 | multiply 0.6\nmoire amp=0.1..0.2 | add 0.3\n", "eight_layers_of_accountable_damp": "row_echo echoes=5..10 max_gap=20..50 | overlay 0.55\nautomata iterations=4..8 thresh=0.45..0.6 mode=erode | difference 0.5\nhist_kidnap target=ramp | normal\nchannel_smear window=30..60 mode=mean | screen 0.7\nmoire amp=0.15..0.3 | add 0.35\nascii palette=wet_socks detector=lightness cell=11 | normal\ndither levels=3 | multiply 0.7\nfeedback gens=2..3 decay=0.6 | overlay 0.5\n", "esophagus_of_light": "pixel_sort axis=col thresh=90..170 | screen 0.7\nchannel_smear window=50..90 mode=max | overlay 0.6\nghost_ascii palette=dense detector=edges cell=9 dim=0.3 | normal\n", "faint_watermark": "sine_warp amp=0.005..0.012 wavelength=60..120 | normal\nghost_ascii palette=sparse detector=lightness cell=14 dim=0.55 glyph_opacity=0.5 | normal\nchannel_shift amount=0.003..0.008 | screen 0.5\n", "five_fathoms_below_the_typeface": "hist_kidnap target=ramp | normal\nsine_warp amp=0.02..0.05 wavelength=50..90 | normal\nfeedback gens=2..4 decay=0.6..0.75 shift=4..8 | screen 0.8\nmoire amp=0.1..0.2 freq=0.3..0.5 | overlay 0.5\nghost_ascii palette=low_tide detector=lightness cell=10 dim=0.4 | normal\nchannel_shift amount=0.01..0.03 | difference 0.4\n", "fog_numerals": "moire amp=0.2..0.35 freq=0.35..0.55 | overlay 0.55\nascii palette=braille_fog detector=lightness cell=10..14 | screen 0.8\n", "fungal_ledger": "automata iterations=8..14 thresh=0.45..0.6 mode=grow | overlay 0.6\nghost_ascii palette=debt detector=darkness cell=10..14 dim=0.35 | normal\n", "grave_transmission": "row_echo echoes=10..20 max_gap=40..90 | difference 0.6\nchannel_smear window=30..70 mode=max | screen 0.7\njpeg_corrupt hits=6..14 | overlay 0.5\n", "halftone_autopsy": "dither levels=3..5 | overlay 0.5\nascii palette=moth_ball detector=lightness cell=6..10 color=false | normal\n", "heat_stroke_noir": "sine_warp amp=0.02..0.05 wavelength=30..80 | normal\nhist_kidnap target=bimodal | normal\nscanline bands=10..20 | hard_light 0.4\n", "hush_of_the_archives": "hist_kidnap target=flat | overlay 0.4\nascii palette=sparse detector=darkness cell=16 | multiply 0.35\nsine_warp amp=0.004..0.01 | normal\n", "inventory_of_haunted_frequencies": "bit_plane plane=4..6 | screen 0.6\nmoire freq=0.45..0.7 amp=0.25..0.4 | overlay 0.55\nhist_kidnap target=ramp | normal\nchannel_smear window=30..70 mode=mean | screen 0.65\nvoronoi_shatter cells=6..12 max_shift=0.02..0.05 | difference 0.35\nascii palette=braille_fog detector=saturation cell=10 | normal\n", "inverse_psalter": "hist_kidnap target=bimodal | difference 0.6\npixel_sort axis=row thresh=50..110 | overlay 0.6\nghost_ascii palette=liturgical detector=darkness cell=12 dim=0.25 | normal\n", "jpeg_last_rites": "jpeg_corrupt hits=10..25 | normal\nchannel_shift amount=0.01..0.04 | screen 0.8\nascii palette=aphasia detector=lightness cell=14..18 | overlay 0.5\n", "ledger_of_worms": "automata iterations=6..12 thresh=0.4..0.55 mode=erode | difference 0.55\nascii palette=debt detector=darkness cell=10 stochastic=true | screen 0.7\n", "low_tide_vigil": "sine_warp amp=0.01..0.025 | normal\nghost_ascii palette=low_tide detector=darkness cell=13 dim=0.35 | normal\nfeedback gens=2..3 decay=0.6 | overlay 0.5\n", "meat_fax": "dither levels=2 | normal\nascii palette=meat_printer detector=lightness cell=14..20 color=false | normal\nchannel_shift amount=0.01..0.03 | difference 0.4\n", "mildew_sonata": "automata iterations=5..10 thresh=0.45 mode=grow | overlay 0.5\nascii palette=low_tide detector=saturation cell=12 | normal\njpeg_corrupt hits=3..7 | overlay 0.4\n", "nine_forms_of_signal_rot": "jpeg_corrupt hits=8..18 | normal\nscanline bands=12..25 | difference 0.5\nrow_echo echoes=10..20 | screen 0.55\nautomata iterations=3..7 thresh=0.5..0.65 mode=erode | multiply 0.6\nmoire freq=0.35..0.55 amp=0.2..0.35 | overlay 0.5\nchannel_smear window=25..60 mode=max | screen 0.65\nascii palette=aphasia detector=lightness cell=14 stochastic=true | normal\n", "omega_drowning": "hist_kidnap target=ramp | normal\nascii palette=wet_socks_2 detector=darkness cell=10..14 | normal\njpeg_corrupt hits=4..9 | overlay 0.6\n", "oracle_indigestion": "voronoi_shatter cells=10..20 max_shift=0.04..0.09 | difference 0.5\nascii palette=baroque detector=saturation cell=8 stochastic=true | normal\n", "pale_transmission": "row_echo echoes=2..5 max_gap=15..40 | screen 0.3\nchannel_shift amount=0.005..0.012 | screen 0.55\nghost_ascii palette=liturgical detector=lightness cell=15 dim=0.55 glyph_opacity=0.4 | normal\n", "pressure_gauge_heaven": "moire freq=0.5..0.75 amp=0.35..0.55 | normal\nhist_kidnap target=ramp | overlay 0.7\nghost_ascii palette=wet_socks_2 detector=lightness cell=10 dim=0.4 | normal\n", "printer_possession": "dither levels=2..4 per_channel=true | normal\nmoire freq=0.4..0.7 amp=0.3..0.5 | add 0.5\nchannel_shift amount=0.005..0.02 | screen 0.8\n", "procession_of_the_unprintable": "dither levels=2 per_channel=true | normal\nvoronoi_shatter cells=10..18 max_shift=0.04..0.08 | difference 0.5\nblock_displace blocks=8..16 | hard_light 0.5\nmoire freq=0.4..0.65 amp=0.3..0.5 | add 0.45\nascii palette=brutal detector=lightness cell=12..18 | screen 0.75\nchannel_smear window=40..80 mode=max | overlay 0.6\nbit_plane plane=4..6 | add 0.25\njpeg_corrupt hits=4..10 | overlay 0.4\n", "projector_heat_death": "sine_warp amp=0.03..0.06 | normal\nfeedback gens=3..5 decay=0.55..0.75 | screen 0.85\nscanline bands=5..12 | overlay 0.5\n", "quiet_misprint": "dither levels=6..8 per_channel=true | overlay 0.3\nmoire amp=0.05..0.12 freq=0.2..0.35 | add 0.2\nchannel_shift amount=0.004..0.01 | screen 0.6\n", "roman_static": "bit_plane plane=2..5 | screen 0.5\nascii palette=static_litany detector=lightness cell=9..13 stochastic=true | normal\n", "schwa_mirage": "chroma_drift buckets=6..10 drift=0.2..0.45 | normal\nghost_ascii palette=phoneme_soup detector=lightness cell=11 dim=0.4 | normal\n", "seven_sorrows_of_the_color_wheel": "chroma_drift buckets=5..8 drift=0.3..0.6 | normal\nchannel_shift amount=0.02..0.05 | difference 0.45\nhist_kidnap target=bimodal | normal\nautomata iterations=4..9 thresh=0.45..0.6 mode=erode | screen 0.55\nghost_ascii palette=phoneme_soup detector=darkness cell=11 dim=0.35 | normal\njpeg_corrupt hits=5..12 | overlay 0.5\n", "seven_transmissions_from_the_omega_sea": "hist_kidnap target=ramp | normal\nautomata iterations=6..10 thresh=0.4..0.55 mode=grow | screen 0.6\nchannel_smear window=45..85 mode=max | overlay 0.65\nrow_echo echoes=8..16 max_gap=40..90 | difference 0.5\nsine_warp amp=0.02..0.04 | normal\nascii palette=wet_socks_2 detector=darkness cell=11 | multiply 0.85\nmoire amp=0.1..0.25 | add 0.35\nbit_plane plane=4..6 | screen 0.4\n", "six_movements_for_dying_projector": "sine_warp amp=0.01..0.03 wavelength=40..100 | normal\nfeedback gens=2..4 decay=0.5..0.7 shift=2..6 | overlay 0.8\nmoire amp=0.15..0.3 freq=0.4..0.6 | add 0.4\nchannel_shift amount=0.01..0.04 | screen 0.75\npixel_sort axis=col thresh=60..140 | multiply 0.6\nghost_ascii palette=dense detector=edges cell=9 dim=0.4 | normal\n", "six_psalms_for_broken_halftone": "ascii palette=moth_ball detector=lightness cell=6..10 | normal\ndither levels=3..5 | multiply 0.7\nchannel_smear window=25..55 mode=mean | screen 0.6\nrow_echo echoes=4..8 max_gap=25..60 | overlay 0.5\nhist_kidnap target=ramp | difference 0.45\nghost_ascii palette=liturgical detector=darkness cell=12 dim=0.3 | screen 0.8\n", "slight_tide": "sine_warp amp=0.006..0.015 wavelength=80..140 | normal\nchannel_smear window=15..30 mode=mean | screen 0.35\nghost_ascii palette=low_tide detector=darkness cell=15 dim=0.6 glyph_opacity=0.45 | normal\n", "slow_tv_riot": "row_echo echoes=6..14 | screen 0.6\nfeedback gens=2..4 decay=0.5..0.7 shift=3..8 | overlay 0.7\nmoire amp=0.15..0.3 | add 0.35\n", "soft_static_litany": "bit_plane plane=6..7 | add 0.15\nmoire amp=0.05..0.1 | overlay 0.3\nghost_ascii palette=static_litany detector=lightness cell=13 dim=0.55 glyph_opacity=0.45 | normal\n", "spectral_receipt": "hist_kidnap target=flat | normal\nghost_ascii palette=debt detector=edges cell=9 dim=0.5 glyph_opacity=0.8 | normal\n", "spore_accounting": "automata iterations=10..16 thresh=0.35..0.5 mode=grow | add 0.45\ndither levels=3 | multiply 0.7\nascii palette=sparse detector=darkness cell=12 | normal\n", "stained_glass_funeral": "voronoi_shatter cells=8..16 max_shift=0.03..0.08 | normal\nghost_ascii palette=liturgical detector=lightness cell=12 dim=0.4 | multiply 0.9\n", "stutter_evangelism": "row_echo echoes=12..24 max_gap=20..50 | hard_light 0.55\nascii palette=aphasia detector=edges cell=10 stochastic=true | screen 0.75\n", "the_automata_eat_the_city": "pixel_sort axis=col thresh=50..120 | normal\nautomata iterations=10..16 thresh=0.35..0.5 mode=grow | add 0.5\ndither levels=3..5 | multiply 0.7\nblock_displace blocks=6..14 | difference 0.4\nchannel_shift amount=0.005..0.02 | screen 0.8\nascii palette=meat_printer detector=lightness cell=14..20 color=false | normal\nscanline bands=8..16 | overlay 0.5\n", "the_bureau_of_decay": "automata iterations=6..12 thresh=0.4..0.55 mode=erode | difference 0.45\nhist_kidnap target=bimodal | normal\ndither levels=2..4 per_channel=true | multiply 0.75\nrow_echo echoes=8..16 | screen 0.5\nascii palette=debt detector=lightness cell=12 stochastic=true | normal\n", "the_bureaucrat_of_broken_glass": "voronoi_shatter cells=12..20 max_shift=0.03..0.07 | difference 0.5\nhist_kidnap target=flat | normal\ndither levels=2..4 per_channel=true | multiply 0.75\nautomata iterations=5..9 thresh=0.45..0.6 mode=erode | screen 0.5\nchannel_shift amount=0.015..0.035 | overlay 0.6\nascii palette=debt detector=lightness cell=12 stochastic=true | normal\npixel_sort axis=row thresh=50..110 | hard_light 0.5\njpeg_corrupt hits=4..9 | overlay 0.4\nfeedback gens=2..4 decay=0.6 | screen 0.7\n", "the_cathedral_eats_its_own_echo": "row_echo echoes=10..18 max_gap=35..75 | difference 0.5\nfeedback gens=3..5 decay=0.55..0.7 shift=3..7 | screen 0.8\nautomata iterations=4..8 thresh=0.4..0.55 mode=grow | add 0.45\nchannel_smear window=30..60 mode=mean | overlay 0.6\nhist_kidnap target=bimodal | multiply 0.65\nghost_ascii palette=liturgical detector=edges cell=10 dim=0.4 | normal\nmoire amp=0.12..0.22 | add 0.3\nsine_warp amp=0.01..0.02 | screen 0.55\nbit_plane plane=5..7 | overlay 0.35\njpeg_corrupt hits=5..11 | overlay 0.45\n", "the_choir_inverts_at_midnight": "hist_kidnap target=bimodal | difference 0.6\npixel_sort axis=row thresh=40..100 | overlay 0.6\nchannel_shift amount=0.03..0.06 | screen 0.85\nbit_plane plane=2..4 | add 0.3\nautomata iterations=6..11 thresh=0.35..0.5 mode=grow | difference 0.5\nghost_ascii palette=liturgical detector=darkness cell=13 dim=0.25 | normal\nsine_warp amp=0.02..0.04 | overlay 0.5\n", "the_city_remembers_its_static": "bit_plane plane=1..3 | screen 0.5\nrow_echo echoes=15..30 max_gap=30..80 | difference 0.55\nchannel_smear window=35..75 mode=max | screen 0.7\nautomata iterations=5..9 thresh=0.4..0.55 mode=erode | multiply 0.6\ndither levels=2..4 | hard_light 0.5\nascii palette=static_litany detector=edges cell=9 stochastic=true | normal\njpeg_corrupt hits=6..14 | overlay 0.5\n", "the_fog_files_its_report": "moire freq=0.3..0.5 amp=0.2..0.35 | overlay 0.55\nbit_plane plane=3..5 | screen 0.5\nautomata iterations=4..8 thresh=0.45..0.6 mode=grow | add 0.4\nsine_warp amp=0.015..0.03 | normal\nascii palette=braille_fog detector=lightness cell=10..14 | multiply 0.8\nchannel_shift amount=0.008..0.02 | screen 0.75\nhist_kidnap target=flat | overlay 0.5\njpeg_corrupt hits=2..6 | overlay 0.35\n", "the_inventory_of_unquiet_vowels": "chroma_drift buckets=4..7 drift=0.4..0.7 | normal\nchannel_smear window=30..65 mode=max | difference 0.5\npixel_sort axis=col thresh=70..150 | screen 0.65\nhist_kidnap target=bimodal | overlay 0.6\nascii palette=phoneme_soup detector=saturation cell=9 stochastic=true | normal\nrow_echo echoes=6..12 | add 0.3\nautomata iterations=3..6 thresh=0.5..0.65 mode=erode | multiply 0.55\n", "the_ledger_grows_teeth": "hist_kidnap target=bimodal | normal\nautomata iterations=7..13 thresh=0.4..0.55 mode=grow | add 0.55\nvoronoi_shatter cells=5..10 max_shift=0.05..0.1 | difference 0.5\nchannel_shift amount=0.02..0.05 | screen 0.8\nascii palette=debt detector=saturation cell=11 stochastic=true | normal\nmoire amp=0.15..0.3 | overlay 0.55\npixel_sort axis=row thresh=60..130 | multiply 0.65\nfeedback gens=2..3 decay=0.65 | screen 0.7\n", "the_mildew_writes_a_symphony": "automata iterations=8..15 thresh=0.35..0.5 mode=grow | add 0.5\nautomata iterations=4..7 thresh=0.5..0.65 mode=erode | difference 0.45\nchroma_drift buckets=3..6 drift=0.3..0.55 | normal\nhist_kidnap target=ramp | screen 0.6\nrow_echo echoes=5..10 | overlay 0.5\nascii palette=low_tide detector=saturation cell=12 | normal\nchannel_shift amount=0.01..0.025 | difference 0.4\nmoire amp=0.08..0.18 | add 0.3\ndither levels=4..6 | multiply 0.6\nfeedback gens=2..3 decay=0.65 | screen 0.7\n", "the_palindrome_eats_its_own_tail": "pixel_sort axis=col thresh=80..160 | screen 0.7\nrow_echo echoes=8..14 max_gap=40..80 | difference 0.45\nchannel_shift amount=0.015..0.04 | screen 0.8\nhist_kidnap target=bimodal | normal\nsine_warp amp=0.01..0.025 wavelength=30..70 | overlay 0.6\nascii palette=wet_socks_2 detector=darkness cell=10 | normal\nfeedback gens=3..5 decay=0.55 shift=3..7 | screen 0.75\n", "the_projector_learns_to_grieve": "sine_warp amp=0.03..0.06 wavelength=30..60 | normal\nfeedback gens=4..6 decay=0.5..0.65 shift=5..10 | screen 0.85\nfeedback gens=2..3 decay=0.7 shift=2..4 | overlay 0.6\nmoire amp=0.2..0.35 freq=0.45..0.7 | add 0.4\nscanline bands=10..18 | difference 0.45\nghost_ascii palette=dense detector=edges cell=8 dim=0.35 | normal\nchannel_shift amount=0.01..0.03 | screen 0.7\nhist_kidnap target=ramp | multiply 0.6\ndither levels=3 | overlay 0.5\njpeg_corrupt hits=3..7 | overlay 0.3\n", "the_receipt_becomes_the_ghost": "hist_kidnap target=flat | normal\nbit_plane plane=5..7 | add 0.25\nvoronoi_shatter cells=8..14 max_shift=0.03..0.06 | difference 0.4\nghost_ascii palette=debt detector=edges cell=8 dim=0.45 | normal\ndither levels=4..6 | multiply 0.6\nchannel_shift amount=0.01..0.03 | screen 0.7\n", "the_spores_hold_a_census": "automata iterations=8..14 thresh=0.35..0.5 mode=grow | add 0.5\nautomata iterations=3..6 thresh=0.5..0.65 mode=erode | difference 0.4\nhist_kidnap target=flat | normal\nchannel_smear window=20..45 mode=mean | screen 0.6\nascii palette=sparse detector=darkness cell=13 | multiply 0.85\ndither levels=4 | overlay 0.5\nscanline bands=6..12 | screen 0.55\n", "transmission_erosion": "row_echo echoes=8..16 | difference 0.5\nautomata iterations=3..7 thresh=0.5..0.65 | multiply 0.65\nchannel_smear window=20..50 | screen 0.6\n", "transmission_from_the_mildew_garden": "automata iterations=5..10 thresh=0.4..0.55 mode=grow | overlay 0.5\nrow_echo echoes=6..12 max_gap=30..70 | screen 0.6\nmoire amp=0.1..0.25 | add 0.3\nsine_warp amp=0.015..0.035 | normal\nascii palette=low_tide detector=darkness cell=12 | multiply 0.8\nchannel_smear window=20..50 mode=max | overlay 0.6\njpeg_corrupt hits=3..8 | overlay 0.4\n", "two_bit_apocalypse": "dither levels=2 per_channel=true | normal\nblock_displace blocks=8..16 | difference 0.5\nascii palette=brutal detector=lightness cell=12..16 | screen 0.75\n", "veil_of_minor_spores": "automata iterations=2..4 thresh=0.5..0.65 mode=grow | overlay 0.25\nmoire amp=0.06..0.14 | add 0.2\nghost_ascii palette=braille_fog detector=lightness cell=14 dim=0.6 glyph_opacity=0.4 | normal\n", "vowel_collapse": "chroma_drift buckets=4..6 drift=0.4..0.7 | normal\nascii palette=phoneme_soup detector=saturation cell=10 stochastic=true | overlay 0.85\n", "whisper_ledger": "hist_kidnap target=flat | normal\nghost_ascii palette=debt detector=edges cell=13 dim=0.6 glyph_opacity=0.35 | normal\ndither levels=6 | multiply 0.85\n", "vhs_ghost": "channel_shift amount=0.01..0.05 | screen 0.8\nscanline bands=8..24            | normal\nblock_displace blocks=3..6      | hard_light 0.35\n", "concrete_psalm": "pixel_sort axis=col thresh=60..140   | normal\nascii palette=brutal detector=edges cell=10..16 | multiply 0.9\nchannel_shift amount=0.005..0.015    | screen 0.6\n", "wet_socks": "scanline bands=15..30 | difference 0.5\nascii palette=wet_socks detector=darkness cell=12 | normal\njpeg_corrupt hits=4..10 | overlay 0.7\n", "baroque_machine": "block_displace blocks=6..14 | difference 0.4\npixel_sort axis=row | overlay 0.6\nascii palette=baroque detector=saturation cell=8 | normal\n", "matrix_funeral": "ascii palette=matrix detector=lightness cell=10 color=false | normal\nchannel_shift amount=0.02..0.06 | screen 0.9\n", "petri_elegy": "automata iterations=4..12 thresh=0.4..0.6 | difference 0.5\nmoire amp=0.2..0.4 | overlay 0.6\nghost_ascii palette=dense detector=edges cell=10 dim=0.4 | normal\n", "feedback_chapel": "sine_warp amp=0.01..0.03 | normal\nfeedback gens=2..4 decay=0.5..0.7 | screen 0.8\ndither levels=3..5 | overlay 0.4\n", "riso_misprint": "chroma_drift buckets=4..8 drift=0.3..0.6 | normal\nchannel_smear window=20..60 mode=max | screen 0.7\nbit_plane plane=3..6 | overlay 0.25\n"};
 function stepCount(text) {
   return text.split(/\r?\n/).filter((l) => { const t = l.trim(); return t && !t.startsWith("#"); }).length;
 }
@@ -1252,14 +2024,14 @@ function loadStackFromText(text, name) {
   if (name) dslNameEl.value = name;
   dslDirty = false;
   dslErrorEl.textContent = parsed.errors.length ? parsed.errors.join("\n") : "";
-  renderLayers(); syncDsl(); scheduleRender();
+  renderLayers(); syncDsl(); scheduleRender(); scheduleValidate();
   return parsed;
 }
 function renderPresetGrid() {
   const q = $("presetSearch").value.trim().toLowerCase();
   const grid = $("presetGrid");
   grid.innerHTML = "";
-  const names = Object.keys(BUILTIN_PRESETS).sort();
+  const names = Object.keys(PRESETS).sort();
   let shown = 0;
   for (const name of names) {
     if (q && name.toLowerCase().indexOf(q) < 0) continue;
@@ -1269,10 +2041,10 @@ function renderPresetGrid() {
     const bold = document.createElement("b");
     bold.textContent = name;
     const span = document.createElement("span");
-    span.textContent = stepCount(BUILTIN_PRESETS[name]) + " layers";
+    span.textContent = stepCount(PRESETS[name]) + " layers";
     b.append(bold, span);
     b.addEventListener("click", () => {
-      const p = loadStackFromText(BUILTIN_PRESETS[name], name);
+      const p = loadStackFromText(PRESETS[name], name);
       toast("unpacked “" + name + "” — " + p.layers.length + " layers" + (p.errors.length ? " (" + p.errors.length + " skipped)" : ""));
     });
     grid.appendChild(b);
@@ -1322,6 +2094,9 @@ function download(filename, blob) {
 function safeName(s) {
   return (s || "untitled").trim().replace(/[^\w\- ]+/g, "").replace(/\s+/g, "_") || "untitled";
 }
+/* saving to the api (POST /presets) is token-gated and the browser
+   holds no token, so save here downloads the .glitch file — the
+   permanent copy — and keeps it in this session's list, as before. */
 $("btnSavePreset").addEventListener("click", () => {
   const name = safeName(dslNameEl.value);
   const text = stackToDSL();
@@ -1330,85 +2105,585 @@ $("btnSavePreset").addEventListener("click", () => {
   addSessionPreset(name, text);
   toast("saved " + name + ".glitch — re-upload it any time to pick up where you left off");
 });
-$("btnLoadPreset").addEventListener("click", () => $("filePreset").click());
-$("filePreset").addEventListener("change", (e) => {
-  const f = e.target.files[0];
-  e.target.value = "";
+function loadPresetFile(f) {
   if (!f) return;
   f.text().then((text) => {
     const name = f.name.replace(/\.glitch$/i, "").replace(/\.txt$/i, "");
     const p = loadStackFromText(text, name);
     addSessionPreset(name, text);
     toast(p.errors.length ? "loaded with " + p.errors.length + " problem line(s) — see under the DSL box" : "loaded “" + name + "” — " + p.layers.length + " layers");
-  });
-});
-$("btnApplyDsl").addEventListener("click", () => {
-  const p = loadStackFromText(dslTextEl.value, dslNameEl.value);
-  toast(p.errors.length ? p.errors.length + " line(s) couldn't be used — see below the box" : "stack rebuilt from text — " + p.layers.length + " layers");
+  }).catch(() => toast("that preset file wouldn't read as text"));
+}
+$("btnLoadPreset").addEventListener("click", () => $("filePreset").click());
+$("filePreset").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  loadPresetFile(f);
 });
 $("btnCopyDsl").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(dslTextEl.value); toast("DSL copied"); }
   catch (e) { dslTextEl.select(); toast("select-all is ready — copy with your keyboard"); }
 });
 
-/* ---------------- image loading ---------------- */
-function setSourceFromDrawable(drawable, natW, natH, name) {
-  const scaleW = Math.min(1, WORK_MAX / Math.max(natW, natH));
-  const w = Math.max(1, Math.round(natW * scaleW)), h = Math.max(1, Math.round(natH * scaleW));
+/* ---------------- image loading ----------------
+   the original bytes are kept as a blob (what renders upload);
+   a downscaled preview canvas is what the stage shows untouched
+   for compare. previews upload at WORK_MAX, exports at full res. */
+async function setSource(blob, name) {
+  const bmp = await createImageBitmap(blob);
+  const natW = bmp.width, natH = bmp.height;
+  const scale = Math.min(1, WORK_MAX / Math.max(natW, natH));
+  const w = Math.max(1, Math.round(natW * scale)), h = Math.max(1, Math.round(natH * scale));
   const cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
-  const ctx = cv.getContext("2d");
-  ctx.drawImage(drawable, 0, 0, w, h);
-  state.srcImg = imgFromImageData(ctx.getImageData(0, 0, w, h));
-  state.srcElement = drawable;
+  cv.getContext("2d").drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  state.srcBlob = blob;
   state.srcName = name || "";
+  state.srcPreview = cv;
+  state.previewBlob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.92));
+  if (state.resultBitmap) { state.resultBitmap.close(); state.resultBitmap = null; }
+  drawOriginal();
   renderNow();
 }
 function loadImageFile(f) {
-  const url = URL.createObjectURL(f);
-  const img = new Image();
-  img.onload = () => { setSourceFromDrawable(img, img.naturalWidth, img.naturalHeight, f.name); };
-  img.onerror = () => toast("that file wouldn't load as an image");
-  img.src = url;
+  if (!f) return;
+  setSource(f, f.name).catch(() => toast("that file wouldn't load as an image"));
 }
-function loadDemo() {
-  const img = new Image();
-  img.onload = () => { setSourceFromDrawable(img, img.naturalWidth, img.naturalHeight, "demo tower"); };
-  img.onerror = () => toast("demo image missing — open one of yours instead");
-  img.src = "assets/demo-tower.webp";
+async function loadDemo() {
+  try {
+    const res = await fetch("assets/demo-tower.webp");
+    if (!res.ok) throw new Error("http " + res.status);
+    await setSource(await res.blob(), "demo tower");
+  } catch (e) {
+    toast("demo image missing — open one of yours instead");
+  }
 }
-$("btnOpen").addEventListener("click", () => $("fileImage").click());
-$("fileImage").addEventListener("change", (e) => {
+
+/* ---------------- drag & drop for uploads ----------------
+   Both file inputs support drag & drop: images onto the stage
+   (or anywhere on the page), .glitch presets onto the preset
+   panel (or anywhere on the page). Dropping elsewhere on the
+   page routes by file type so a drop never opens the file in
+   the browser instead. */
+function isImageFile(f) {
+  return !!f && (f.type.indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(f.name || ""));
+}
+function isPresetFile(f) {
+  return !!f && (/\.(glitch|txt)$/i.test(f.name || "") || f.type === "text/plain");
+}
+function firstFile(files, pred) {
+  if (!files) return null;
+  for (let i = 0; i < files.length; i++) if (pred(files[i])) return files[i];
+  return null;
+}
+function setupDropZone(el, onDrop) {
+  if (!el) return;
+  let depth = 0;
+  el.addEventListener("dragenter", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    depth++;
+    el.classList.add("drag-over");
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  });
+  el.addEventListener("dragover", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    el.classList.add("drag-over");
+  });
+  el.addEventListener("dragleave", (e) => {
+    e.stopPropagation();
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) el.classList.remove("drag-over");
+  });
+  el.addEventListener("drop", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    depth = 0;
+    el.classList.remove("drag-over");
+    onDrop(e.dataTransfer ? e.dataTransfer.files : null);
+  });
+}
+setupDropZone($("imageDropZone"), (files) => {
+  const f = firstFile(files, isImageFile);
+  if (f) { loadImageFile(f); toast("opened “" + f.name + "”"); }
+  else if (files && files.length) toast("that wasn't an image — drop a PNG, JPG, WebP or other image file");
+});
+setupDropZone($("presetDropZone"), (files) => {
+  const f = firstFile(files, isPresetFile) || (files && files[0]);
+  if (f) loadPresetFile(f);
+  else toast("drop a .glitch file to load a preset");
+});
+/* Page-wide fallback: prevent the browser navigating to a dropped
+   file, and route drops outside the two zones by type. */
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("dragenter", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  const files = e.dataTransfer ? e.dataTransfer.files : null;
+  if (!files || !files.length) return;
+  const preset = firstFile(files, isPresetFile);
+  const image = firstFile(files, isImageFile);
+  // If both kinds were dropped, load both; otherwise load whichever matched.
+  if (image) { loadImageFile(image); toast("opened “" + image.name + "”"); }
+  if (preset) loadPresetFile(preset);
+  if (!image && !preset) toast("couldn't use that file — drop an image or a .glitch preset");
+});
+
+/* ---------------- preset builder (web chat panel) ----------------
+   the same backend as the discord threads (POST /builder/sessions
+   ...), second frontend. the browser holds no token: builder
+   sessions are public on the api by design — create/turn/reset/
+   close need no token, only saving a preset into the shared
+   library stays gated, and this panel never calls that endpoint.
+   save here downloads a .glitch file instead, exactly like the
+   ide's preset saving. backstops are the server's own limits:
+   20 turns per session, 24h expiry, 1000 chars per message,
+   10mb per session image. the tradeoff is the same as public
+   renders: anyone can burn harness calls, and the limits are
+   what bounds it. the builder prompt is registry-generated
+   server-side, so the panel learns new effects automatically —
+   no effect list lives here. */
+const BUILDER_LS_USER = "gigglebitch-web-user";
+const BUILDER_LS_SESSION = "gigglebitch-builder-session";
+const BUILDER_TTL_MS = 24 * 3600 * 1000;
+const BUILDER_MAX_TURNS = 20;
+/* stable per-browser id for session ownership: the api wants a
+   numeric user_id (snowflake-shaped, 1-20 digits) and checks the
+   turn/reset/close caller against the session owner. a browser
+   has no discord id, so it mints one once and keeps it in
+   localStorage — an ownership key, not a credential; it never
+   leaves the browser except as the session owner field. */
+function builderWebUserId(storage) {
+  const store = storage || (typeof localStorage !== "undefined" ? localStorage : null);
+  let id = null;
+  try { id = store && store.getItem(BUILDER_LS_USER); } catch (e) {}
+  if (typeof id === "string" && /^\d{1,20}$/.test(id)) return id;
+  let digits = "";
+  for (let i = 0; i < 18; i++) digits += String(Math.floor(Math.random() * 10));
+  if (digits[0] === "0") digits = "1" + digits.slice(1);
+  try { if (store) store.setItem(BUILDER_LS_USER, digits); } catch (e) {}
+  return digits;
+}
+function builderStoredSessionParse(text) {
+  try {
+    const s = JSON.parse(text);
+    if (!s || typeof s.id !== "string" || !s.id) return null;
+    return { id: s.id, imageName: typeof s.imageName === "string" ? s.imageName : "",
+             imageKind: s.imageKind === "upload" ? "upload" : "demo",
+             createdAt: typeof s.createdAt === "number" ? s.createdAt : 0 };
+  } catch (e) { return null; }
+}
+function builderSessionExpired(stored, nowMs) {
+  if (!stored || !stored.createdAt) return true;
+  return (nowMs - stored.createdAt) > BUILDER_TTL_MS;
+}
+function builderTurnPayload(userId, message) {
+  return { user_id: String(userId), message: String(message) };
+}
+function builderPreviewUrl(sessionId, turns) {
+  return API_BASE + "/builder/sessions/" + encodeURIComponent(sessionId) + "/preview?t=" + (turns || 0);
+}
+const builder = {
+  userId: null,
+  session: null,   // session object from the api
+  stored: null,    // {id, imageName, imageKind, createdAt} from localStorage
+  busy: false,
+  dslShown: false,
+};
+const builderPanelEl = $("builderPanel"), builderLogEl = $("builderLog"),
+  builderInputEl = $("builderInput"), builderTurnsEl = $("builderTurns"),
+  builderStatusEl = $("builderStatus"), builderThumbEl = $("builderThumb"),
+  builderImageNameEl = $("builderImageName"), builderDslEl = $("builderDsl"),
+  builderDslTextEl = $("builderDslText");
+function builderSetStatus(msg) { builderStatusEl.textContent = msg || ""; }
+function builderSetTurns() {
+  builderTurnsEl.textContent = builder.session
+    ? builder.session.turns + "/" + BUILDER_MAX_TURNS + " turns" : "";
+}
+function builderStoreSession() {
+  try {
+    if (builder.stored) localStorage.setItem(BUILDER_LS_SESSION, JSON.stringify(builder.stored));
+  } catch (e) {}
+}
+function builderClearStored() {
+  builder.stored = null;
+  try { localStorage.removeItem(BUILDER_LS_SESSION); } catch (e) {}
+}
+function builderSetImageRow() {
+  const name = builder.stored ? (builder.stored.imageName || "demo tower") : "demo tower";
+  builderImageNameEl.textContent = name;
+  /* the thumb follows the image this build started with: the
+     demo asset for demo builds, the ide's current preview when
+     it is the same file, nothing when the build's upload is no
+     longer loaded here (the name still says what it is). */
+  let thumb = null;
+  if (builder.stored && builder.stored.imageKind === "demo") thumb = "assets/demo-tower.webp";
+  else if (builder.stored && state.previewBlob && state.srcName === builder.stored.imageName) {
+    thumb = URL.createObjectURL(state.previewBlob);
+  }
+  if (thumb) { builderThumbEl.src = thumb; builderThumbEl.hidden = false; }
+  else builderThumbEl.hidden = true;
+}
+function builderMsgEl(role, who) {
+  const div = document.createElement("div");
+  div.className = "builder-msg " + role;
+  const w = document.createElement("div");
+  w.className = "who";
+  w.textContent = who;
+  div.appendChild(w);
+  return div;
+}
+function builderAddUser(text) {
+  const div = builderMsgEl("user", "you");
+  const p = document.createElement("div");
+  p.textContent = text;
+  div.appendChild(p);
+  builderLogEl.appendChild(div);
+  builderLogEl.scrollTop = builderLogEl.scrollHeight;
+  return div;
+}
+/* one assistant turn: dsl in a pre, the preview render, an apply
+   button that loads the dsl into the editor (through the existing
+   live mirror — the panel never touches the stack directly). */
+function builderAddAssistant(dsl, opts) {
+  const o = opts || {};
+  const div = builderMsgEl("assistant", "builder" + (o.model ? " · via " + o.model : "") +
+    (typeof o.turns === "number" ? " · turn " + o.turns + "/" + BUILDER_MAX_TURNS : ""));
+  if (dsl) {
+    const pre = document.createElement("pre");
+    pre.textContent = dsl;
+    div.appendChild(pre);
+  }
+  if (o.previewUrl) {
+    const img = document.createElement("img");
+    img.src = o.previewUrl;
+    img.alt = "builder preview";
+    div.appendChild(img);
+  }
+  if (o.note) {
+    const n = document.createElement("div");
+    n.className = "builder-note";
+    n.textContent = o.note;
+    div.appendChild(n);
+  }
+  if (dsl) {
+    const row = document.createElement("div");
+    row.style.marginTop = ".3rem";
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.textContent = "apply to editor";
+    apply.addEventListener("click", () => {
+      const p = loadStackFromText(dsl, dslNameEl.value && dslNameEl.value !== "untitled" ? dslNameEl.value : "builder");
+      toast("applied to the editor — " + p.layers.length + " layers" + (p.errors.length ? " (" + p.errors.length + " skipped)" : ""));
+    });
+    row.appendChild(apply);
+    div.appendChild(row);
+  }
+  builderLogEl.appendChild(div);
+  builderLogEl.scrollTop = builderLogEl.scrollHeight;
+  return div;
+}
+function builderAddError(text) {
+  const div = builderMsgEl("assistant", "builder");
+  const p = document.createElement("div");
+  p.className = "builder-err";
+  p.textContent = text;
+  div.appendChild(p);
+  builderLogEl.appendChild(div);
+  builderLogEl.scrollTop = builderLogEl.scrollHeight;
+  return div;
+}
+async function builderApi(path, opts) {
+  const res = await fetch(API_BASE + path, opts);
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  return { res, body };
+}
+function builderAuthBlocked() {
+  builderAddError("builder sessions aren't open on the api yet — the public-sessions update hasn't landed there, so the web panel can't create a build. the discord builder works meanwhile; this panel will too once the update is live.");
+  builderSetStatus("api still token-gates builder sessions");
+}
+/* a fresh session on the image the ide currently has loaded: the
+   800px preview blob as the session upload — demo tower included,
+   so the panel's preview is always 800px, the ide's size. only
+   when nothing is loaded at all does the session fall back to
+   the api's own demo source. */
+async function builderCreateSession() {
+  const fd = new FormData();
+  fd.append("user_id", builder.userId);
+  let imageKind = "demo", imageName = "demo tower";
+  if (state.srcBlob && state.previewBlob) {
+    fd.append("image", state.previewBlob, "builder.jpg");
+    imageKind = "upload";
+    imageName = state.srcName || "demo tower";
+  }
+  let out;
+  try { out = await builderApi("/builder/sessions", { method: "POST", body: fd }); }
+  catch (e) { builderAddError("could not reach the api (" + API_BASE + ")"); return null; }
+  const { res, body } = out;
+  if (res.status === 401) { builderAuthBlocked(); return null; }
+  if (!res.ok || !body || !body.id) {
+    builderAddError("couldn't start a build — " + (body && body.detail ? body.detail : "http " + res.status));
+    return null;
+  }
+  builder.session = body;
+  builder.stored = { id: body.id, imageName, imageKind, createdAt: Date.now() };
+  builderStoreSession();
+  builderSetTurns();
+  builderSetImageRow();
+  return body;
+}
+/* resume the stored session, or start a fresh one when there is
+   nothing stored, it expired (24h), or the api no longer has it. */
+async function builderResumeOrCreate() {
+  let stored = null;
+  try { stored = builderStoredSessionParse(localStorage.getItem(BUILDER_LS_SESSION)); } catch (e) {}
+  if (stored && !builderSessionExpired(stored, Date.now())) {
+    try {
+      const { res, body } = await builderApi("/builder/sessions/" + encodeURIComponent(stored.id));
+      if (res.ok && body && body.status === "open") {
+        builder.session = body;
+        builder.stored = stored;
+        builderSetTurns();
+        builderSetImageRow();
+        builderRenderHistory();
+        return body;
+      }
+    } catch (e) { /* unreachable api falls through to a fresh create, which reports it */ }
+    builderClearStored();
+  } else if (stored) {
+    builderClearStored();
+  }
+  builderLogEl.innerHTML = "";
+  return builderCreateSession();
+}
+function builderRenderHistory() {
+  builderLogEl.innerHTML = "";
+  const history = (builder.session && builder.session.history) || [];
+  const turns = builder.session ? builder.session.turns : 0;
+  let seenAssistant = 0;
+  const totalAssistant = history.filter((h) => h.role !== "user").length;
+  for (let i = 0; i < history.length; i++) {
+    const h = history[i];
+    if (h.role === "user") builderAddUser(h.text || "");
+    else {
+      /* only the latest assistant turn gets its preview and its
+         turn number — the preview endpoint always serves the
+         newest render, and older turns have no number to show. */
+      seenAssistant++;
+      const isLast = seenAssistant === totalAssistant;
+      builderAddAssistant(h.text || "", {
+        turns: isLast ? turns : undefined,
+        previewUrl: isLast && turns > 0 ? builderPreviewUrl(builder.session.id, turns) : null,
+      });
+    }
+  }
+  if (!history.length) builderSetStatus("new build — tell it what you want");
+}
+async function builderSend() {
+  const text = builderInputEl.value.trim();
+  if (!text || builder.busy) return;
+  if (!builder.session) {
+    const s = await builderResumeOrCreate();
+    if (!s) return;
+  }
+  if (builder.session.turns >= BUILDER_MAX_TURNS) {
+    builderAddError("turn limit reached (" + BUILDER_MAX_TURNS + " turns) — reset this build to keep going on the same image, or change the image for a fresh build.");
+    return;
+  }
+  builder.busy = true;
+  builderInputEl.disabled = true;
+  $("btnBuilderSend").disabled = true;
+  builderSetStatus("");
+  builderAddUser(text);
+  builderInputEl.value = "";
+  const pending = builderAddAssistant("", { note: "building…" });
+  let out;
+  try {
+    out = await builderApi("/builder/sessions/" + encodeURIComponent(builder.session.id) + "/turn", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(builderTurnPayload(builder.userId, text)),
+    });
+  } catch (e) {
+    pending.remove();
+    builderAddError("could not reach the api (" + API_BASE + ")");
+    builder.busy = false;
+    builderInputEl.disabled = false;
+    $("btnBuilderSend").disabled = false;
+    return;
+  }
+  const { res, body } = out;
+  pending.remove();
+  builder.busy = false;
+  builderInputEl.disabled = false;
+  $("btnBuilderSend").disabled = false;
+  if (res.status === 401) { builderAuthBlocked(); return; }
+  if (!res.ok) {
+    const detail = body && body.detail ? body.detail : "http " + res.status;
+    if (body && body.dsl) {
+      builder.session = body.session || builder.session;
+      builderSetTurns();
+      builderAddAssistant(body.dsl, { model: body.model, turns: builder.session.turns,
+        note: "turn landed but the preview failed — " + detail });
+    } else if (/turn limit reached/.test(detail)) {
+      builderAddError("turn limit reached (" + BUILDER_MAX_TURNS + " turns) — reset this build to keep going on the same image, or change the image for a fresh build.");
+    } else if (/expired/.test(detail)) {
+      builderAddError("this build expired (24h) — change the image or reopen the panel for a fresh build.");
+      builderClearStored();
+      builder.session = null;
+    } else {
+      builderAddError("that turn failed — " + detail);
+    }
+    return;
+  }
+  builder.session = body.session;
+  builderSetTurns();
+  builderAddAssistant(body.dsl, { model: body.model, turns: body.turns,
+    previewUrl: builderPreviewUrl(builder.session.id, body.turns) });
+}
+async function builderReset() {
+  if (!builder.session) return;
+  try {
+    const { res, body } = await builderApi("/builder/sessions/" + encodeURIComponent(builder.session.id) + "/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: builder.userId }),
+    });
+    if (res.status === 401) { builderAuthBlocked(); return; }
+    if (!res.ok || !body || !body.id) { toast("reset failed — " + (body && body.detail ? body.detail : "http " + res.status)); return; }
+    builder.session = body;
+    builderLogEl.innerHTML = "";
+    builderDslEl.hidden = true;
+    builder.dslShown = false;
+    builderSetTurns();
+    builderSetStatus("build reset — same image, fresh start");
+    toast("build reset");
+  } catch (e) { toast("reset failed — could not reach the api"); }
+}
+async function builderDone() {
+  if (builder.session) {
+    try {
+      await builderApi("/builder/sessions/" + encodeURIComponent(builder.session.id) + "/close", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: builder.userId }),
+      });
+    } catch (e) { /* a close that fails still ends the build here — the session expires in 24h */ }
+  }
+  builder.session = null;
+  builderClearStored();
+  builderLogEl.innerHTML = "";
+  builderDslEl.hidden = true;
+  builder.dslShown = false;
+  builderSetTurns();
+  builderSetStatus("");
+  builderPanelEl.hidden = true;
+  toast("build closed");
+}
+function builderSave() {
+  const dsl = builder.session ? (builder.session.dsl || "") : "";
+  if (!dsl.trim()) { toast("nothing to save yet — build a preset first"); return; }
+  const name = safeName(dslNameEl.value && dslNameEl.value !== "untitled" ? dslNameEl.value : "builder");
+  download(name + ".glitch", new Blob([dsl], { type: "text/plain" }));
+  addSessionPreset(name, dsl);
+  toast("saved " + name + ".glitch — re-upload it any time to pick up where you left off");
+}
+async function builderShowDsl() {
+  if (!builder.session) { toast("no build open yet"); return; }
+  builder.dslShown = !builder.dslShown;
+  if (!builder.dslShown) { builderDslEl.hidden = true; return; }
+  try {
+    const { res, body } = await builderApi("/builder/sessions/" + encodeURIComponent(builder.session.id));
+    if (res.ok && body) builder.session = body;
+  } catch (e) { /* fall back to the dsl already held */ }
+  builderDslTextEl.textContent = (builder.session.dsl || "").trim() || "(empty — send a turn first)";
+  builderDslEl.hidden = false;
+}
+async function builderOpen() {
+  builderPanelEl.hidden = false;
+  if (!builder.userId) builder.userId = builderWebUserId();
+  if (!builder.session) await builderResumeOrCreate();
+  builderInputEl.focus();
+}
+/* a new build on a different image: load it into the ide (so the
+   stage shows it) and start a fresh session on it. the old build
+   is closed best-effort — if that fails it just expires in 24h. */
+async function builderNewImage(f) {
+  if (!f) return;
+  if (builder.session) {
+    try {
+      await builderApi("/builder/sessions/" + encodeURIComponent(builder.session.id) + "/close", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: builder.userId || builderWebUserId() }),
+      });
+    } catch (e) {}
+    builder.session = null;
+    builderClearStored();
+  }
+  try { await setSource(f, f.name); }
+  catch (e) { toast("that file wouldn't load as an image"); return; }
+  builderLogEl.innerHTML = "";
+  toast("opened “" + f.name + "”");
+  await builderCreateSession();
+}
+$("btnBuilder").addEventListener("click", () => {
+  if (builderPanelEl.hidden) builderOpen();
+  else builderPanelEl.hidden = true;
+});
+$("btnBuilderClose").addEventListener("click", () => { builderPanelEl.hidden = true; });
+$("btnBuilderSend").addEventListener("click", builderSend);
+builderInputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); builderSend(); }
+});
+$("btnBuilderSave").addEventListener("click", builderSave);
+$("btnBuilderShowDsl").addEventListener("click", builderShowDsl);
+$("btnBuilderReset").addEventListener("click", builderReset);
+$("btnBuilderDone").addEventListener("click", builderDone);
+$("btnBuilderImage").addEventListener("click", () => $("fileBuilderImage").click());
+$("fileBuilderImage").addEventListener("change", (e) => {
   const f = e.target.files[0];
   e.target.value = "";
-  if (f) loadImageFile(f);
+  builderNewImage(f);
 });
-$("btnDemo").addEventListener("click", loadDemo);
+setupDropZone($("builderImageRow"), (files) => {
+  const f = firstFile(files, isImageFile);
+  if (f) builderNewImage(f);
+  else if (files && files.length) toast("that wasn't an image — drop a PNG, JPG, WebP or other image file");
+});
 
-/* export at full resolution */
+/* export at full resolution — one api render at EXPORT_MAX, then download */
 $("btnExport").addEventListener("click", async () => {
-  if (!state.srcElement) { toast("open an image first"); return; }
-  const el = state.srcElement;
-  const natW = el.naturalWidth || el.width, natH = el.naturalHeight || el.height;
-  const scale = Math.min(1, EXPORT_MAX / Math.max(natW, natH));
-  const w = Math.max(1, Math.round(natW * scale)), h = Math.max(1, Math.round(natH * scale));
+  if (!state.srcBlob) { toast("open an image first"); return; }
+  if (!state.layers.filter((l) => l.on).length) { toast("the stack is empty — nothing to export"); return; }
   busyEl.classList.add("on");
   busyEl.textContent = "exporting full-res…";
   try {
+    const bmp = await createImageBitmap(state.srcBlob);
+    const natW = bmp.width, natH = bmp.height;
+    const scale = Math.min(1, EXPORT_MAX / Math.max(natW, natH));
+    const w = Math.max(1, Math.round(natW * scale)), h = Math.max(1, Math.round(natH * scale));
     const cv = document.createElement("canvas");
     cv.width = w; cv.height = h;
-    const ctx = cv.getContext("2d");
-    ctx.drawImage(el, 0, 0, w, h);
-    const full = imgFromImageData(ctx.getImageData(0, 0, w, h));
-    const out = await runPipeline(full, state.layers, state.seed);
-    const oc = document.createElement("canvas");
-    oc.width = w; oc.height = h;
-    oc.getContext("2d").putImageData(imgToImageData(out), 0, 0);
-    const blob = await new Promise((res) => oc.toBlob(res, "image/png"));
-    if (blob) {
-      download("gigglebitch-" + safeName(dslNameEl.value) + "-seed" + state.seed + ".png", blob);
-      toast("exported " + w + "×" + h + " PNG");
+    cv.getContext("2d").drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const fullBlob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.95));
+    const fd = new FormData();
+    fd.append("image", fullBlob, "export.jpg");
+    fd.append("dsl", stackToDSL());
+    fd.append("seed", String(state.seed));
+    const resp = await fetch(API_BASE + "/render", { method: "POST", body: fd });
+    if (!resp.ok) {
+      let detail = "http " + resp.status;
+      try { const j = await resp.json(); if (j.detail) detail = j.detail; } catch (e) {}
+      toast("export failed — " + detail);
+      return;
     }
+    download("gigglebitch-" + safeName(dslNameEl.value) + "-seed" + state.seed + ".png", await resp.blob());
+    toast("exported " + w + "×" + h + " PNG");
+  } catch (e) {
+    toast("export failed — could not reach the api");
   } finally {
     busyEl.classList.remove("on");
     busyEl.textContent = "rendering…";
@@ -1428,8 +2703,8 @@ $("btnReroll").addEventListener("click", () => {
   toast("new seed: " + state.seed + " — ranges and randoms re-rolled");
 });
 const compareBtn = $("btnCompare");
-const showOriginal = () => { if (state.srcImg) drawToStage(state.srcImg); };
-const showResult = () => { if (state.result) drawToStage(state.result); };
+const showOriginal = () => { drawOriginal(); };
+const showResult = () => { if (state.resultBitmap) drawBitmap(state.resultBitmap); };
 compareBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); showOriginal(); });
 compareBtn.addEventListener("pointerup", showResult);
 compareBtn.addEventListener("pointerleave", showResult);
@@ -1472,11 +2747,13 @@ function buildFxPicker() {
 /* ---------------- init ---------------- */
 buildFxPicker();
 renderPresetGrid();
+renderBlendCount(); // blend count from the local table until the registry lands
+loadApiData();
 loadDemo();
-if (BUILTIN_PRESETS["vhs_ghost"]) {
-  loadStackFromText(BUILTIN_PRESETS["vhs_ghost"], "vhs_ghost");
+if (PRESETS["vhs_ghost"]) {
+  loadStackFromText(PRESETS["vhs_ghost"], "vhs_ghost");
 } else {
-  loadStackFromText("channel_shift amount=0.03 | screen 0.85\nscanline bands=14 | difference 0.4\ndither levels=3 | overlay 0.35\n", "starter");
+  loadStackFromText("layer channel_shift amount 0.03 fade screen 0.85\nlayer scanline bands 14 fade difference 0.4\nlayer dither levels 3 fade overlay 0.35\n", "starter");
 }
 
 /* measured glitch: one brief effect on one chrome element every ~18-40s.
