@@ -1,0 +1,3790 @@
+// The kinetic-typography DSL (v0.1) inside the playground: a TypeScript
+// port of the Python parser in ~/workspace/suno/lyric-video/dsl/ (lexer,
+// recursive-descent parser, and the playground-model conversion), plus
+// the serializer that renders the playground's own v2 model back to DSL
+// text. The spec is dsl-spec-2026-12-04.md: one grammar, two dialects
+// (strategy / playbook), wordy readable syntax, lyric ranges as the
+// elementary section representation, `use "name"` floating to latest
+// with an optional `@ v2` pin, stagger as a fraction of the window.
+//
+// Playground alignment notes (the spec flags this alignment as a
+// follow-up; this file is that follow-up):
+// - The playground model has per-move start times; v0.1 prims have no
+//   start clause. The serializer emits a `start 0.9s` clause (a
+//   playground extension) only for moves that don't start at 0, and the
+//   parser accepts it. Playground links are baked into the linked
+//   move's effective start on export — the timing round-trips, the
+//   link record itself doesn't (v0.1 links trigger on units, not on
+//   moves; see the spec's open question 1).
+// - A few more extension clauses cover playground-only fields, all
+//   accepted by this parser and emitted only when needed: `swap-at
+//   0.5` and `disabled` on prims; `size`, `color`, `start`, and `ease`
+//   on create; the axis form of skew (`x .. -> .., y .. -> ..`); and
+//   the content keywords `upper` / `lower`. Files that don't use
+//   playground-only features are pure v0.1.
+// - DSL event links (`when word[1] lands then …`) import as their
+//   action (a move or a directive) placed at the start of the
+//   strategy, with a warning — the playground's chain-link model
+//   times moves off moves, not unit events.
+// - DSL condition links (`when word[3].opacity >= 0.5 then …`,
+//   `when word[3] is visible then …`) are modeled natively: the link
+//   carries a condition (unit, attribute, comparison, threshold) and
+//   the stage renderer fires the action the moment the condition
+//   becomes true — once per crossing. The serializer emits them back
+//   in the same form, so they round-trip.
+// - Regex replacement flags aren't part of v0.1 (the Python grammar
+//   has none either); imported regex moves use the "g" flag.
+// - Group kind (phrase / hook / call-response) has no DSL form; groups
+//   round-trip by name and line ranges, kind resets to "custom".
+
+import {
+  PRIM_BY_ID,
+  addNumValues,
+  emptySpec,
+  fmtNumValue,
+  isRational,
+  makeRational,
+  numVal,
+  resolveStarts,
+  type EasingId,
+  type Granularity,
+  type LinkAttr,
+  type LinkCondition,
+  type LinkOp,
+  type Move,
+  type NumValue,
+  type ParamValue,
+  type PrimId,
+  type Rational,
+  type SpawnDirective,
+  type StrategySpec,
+  type Target,
+  type TextGroup,
+} from "./prims";
+
+// ---------------------------------------------------------------------------
+// Errors — one clean line:col message, like the Python DSLError.
+// ---------------------------------------------------------------------------
+
+export class DslError extends Error {
+  line: number;
+  col: number;
+  constructor(message: string, line: number, col: number) {
+    super(message);
+    this.line = line;
+    this.col = col;
+  }
+  format(): string {
+    return `dsl:${this.line}:${this.col}: ${this.message}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lexer — a port of dsl/lexer.py. Newlines are significant (they end
+// statements) except inside ( ) and [ ]. Tokens carry source offsets so
+// the syntax highlighter can rebuild the text exactly.
+// ---------------------------------------------------------------------------
+
+type TokenType =
+  | "IDENT"
+  | "NUMBER"
+  | "STRING"
+  | "REGEX"
+  | "COLOR"
+  | "NEWLINE"
+  | "EOF"
+  | "SYM";
+
+interface Token {
+  type: TokenType;
+  value: string; // ident text / string content / symbol
+  num: number; // NUMBER value (decimal)
+  rnum: number; // NUMBER value as an exact rational: numerator
+  rden: number; // ... and denominator (the literal as written, reduced)
+  frac: boolean; // NUMBER was written as a fraction (1/2)
+  unit: string | null; // NUMBER unit: s | ms | px | deg | %
+  line: number;
+  col: number;
+  start: number; // offset into source
+  end: number;
+}
+
+const HEX_COLOR = /^#[0-9a-fA-F]{6}(?![0-9a-fA-F])|^#[0-9a-fA-F]{3}(?![0-9a-fA-F])/;
+// Numeric literals are flexible: 0.5, .5 (no leading zero), and 1/2
+// (a fraction) are all the same value; a trailing % unit marks a
+// percentage, which fraction contexts (stagger, opacity, swap-at)
+// read as /100. Numbers are rational, not floats: the lexer computes
+// each literal's exact rational alongside its decimal value, fraction
+// and percentage literals carry that rational into the compiled JSON
+// ({ num, den }), and the serializer writes a value back in the form
+// it was written in (1/2 stays 1/2, 50% stays 50%).
+const NUMBER_RE = /^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)/;
+const FRACTION_RE = /^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)/;
+
+/** The exact rational of one decimal spelling: "0.35" -> 35/100,
+ *  ".5" -> 5/10, "-2" -> -2/1 (unreduced; makeRational reduces). */
+function decimalRational(text: string): { n: number; d: number } {
+  let t = text;
+  let sign = 1;
+  if (t.startsWith("+")) t = t.slice(1);
+  else if (t.startsWith("-")) {
+    sign = -1;
+    t = t.slice(1);
+  }
+  const dot = t.indexOf(".");
+  const intPart = dot === -1 ? t : t.slice(0, dot);
+  const fracPart = dot === -1 ? "" : t.slice(dot + 1);
+  const digits = (intPart + fracPart).replace(/^0+(?=\d)/, "") || "0";
+  return { n: sign * Number(digits), d: Math.pow(10, fracPart.length) };
+}
+
+/**
+ * A numeric literal's value, decimal and exact rational alike:
+ * "1/2" is the rational 1/2 (not 0.5 with rounding), "0.35" is
+ * 7/20. A zero denominator isn't a fraction at all — the numerator
+ * alone is the literal.
+ */
+export function parseNumberLiteral(text: string): {
+  value: number;
+  rnum: number;
+  rden: number;
+  frac: boolean;
+} {
+  const slash = text.indexOf("/");
+  if (slash === -1) {
+    const a = decimalRational(text);
+    const r = makeRational(a.n, a.d);
+    return { value: parseFloat(text), rnum: r.num, rden: r.den, frac: false };
+  }
+  const a = decimalRational(text.slice(0, slash));
+  const b = decimalRational(text.slice(slash + 1));
+  if (b.n === 0) {
+    const r = makeRational(a.n, a.d);
+    return { value: a.n / a.d, rnum: r.num, rden: r.den, frac: false };
+  }
+  const r = makeRational(a.n * b.d, a.d * b.n);
+  return { value: a.n / a.d / (b.n / b.d), rnum: r.num, rden: r.den, frac: true };
+}
+const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_-]*/;
+const UNIT_RE = /^(ms|px|deg|s|%)/;
+
+function scanString(src: string, i: number, line: number, col: number): { text: string; end: number } {
+  const quote = src[i]!;
+  let j = i + 1;
+  let out = "";
+  while (j < src.length) {
+    const ch = src[j]!;
+    if (ch === "\\" && j + 1 < src.length) {
+      const nxt = src[j + 1]!;
+      const mapping: Record<string, string> = {
+        n: "\n", t: "\t", r: "\r", "\\": "\\", '"': '"', "'": "'", "/": "/",
+      };
+      out += mapping[nxt] ?? nxt;
+      j += 2;
+      continue;
+    }
+    if (ch === quote) return { text: out, end: j + 1 };
+    if (ch === "\n") throw new DslError("unterminated string", line, col);
+    out += ch;
+    j += 1;
+  }
+  throw new DslError("unterminated string", line, col);
+}
+
+function scanRegex(src: string, i: number, line: number, col: number): { text: string; end: number } {
+  let j = i + 1;
+  let out = "";
+  let inClass = false;
+  while (j < src.length) {
+    const ch = src[j]!;
+    if (ch === "\\" && j + 1 < src.length) {
+      out += ch + src[j + 1]!;
+      j += 2;
+      continue;
+    }
+    if (ch === "[") inClass = true;
+    else if (ch === "]") inClass = false;
+    else if (ch === "/" && !inClass) return { text: out, end: j + 1 };
+    else if (ch === "\n") throw new DslError("unterminated regex", line, col);
+    out += ch;
+    j += 1;
+  }
+  throw new DslError("unterminated regex", line, col);
+}
+
+export function tokenizeDsl(source: string): Token[] {
+  const tokens: Token[] = [];
+  let i = 0;
+  let line = 1;
+  let col = 1;
+  let parenDepth = 0;
+  const n = source.length;
+  const emit = (
+    type: TokenType,
+    value: string,
+    start: number,
+    end: number,
+    tline: number,
+    tcol: number,
+    num = 0,
+    unit: string | null = null,
+    rnum = 0,
+    rden = 1,
+    frac = false,
+  ) =>
+    tokens.push({
+      type, value, num, rnum, rden, frac, unit,
+      line: tline, col: tcol, start, end,
+    });
+
+  while (i < n) {
+    const ch = source[i]!;
+    if (ch === " " || ch === "\t" || ch === "\r") {
+      i += 1;
+      col += 1;
+      continue;
+    }
+    if (ch === "\n") {
+      if (parenDepth === 0) emit("NEWLINE", "\n", i, i + 1, line, col);
+      i += 1;
+      line += 1;
+      col = 1;
+      continue;
+    }
+    if (ch === "#") {
+      const m = HEX_COLOR.exec(source.slice(i));
+      if (m) {
+        emit("COLOR", m[0].toLowerCase(), i, i + m[0].length, line, col);
+        col += m[0].length;
+        i += m[0].length;
+        continue;
+      }
+      while (i < n && source[i] !== "\n") {
+        i += 1;
+        col += 1;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const { text, end } = scanString(source, i, line, col);
+      emit("STRING", text, i, end, line, col);
+      col += end - i;
+      i = end;
+      continue;
+    }
+    if (ch === "/") {
+      const { text, end } = scanRegex(source, i, line, col);
+      emit("REGEX", text, i, end, line, col);
+      col += end - i;
+      i = end;
+      continue;
+    }
+    const digitAt = (k: number) => k < n && /[0-9]/.test(source[k]!);
+    if (
+      /[0-9]/.test(ch) ||
+      (ch === "." && digitAt(i + 1)) ||
+      ((ch === "+" || ch === "-") &&
+        (digitAt(i + 1) || (source[i + 1] === "." && digitAt(i + 2))))
+    ) {
+      const m = NUMBER_RE.exec(source.slice(i))!;
+      let j = i + m[0].length;
+      let numText = m[0];
+      // Fraction form: 1/2 — a slash directly after the number with a
+      // number after it is part of the literal. (A slash at a token
+      // boundary is a regex, handled above; a regex never directly
+      // follows a number in the grammar.)
+      if (source[j] === "/") {
+        const fm = FRACTION_RE.exec(source.slice(j + 1));
+        if (fm && parseFloat(fm[0]) !== 0) {
+          numText = `${m[0]}/${fm[0]}`;
+          j += 1 + fm[0].length;
+        }
+      }
+      const lit = parseNumberLiteral(numText);
+      let unit: string | null = null;
+      const um = UNIT_RE.exec(source.slice(j));
+      if (um) {
+        unit = um[0];
+        j += um[0].length;
+      }
+      emit(
+        "NUMBER", source.slice(i, j), i, j, line, col,
+        lit.value, unit, lit.rnum, lit.rden, lit.frac,
+      );
+      col += j - i;
+      i = j;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      const m = IDENT_RE.exec(source.slice(i))!;
+      emit("IDENT", m[0], i, i + m[0].length, line, col);
+      col += m[0].length;
+      i += m[0].length;
+      continue;
+    }
+    const two = source.slice(i, i + 2);
+    if (
+      two === "->" ||
+      two === ".." ||
+      two === ">=" ||
+      two === "<=" ||
+      two === "==" ||
+      two === "!="
+    ) {
+      emit("SYM", two, i, i + 2, line, col);
+      i += 2;
+      col += 2;
+      continue;
+    }
+    if (ch === ">" || ch === "<") {
+      emit("SYM", ch, i, i + 1, line, col);
+      i += 1;
+      col += 1;
+      continue;
+    }
+    if ("{}()[],:@=.".includes(ch)) {
+      if (ch === "(" || ch === "[") parenDepth += 1;
+      else if (ch === ")" || ch === "]") parenDepth = Math.max(0, parenDepth - 1);
+      emit("SYM", ch, i, i + 1, line, col);
+      i += 1;
+      col += 1;
+      continue;
+    }
+    throw new DslError(`unexpected character ${JSON.stringify(ch)}`, line, col);
+  }
+  tokens.push({
+    type: "EOF", value: "", num: 0, rnum: 0, rden: 1, frac: false,
+    unit: null, line, col, start: n, end: n,
+  });
+  return tokens;
+}
+
+// ---------------------------------------------------------------------------
+// Syntax highlighting — token-based, rebuilt from token offsets so the
+// highlighted layer under the editor textarea lines up exactly. Falls
+// back to plain escaped text when the source doesn't tokenize yet.
+// ---------------------------------------------------------------------------
+
+const KEYWORDS = new Set([
+  "strategy", "playbook", "section", "use", "create", "on", "when", "then",
+  "group", "layout", "target", "palette", "for", "song", "as", "at",
+  "duration", "lifetime", "version", "lines", "line", "words", "chars",
+  "characters", "of", "from", "to", "with", "replace", "swap", "morph",
+  "pair", "pivot", "stagger", "ease", "easing", "hold", "start", "fixed",
+  "stretch", "over", "upper", "lower", "disabled", "swap-at", "size",
+  "lands", "starts", "ends", "is", "not", "visible",
+]);
+const ATTRIBUTES = new Set([
+  "position", "scale", "rotation", "opacity", "color", "blur", "tracking",
+  "kerning", "skew", "content",
+]);
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function highlightGap(gap: string): string {
+  // Gaps hold whitespace and comments; color a trailing comment gray.
+  const hash = gap.indexOf("#");
+  if (hash === -1) return escapeHtml(gap);
+  const nl = gap.indexOf("\n", hash);
+  const comment = nl === -1 ? gap.slice(hash) : gap.slice(hash, nl);
+  const rest = nl === -1 ? "" : gap.slice(nl);
+  return (
+    escapeHtml(gap.slice(0, hash)) +
+    `<span style="color:#6b7280;font-style:italic">${escapeHtml(comment)}</span>` +
+    escapeHtml(rest)
+  );
+}
+
+export function highlightDsl(source: string): string {
+  let tokens: Token[];
+  try {
+    tokens = tokenizeDsl(source);
+  } catch {
+    return escapeHtml(source);
+  }
+  let out = "";
+  let pos = 0;
+  for (const tok of tokens) {
+    if (tok.type === "EOF") break;
+    if (tok.start > pos) out += highlightGap(source.slice(pos, tok.start));
+    const raw = source.slice(tok.start, tok.end);
+    let style: string | null = null;
+    if (tok.type === "STRING") style = "color:#fbbf24";
+    else if (tok.type === "REGEX") style = "color:#fb923c";
+    else if (tok.type === "NUMBER") style = "color:#c4b5fd";
+    else if (tok.type === "COLOR") style = `color:${tok.value}`;
+    else if (tok.type === "IDENT") {
+      const w = tok.value.toLowerCase();
+      if (ATTRIBUTES.has(w)) style = "color:#7ee787";
+      else if (KEYWORDS.has(w)) style = "color:#22d3ee";
+    }
+    out += style
+      ? `<span style="${style}">${escapeHtml(raw)}</span>`
+      : escapeHtml(raw);
+    pos = tok.end;
+  }
+  if (pos < source.length) out += highlightGap(source.slice(pos));
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Parser — a port of dsl/parser.py. One grammar, two dialects; statements
+// are newline-terminated, blocks use { ... }.
+// ---------------------------------------------------------------------------
+
+const ATTRIBUTE_SET = new Set<string>([
+  "position", "scale", "rotation", "opacity", "color",
+  "blur", "tracking", "kerning", "skew", "content",
+]);
+const LAYOUTS = new Set(["line", "center-stack", "structure", "pun"]);
+const GRANULARITY_WORDS = new Set([
+  "word", "line", "char", "chars", "phrase", "block", "element", "section",
+]);
+// DSL easing name (underscored) -> playground easing. The playground's
+// cubic easings take the v0.1 cubic names; quad names map to the closest
+// playground easing.
+const EASING_IN: Record<string, EasingId> = {
+  linear: "linear",
+  ease_out_quad: "easeOut",
+  ease_out_cubic: "easeOut",
+  ease_in_quad: "easeIn",
+  ease_in_cubic: "easeIn",
+  ease_in_out_quad: "easeInOut",
+  ease_in_out_cubic: "easeInOut",
+  ease_out_back: "backOut",
+  ease_in_back: "easeIn",
+  snap: "snap",
+};
+const NAMED_COLORS: Record<string, string> = {
+  white: "#ffffff", black: "#000000", gold: "#ffd166",
+  green: "#00ff66", pink: "#ff00c8", cyan: "#00e5d0",
+};
+const EVENTS = new Set(["lands", "starts", "ends"]);
+const PLACES = new Set(["corner", "center", "top", "bottom", "left", "right"]);
+const TARGET_STARTERS = new Set([
+  "word", "words", "line", "lines", "chars", "characters",
+  "group", "spawned", "phrase", "block", "element", "section",
+]);
+const UNIT_KINDS = new Set(["text", "svg", "formula"]);
+
+interface TTarget {
+  kind: string;
+  index?: number;
+  line?: number;
+  of?: TTarget;
+  range?: [number, number];
+  name?: string;
+}
+
+interface NumVal {
+  value: number;
+  unit: string; // px | %
+}
+
+interface TPrimValue {
+  x?: [NumValue, NumValue];
+  y?: [NumValue, NumValue];
+  scalar?: [NumValue, NumValue];
+  pivot?: { x: number; y: number };
+  pair?: string;
+  colorFrom?: string;
+  colorTo?: string;
+  content?: {
+    mode: "upper" | "lower" | "swap" | "replace" | "regex";
+    find?: string;
+    replace?: string;
+    morph?: boolean;
+  };
+}
+
+interface TPrim {
+  attribute: PrimId;
+  target: TTarget | null;
+  value: TPrimValue;
+  durationValue: NumValue | null;
+  durationMode: "fixed" | "stretch";
+  easing: EasingId;
+  stagger: NumValue | null;
+  start: NumValue | null;
+  swapAt: NumValue | null;
+  morph: boolean;
+  disabled: boolean;
+  line: number;
+}
+
+interface TCreate {
+  name: string;
+  unitKind: "text" | "svg" | "formula";
+  content: string;
+  anchor: TTarget | null;
+  offset: { x: NumVal; y: NumVal } | null;
+  durationValue: NumValue;
+  lifetime: NumValue;
+  size: NumValue | null;
+  color: string | null;
+  start: NumValue | null;
+  easing: EasingId | null;
+  moves: TPrim[];
+  line: number;
+}
+
+interface TLink {
+  target: TTarget;
+  event: string | null;
+  // A condition trigger (`when word[3].opacity >= 0.5 then …` /
+  // `when word[3] is visible then …`); null for event links.
+  condition: { attr: LinkAttr; op: LinkOp; value: NumValue } | null;
+  action: TPrim | TCreate;
+  isCreate: boolean;
+  line: number;
+}
+
+interface TUse {
+  name: string;
+  version: number | null;
+  target: TTarget | null;
+}
+
+interface TGroup {
+  name: string;
+  ranges: { lines: [number, number] }[];
+}
+
+interface TBody {
+  moves: TPrim[];
+  directives: TCreate[];
+  links: TLink[];
+  groups: TGroup[];
+  sections: TSection[];
+  uses: TUse[];
+  layout: string | null;
+  defaultTarget: string | null;
+}
+
+interface TSection {
+  name: string;
+  range: { lines: [number, number] } | { line: number; words?: [number, number] };
+  uses: TUse[];
+  moves: TPrim[];
+  directives: TCreate[];
+  links: TLink[];
+  groups: TGroup[];
+}
+
+interface TStrategyFile {
+  kind: "strategy";
+  name: string;
+  body: TBody;
+}
+interface TPlaybookFile {
+  kind: "playbook";
+  name: string;
+  song: string;
+  body: TBody;
+}
+
+function describeTok(tok: Token): string {
+  if (tok.type === "EOF") return "end of file";
+  if (tok.type === "NEWLINE") return "end of line";
+  if (tok.type === "STRING") return `string "${tok.value}"`;
+  if (tok.type === "NUMBER") return `number ${tok.num}${tok.unit ?? ""}`;
+  return JSON.stringify(tok.value);
+}
+
+class Parser {
+  private tokens: Token[];
+  private pos = 0;
+
+  constructor(source: string) {
+    this.tokens = tokenizeDsl(source);
+  }
+
+  private peek(offset = 0): Token {
+    return this.tokens[Math.min(this.pos + offset, this.tokens.length - 1)]!;
+  }
+  private next(): Token {
+    const tok = this.tokens[this.pos]!;
+    if (tok.type !== "EOF") this.pos += 1;
+    return tok;
+  }
+  private error(message: string, tok?: Token): never {
+    const t = tok ?? this.peek();
+    throw new DslError(message, t.line, t.col);
+  }
+  private kw(tok: Token): string | null {
+    return tok.type === "IDENT" ? tok.value.toLowerCase() : null;
+  }
+  private isKw(tok: Token, word: string): boolean {
+    return this.kw(tok) === word;
+  }
+  private acceptSym(sym: string): Token | null {
+    const tok = this.peek();
+    if (tok.type === "SYM" && tok.value === sym) return this.next();
+    return null;
+  }
+  private acceptKw(word: string): Token | null {
+    if (this.isKw(this.peek(), word)) return this.next();
+    return null;
+  }
+  private expectSym(sym: string): Token {
+    const tok = this.peek();
+    if (tok.type === "SYM" && tok.value === sym) return this.next();
+    return this.error(`expected '${sym}' but found ${describeTok(tok)}`, tok);
+  }
+  private expectKw(word: string): Token {
+    const tok = this.peek();
+    if (this.isKw(tok, word)) return this.next();
+    return this.error(`expected '${word}' but found ${describeTok(tok)}`, tok);
+  }
+  private expectIdent(): string {
+    const tok = this.peek();
+    if (tok.type === "IDENT") return this.next().value;
+    return this.error(`expected a name but found ${describeTok(tok)}`, tok);
+  }
+  private expectString(): string {
+    const tok = this.peek();
+    if (tok.type === "STRING") return this.next().value;
+    return this.error(`expected a quoted string but found ${describeTok(tok)}`, tok);
+  }
+  private expectNumber(): Token {
+    const tok = this.peek();
+    if (tok.type === "NUMBER") return this.next();
+    return this.error(`expected a number but found ${describeTok(tok)}`, tok);
+  }
+  private expectName(): string {
+    const tok = this.peek();
+    if (tok.type === "IDENT" || tok.type === "STRING") return this.next().value;
+    return this.error(`expected a name but found ${describeTok(tok)}`, tok);
+  }
+  private skipNewlines(): void {
+    while (this.peek().type === "NEWLINE") this.next();
+  }
+  private expectStmtEnd(): void {
+    const tok = this.peek();
+    if (tok.type === "NEWLINE") {
+      this.next();
+      return;
+    }
+    if (tok.type === "EOF" || (tok.type === "SYM" && tok.value === "}")) return;
+    this.error(`expected end of line but found ${describeTok(tok)}`, tok);
+  }
+
+  parseFile(): TStrategyFile | TPlaybookFile {
+    this.skipNewlines();
+    const tok = this.peek();
+    let file: TStrategyFile | TPlaybookFile;
+    if (this.isKw(tok, "strategy")) file = this.parseStrategy();
+    else if (this.isKw(tok, "playbook")) file = this.parsePlaybook();
+    else {
+      this.error(
+        "a file must start with 'strategy \"name\" {' or 'playbook \"name\" for song ... {'",
+        tok,
+      );
+    }
+    this.skipNewlines();
+    if (this.peek().type !== "EOF") {
+      this.error(`unexpected trailing content: ${describeTok(this.peek())}`, this.peek());
+    }
+    return file!;
+  }
+
+  private parseStrategy(): TStrategyFile {
+    this.expectKw("strategy");
+    const name = this.expectString();
+    if (this.isKw(this.peek(), "version")) {
+      this.next();
+      this.expectNumber();
+    }
+    this.expectSym("{");
+    const body = this.parseBody(false, false, true);
+    this.expectSym("}");
+    return { kind: "strategy", name, body };
+  }
+
+  private parsePlaybook(): TPlaybookFile {
+    this.expectKw("playbook");
+    const name = this.expectString();
+    this.expectKw("for");
+    this.expectKw("song");
+    const songTok = this.peek();
+    if (songTok.type !== "IDENT" && songTok.type !== "STRING") {
+      this.error(`expected a song name but found ${describeTok(songTok)}`, songTok);
+    }
+    const song = this.next().value;
+    this.expectSym("{");
+    const body = this.parseBody(true, true, true);
+    this.expectSym("}");
+    return { kind: "playbook", name, song, body };
+  }
+
+  private parseBody(allowSection: boolean, allowUse: boolean, allowMeta: boolean): TBody {
+    const body: TBody = {
+      moves: [], directives: [], links: [], groups: [], sections: [], uses: [],
+      layout: null, defaultTarget: null,
+    };
+    for (;;) {
+      this.skipNewlines();
+      const tok = this.peek();
+      if (tok.type === "EOF" || (tok.type === "SYM" && tok.value === "}")) return body;
+      const word = this.kw(tok);
+      if (word === "layout") {
+        if (!allowMeta) this.error("layout belongs at the top of a strategy, not here", tok);
+        if (body.layout !== null) this.error("layout is already set", tok);
+        body.layout = this.parseLayout();
+      } else if (word === "target") {
+        if (!allowMeta) this.error("target belongs at the top of a strategy, not here", tok);
+        if (body.defaultTarget !== null) this.error("target is already set", tok);
+        body.defaultTarget = this.parseDefaultTarget();
+      } else if (word === "palette") {
+        if (!allowMeta) this.error("palette belongs at the top of a strategy, not here", tok);
+        this.parsePalette();
+      } else if (word === "group") {
+        body.groups.push(this.parseGroup());
+      } else if (word === "on") {
+        this.parseOnBlock(body);
+      } else if (word === "when") {
+        body.links.push(this.parseLink());
+      } else if (word === "create") {
+        body.directives.push(this.parseCreate());
+      } else if (word === "section") {
+        if (!allowSection) this.error("sections belong in a playbook, not a strategy", tok);
+        body.sections.push(this.parseSection());
+      } else if (word === "use") {
+        if (!allowUse) this.error("'use' belongs in a playbook, not a strategy", tok);
+        body.uses.push(this.parseUse());
+      } else if (word !== null && ATTRIBUTE_SET.has(word)) {
+        body.moves.push(this.parsePrim());
+      } else {
+        this.error(
+          `unexpected ${describeTok(tok)} — expected a prim (blur, color, content, kerning, opacity, position, rotation, scale, skew, tracking), 'create', 'on', 'when', 'group', 'layout', 'target' or 'palette'`,
+          tok,
+        );
+      }
+      this.expectStmtEnd();
+    }
+  }
+
+  private parseLayout(): string {
+    this.expectKw("layout");
+    this.expectSym(":");
+    const nameTok = this.peek();
+    const name = this.expectIdent().toLowerCase();
+    if (!LAYOUTS.has(name)) {
+      this.error(`unknown layout '${name}' — expected one of center-stack, line, pun, structure`, nameTok);
+    }
+    while (this.peek().type === "IDENT") {
+      this.next();
+      const val = this.peek();
+      if (val.type === "IDENT" || val.type === "NUMBER" || val.type === "STRING") this.next();
+      else this.error(`expected a value for a layout parameter but found ${describeTok(val)}`, val);
+    }
+    return name;
+  }
+
+  private parseDefaultTarget(): string {
+    this.expectKw("target");
+    this.expectSym(":");
+    const gran = this.expectIdent().toLowerCase();
+    if (!GRANULARITY_WORDS.has(gran)) {
+      this.error(`unknown granularity '${gran}' — expected one of block, char, chars, element, line, phrase, section, word`, this.peek());
+    }
+    return gran === "chars" ? "char" : gran;
+  }
+
+  private parsePalette(): void {
+    this.expectKw("palette");
+    this.expectSym(":");
+    for (;;) {
+      const tok = this.peek();
+      if (tok.type === "COLOR" || tok.type === "IDENT") this.next();
+      else this.error(`expected a color but found ${describeTok(tok)}`, tok);
+      if (!this.acceptSym(",")) break;
+    }
+  }
+
+  private parseOptionalIndex(): number | null {
+    if (this.acceptSym("[")) {
+      const n = Math.trunc(this.expectNumber().num);
+      this.expectSym("]");
+      return n;
+    }
+    if (this.peek().type === "NUMBER") return Math.trunc(this.next().num);
+    return null;
+  }
+  private parseIndex(): number {
+    const n = this.parseOptionalIndex();
+    if (n === null) this.error("expected an index, e.g. word[3]", this.peek());
+    return n!;
+  }
+  private parseBracketOrBareName(): string {
+    if (this.acceptSym("[")) {
+      const tok = this.peek();
+      if (tok.type !== "IDENT" && tok.type !== "STRING") {
+        this.error(`expected a name but found ${describeTok(tok)}`, tok);
+      }
+      const name = this.next().value;
+      this.expectSym("]");
+      return name;
+    }
+    return this.expectName();
+  }
+  private parseIntRange(): [number, number] {
+    const a = Math.trunc(this.expectNumber().num);
+    this.expectSym("..");
+    const b = Math.trunc(this.expectNumber().num);
+    if (b < a) this.error(`empty range ${a}..${b} — the end comes before the start`, this.peek());
+    return [a, b];
+  }
+
+  private parseTarget(): TTarget {
+    const tok = this.peek();
+    const word = this.kw(tok);
+    if (word === "chars" || word === "characters") {
+      this.next();
+      let range: [number, number] | undefined;
+      if (this.peek().type === "NUMBER") range = this.parseIntRange();
+      this.expectKw("of");
+      return { kind: "chars", of: this.parseTarget(), range };
+    }
+    if (word === "words") {
+      this.next();
+      let range: [number, number] | undefined;
+      if (this.peek().type === "NUMBER") range = this.parseIntRange();
+      this.expectKw("of");
+      return { kind: "words", of: this.parseTarget(), range };
+    }
+    if (word === "word") {
+      this.next();
+      const index = this.parseOptionalIndex() ?? undefined;
+      let line: number | undefined;
+      if (this.acceptKw("of")) {
+        this.expectKw("line");
+        line = this.parseIndex();
+      }
+      return { kind: "word", index, line };
+    }
+    if (word === "line") {
+      this.next();
+      const index = this.parseOptionalIndex() ?? undefined;
+      // `line[9].word[3]` — the dot is only the word separator when a
+      // "word" actually follows it; `line[9].opacity` in a condition
+      // link leaves the dot for the link parser.
+      const dot = this.peek();
+      const after = this.peek(1);
+      if (dot.type === "SYM" && dot.value === "." && this.isKw(after, "word")) {
+        this.next();
+        this.expectKw("word");
+        const widx = this.parseOptionalIndex() ?? undefined;
+        return { kind: "word", index: widx, line: index };
+      }
+      return { kind: "line", index };
+    }
+    if (word === "lines") {
+      this.next();
+      const range = this.parseIntRange();
+      return { kind: "range", range };
+    }
+    if (word === "group") {
+      this.next();
+      return { kind: "group", name: this.parseBracketOrBareName() };
+    }
+    if (word === "spawned") {
+      this.next();
+      return { kind: "spawned", name: this.parseBracketOrBareName() };
+    }
+    if (word === "phrase" || word === "block" || word === "element" || word === "section") {
+      this.next();
+      return { kind: word, index: this.parseOptionalIndex() ?? undefined };
+    }
+    return this.error(
+      `expected a target (word, line, chars, group, spawned, ...) but found ${describeTok(tok)}`,
+      tok,
+    );
+  }
+
+  private parseLyricRange():
+    | { lines: [number, number] }
+    | { line: number; words?: [number, number] } {
+    const word = this.kw(this.peek());
+    if (word === "lines") {
+      this.next();
+      const [a, b] = this.parseIntRange();
+      return { lines: [a, b] };
+    }
+    if (word === "line") {
+      this.next();
+      const n = this.parseIndex();
+      if (this.isKw(this.peek(), "words")) {
+        this.next();
+        const [a, b] = this.parseIntRange();
+        return { line: n, words: [a, b] };
+      }
+      return { line: n };
+    }
+    if (word === "words") {
+      this.next();
+      const [a, b] = this.parseIntRange();
+      this.expectKw("of");
+      this.expectKw("line");
+      const n = this.parseIndex();
+      return { line: n, words: [a, b] };
+    }
+    return this.error(
+      `expected a lyric range (lines 1..4, line 9, line 9 words 2..5) but found ${describeTok(this.peek())}`,
+      this.peek(),
+    );
+  }
+
+  private parseTime(): number {
+    const tok = this.expectNumber();
+    let seconds: number;
+    if (tok.unit === null || tok.unit === "s") seconds = tok.num;
+    else if (tok.unit === "ms") seconds = tok.num / 1000;
+    else return this.error(`a time needs seconds (0s) or minutes:seconds (0:24), not ${tok.unit}`, tok);
+    if (this.acceptSym(":")) {
+      const secs = this.expectNumber().num;
+      return seconds * 60 + secs;
+    }
+    return seconds;
+  }
+
+  /** The literal's exact rational, as written. */
+  private rat(tok: Token): Rational {
+    return { num: tok.rnum, den: tok.rden };
+  }
+  /** The literal read as a percentage: 50% is the value 1/2, carried
+   *  as a rational marked with its percent display form. */
+  private percentRat(tok: Token): Rational {
+    return makeRational(tok.rnum, tok.rden * 100, "percent");
+  }
+  /**
+   * A unitless scalar in a fraction context (stagger, swap-at, plain
+   * prim values): a percentage becomes the percent rational, a
+   * fraction literal the fraction rational, a decimal stays a plain
+   * number — the value is the same either way, but the rational
+   * forms stay exact and keep their written form.
+   */
+  private scalarOf(tok: Token): NumValue {
+    if (tok.unit === "%") return this.percentRat(tok);
+    if (tok.frac) return this.rat(tok);
+    return tok.num;
+  }
+
+  private parseNumberWithUnit(expected: string): NumValue {
+    const tok = this.expectNumber();
+    // A plain (unitless) scalar may be written as a percentage:
+    // 50% is 0.5, the same value as 1/2 or .5.
+    if (expected === "" && tok.unit === "%") return this.percentRat(tok);
+    if (tok.unit !== null && tok.unit !== expected) {
+      this.error(`expected a value in ${expected} but got ${tok.num}${tok.unit}`, tok);
+    }
+    if (tok.frac) return this.rat(tok);
+    return tok.num;
+  }
+  private parseDurationNumber(): NumValue {
+    const tok = this.expectNumber();
+    if (tok.unit === "s") return tok.frac ? this.rat(tok) : tok.num;
+    if (tok.unit === "ms") {
+      return tok.frac
+        ? makeRational(tok.rnum, tok.rden * 1000)
+        : tok.num / 1000;
+    }
+    return this.error(`a duration needs a unit — ${tok.num}s or ${tok.num}ms, not a bare ${tok.num}`, tok);
+  }
+  private parseEasing(): EasingId {
+    const tok = this.peek();
+    if (tok.type !== "IDENT") {
+      this.error(`expected an easing name but found ${describeTok(tok)}`, tok);
+    }
+    const name = this.next().value.toLowerCase().replace(/-/g, "_");
+    const mapped = EASING_IN[name];
+    if (!mapped) {
+      this.error(
+        `unknown easing '${name}' — expected one of linear, ease-in-cubic, ease-out-cubic, ease-in-out-cubic, ease-out-back, snap (hyphens work too: ease-out-back)`,
+        tok,
+      );
+    }
+    return mapped!;
+  }
+  private parseCoordNumber(): NumVal {
+    const tok = this.expectNumber();
+    if (tok.unit !== null && tok.unit !== "px" && tok.unit !== "%") {
+      this.error(`a coordinate needs px or %, not ${tok.num}${tok.unit}`, tok);
+    }
+    return { value: tok.num, unit: tok.unit ?? "px" };
+  }
+  private parseOffset(): { x: NumVal; y: NumVal } {
+    this.expectSym("(");
+    const x = this.parseCoordNumber();
+    this.expectSym(",");
+    const y = this.parseCoordNumber();
+    this.expectSym(")");
+    return { x, y };
+  }
+  private parseColor(): string {
+    const tok = this.peek();
+    if (tok.type === "COLOR") return this.next().value;
+    if (tok.type === "IDENT" && NAMED_COLORS[tok.value.toLowerCase()]) {
+      return NAMED_COLORS[this.next().value.toLowerCase()]!;
+    }
+    return this.error(
+      `expected a color (#rrggbb or white, gold, green, pink, cyan, black) but found ${describeTok(tok)}`,
+      tok,
+    );
+  }
+  private parseRange(expected: string): [NumValue, NumValue] {
+    const from = this.parseNumberWithUnit(expected);
+    this.expectSym("->");
+    const to = this.parseNumberWithUnit(expected);
+    return [from, to];
+  }
+
+  private parseValueSpec(attr: string): TPrimValue {
+    if (attr === "position" || attr === "scale" || attr === "skew") {
+      const unit = attr === "position" ? "px" : attr === "skew" ? "deg" : "ratio";
+      if (attr === "position" && this.peek().type === "SYM" && this.peek().value === "(") {
+        this.next();
+        const x0 = this.parseNumberWithUnit("px");
+        this.expectSym(",");
+        const y0 = this.parseNumberWithUnit("px");
+        this.expectSym(")");
+        this.expectSym("->");
+        this.expectSym("(");
+        const x1 = this.parseNumberWithUnit("px");
+        this.expectSym(",");
+        const y1 = this.parseNumberWithUnit("px");
+        this.expectSym(")");
+        return { x: [x0, x1], y: [y0, y1] };
+      }
+      if (this.kw(this.peek()) === "x" || this.kw(this.peek()) === "y") {
+        const value: TPrimValue = {};
+        for (;;) {
+          const axis = this.kw(this.peek());
+          if (axis !== "x" && axis !== "y") {
+            this.error(`${attr} needs x and/or y, but found ${describeTok(this.peek())}`, this.peek());
+          }
+          this.next();
+          const r = this.parseRange(unit === "ratio" ? "ratio" : unit);
+          if (axis === "x") value.x = r;
+          else value.y = r;
+          const after = this.peek();
+          const afterNext = this.kw(this.peek(1));
+          if (after.type === "SYM" && after.value === "," && (afterNext === "x" || afterNext === "y")) {
+            this.next();
+            continue;
+          }
+          break;
+        }
+        return value;
+      }
+      if (attr === "position") {
+        this.error(
+          `position needs x and/or y, e.g. 'x 0px -> 120px, y 180px -> 0px', but found ${describeTok(this.peek())}`,
+          this.peek(),
+        );
+      }
+      const r = this.parseRange(unit);
+      return { scalar: r };
+    }
+    if (attr === "rotation") {
+      let pivot: { x: number; y: number } | undefined;
+      if (this.isKw(this.peek(), "pivot")) {
+        this.next();
+        this.expectSym("(");
+        const px = this.parseCoordNumber();
+        this.expectSym(",");
+        const py = this.parseCoordNumber();
+        this.expectSym(")");
+        pivot = { x: px.value, y: py.value };
+        this.expectSym(",");
+      }
+      const r = this.parseRange("deg");
+      return { scalar: r, pivot };
+    }
+    if (attr === "opacity") return { scalar: this.parseRange("ratio") };
+    if (attr === "blur" || attr === "tracking") return { scalar: this.parseRange("px") };
+    if (attr === "kerning") {
+      let pair: string | undefined;
+      if (this.isKw(this.peek(), "pair")) {
+        this.next();
+        pair = this.expectString();
+        this.expectSym(",");
+      }
+      return { scalar: this.parseRange("px"), pair };
+    }
+    if (attr === "color") {
+      const from = this.parseColor();
+      this.expectSym("->");
+      const to = this.parseColor();
+      return { colorFrom: from, colorTo: to };
+    }
+    if (attr === "content") {
+      // Playground extensions: bare case keywords.
+      if (this.isKw(this.peek(), "upper")) {
+        this.next();
+        return { content: { mode: "upper" } };
+      }
+      if (this.isKw(this.peek(), "lower")) {
+        this.next();
+        return { content: { mode: "lower" } };
+      }
+      if (this.isKw(this.peek(), "replace")) {
+        this.next();
+        const findTok = this.peek();
+        let find: string;
+        let mode: "replace" | "regex";
+        if (findTok.type === "STRING") {
+          find = this.next().value;
+          mode = "replace";
+        } else if (findTok.type === "REGEX") {
+          find = this.next().value;
+          mode = "regex";
+        } else {
+          return this.error(
+            `replace needs a string or a /regex/ to find, but found ${describeTok(findTok)}`,
+            findTok,
+          );
+        }
+        this.expectKw("with");
+        const repl = this.expectString();
+        let morph: boolean | undefined;
+        if (this.acceptKw("morph")) {
+          const w = this.kw(this.peek());
+          if (w === "chars" || w === "characters") this.next();
+          morph = true;
+        }
+        return { content: { mode, find, replace: repl, morph } };
+      }
+      if (this.isKw(this.peek(), "swap")) {
+        this.next();
+        this.expectKw("to");
+        if (this.isKw(this.peek(), "asset")) {
+          this.next();
+          return { content: { mode: "swap", replace: this.expectName() } };
+        }
+        return { content: { mode: "swap", replace: this.expectString() } };
+      }
+      return this.error(
+        "content needs 'replace \"old\" with \"new\"', 'swap to \"text\"', 'upper' or 'lower'",
+        this.peek(),
+      );
+    }
+    return this.error(`unknown attribute '${attr}'`, this.peek());
+  }
+
+  private parsePrim(): TPrim {
+    const startTok = this.peek();
+    const attr = this.next().value.toLowerCase() as PrimId;
+    const prim: TPrim = {
+      attribute: attr,
+      target: null,
+      value: {},
+      durationValue: null,
+      durationMode: "stretch",
+      easing: "linear",
+      stagger: null,
+      start: null,
+      swapAt: null,
+      morph: false,
+      disabled: false,
+      line: startTok.line,
+    };
+    if (this.acceptSym(":")) {
+      // colon form
+    } else if (this.kw(this.peek()) !== null && TARGET_STARTERS.has(this.kw(this.peek())!)) {
+      prim.target = this.parseTarget();
+      if (!this.acceptSym(",") && !this.acceptSym(":")) {
+        this.error(
+          `after the target, expected ',' or ':' but found ${describeTok(this.peek())}`,
+          this.peek(),
+        );
+      }
+    } else {
+      this.error(
+        `after '${attr}' expected ':' or a target (e.g. 'chars of word[3]'), but found ${describeTok(this.peek())}`,
+        this.peek(),
+      );
+    }
+    prim.value = this.parseValueSpec(attr);
+    while (this.acceptSym(",")) {
+      const tok = this.peek();
+      if (tok.type === "NUMBER") {
+        prim.durationValue = this.parseDurationNumber();
+        prim.durationMode = "fixed";
+        const w = this.kw(this.peek());
+        if (w === "fixed" || w === "stretch") prim.durationMode = this.next().value.toLowerCase() as "fixed" | "stretch";
+      } else if (this.isKw(tok, "over")) {
+        this.next();
+        const w = this.kw(this.peek());
+        if (w === "fixed" || w === "stretch") {
+          prim.durationMode = this.next().value.toLowerCase() as "fixed" | "stretch";
+        } else {
+          prim.durationValue = this.parseDurationNumber();
+          prim.durationMode = "fixed";
+          const w2 = this.kw(this.peek());
+          if (w2 === "fixed" || w2 === "stretch") prim.durationMode = this.next().value.toLowerCase() as "fixed" | "stretch";
+        }
+      } else if (this.isKw(tok, "ease") || this.isKw(tok, "easing")) {
+        this.next();
+        prim.easing = this.parseEasing();
+      } else if (
+        tok.type === "IDENT" &&
+        (EASING_IN[tok.value.toLowerCase().replace(/-/g, "_")] !== undefined ||
+          tok.value.toLowerCase().startsWith("ease"))
+      ) {
+        prim.easing = this.parseEasing();
+      } else if (this.isKw(tok, "hold")) {
+        this.next();
+        this.parseDurationNumber(); // hold has no playground field; parsed and dropped
+      } else if (this.isKw(tok, "stagger")) {
+        this.next();
+        const stag = this.expectNumber();
+        let v: NumValue;
+        if (stag.unit === "%" || stag.unit === null) v = this.scalarOf(stag);
+        else return this.error(`stagger is a fraction of the window (0..1) or a percentage, not ${stag.num}${stag.unit}`, stag);
+        const fv = numVal(v);
+        if (fv < 0 || fv > 1) {
+          this.error(`stagger must be between 0 and 1 (a fraction of the window), not ${fv}`, stag);
+        }
+        prim.stagger = v;
+      } else if (this.isKw(tok, "on")) {
+        this.next();
+        prim.target = this.parseTarget();
+      } else if (this.isKw(tok, "offset")) {
+        this.next();
+        this.parseOffset(); // prim offsets have no playground field; parsed and dropped
+      } else if (this.isKw(tok, "pair")) {
+        this.next();
+        prim.value.pair = this.expectString();
+      } else if (this.isKw(tok, "start")) {
+        this.next();
+        prim.start = this.parseDurationNumber();
+      } else if (this.isKw(tok, "swap-at")) {
+        this.next();
+        prim.swapAt = this.scalarOf(this.expectNumber());
+      } else if (this.isKw(tok, "morph")) {
+        this.next();
+        const w = this.kw(this.peek());
+        if (w === "chars" || w === "characters") this.next();
+        prim.morph = true;
+      } else if (this.isKw(tok, "disabled")) {
+        this.next();
+        prim.disabled = true;
+      } else if (this.isKw(tok, "fixed")) {
+        this.next();
+        this.error("a fixed duration needs a value, e.g. '0.35s fixed'", tok);
+      } else if (this.isKw(tok, "stretch")) {
+        this.next();
+        prim.durationMode = "stretch";
+        prim.durationValue = null;
+      } else {
+        this.error(
+          `unexpected clause ${describeTok(tok)} — expected a duration (0.35s fixed), 'stretch', an easing, 'hold', 'stagger', 'on ...' or 'offset (...)'`,
+          tok,
+        );
+      }
+    }
+    return prim;
+  }
+
+  private parseOnBlock(body: TBody): void {
+    this.expectKw("on");
+    const target = this.parseTarget();
+    this.expectSym("{");
+    const inner = this.parseBody(false, false, false);
+    this.expectSym("}");
+    for (const prim of inner.moves) {
+      if (prim.target === null) prim.target = target;
+    }
+    body.moves.push(...inner.moves);
+    body.directives.push(...inner.directives);
+    body.links.push(...inner.links);
+    body.groups.push(...inner.groups);
+  }
+
+  private parseLink(): TLink {
+    const startTok = this.peek();
+    this.expectKw("when");
+    const target = this.parseTarget();
+    let event: string | null = null;
+    let condition: TLink["condition"] = null;
+    const peeked = this.peek();
+    if (peeked.type === "SYM" && peeked.value === ".") {
+      // Condition form: when <unit>.<attr> <comparison> <value> then …
+      this.next();
+      const attrTok = this.peek();
+      const attrWord = this.expectIdent().toLowerCase();
+      let attr: LinkAttr;
+      if (attrWord === "position") {
+        this.expectSym(".");
+        const axisTok = this.peek();
+        const axis = this.expectIdent().toLowerCase();
+        if (axis !== "x" && axis !== "y") {
+          this.error(`expected 'x' or 'y' after 'position.' but found ${describeTok(axisTok)}`, axisTok);
+        }
+        attr = axis as LinkAttr;
+      } else if (
+        attrWord === "opacity" ||
+        attrWord === "scale" ||
+        attrWord === "rotation" ||
+        attrWord === "x" ||
+        attrWord === "y"
+      ) {
+        attr = attrWord;
+      } else {
+        this.error(
+          `expected an attribute (opacity, position.x, position.y, scale, rotation) after '.' but found '${attrWord}'`,
+          attrTok,
+        );
+      }
+      const opTok = this.peek();
+      if (
+        opTok.type !== "SYM" ||
+        !["==", "!=", "<", "<=", ">", ">="].includes(opTok.value)
+      ) {
+        this.error(
+          `expected a comparison (==, !=, <, <=, >, >=) but found ${describeTok(opTok)}`,
+          opTok,
+        );
+      }
+      const op = this.next().value as LinkOp;
+      const valTok = this.expectNumber();
+      let condValue: NumValue = valTok.frac ? this.rat(valTok) : valTok.num;
+      if (valTok.unit !== null) {
+        // Opacity and scale are fractions: 50% compares as 0.5.
+        const pctOk =
+          (attr === "opacity" || attr === "scale") && valTok.unit === "%";
+        const unitOk =
+          (attr === "rotation" && valTok.unit === "deg") ||
+          ((attr === "x" || attr === "y") && valTok.unit === "px");
+        if (pctOk) condValue = this.percentRat(valTok);
+        else if (!unitOk) {
+          this.error(
+            `a ${attr!} condition compares a plain number, not ${valTok.num}${valTok.unit}`,
+            valTok,
+          );
+        }
+      }
+      condition = { attr: attr!, op, value: condValue };
+    } else if (this.isKw(peeked, "is")) {
+      // Boolean condition form: when <unit> is [not] visible then …
+      this.next();
+      const op: LinkOp = this.acceptKw("not") ? "is-not" : "is";
+      this.expectKw("visible");
+      condition = { attr: "visible", op, value: 0 };
+    } else {
+      const eventTok = this.peek();
+      if (eventTok.type !== "IDENT" || !EVENTS.has(eventTok.value.toLowerCase())) {
+        this.error(
+          `expected an event (lands, starts, ends), a condition (.<attr> <comparison> <value>), or 'is visible' but found ${describeTok(eventTok)}`,
+          eventTok,
+        );
+      }
+      event = this.next().value.toLowerCase();
+    }
+    this.expectKw("then");
+    if (this.isKw(this.peek(), "create")) {
+      return { target, event, condition, action: this.parseCreate(), isCreate: true, line: startTok.line };
+    }
+    const w = this.kw(this.peek());
+    if (w !== null && ATTRIBUTE_SET.has(w)) {
+      return { target, event, condition, action: this.parsePrim(), isCreate: false, line: startTok.line };
+    }
+    return this.error(
+      `after 'then' expected a prim or a create directive but found ${describeTok(this.peek())}`,
+      this.peek(),
+    );
+  }
+
+  private parseCreate(): TCreate {
+    const startTok = this.peek();
+    this.expectKw("create");
+    const name = this.expectIdent();
+    const create: TCreate = {
+      name,
+      unitKind: "text",
+      content: name,
+      anchor: null,
+      offset: null,
+      durationValue: 0.3,
+      lifetime: 1.0,
+      size: null,
+      color: null,
+      start: null,
+      easing: null,
+      moves: [],
+      line: startTok.line,
+    };
+    for (;;) {
+      const tok = this.peek();
+      if (this.isKw(tok, "as")) {
+        this.next();
+        const kindTok = this.peek();
+        const kind = this.expectIdent().toLowerCase();
+        if (!UNIT_KINDS.has(kind)) {
+          this.error(`create can spawn text, svg or formula, not '${kind}'`, kindTok);
+        }
+        create.unitKind = kind as TCreate["unitKind"];
+        create.content = this.expectString();
+      } else if (this.isKw(tok, "at")) {
+        this.next();
+        create.anchor = this.parseTarget();
+        const w = this.kw(this.peek());
+        if (w !== null && PLACES.has(w)) this.next(); // place: read, not modeled
+        if (this.isKw(this.peek(), "offset")) {
+          this.next();
+          create.offset = this.parseOffset();
+        }
+      } else if (this.isKw(tok, "duration")) {
+        this.next();
+        create.durationValue = this.parseDurationNumber();
+        const w = this.kw(this.peek());
+        if (w === "fixed" || w === "stretch") this.next();
+      } else if (this.isKw(tok, "lifetime")) {
+        this.next();
+        create.lifetime = this.parseDurationNumber();
+      } else if (this.isKw(tok, "size")) {
+        this.next();
+        const sizeTok = this.expectNumber();
+        create.size = sizeTok.frac ? this.rat(sizeTok) : sizeTok.num;
+      } else if (this.isKw(tok, "color")) {
+        this.next();
+        create.color = this.parseColor();
+      } else if (this.isKw(tok, "start")) {
+        this.next();
+        create.start = this.parseDurationNumber();
+      } else if (this.isKw(tok, "ease") || this.isKw(tok, "easing")) {
+        this.next();
+        create.easing = this.parseEasing();
+      } else if (tok.type === "SYM" && tok.value === ",") {
+        this.next();
+        continue;
+      } else if (
+        tok.type === "NEWLINE" || tok.type === "EOF" ||
+        (tok.type === "SYM" && (tok.value === "{" || tok.value === "}"))
+      ) {
+        break;
+      } else {
+        this.error(
+          `unexpected ${describeTok(tok)} in a create directive — expected 'as text/svg/formula ...', 'at ...', 'duration ...', 'lifetime ...' or '{ ... }'`,
+          tok,
+        );
+      }
+    }
+    if (this.peek().type === "SYM" && this.peek().value === "{") {
+      this.next();
+      const inner = this.parseBody(false, false, false);
+      if (inner.directives.length > 0) {
+        this.error(
+          "create directives can't nest — put the inner create in its own 'when ... then create ...' link",
+          this.peek(),
+        );
+      }
+      create.moves = inner.moves;
+      this.expectSym("}");
+    }
+    return create;
+  }
+
+  private parseUse(): TUse {
+    this.expectKw("use");
+    const name = this.expectString();
+    let version: number | null = null;
+    if (this.acceptSym("@")) {
+      if (this.isKw(this.peek(), "version")) {
+        this.next();
+        version = Math.trunc(this.expectNumber().num);
+      } else {
+        const tokText = this.expectIdent();
+        const m = /^v(\d+)$/i.exec(tokText);
+        if (!m) this.error(`expected a version like @ v2 but found @${tokText}`, this.peek());
+        version = parseInt(m![1]!, 10);
+      }
+    }
+    let target: TTarget | null = null;
+    if (this.isKw(this.peek(), "on")) {
+      this.next();
+      target = this.parseTarget();
+    }
+    return { name, version, target };
+  }
+
+  private parseSection(): TSection {
+    this.expectKw("section");
+    const name = this.expectName();
+    this.expectSym(",");
+    const range = this.parseLyricRange();
+    if (this.acceptSym(",")) {
+      this.expectKw("from");
+      this.parseTime();
+      this.expectKw("to");
+      this.parseTime();
+    }
+    this.expectSym("{");
+    const body = this.parseBody(false, true, false);
+    this.expectSym("}");
+    return {
+      name, range, uses: body.uses, moves: body.moves,
+      directives: body.directives, links: body.links, groups: body.groups,
+    };
+  }
+
+  private parseGroup(): TGroup {
+    this.expectKw("group");
+    const name = this.expectIdent();
+    this.expectSym("=");
+    const ranges: { lines: [number, number] }[] = [];
+    const first = this.parseLyricRange();
+    if ("lines" in first) ranges.push(first);
+    else if (first.words) ranges.push({ lines: [first.line, first.line] });
+    else ranges.push({ lines: [first.line, first.line] });
+    while (this.acceptSym(",")) {
+      const r = this.parseLyricRange();
+      if ("lines" in r) ranges.push(r);
+      else ranges.push({ lines: [r.line, r.line] });
+    }
+    return { name, ranges };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Conversion: parsed DSL -> the playground's v2 model. DSL indices are
+// 1-based (word[3] is the third word); the playground is 0-based.
+// ---------------------------------------------------------------------------
+
+export interface ParsedSection {
+  name: string;
+  startLine: number; // 0-based, inclusive
+  endLine: number; // 0-based, inclusive
+  uses: { name: string; version: number | null }[];
+  spec: StrategySpec; // the section's inline prims/directives as a spec
+}
+
+export type ParsedDsl =
+  | { kind: "strategy"; name: string; spec: StrategySpec; warnings: string[] }
+  | {
+      kind: "playbook";
+      name: string;
+      songName: string;
+      sections: ParsedSection[];
+      warnings: string[];
+    };
+
+let idCounter = 0;
+function genId(prefix: string): string {
+  idCounter += 1;
+  return `${prefix}-dsl-${idCounter}`;
+}
+
+function sanitizeIdent(name: string): string {
+  const cleaned = name.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  if (!cleaned) return "unit";
+  return /^[A-Za-z_]/.test(cleaned) ? cleaned : `u-${cleaned}`;
+}
+
+class Converter {
+  warnings: string[] = [];
+  private groupIds = new Map<string, string>();
+  private directiveIds = new Map<string, string>();
+  private warnedRangeTarget = false;
+
+  registerGroups(groups: TGroup[]): TextGroup[] {
+    const out: TextGroup[] = [];
+    for (const g of groups) {
+      const lines = new Set<number>();
+      for (const r of g.ranges) {
+        for (let l = r.lines[0]; l <= r.lines[1]; l++) lines.add(l - 1);
+      }
+      const id = genId("g");
+      this.groupIds.set(g.name, id);
+      out.push({
+        id,
+        name: g.name,
+        kind: "custom",
+        lines: [...lines].sort((a, b) => a - b),
+      });
+    }
+    return out;
+  }
+
+  registerDirectives(directives: TCreate[]): void {
+    for (const d of directives) {
+      if (!this.directiveIds.has(d.name)) this.directiveIds.set(d.name, genId("d"));
+    }
+  }
+
+  private convertTarget(
+    t: TTarget | null,
+    defaultGranularity: Granularity,
+  ): { granularity: Granularity; target?: Target } {
+    if (t === null) return { granularity: defaultGranularity };
+    switch (t.kind) {
+      case "word":
+        if (t.index === undefined) return { granularity: "word" };
+        return { granularity: "word", target: { kind: "word", index: t.index - 1 } };
+      case "line":
+        if (t.index === undefined) return { granularity: "line" };
+        return { granularity: "line", target: { kind: "line", index: t.index - 1 } };
+      case "block":
+      case "element":
+      case "section":
+      case "phrase":
+        return { granularity: "block" };
+      case "chars": {
+        const base = t.of
+          ? this.convertTarget(t.of, "char")
+          : { granularity: "block" as Granularity, target: undefined as Target | undefined };
+        if (
+          t.of?.kind === "word" &&
+          t.of.index !== undefined &&
+          t.range &&
+          t.range[0] === t.range[1]
+        ) {
+          return {
+            granularity: "char",
+            target: { kind: "char", word: t.of.index - 1, char: t.range[0] - 1 },
+          };
+        }
+        return { granularity: "char", target: base.target };
+      }
+      case "words": {
+        const base = t.of
+          ? this.convertTarget(t.of, "word")
+          : { granularity: "word" as Granularity, target: undefined as Target | undefined };
+        return { granularity: "word", target: base.target };
+      }
+      case "group": {
+        const id = t.name ? this.groupIds.get(t.name) : undefined;
+        if (!id) {
+          this.warnings.push(`group "${t.name ?? ""}" isn't declared — the move applies to the whole scope instead.`);
+          return { granularity: "line" };
+        }
+        return { granularity: "line", target: { kind: "group", group: id } };
+      }
+      case "spawned": {
+        const id = t.name ? this.directiveIds.get(t.name) : undefined;
+        if (!id) {
+          this.warnings.push(`spawned unit "${t.name ?? ""}" has no create in this file — the move applies to the whole scope instead.`);
+          return { granularity: "word" };
+        }
+        return { granularity: "word", target: { kind: "spawn", directive: id } };
+      }
+      case "range": {
+        if (!this.warnedRangeTarget) {
+          this.warnedRangeTarget = true;
+          this.warnings.push("a line-range target on a prim becomes a whole-scope move in the playground — put the range in a section or a group instead.");
+        }
+        return { granularity: "line" };
+      }
+      default:
+        return { granularity: defaultGranularity };
+    }
+  }
+
+  // A condition link's unit: the addressing forms, converted to a
+  // model target for reading a property from. Unlike a prim target,
+  // `word[3] of line 9` / `line[9].word[3]` keeps its line (a lineWord
+  // target) — the unit is one specific word, not a global index.
+  // Returns null when the unit can't be resolved (undeclared group or
+  // spawned unit, a line range) — the caller warns and drops the link.
+  private convertUnitTarget(t: TTarget): Target | null {
+    switch (t.kind) {
+      case "word":
+        if (t.index === undefined) return { kind: "all" };
+        if (t.line !== undefined)
+          return { kind: "lineWord", line: t.line - 1, word: t.index - 1 };
+        return { kind: "word", index: t.index - 1 };
+      case "line":
+        if (t.index === undefined) return { kind: "all" };
+        return { kind: "line", index: t.index - 1 };
+      case "chars": {
+        if (!t.of) return { kind: "all" };
+        const base = this.convertUnitTarget(t.of);
+        if (!base) return null;
+        // A single-char range of a plain word[3] is that char; in
+        // every other shape the chars read as the unit they belong
+        // to (a word's chars compose the word's rendered state).
+        if (
+          t.of.kind === "word" &&
+          t.of.index !== undefined &&
+          t.of.line === undefined &&
+          t.range &&
+          t.range[0] === t.range[1]
+        ) {
+          return { kind: "char", word: t.of.index - 1, char: t.range[0] - 1 };
+        }
+        return base;
+      }
+      case "words":
+        return t.of ? this.convertUnitTarget(t.of) : { kind: "all" };
+      case "group": {
+        const id = t.name ? this.groupIds.get(t.name) : undefined;
+        return id ? { kind: "group", group: id } : null;
+      }
+      case "spawned": {
+        const id = t.name ? this.directiveIds.get(t.name) : undefined;
+        return id ? { kind: "spawn", directive: id } : null;
+      }
+      case "block":
+      case "element":
+      case "section":
+      case "phrase":
+        return { kind: "all" };
+      default:
+        return null;
+    }
+  }
+
+  primToMove(prim: TPrim, defaultGranularity: Granularity, inCreate = false): Move {
+    const conv = inCreate && prim.target === null
+      ? { granularity: defaultGranularity, target: undefined as Target | undefined }
+      : this.convertTarget(prim.target, defaultGranularity);
+    const params: Record<string, ParamValue> = {
+      ...PRIM_BY_ID[prim.attribute].defaultParams,
+    };
+    const v = prim.value;
+    switch (prim.attribute) {
+      case "position":
+        if (v.x) [params.x0, params.x1] = v.x;
+        if (v.y) [params.y0, params.y1] = v.y;
+        break;
+      case "scale":
+        if (v.scalar) {
+          params.sx0 = v.scalar[0];
+          params.sy0 = v.scalar[0];
+          params.sx1 = v.scalar[1];
+          params.sy1 = v.scalar[1];
+        }
+        if (v.x) [params.sx0, params.sx1] = v.x;
+        if (v.y) [params.sy0, params.sy1] = v.y;
+        break;
+      case "rotation":
+        if (v.scalar) [params.a0, params.a1] = v.scalar;
+        if (v.pivot) {
+          params.pivotX = v.pivot.x;
+          params.pivotY = v.pivot.y;
+        }
+        break;
+      case "opacity":
+        if (v.scalar) [params.o0, params.o1] = v.scalar;
+        break;
+      case "color":
+        if (v.colorFrom) params.c0 = v.colorFrom;
+        if (v.colorTo) params.c1 = v.colorTo;
+        break;
+      case "blur":
+        if (v.scalar) [params.b0, params.b1] = v.scalar;
+        break;
+      case "tracking":
+        if (v.scalar) [params.t0, params.t1] = v.scalar;
+        break;
+      case "kerning":
+        if (v.pair) params.pair = v.pair;
+        if (v.scalar) [params.k0, params.k1] = v.scalar;
+        break;
+      case "skew":
+        if (v.scalar) [params.kx0, params.kx1] = v.scalar;
+        if (v.x) [params.kx0, params.kx1] = v.x;
+        if (v.y) [params.ky0, params.ky1] = v.y;
+        break;
+      case "content":
+        if (v.content) {
+          params.mode = v.content.mode;
+          if (v.content.mode === "swap") params.swapText = v.content.replace ?? "";
+          if (v.content.mode === "replace") {
+            params.find = v.content.find ?? "";
+            params.swapText = v.content.replace ?? "";
+          }
+          if (v.content.mode === "regex") {
+            params.pattern = v.content.find ?? "";
+            params.flags = "g";
+            params.swapText = v.content.replace ?? "";
+          }
+          const morph = v.content.morph === true || prim.morph;
+          params.diff = morph ? "on" : "off";
+        } else if (prim.morph) {
+          params.diff = "on";
+        }
+        break;
+    }
+    if (prim.swapAt !== null) params.swapAt = prim.swapAt;
+    // Duration modes are native now: a stretch prim carries its mode
+    // into the model and the stage runs it across each unit's sung
+    // duration; the authored seconds ride along as the fallback for
+    // units without timings (and a bare `stretch` gets a 1s fallback).
+    const duration = prim.durationValue ?? 1;
+    return {
+      id: genId("m"),
+      prim: prim.attribute,
+      granularity: conv.granularity,
+      start: prim.start ?? 0,
+      duration,
+      durationMode: prim.durationMode,
+      stagger: prim.stagger ?? 0,
+      easing: prim.easing,
+      enabled: !prim.disabled,
+      params,
+      ...(conv.target ? { target: conv.target } : {}),
+    };
+  }
+
+  createToDirective(create: TCreate): { directive: SpawnDirective; moves: Move[] } {
+    const id = this.directiveIds.get(create.name) ?? genId("d");
+    let unit: SpawnDirective["unit"] = "text";
+    let text = "";
+    let svg = "";
+    let shape: SpawnDirective["shape"] = "star";
+    let sides = 5;
+    if (create.unitKind === "text") {
+      unit = "text";
+      text = create.content;
+    } else if (create.unitKind === "svg") {
+      unit = "svg";
+      svg = create.content;
+    } else {
+      unit = "shape";
+      const f = create.content.trim().toLowerCase();
+      const m = /^(polygon|star)\(\s*(\d+)\s*\)$/.exec(f);
+      if (f === "circle" || f === "rect" || f === "ring") shape = f;
+      else if (m) {
+        shape = m[1] as "polygon" | "star";
+        sides = Math.min(24, Math.max(3, parseInt(m[2]!, 10)));
+      } else {
+        this.warnings.push(`formula "${create.content}" isn't one of the playground's shapes (circle, rect, ring, polygon(n), star(n)) — a star was used instead.`);
+      }
+    }
+    let x = 50;
+    let y = 50;
+    let anchorWord: number | undefined;
+    let anchorDx: number | undefined;
+    let anchorDy: number | undefined;
+    if (create.anchor?.kind === "word" && create.anchor.index !== undefined) {
+      anchorWord = create.anchor.index - 1;
+      anchorDx = create.offset?.x.value ?? 0;
+      anchorDy = create.offset?.y.value ?? 0;
+    } else if (create.offset) {
+      if (create.offset.x.unit === "%") x = create.offset.x.value;
+      if (create.offset.y.unit === "%") y = create.offset.y.value;
+    }
+    const directive: SpawnDirective = {
+      id,
+      kind: "spawn",
+      unit,
+      text,
+      svg,
+      shape,
+      sides,
+      x,
+      y,
+      size: create.size ?? 0.5,
+      color: create.color ?? "#22d3ee",
+      start: create.start ?? 0,
+      duration: create.durationValue,
+      lifetime: create.lifetime,
+      easing: create.easing ?? "easeOut",
+      ...(anchorWord !== undefined ? { anchorWord, anchorDx, anchorDy } : {}),
+    };
+    const moves = create.moves.map((p) => {
+      const move = this.primToMove(p, "word", true);
+      // Prims inside a create act on the spawned unit; their clock is
+      // relative to the create's start.
+      const addressed = move.target !== undefined;
+      return {
+        ...move,
+        start: addNumValues(directive.start, move.start),
+        ...(addressed ? {} : { target: { kind: "spawn", directive: id } as Target }),
+      };
+    });
+    return { directive, moves };
+  }
+
+  bodyToSpec(body: TBody, extraGroups: TextGroup[] = []): StrategySpec {
+    const spec = emptySpec();
+    spec.groups.push(...extraGroups, ...this.registerGroups(body.groups));
+    this.registerDirectives(body.directives);
+    const defaultGranularity = (body.defaultTarget ?? "word") as Granularity;
+    for (const prim of body.moves) spec.moves.push(this.primToMove(prim, defaultGranularity));
+    for (const d of body.directives) {
+      const { directive, moves } = this.createToDirective(d);
+      spec.directives.push(directive);
+      spec.moves.push(...moves);
+    }
+    for (const link of body.links) {
+      if (link.condition) {
+        // Condition links are native: the action (move or directive)
+        // joins the spec and the link record carries the condition;
+        // the renderer fires the action when the condition turns true.
+        const unit = this.convertUnitTarget(link.target);
+        if (!unit) {
+          this.warnings.push(
+            `line ${link.line}: a condition link's unit couldn't be resolved (an undeclared group or spawned unit, or a line range) — the link was dropped.`,
+          );
+          continue;
+        }
+        const condition: LinkCondition = {
+          unit,
+          attr: link.condition.attr,
+          op: link.condition.op,
+          value: link.condition.value,
+        };
+        if (link.isCreate) {
+          const create = link.action as TCreate;
+          this.registerDirectives([create]);
+          const { directive, moves } = this.createToDirective(create);
+          spec.directives.push(directive);
+          spec.moves.push(...moves);
+          spec.links.push({
+            id: genId("lnk"),
+            from: "",
+            to: directive.id,
+            offset: 0,
+            condition,
+          });
+        } else {
+          const move = this.primToMove(link.action as TPrim, defaultGranularity);
+          spec.moves.push(move);
+          spec.links.push({
+            id: genId("lnk"),
+            from: "",
+            to: move.id,
+            offset: 0,
+            condition,
+          });
+        }
+        continue;
+      }
+      this.warnings.push(
+        `line ${link.line}: a "when … then" link triggers on a unit event — the playground imported the ${link.isCreate ? "create" : "prim"} at the start of the strategy instead; re-time it in the builder if needed.`,
+      );
+      if (link.isCreate) {
+        const create = link.action as TCreate;
+        this.registerDirectives([create]);
+        const { directive, moves } = this.createToDirective(create);
+        spec.directives.push(directive);
+        spec.moves.push(...moves);
+      } else {
+        spec.moves.push(this.primToMove(link.action as TPrim, defaultGranularity));
+      }
+    }
+    return spec;
+  }
+}
+
+export function parseDsl(source: string): ParsedDsl {
+  idCounter = 0;
+  const file = new Parser(source).parseFile();
+  const converter = new Converter();
+  if (file.kind === "strategy") {
+    if (file.body.layout !== null) {
+      converter.warnings.push("the layout line was read but the playground doesn't model layouts yet — it was dropped.");
+    }
+    const spec = converter.bodyToSpec(file.body);
+    return { kind: "strategy", name: file.name, spec, warnings: converter.warnings };
+  }
+  const playbookGroups = converter.registerGroups(file.body.groups);
+  const sections: ParsedSection[] = [];
+  for (const sec of file.body.sections) {
+    const spec = converter.bodyToSpec(
+      {
+        moves: sec.moves, directives: sec.directives, links: sec.links,
+        groups: sec.groups, sections: [], uses: [],
+        layout: null, defaultTarget: null,
+      },
+      playbookGroups,
+    );
+    let startLine: number;
+    let endLine: number;
+    if ("lines" in sec.range) {
+      startLine = sec.range.lines[0] - 1;
+      endLine = sec.range.lines[1] - 1;
+    } else {
+      startLine = sec.range.line - 1;
+      endLine = sec.range.line - 1;
+    }
+    sections.push({
+      name: sec.name,
+      startLine,
+      endLine,
+      uses: sec.uses.map((u) => {
+        if (u.target) {
+          converter.warnings.push(`section ${sec.name}: a "use … on …" target was read but the section's own range already scopes it — the target was dropped.`);
+        }
+        return { name: u.name, version: u.version };
+      }),
+      spec,
+    });
+  }
+  return {
+    kind: "playbook",
+    name: file.name,
+    songName: file.song,
+    sections,
+    warnings: converter.warnings,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Serializer: the playground's v2 model -> DSL text. Playground links
+// are baked into effective starts (resolveStarts), so a re-import
+// reproduces the same timing. Move/directive start times ride in the
+// `start` extension clause, emitted only when non-zero.
+// ---------------------------------------------------------------------------
+
+const EASING_OUT: Record<EasingId, string> = {
+  linear: "linear",
+  easeIn: "ease-in-cubic",
+  easeOut: "ease-out-cubic",
+  easeInOut: "ease-in-out-cubic",
+  backOut: "ease-out-back",
+  snap: "snap",
+};
+
+function fmt(n: number): string {
+  if (!Number.isFinite(n)) return "0";
+  const r = Math.round(n * 10000) / 10000;
+  return Object.is(r, -0) ? "0" : String(r);
+}
+
+function escString(s: string): string {
+  return s
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, "\\n")
+    .replace(/\t/g, "\\t")
+    .replace(/\r/g, "\\r");
+}
+
+function dslColor(v: ParamValue | undefined, fallback: string): string {
+  if (typeof v === "string") {
+    if (/^#[0-9a-fA-F]{6}$/.test(v) || /^#[0-9a-fA-F]{3}$/.test(v)) return v.toLowerCase();
+    const named = NAMED_COLORS[v.toLowerCase()];
+    if (named) return named;
+  }
+  return fallback;
+}
+
+function num(params: Record<string, ParamValue>, key: string, fallback: number): number {
+  return numVal(params[key], fallback);
+}
+/** The stored value itself (a rational keeps its written form). */
+function numV(params: Record<string, ParamValue>, key: string, fallback: number): NumValue {
+  const v = params[key];
+  return typeof v === "number" || isRational(v) ? v : fallback;
+}
+function str(params: Record<string, ParamValue>, key: string, fallback: string): string {
+  const v = params[key];
+  return typeof v === "string" ? v : fallback;
+}
+
+// A spec value in its written form: rationals serialize as the
+// fraction or percentage they were written as (1/2, 50%), plain
+// numbers as plain decimals.
+const fmtV = fmtNumValue;
+
+// The DSL target spelling for a move. Group ids resolve to group names
+// through the spec's group list; spawn targets never reach here (their
+// moves are written inside the create block).
+function targetText(move: Move, groupsById: Map<string, TextGroup>): string {
+  const t = move.target;
+  const gran = move.granularity;
+  if (!t || t.kind === "all") {
+    return gran === "char" ? "chars of block" : gran;
+  }
+  switch (t.kind) {
+    case "word":
+      return gran === "char" ? `chars of word[${t.index + 1}]` : `word[${t.index + 1}]`;
+    case "line":
+      if (gran === "char") return `chars of line[${t.index + 1}]`;
+      if (gran === "word") return `words of line[${t.index + 1}]`;
+      return `line[${t.index + 1}]`;
+    case "lineWord":
+      return gran === "char"
+        ? `chars of line[${t.line + 1}].word[${t.word + 1}]`
+        : `line[${t.line + 1}].word[${t.word + 1}]`;
+    case "char":
+      return `chars ${t.char + 1}..${t.char + 1} of word[${t.word + 1}]`;
+    case "group": {
+      const g = groupsById.get(t.group);
+      const name = g ? sanitizeIdent(g.name) : sanitizeIdent(t.group);
+      if (gran === "char") return `chars of group[${name}]`;
+      if (gran === "word") return `words of group[${name}]`;
+      return `group[${name}]`;
+    }
+    case "spawn":
+      return `spawned[${sanitizeIdent(t.directive)}]`;
+  }
+}
+
+function valueText(move: Move): string {
+  const p = move.params;
+  switch (move.prim) {
+    case "position":
+      return `x ${fmtV(numV(p, "x0", 0))}px -> ${fmtV(numV(p, "x1", 0))}px, y ${fmtV(numV(p, "y0", 0))}px -> ${fmtV(numV(p, "y1", 0))}px`;
+    case "scale": {
+      const sx0 = num(p, "sx0", 1), sy0 = num(p, "sy0", 1);
+      const sx1 = num(p, "sx1", 1), sy1 = num(p, "sy1", 1);
+      if (sx0 === sy0 && sx1 === sy1) return `${fmtV(numV(p, "sx0", 1))} -> ${fmtV(numV(p, "sx1", 1))}`;
+      return `x ${fmtV(numV(p, "sx0", 1))} -> ${fmtV(numV(p, "sx1", 1))}, y ${fmtV(numV(p, "sy0", 1))} -> ${fmtV(numV(p, "sy1", 1))}`;
+    }
+    case "rotation":
+      return `pivot (${fmt(num(p, "pivotX", 50))}%, ${fmt(num(p, "pivotY", 50))}%), ${fmtV(numV(p, "a0", 0))}deg -> ${fmtV(numV(p, "a1", 0))}deg`;
+    case "opacity":
+      return `${fmtV(numV(p, "o0", 1))} -> ${fmtV(numV(p, "o1", 1))}`;
+    case "color":
+      return `${dslColor(p.c0, "#22d3ee")} -> ${dslColor(p.c1, "#e8e9ea")}`;
+    case "blur":
+      return `${fmtV(numV(p, "b0", 0))}px -> ${fmtV(numV(p, "b1", 0))}px`;
+    case "tracking":
+      return `${fmtV(numV(p, "t0", 0))}px -> ${fmtV(numV(p, "t1", 0))}px`;
+    case "kerning":
+      return `pair "${escString(str(p, "pair", "av"))}", ${fmtV(numV(p, "k0", 0))}px -> ${fmtV(numV(p, "k1", 0))}px`;
+    case "skew": {
+      const ky0 = num(p, "ky0", 0), ky1 = num(p, "ky1", 0);
+      if (ky0 === 0 && ky1 === 0) return `${fmtV(numV(p, "kx0", 0))}deg -> ${fmtV(numV(p, "kx1", 0))}deg`;
+      return `x ${fmtV(numV(p, "kx0", 0))}deg -> ${fmtV(numV(p, "kx1", 0))}deg, y ${fmtV(numV(p, "ky0", 0))}deg -> ${fmtV(numV(p, "ky1", 0))}deg`;
+    }
+    case "content": {
+      const mode = str(p, "mode", "upper");
+      const morph = str(p, "diff", "off") === "on" ? " morph chars" : "";
+      if (mode === "lower") return "lower";
+      if (mode === "swap") return `swap to "${escString(str(p, "swapText", ""))}"`;
+      if (mode === "replace") {
+        return `replace "${escString(str(p, "find", ""))}" with "${escString(str(p, "swapText", ""))}"${morph}`;
+      }
+      if (mode === "regex") {
+        const pattern = str(p, "pattern", "").replace(/\//g, "\\/");
+        return `replace /${pattern}/ with "${escString(str(p, "swapText", ""))}"${morph}`;
+      }
+      return "upper";
+    }
+  }
+}
+
+function primLine(
+  move: Move,
+  groupsById: Map<string, TextGroup>,
+  effectiveStart: NumValue,
+  indent: string,
+  insideCreate = false,
+): string {
+  const target = insideCreate
+    ? move.granularity === "char"
+      ? "chars of block"
+      : move.granularity
+    : targetText(move, groupsById);
+  const clauses: string[] = [
+    `${fmtV(move.duration)}s ${move.durationMode ?? "stretch"}`,
+  ];
+  if (Math.abs(numVal(effectiveStart)) > 0.0001) clauses.push(`start ${fmtV(effectiveStart)}s`);
+  if (numVal(move.stagger) > 0) clauses.push(`stagger ${fmtV(move.stagger)}`);
+  clauses.push(`ease ${EASING_OUT[move.easing]}`);
+  if (move.prim === "content") {
+    const swapAt = num(move.params, "swapAt", 0.5);
+    if (Math.abs(swapAt - 0.5) > 0.0001) clauses.push(`swap-at ${fmtV(numV(move.params, "swapAt", 0.5))}`);
+    if (str(move.params, "diff", "off") === "on" && str(move.params, "mode", "upper") !== "replace" && str(move.params, "mode", "upper") !== "regex") {
+      clauses.push("morph chars");
+    }
+  }
+  if (!move.enabled) clauses.push("disabled");
+  return `${indent}${move.prim} ${target}, ${valueText(move)}, ${clauses.join(", ")}`;
+}
+
+function groupLines(group: TextGroup): string {
+  const sorted = [...new Set(group.lines)].sort((a, b) => a - b);
+  const runs: [number, number][] = [];
+  for (const l of sorted) {
+    const last = runs[runs.length - 1];
+    if (last && l === last[1] + 1) last[1] = l;
+    else runs.push([l, l]);
+  }
+  const ranges = runs.map(([a, b]) => `lines ${a + 1}..${b + 1}`).join(", ");
+  return `group ${sanitizeIdent(group.name)} = ${ranges}`;
+}
+
+function directiveBlock(
+  d: SpawnDirective,
+  spec: StrategySpec,
+  groupsById: Map<string, TextGroup>,
+  starts: Map<string, number>,
+): string[] {
+  const name = sanitizeIdent(d.id);
+  let as: string;
+  if (d.unit === "text") as = `as text "${escString(d.text)}"`;
+  else if (d.unit === "svg") as = `as svg "${escString(d.svg)}"`;
+  else {
+    const formula = d.shape === "polygon" || d.shape === "star" ? `${d.shape}(${d.sides})` : d.shape;
+    as = `as formula "${formula}"`;
+  }
+  const at =
+    d.anchorWord !== undefined
+      ? `at word[${d.anchorWord + 1}]${numVal(d.anchorDx) !== 0 || numVal(d.anchorDy) !== 0 ? ` offset (${fmt(numVal(d.anchorDx))}px, ${fmt(numVal(d.anchorDy))}px)` : ""}`
+      : `at block offset (${fmt(numVal(d.x))}%, ${fmt(numVal(d.y))}%)`;
+  const clauses = [
+    as,
+    at,
+    `size ${fmtV(d.size)}`,
+    `color ${dslColor(d.color, "#22d3ee")}`,
+    ...(Math.abs(numVal(d.start)) > 0.0001 ? [`start ${fmtV(d.start)}s`] : []),
+    `duration ${fmtV(d.duration)}s`,
+    `lifetime ${fmtV(d.lifetime)}s`,
+    `ease ${EASING_OUT[d.easing]}`,
+  ];
+  const condTos = new Set(
+    spec.links.filter((l) => l.condition).map((l) => l.to),
+  );
+  const inner = spec.moves.filter(
+    (m) =>
+      m.target?.kind === "spawn" &&
+      m.target.directive === d.id &&
+      !condTos.has(m.id),
+  );
+  const head = `  create ${name} ${clauses.join(", ")}`;
+  if (inner.length === 0) return [head];
+  const lines = [head + " {"];
+  for (const m of inner) {
+    const relStart = (starts.get(m.id) ?? numVal(m.start)) - numVal(d.start);
+    lines.push(primLine(m, groupsById, relStart, "    ", true));
+  }
+  lines.push("  }");
+  return lines;
+}
+
+// The DSL spelling of a condition link's unit + comparison, with
+// group ids resolved to names (spawn ids are already the create
+// names the serializer writes).
+function condUnitText(t: Target, groupsById: Map<string, TextGroup>): string {
+  switch (t.kind) {
+    case "all":
+      return "block";
+    case "word":
+      return `word[${t.index + 1}]`;
+    case "line":
+      return `line[${t.index + 1}]`;
+    case "lineWord":
+      return `line[${t.line + 1}].word[${t.word + 1}]`;
+    case "char":
+      return `chars ${t.char + 1}..${t.char + 1} of word[${t.word + 1}]`;
+    case "spawn":
+      return `spawned[${sanitizeIdent(t.directive)}]`;
+    case "group": {
+      const g = groupsById.get(t.group);
+      return `group[${sanitizeIdent(g ? g.name : t.group)}]`;
+    }
+  }
+}
+
+function condText(c: LinkCondition, groupsById: Map<string, TextGroup>): string {
+  const u = condUnitText(c.unit, groupsById);
+  if (c.attr === "visible")
+    return `${u} is ${c.op === "is-not" ? "not " : ""}visible`;
+  const attr =
+    c.attr === "x" ? "position.x" : c.attr === "y" ? "position.y" : c.attr;
+  return `${u}.${attr} ${c.op} ${fmtV(c.value)}`;
+}
+
+export function strategyToDsl(spec: StrategySpec, name: string): string {
+  const groupsById = new Map(spec.groups.map((g) => [g.id, g]));
+  const starts = resolveStarts(spec);
+  const lines: string[] = [`strategy "${escString(name)}" {`];
+  for (const g of spec.groups) lines.push(`  ${groupLines(g)}`);
+  if (spec.groups.length > 0 && (spec.moves.length > 0 || spec.directives.length > 0)) {
+    lines.push("");
+  }
+  // Condition links: their action moves/directives are emitted as
+  // `when … then …` lines, not as timed statements — the link is
+  // their start.
+  const condByTo = new Map(
+    spec.links.filter((l) => l.condition).map((l) => [l.to, l]),
+  );
+  const directiveIds = new Set(spec.directives.map((d) => d.id));
+  // A linked move's start is the resolved (decimal) time — the link
+  // is baked in, per the header note. An unlinked move keeps its own
+  // authored start, so a rational start (1/2s) writes back as written.
+  const linkTargets = new Set(
+    spec.links.filter((l) => !l.condition).map((l) => l.to),
+  );
+  for (const m of spec.moves) {
+    if (m.target?.kind === "spawn" && directiveIds.has(m.target.directive)) continue;
+    if (condByTo.has(m.id)) continue;
+    lines.push(
+      primLine(
+        m,
+        groupsById,
+        linkTargets.has(m.id) ? (starts.get(m.id) ?? numVal(m.start)) : m.start,
+        "  ",
+      ),
+    );
+  }
+  for (const d of spec.directives) {
+    const blockLines = directiveBlock(d, spec, groupsById, starts);
+    const cond = condByTo.get(d.id)?.condition;
+    if (cond && blockLines[0]) {
+      blockLines[0] = blockLines[0].replace(
+        /^  create /,
+        `  when ${condText(cond, groupsById)} then create `,
+      );
+    }
+    lines.push(...blockLines);
+  }
+  for (const link of spec.links) {
+    if (!link.condition) continue;
+    const move = spec.moves.find((m) => m.id === link.to);
+    if (!move) continue; // directive actions were emitted above
+    const action = primLine(move, groupsById, 0, "");
+    lines.push(`  when ${condText(link.condition, groupsById)} then ${action}`);
+  }
+  lines.push("}");
+  return lines.join("\n") + "\n";
+}
+
+export interface DslPlaybookEntry {
+  strategyName: string;
+  startLine: number;
+  endLine: number;
+}
+
+export function playbookToDsl(
+  entries: DslPlaybookEntry[],
+  name: string,
+  songId: string,
+): string {
+  const lines: string[] = [`playbook "${escString(name)}" for song "${escString(songId)}" {`];
+  const usedNames = new Map<string, number>();
+  entries.forEach((e, i) => {
+    let base = sanitizeIdent(e.strategyName || `section-${i + 1}`).toLowerCase();
+    const count = (usedNames.get(base) ?? 0) + 1;
+    usedNames.set(base, count);
+    if (count > 1) base = `${base}-${count}`;
+    lines.push(`  section ${base}, lines ${e.startLine + 1}..${e.endLine + 1} {`);
+    lines.push(`    use "${escString(e.strategyName)}"`);
+    lines.push("  }");
+    if (i < entries.length - 1) lines.push("");
+  });
+  lines.push("}");
+  return lines.join("\n") + "\n";
+}
+
+// ---------------------------------------------------------------------------
+// Editor support: grammar-driven autocomplete, "did you mean"
+// corrections, workspace parsing (a playbook plus the strategy blocks
+// defined alongside it), a registry of the names a text defines or
+// references, and number-span lookup for caret-based stepping.
+//
+// The completion engine is a position analyzer over a tolerant token
+// scan of the source: at any caret it works out which grammar slot
+// the caret sits in and offers ONLY the tokens valid in that slot.
+// An empty valid set means no popup, ever — e.g. after
+// `opacity chars of ` the valid set is unit targets, so a prim name
+// like "blur" can never be offered there. Whether the popup is
+// *shown* is the editor's business (it arms on edits and on Tab, not
+// on caret movement); this layer only answers "what is valid here".
+// ---------------------------------------------------------------------------
+
+export interface DslCompletionItem {
+  /** Shown in the popup and matched against the typed prefix. */
+  label: string;
+  /** Text that replaces the completion range when accepted. */
+  insert: string;
+  /** Small annotation (e.g. a namespace) shown beside the label. */
+  detail?: string;
+  /**
+   * Placeholder ranges inside `insert`, relative to its start.
+   * Accepting the item lands the caret on the first placeholder,
+   * selected, so the next thing typed replaces it; Tab walks the
+   * rest. This is how composite glue is inserted: choosing `chars`
+   * inserts `chars of word` with `word` waiting to be filled in.
+   */
+  placeholders?: { start: number; end: number }[];
+}
+
+export interface DslNameEnv {
+  /** Strategy names the editor can complete in a `use`: the system
+   *  library (the built-in presets) and the workspace (saved
+   *  strategies + the strategy in the builder). */
+  strategies: { name: string; origin: "system" | "workspace" }[];
+  /** Song ids for the `playbook … for song …` header. */
+  songs: string[];
+}
+
+export type DslPopup =
+  | { kind: "complete"; from: number; to: number; items: DslCompletionItem[] }
+  | { kind: "correction"; from: number; to: number; suggestion: string };
+
+const EASING_NAMES = [
+  "linear",
+  "ease-in-cubic",
+  "ease-out-cubic",
+  "ease-in-out-cubic",
+  "ease-out-back",
+  "ease-in-back",
+  "ease-in-quad",
+  "ease-out-quad",
+  "ease-in-out-quad",
+  "snap",
+];
+const PRIM_NAMES = [
+  "position",
+  "scale",
+  "rotation",
+  "opacity",
+  "color",
+  "blur",
+  "tracking",
+  "kerning",
+  "skew",
+  "content",
+];
+const COLOR_NAMES = ["white", "black", "gold", "green", "pink", "cyan"];
+const ATTR_NAMES = ["opacity", "position", "scale", "rotation", "x", "y"];
+const LAYOUT_NAMES = ["line", "center-stack", "structure", "pun"];
+const GRANULARITY_NAMES = [
+  "word",
+  "line",
+  "char",
+  "phrase",
+  "block",
+  "element",
+  "section",
+];
+
+// -- tolerant token scan ----------------------------------------------------
+// The real lexer throws on mid-edit debris; the completion analyzer
+// must not. This scanner never throws: unknown characters are
+// skipped, unterminated strings end at the line's end.
+
+interface ScanTok {
+  t: "id" | "num" | "str" | "sym" | "color" | "regex" | "nl";
+  /** Raw text (for strings: the content without quotes). */
+  v: string;
+  /** Lowercased value for idents; same as v otherwise. */
+  l: string;
+  start: number;
+  end: number;
+}
+
+function scanDsl(source: string): ScanTok[] {
+  const toks: ScanTok[] = [];
+  let i = 0;
+  let paren = 0;
+  const n = source.length;
+  const push = (t: ScanTok["t"], v: string, start: number, end: number) =>
+    toks.push({ t, v, l: t === "id" ? v.toLowerCase() : v, start, end });
+  while (i < n) {
+    const ch = source[i]!;
+    if (ch === " " || ch === "\t" || ch === "\r") {
+      i += 1;
+      continue;
+    }
+    if (ch === "\n") {
+      if (paren === 0) push("nl", "\n", i, i + 1);
+      i += 1;
+      continue;
+    }
+    if (ch === "#") {
+      const m =
+        /^#[0-9a-fA-F]{6}(?![0-9a-fA-F])|^#[0-9a-fA-F]{3}(?![0-9a-fA-F])/.exec(
+          source.slice(i),
+        );
+      if (m) {
+        push("color", m[0], i, i + m[0].length);
+        i += m[0].length;
+        continue;
+      }
+      while (i < n && source[i] !== "\n") i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < n && source[j] !== ch && source[j] !== "\n") {
+        if (source[j] === "\\") j += 1;
+        j += 1;
+      }
+      const end = j < n && source[j] === ch ? j + 1 : j;
+      push("str", source.slice(i + 1, j), i, end);
+      i = end;
+      continue;
+    }
+    if (ch === "/") {
+      let j = i + 1;
+      while (j < n && source[j] !== "/" && source[j] !== "\n") {
+        if (source[j] === "\\") j += 1;
+        j += 1;
+      }
+      const end = j < n && source[j] === "/" ? j + 1 : j;
+      push("regex", source.slice(i, end), i, end);
+      i = end;
+      continue;
+    }
+    if (
+      /[0-9]/.test(ch) ||
+      (ch === "." && /[0-9]/.test(source[i + 1] ?? "")) ||
+      ((ch === "-" || ch === "+") && /[0-9.]/.test(source[i + 1] ?? ""))
+    ) {
+      const m =
+        /^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:\/(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))?(?:ms|px|deg|s|%)?/.exec(
+          source.slice(i),
+        )!;
+      push("num", m[0], i, i + m[0].length);
+      i += m[0].length;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      const m = /^[A-Za-z_][A-Za-z0-9_-]*/.exec(source.slice(i))!;
+      push("id", m[0], i, i + m[0].length);
+      i += m[0].length;
+      continue;
+    }
+    const two = source.slice(i, i + 2);
+    if (["->", "..", ">=", "<=", "==", "!="].includes(two)) {
+      push("sym", two, i, i + 2);
+      i += 2;
+      continue;
+    }
+    if ("{}()[],:@=.".includes(ch) || ch === ">" || ch === "<") {
+      if (ch === "(" || ch === "[") paren += 1;
+      else if (ch === ")" || ch === "]") paren = Math.max(0, paren - 1);
+      push("sym", ch, i, i + 1);
+      i += 1;
+      continue;
+    }
+    i += 1; // mid-edit debris: skip
+  }
+  return toks;
+}
+
+interface Declarations {
+  groups: string[];
+  spawned: string[];
+  strategies: string[];
+}
+
+/** Names declared anywhere in the text: `group x = …`, `create x …`,
+ *  and `strategy "x" {` headers (the last are workspace strategies). */
+function scanDeclarations(source: string): Declarations {
+  const toks = scanDsl(source);
+  const groups: string[] = [];
+  const spawned: string[] = [];
+  const strategies: string[] = [];
+  for (let i = 0; i < toks.length; i += 1) {
+    const t = toks[i]!;
+    if (t.t !== "id") continue;
+    const n1 = toks[i + 1];
+    if (t.l === "group" && n1?.t === "id" && toks[i + 2]?.v === "=") {
+      if (!groups.includes(n1.v)) groups.push(n1.v);
+    } else if (t.l === "create" && n1?.t === "id") {
+      if (!spawned.includes(n1.v)) spawned.push(n1.v);
+    } else if (t.l === "strategy" && n1?.t === "str") {
+      if (!strategies.includes(n1.v)) strategies.push(n1.v);
+    }
+  }
+  return { groups, spawned, strategies };
+}
+
+/**
+ * Every strategy name a text registers: the names of the strategy
+ * blocks it defines plus every name a `use` references (a qualified
+ * `@ns/name` also registers its bare name). The IDE uses this to
+ * dedupe preset appends — a preset whose name is already registered
+ * is already in the workspace.
+ */
+export function dslRegisteredNames(source: string): Set<string> {
+  const out = new Set<string>();
+  const add = (raw: string) => {
+    const name = raw.trim().toLowerCase();
+    if (!name) return;
+    out.add(name);
+    if (name.startsWith("@")) {
+      const slash = name.indexOf("/");
+      if (slash > 1) out.add(name.slice(slash + 1));
+    }
+  };
+  const toks = scanDsl(source);
+  for (let i = 0; i < toks.length; i += 1) {
+    const t = toks[i]!;
+    if (t.t === "id" && (t.l === "strategy" || t.l === "use")) {
+      const n1 = toks[i + 1];
+      if (n1?.t === "str") add(n1.v);
+    }
+  }
+  return out;
+}
+
+// -- workspace parsing ------------------------------------------------------
+
+/**
+ * A workspace text: one main file (a strategy or a playbook) plus any
+ * further `strategy "…" { … }` blocks defined alongside it in the
+ * same editor text. The extra strategies are the workspace namespace
+ * made literal — a playbook in the same text can `use` them, and
+ * resolution finds them before the saved store and the system
+ * library. A single-block text parses exactly as before.
+ */
+export interface DslWorkspace {
+  main: ParsedDsl;
+  strategies: { name: string; spec: StrategySpec }[];
+}
+
+export function parseDslWorkspace(source: string): DslWorkspace {
+  let toks: Token[];
+  try {
+    toks = tokenizeDsl(source);
+  } catch {
+    return { main: parseDsl(source), strategies: [] };
+  }
+  // Split at top-level `strategy` / `playbook` keywords (brace depth 0).
+  const blocks: { kind: string; start: number; end: number; line: number; col: number }[] = [];
+  let depth = 0;
+  let open: (typeof blocks)[number] | null = null;
+  for (const t of toks) {
+    if (t.type === "SYM" && t.value === "{") {
+      depth += 1;
+      continue;
+    }
+    if (t.type === "SYM" && t.value === "}") {
+      depth -= 1;
+      if (depth === 0 && open) {
+        open.end = t.end;
+        blocks.push(open);
+        open = null;
+      }
+      continue;
+    }
+    if (
+      depth === 0 &&
+      t.type === "IDENT" &&
+      (t.value.toLowerCase() === "strategy" || t.value.toLowerCase() === "playbook")
+    ) {
+      if (open) {
+        // A new header before the previous block closed: malformed —
+        // let the plain parser report it.
+        return { main: parseDsl(source), strategies: [] };
+      }
+      open = {
+        kind: t.value.toLowerCase(),
+        start: t.start,
+        end: source.length,
+        line: t.line,
+        col: t.col,
+      };
+    }
+  }
+  if (open || blocks.length <= 1) {
+    return { main: parseDsl(source), strategies: [] };
+  }
+  const parsed = blocks.map((b) => ({
+    block: b,
+    parsed: parseDsl(source.slice(b.start, b.end)),
+  }));
+  const playbooks = parsed.filter((p) => p.parsed.kind === "playbook");
+  if (playbooks.length > 1) {
+    const second = playbooks[1]!.block;
+    throw new DslError(
+      "a workspace holds one playbook — this text has two",
+      second.line,
+      second.col,
+    );
+  }
+  const mainEntry = playbooks[0] ?? parsed[0]!;
+  const strategies: { name: string; spec: StrategySpec }[] = [];
+  for (const p of parsed) {
+    if (p === mainEntry) continue;
+    if (p.parsed.kind === "strategy") {
+      strategies.push({ name: p.parsed.name, spec: p.parsed.spec });
+    }
+  }
+  return { main: mainEntry.parsed, strategies };
+}
+
+// -- the position analyzer ---------------------------------------------------
+
+type Offer = { items: DslCompletionItem[]; needPrefix?: boolean };
+
+const plain = (label: string): DslCompletionItem => ({ label, insert: label });
+const plainAll = (labels: string[]): DslCompletionItem[] => labels.map(plain);
+
+function targetItems(decl: Declarations): DslCompletionItem[] {
+  const gName = decl.groups[0] ?? "name";
+  const sName = decl.spawned[0] ?? "name";
+  return [
+    { label: "chars", insert: "chars of word", placeholders: [{ start: 9, end: 13 }] },
+    {
+      label: "characters",
+      insert: "characters of word",
+      placeholders: [{ start: 14, end: 18 }],
+    },
+    { label: "words", insert: "words of line", placeholders: [{ start: 9, end: 13 }] },
+    plain("word"),
+    plain("line"),
+    { label: "lines", insert: "lines 1..1", placeholders: [{ start: 6, end: 7 }, { start: 9, end: 10 }] },
+    {
+      label: "group[",
+      insert: `group[${gName}]`,
+      placeholders: [{ start: 6, end: 6 + gName.length }],
+    },
+    {
+      label: "spawned[",
+      insert: `spawned[${sName}]`,
+      placeholders: [{ start: 8, end: 8 + sName.length }],
+    },
+    plain("phrase"),
+    plain("block"),
+    plain("element"),
+    plain("section"),
+  ];
+}
+
+const OF_ITEM: DslCompletionItem = {
+  label: "of",
+  insert: "of word",
+  placeholders: [{ start: 3, end: 7 }],
+};
+const FIXED_ITEM: DslCompletionItem = plain("fixed");
+const STRETCH_ITEM: DslCompletionItem = plain("stretch");
+
+function easingItems(): DslCompletionItem[] {
+  return plainAll(EASING_NAMES);
+}
+function colorItems(): DslCompletionItem[] {
+  return plainAll(COLOR_NAMES);
+}
+function clauseItems(): DslCompletionItem[] {
+  return [
+    ...plainAll([
+      "ease",
+      "stagger",
+      "hold",
+      "on",
+      "offset",
+      "start",
+      "swap-at",
+      "morph",
+      "disabled",
+      "stretch",
+      "over",
+      "pair",
+    ]),
+    ...easingItems(),
+  ];
+}
+function rangeItems(): DslCompletionItem[] {
+  return [
+    { label: "lines", insert: "lines 1..1", placeholders: [{ start: 6, end: 7 }, { start: 9, end: 10 }] },
+    plain("line"),
+    plain("words"),
+  ];
+}
+
+type TargetResult =
+  | { s: "complete"; next: number }
+  | { s: "want"; items: DslCompletionItem[] }
+  | { s: "bad" };
+
+const want = (items: DslCompletionItem[]): TargetResult => ({ s: "want", items });
+const bad: TargetResult = { s: "bad" };
+
+/** Consumes an optional `[n]` / bare-number index at toks[j]. Returns
+ *  the next index, or -1 when an index was started but not finished. */
+function indexAfter(toks: ScanTok[], j: number): number {
+  if (toks[j]?.v === "[") {
+    if (toks[j + 1]?.t === "num" && toks[j + 2]?.v === "]") return j + 3;
+    return -1;
+  }
+  if (toks[j]?.t === "num") return j + 1;
+  return j;
+}
+
+/** Mirrors the parser's parseTarget over the statement's complete
+ *  tokens: either a full target was consumed, the target is
+ *  incomplete and a specific slot is open, or the tokens aren't a
+ *  target at all. */
+function targetMachine(toks: ScanTok[], i: number, decl: Declarations): TargetResult {
+  const t = toks[i];
+  if (!t) return want(targetItems(decl));
+  if (t.t !== "id") return bad;
+  switch (t.l) {
+    case "chars":
+    case "characters":
+    case "words": {
+      let j = i + 1;
+      if (toks[j]?.t === "num" && toks[j + 1]?.v === ".." && toks[j + 2]?.t === "num") {
+        j += 3;
+      } else if (toks[j]?.t === "num") {
+        return want([]); // mid-range: a number is being typed
+      }
+      if (!toks[j]) return want([OF_ITEM]);
+      if (toks[j]!.t === "id" && toks[j]!.l === "of") {
+        if (!toks[j + 1]) return want(targetItems(decl));
+        return targetMachine(toks, j + 1, decl);
+      }
+      return bad;
+    }
+    case "word": {
+      const j = indexAfter(toks, i + 1);
+      if (j === -1) return want([]);
+      if (toks[j]?.t === "id" && toks[j]!.l === "of") {
+        if (!toks[j + 1]) return want([plain("line")]);
+        if (toks[j + 1]!.t === "id" && toks[j + 1]!.l === "line") {
+          const k = indexAfter(toks, j + 2);
+          if (k === -1) return want([]);
+          return { s: "complete", next: k };
+        }
+        return bad;
+      }
+      return { s: "complete", next: j };
+    }
+    case "line": {
+      const j = indexAfter(toks, i + 1);
+      if (j === -1) return want([]);
+      if (toks[j]?.v === "." && toks[j + 1]?.t === "id" && toks[j + 1]!.l === "word") {
+        const k = indexAfter(toks, j + 2);
+        if (k === -1) return want([]);
+        return { s: "complete", next: k };
+      }
+      return { s: "complete", next: j };
+    }
+    case "lines": {
+      if (toks[i + 1]?.t === "num" && toks[i + 2]?.v === ".." && toks[i + 3]?.t === "num") {
+        return { s: "complete", next: i + 4 };
+      }
+      return want([]);
+    }
+    case "group":
+    case "spawned": {
+      const names = t.l === "group" ? decl.groups : decl.spawned;
+      const nameItems = (bracketed: boolean) =>
+        names.map((nm) => ({
+          label: nm,
+          insert: bracketed ? `[${nm}]` : nm,
+        }));
+      const j = i + 1;
+      if (!toks[j]) return want(nameItems(true));
+      if (toks[j]!.v === "[") {
+        if (!toks[j + 1]) return want(nameItems(false));
+        if (
+          (toks[j + 1]!.t === "id" || toks[j + 1]!.t === "str") &&
+          toks[j + 2]?.v === "]"
+        ) {
+          return { s: "complete", next: j + 3 };
+        }
+        return bad;
+      }
+      if (toks[j]!.t === "id" || toks[j]!.t === "str") {
+        return { s: "complete", next: j + 1 };
+      }
+      return bad;
+    }
+    case "phrase":
+    case "block":
+    case "element":
+    case "section": {
+      const j = indexAfter(toks, i + 1);
+      if (j === -1) return want([]);
+      return { s: "complete", next: j };
+    }
+    default:
+      return bad;
+  }
+}
+
+function valueStarters(prim: string, region: ScanTok[]): DslCompletionItem[] {
+  switch (prim) {
+    case "content":
+      return [
+        {
+          label: "replace",
+          insert: 'replace "old" with "new"',
+          placeholders: [
+            { start: 9, end: 12 },
+            { start: 20, end: 23 },
+          ],
+        },
+        {
+          label: "swap",
+          insert: 'swap to "text"',
+          placeholders: [{ start: 9, end: 13 }],
+        },
+        plain("upper"),
+        plain("lower"),
+      ];
+    case "rotation":
+      return region.some((t) => t.l === "pivot")
+        ? []
+        : [
+            {
+              label: "pivot",
+              insert: "pivot (50%, 50%)",
+              placeholders: [
+                { start: 7, end: 10 },
+                { start: 12, end: 15 },
+              ],
+            },
+          ];
+    case "kerning":
+      return region.some((t) => t.l === "pair") ? [] : [plain("pair")];
+    case "position":
+    case "scale": {
+      const items: DslCompletionItem[] = [];
+      if (!region.some((t) => t.l === "x")) items.push(plain("x"));
+      if (!region.some((t) => t.l === "y")) items.push(plain("y"));
+      return items;
+    }
+    case "color":
+      return colorItems();
+    default:
+      return [];
+  }
+}
+
+function valueComplete(region: ScanTok[], prim: string): boolean {
+  if (prim === "content") {
+    const has = (w: string) => region.some((t) => t.t === "id" && t.l === w);
+    if (has("upper") || has("lower")) return true;
+    if (has("swap")) {
+      const toIdx = region.findIndex((t) => t.l === "to");
+      return toIdx >= 0 && region.slice(toIdx + 1).some((t) => t.t === "str" || t.l === "asset");
+    }
+    if (has("replace")) {
+      const withIdx = region.findIndex((t) => t.l === "with");
+      return (
+        region.some((t) => t.t === "str" || t.t === "regex") &&
+        withIdx >= 0 &&
+        region.slice(withIdx + 1).some((t) => t.t === "str")
+      );
+    }
+    return false;
+  }
+  const arrow = region.map((t) => t.v).lastIndexOf("->");
+  if (arrow === -1) return false;
+  return region
+    .slice(arrow + 1)
+    .some((t) => t.t === "num" || t.t === "color" || (t.t === "id" && COLOR_NAMES.includes(t.l)));
+}
+
+/** The slot inside a content value (`replace … with …` etc.). */
+function contentSlot(seg: ScanTok[]): Offer | null {
+  const head = seg[0];
+  if (!head || head.t !== "id") return null;
+  if (head.l === "replace") {
+    if (seg.length === 1) return null; // the find string comes next
+    if (seg.length === 2) {
+      return {
+        items: [
+          {
+            label: "with",
+            insert: 'with "new"',
+            placeholders: [{ start: 6, end: 9 }],
+          },
+        ],
+      };
+    }
+    return null;
+  }
+  if (head.l === "swap") {
+    if (seg.length === 1) {
+      return {
+        items: [
+          {
+            label: "to",
+            insert: 'to "text"',
+            placeholders: [{ start: 4, end: 8 }],
+          },
+        ],
+      };
+    }
+    if (seg.length === 2 && seg[1]!.l === "to") {
+      return { items: [plain("asset")] };
+    }
+    return null;
+  }
+  return null;
+}
+
+/** The slot inside a prim statement's value/clause region (the
+ *  tokens after the target's separating comma or colon). */
+function primSlot(region: ScanTok[], prim: string, decl: Declarations): Offer | null {
+  // Clauses are comma-separated; the current slot is whatever follows
+  // the last top-level comma.
+  let depth = 0;
+  let lastComma = -1;
+  region.forEach((t, idx) => {
+    if (t.v === "(" || t.v === "[") depth += 1;
+    else if (t.v === ")" || t.v === "]") depth -= 1;
+    else if (t.v === "," && depth === 0) lastComma = idx;
+  });
+  const seg = lastComma >= 0 ? region.slice(lastComma + 1) : region;
+  const before = lastComma >= 0 ? region.slice(0, lastComma) : [];
+  if (seg.length === 0) {
+    if (region.length === 0) {
+      const items = valueStarters(prim, region);
+      return items.length > 0 ? { items } : null;
+    }
+    // The caret follows a comma: a fresh slot.
+    if (valueComplete(before, prim)) {
+      const items = clauseItems();
+      if (prim === "position" || prim === "scale") {
+        if (!before.some((t) => t.l === "x")) items.unshift(plain("x"));
+        if (!before.some((t) => t.l === "y")) items.push(plain("y"));
+      }
+      return { items };
+    }
+    const items = valueStarters(prim, before);
+    return items.length > 0 ? { items } : null;
+  }
+  const head = seg[0]!;
+  if (head.t === "num") {
+    // A duration value: its mode keyword follows.
+    if (seg.length === 1 && /(?:ms|s)$/.test(head.v)) {
+      return { items: [FIXED_ITEM, STRETCH_ITEM] };
+    }
+    return null;
+  }
+  if (head.t === "id") {
+    switch (head.l) {
+      case "ease":
+      case "easing":
+        return seg.length === 1 ? { items: easingItems() } : null;
+      case "on": {
+        if (seg.length === 1) return { items: targetItems(decl) };
+        const r = targetMachine(seg, 1, decl);
+        return r.s === "want" ? { items: r.items } : null;
+      }
+      case "over":
+        if (seg.length === 1) return { items: [FIXED_ITEM, STRETCH_ITEM] };
+        if (seg.length === 2 && seg[1]!.t === "num") {
+          return { items: [FIXED_ITEM, STRETCH_ITEM] };
+        }
+        return null;
+      case "replace":
+      case "swap":
+      case "upper":
+      case "lower":
+        return prim === "content" ? contentSlot(seg) : null;
+      default:
+        return null;
+    }
+  }
+  if (head.t === "color" || head.t === "str" || head.t === "regex") {
+    if (prim === "color") {
+      // After `white -> ` the second color is a required slot.
+      if (seg[seg.length - 1]!.v === "->") return { items: colorItems() };
+      return null;
+    }
+    if (prim === "content") return contentSlot(seg);
+    return null;
+  }
+  return null;
+}
+
+function primMachine(stmt: ScanTok[], decl: Declarations): Offer | null {
+  const prim = stmt[0]!.l;
+  if (stmt.length === 1) return { items: targetItems(decl) };
+  if (stmt[1]!.v === ":") return primSlot(stmt.slice(2), prim, decl);
+  const r = targetMachine(stmt, 1, decl);
+  if (r.s === "want") return { items: r.items };
+  if (r.s === "bad") return null;
+  const sep = stmt[r.next];
+  if (sep?.v === "," || sep?.v === ":") {
+    return primSlot(stmt.slice(r.next + 1), prim, decl);
+  }
+  return null;
+}
+
+const THEN_ITEM: DslCompletionItem = {
+  label: "then",
+  insert: "then opacity",
+  placeholders: [{ start: 5, end: 12 }],
+};
+
+function linkMachine(stmt: ScanTok[], decl: Declarations): Offer | null {
+  const toks = stmt.slice(1);
+  if (toks.length === 0) return { items: targetItems(decl) };
+  const r = targetMachine(toks, 0, decl);
+  if (r.s === "want") return { items: r.items };
+  if (r.s === "bad") return null;
+  const rest = toks.slice(r.next);
+  const thenIdx = rest.findIndex((t) => t.t === "id" && t.l === "then");
+  if (thenIdx >= 0) {
+    const action = rest.slice(thenIdx + 1);
+    if (action.length === 0) {
+      return {
+        items: [...plainAll(PRIM_NAMES), statementCreateItem()],
+      };
+    }
+    if (action[0]!.l === "create") return createMachine(action, decl);
+    if (PRIM_NAMES.includes(action[0]!.l)) return primMachine(action, decl);
+    return null;
+  }
+  if (rest.length === 0) {
+    return {
+      items: [
+        { label: "is", insert: "is visible" },
+        plain("lands"),
+        plain("starts"),
+        plain("ends"),
+      ],
+    };
+  }
+  if (rest[0]!.v === ".") {
+    if (rest.length === 1) return { items: plainAll(ATTR_NAMES) };
+    const attr = rest[1];
+    if (attr?.l === "position") {
+      if (rest.length === 2) return null; // the second dot comes next
+      if (rest.length === 3 && rest[2]!.v === ".") {
+        return { items: [plain("x"), plain("y")] };
+      }
+      return conditionTail(rest.slice(4));
+    }
+    if (
+      attr &&
+      ["opacity", "scale", "rotation", "x", "y"].includes(attr.l)
+    ) {
+      return conditionTail(rest.slice(2));
+    }
+    return null;
+  }
+  if (rest[0]!.l === "is") {
+    if (rest.length === 1) {
+      return {
+        items: [plain("visible"), { label: "not", insert: "not visible" }],
+      };
+    }
+    if (rest[1]!.l === "not") {
+      return rest.length === 2 ? { items: [plain("visible")] } : null;
+    }
+    if (rest[1]!.l === "visible") {
+      return rest.length === 2 ? { items: [THEN_ITEM] } : null;
+    }
+    return null;
+  }
+  if (["lands", "starts", "ends"].includes(rest[0]!.l)) {
+    return rest.length === 1 ? { items: [THEN_ITEM] } : null;
+  }
+  return null;
+}
+
+/** After `<attr> <comparison>`: a number comes next, then `then`. */
+function conditionTail(rest: ScanTok[]): Offer | null {
+  if (rest.length === 0) return null; // the comparison operator is next
+  if (rest.length === 1) return null; // the value is next
+  if (rest.length === 2 && rest[1]!.t === "num") return { items: [THEN_ITEM] };
+  return null;
+}
+
+function useNameItems(
+  env: DslNameEnv,
+  decl: Declarations,
+  quoted: boolean,
+): DslCompletionItem[] {
+  const byName = new Map<string, { workspace?: string; system?: string }>();
+  for (const s of env.strategies) {
+    const key = s.name.trim().toLowerCase();
+    if (!key) continue;
+    const entry = byName.get(key) ?? {};
+    entry[s.origin] = s.name;
+    byName.set(key, entry);
+  }
+  for (const name of decl.strategies) {
+    const key = name.trim().toLowerCase();
+    if (!key) continue;
+    const entry = byName.get(key) ?? {};
+    entry.workspace = name;
+    byName.set(key, entry);
+  }
+  const wrap = (label: string) => (quoted ? `"${label}"` : label);
+  const items: DslCompletionItem[] = [];
+  // Workspace first (an unqualified name resolves there first), then
+  // unshadowed system names, then the explicit @system/ forms.
+  for (const entry of byName.values()) {
+    if (entry.workspace) {
+      items.push({
+        label: entry.workspace,
+        insert: wrap(entry.workspace),
+        detail: "workspace",
+      });
+    }
+  }
+  for (const entry of byName.values()) {
+    if (entry.system && !entry.workspace) {
+      items.push({
+        label: entry.system,
+        insert: wrap(entry.system),
+        detail: "system",
+      });
+    }
+  }
+  for (const entry of byName.values()) {
+    if (entry.system) {
+      items.push({
+        label: `@system/${entry.system}`,
+        insert: wrap(`@system/${entry.system}`),
+        detail: "system",
+      });
+    }
+  }
+  return items;
+}
+
+function useMachine(
+  stmt: ScanTok[],
+  env: DslNameEnv,
+  decl: Declarations,
+): Offer | null {
+  if (stmt.length === 1) return { items: useNameItems(env, decl, true) };
+  if (stmt[1]!.t !== "str") return null;
+  if (stmt.length === 2) {
+    // The line is already complete (`on …` is optional): only an
+    // explicit partial token opens this slot.
+    return { items: [plain("on")], needPrefix: true };
+  }
+  if (stmt[2]!.l === "on") {
+    if (stmt.length === 3) return { items: targetItems(decl) };
+    const r = targetMachine(stmt, 3, decl);
+    return r.s === "want" ? { items: r.items } : null;
+  }
+  return null;
+}
+
+const CREATE_CLAUSES = [
+  "as",
+  "at",
+  "duration",
+  "lifetime",
+  "size",
+  "color",
+  "start",
+  "ease",
+];
+
+function createMachine(stmt: ScanTok[], decl: Declarations): Offer | null {
+  if (stmt.length <= 2) {
+    // [create] still needs its name; [create name] has every clause
+    // optional, so the slot opens only on a partial token.
+    return stmt.length === 2
+      ? { items: plainAll(CREATE_CLAUSES), needPrefix: true }
+      : null;
+  }
+  const rest = stmt.slice(2);
+  let kwIdx = -1;
+  for (let i = rest.length - 1; i >= 0; i -= 1) {
+    if (rest[i]!.t === "id" && CREATE_CLAUSES.includes(rest[i]!.l)) {
+      kwIdx = i;
+      break;
+    }
+  }
+  if (kwIdx === -1) return { items: plainAll(CREATE_CLAUSES), needPrefix: true };
+  const kw = rest[kwIdx]!.l;
+  const after = rest.slice(kwIdx + 1);
+  if (after.length === 0) {
+    switch (kw) {
+      case "as":
+        return { items: plainAll(["text", "svg", "formula"]) };
+      case "at":
+        return { items: targetItems(decl) };
+      case "ease":
+        return { items: easingItems() };
+      case "color":
+        return { items: colorItems() };
+      default:
+        return null; // a number or an offset follows
+    }
+  }
+  if (kw === "at") {
+    const r = targetMachine(rest, kwIdx + 1, decl);
+    if (r.s === "want") return { items: r.items };
+    if (r.s === "complete") {
+      return {
+        items: [
+          ...plainAll([...PLACES_LIST]),
+          plain("offset"),
+          ...plainAll(CREATE_CLAUSES),
+        ],
+        needPrefix: true,
+      };
+    }
+    return null;
+  }
+  return { items: plainAll(CREATE_CLAUSES), needPrefix: true };
+}
+
+const PLACES_LIST = ["corner", "center", "top", "bottom", "left", "right"];
+
+function statementCreateItem(): DslCompletionItem {
+  return {
+    label: "create",
+    insert: "create unit",
+    placeholders: [{ start: 7, end: 11 }],
+  };
+}
+
+function statementItems(block: string): DslCompletionItem[] {
+  const prims = plainAll(PRIM_NAMES);
+  const when: DslCompletionItem = {
+    label: "when",
+    insert: "when word",
+    placeholders: [{ start: 5, end: 9 }],
+  };
+  const on: DslCompletionItem = {
+    label: "on",
+    insert: "on word {\n\n}",
+    placeholders: [{ start: 3, end: 7 }],
+  };
+  const group: DslCompletionItem = {
+    label: "group",
+    insert: "group name = lines 1..1",
+    placeholders: [
+      { start: 6, end: 10 },
+      { start: 19, end: 20 },
+      { start: 22, end: 23 },
+    ],
+  };
+  const use: DslCompletionItem = {
+    label: "use",
+    insert: 'use "name"',
+    placeholders: [{ start: 5, end: 9 }],
+  };
+  switch (block) {
+    case "top":
+      return [
+        {
+          label: "strategy",
+          insert: 'strategy "name" {\n\n}',
+          placeholders: [{ start: 10, end: 14 }],
+        },
+        {
+          label: "playbook",
+          insert: 'playbook "name" for song demo_song {\n\n}',
+          placeholders: [
+            { start: 10, end: 14 },
+            { start: 25, end: 34 },
+          ],
+        },
+      ];
+    case "strategy":
+      return [
+        ...prims,
+        statementCreateItem(),
+        when,
+        on,
+        group,
+        { label: "layout", insert: "layout: " },
+        { label: "target", insert: "target: " },
+        { label: "palette", insert: "palette: " },
+      ];
+    case "playbook":
+      return [
+        {
+          label: "section",
+          insert: "section name, lines 1..1 {\n\n}",
+          placeholders: [
+            { start: 8, end: 12 },
+            { start: 20, end: 21 },
+            { start: 23, end: 24 },
+          ],
+        },
+        use,
+        group,
+        statementCreateItem(),
+        when,
+        on,
+        ...prims,
+      ];
+    case "section":
+      return [...prims, use, statementCreateItem(), when, on, group];
+    case "create":
+      return [...prims, when, on, group];
+    case "on":
+      return [...prims, statementCreateItem(), when, group];
+    default:
+      return [...prims, statementCreateItem(), when, on, group];
+  }
+}
+
+interface Analyzed {
+  items: DslCompletionItem[];
+  from: number;
+  to: number;
+  /** Text before the caret inside the token being completed. */
+  prefix: string;
+  /** The whole token being completed (== prefix unless mid-token). */
+  full: string;
+}
+
+function analyze(
+  source: string,
+  caret: number,
+  env: DslNameEnv,
+): Analyzed | null {
+  const decl = scanDeclarations(source);
+  const toks = scanDsl(source);
+
+  // Caret inside a number: numbers have no completions.
+  for (const t of toks) {
+    if (t.t === "num" && caret > t.start && caret <= t.end) return null;
+  }
+
+  // Caret inside a string: only a `use "…"` name completes.
+  for (const t of toks) {
+    if (t.t !== "str") continue;
+    const quote = source[t.start];
+    const terminated =
+      t.end - t.start >= 2 && source[t.end - 1] === quote;
+    const inside =
+      caret > t.start && (terminated ? caret < t.end : caret <= t.end);
+    if (!inside) continue;
+    const contentFrom = t.start + 1;
+    const contentTo = terminated ? t.end - 1 : t.end;
+    const stmt = statementBefore(toks, t.start);
+    const last = stmt.stmt[stmt.stmt.length - 1];
+    if (last?.t === "id" && last.l === "use") {
+      return {
+        items: useNameItems(env, decl, false),
+        from: contentFrom,
+        to: contentTo,
+        prefix: source.slice(contentFrom, caret),
+        full: source.slice(contentFrom, contentTo),
+      };
+    }
+    return null;
+  }
+
+  // The word token at the caret.
+  const isWordChar = (c: string | undefined) =>
+    c !== undefined && /[A-Za-z0-9_-]/.test(c);
+  let from = caret;
+  while (from > 0 && isWordChar(source[from - 1])) from -= 1;
+  let to = caret;
+  while (to < source.length && isWordChar(source[to])) to += 1;
+  const prefix = source.slice(from, caret);
+  const full = source.slice(from, to);
+
+  const ctx = statementBefore(toks, from);
+  const stmt = ctx.stmt;
+  let offer: Offer | null = null;
+  if (stmt.length === 0) {
+    offer = { items: statementItems(ctx.block) };
+  } else {
+    const head = stmt[0]!;
+    if (head.t === "id" && PRIM_NAMES.includes(head.l)) {
+      offer = primMachine(stmt, decl);
+    } else if (head.t === "id") {
+      switch (head.l) {
+        case "when":
+          offer = linkMachine(stmt, decl);
+          break;
+        case "use":
+          offer = useMachine(stmt, env, decl);
+          break;
+        case "create":
+          offer = createMachine(stmt, decl);
+          break;
+        case "section":
+          offer =
+            stmt.length === 3 && stmt[2]!.v === ","
+              ? { items: rangeItems() }
+              : null;
+          break;
+        case "group":
+          offer =
+            (stmt.length === 3 && stmt[2]!.v === "=") ||
+            stmt[stmt.length - 1]!.v === ","
+              ? { items: rangeItems() }
+              : null;
+          break;
+        case "on": {
+          if (stmt.length === 1) offer = { items: targetItems(decl) };
+          else {
+            const r = targetMachine(stmt, 1, decl);
+            offer = r.s === "want" ? { items: r.items } : null;
+          }
+          break;
+        }
+        case "layout":
+          offer =
+            stmt.length === 2 && stmt[1]!.v === ":"
+              ? { items: plainAll(LAYOUT_NAMES) }
+              : null;
+          break;
+        case "target":
+          offer =
+            stmt.length === 2 && stmt[1]!.v === ":"
+              ? { items: plainAll(GRANULARITY_NAMES) }
+              : null;
+          break;
+        case "palette":
+          offer =
+            stmt.length === 2 && stmt[1]!.v === ":"
+              ? { items: colorItems() }
+              : null;
+          break;
+        case "playbook":
+          if (stmt.length === 2 && stmt[1]!.t === "str") {
+            offer = { items: [plain("for")] };
+          } else if (stmt.length === 3 && stmt[2]!.l === "for") {
+            offer = { items: [plain("song")] };
+          } else if (
+            stmt.length === 4 &&
+            stmt[2]!.l === "for" &&
+            stmt[3]!.l === "song"
+          ) {
+            offer = { items: env.songs.map(plain) };
+          }
+          break;
+        default:
+          offer = null;
+      }
+    }
+  }
+  if (!offer || offer.items.length === 0) return null;
+  if (offer.needPrefix && prefix === "") return null;
+  return { items: offer.items, from, to, prefix, full };
+}
+
+/**
+ * Walks the tokens before `limit` tracking the block stack, and
+ * returns the current statement's complete tokens (everything after
+ * the last newline / `{` / `}` boundary), the enclosing block kind,
+ * and the file kind.
+ */
+function statementBefore(
+  toks: ScanTok[],
+  limit: number,
+): { stmt: ScanTok[]; block: string; fileKind: string | null } {
+  const before = toks.filter((t) => t.end <= limit);
+  const frames: string[] = [];
+  let fileKind: string | null = null;
+  let stmtStart = 0;
+  for (let i = 0; i < before.length; i += 1) {
+    const t = before[i]!;
+    if (
+      t.t === "id" &&
+      frames.length === 0 &&
+      fileKind === null &&
+      (t.l === "strategy" || t.l === "playbook")
+    ) {
+      fileKind = t.l;
+    }
+    if (t.t === "sym" && t.v === "{") {
+      const stmtToks = before.slice(stmtStart, i);
+      const first = stmtToks.find((s) => s.t === "id");
+      let frame: string = frames.length === 0 ? (fileKind ?? "block") : "block";
+      if (first?.l === "section") frame = "section";
+      else if (first?.l === "create") frame = "create";
+      else if (first?.l === "on") frame = "on";
+      else if (first?.l === "when") {
+        const thenIdx = stmtToks.findIndex((s) => s.l === "then");
+        if (
+          thenIdx >= 0 &&
+          stmtToks.slice(thenIdx + 1).some((s) => s.l === "create")
+        ) {
+          frame = "create";
+        }
+      }
+      frames.push(frame);
+      stmtStart = i + 1;
+    } else if (t.t === "sym" && t.v === "}") {
+      frames.pop();
+      stmtStart = i + 1;
+    } else if (t.t === "nl") {
+      stmtStart = i + 1;
+    }
+  }
+  return {
+    stmt: before.slice(stmtStart),
+    block: frames.length > 0 ? frames[frames.length - 1]! : "top",
+    fileKind,
+  };
+}
+
+/** Damerau–Levenshtein distance (with transposition), for
+ *  "did you mean" near-miss detection. */
+function editDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const d: number[][] = Array.from({ length: m + 1 }, (_, i) =>
+    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
+  );
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i]![j] = Math.min(
+        d[i - 1]![j]! + 1,
+        d[i]![j - 1]! + 1,
+        d[i - 1]![j - 1]! + cost,
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1);
+      }
+    }
+  }
+  return d[m]![n]!;
+}
+
+/**
+ * The popup on offer at a caret position, or null. Completions are
+ * the grammar-valid tokens at that position whose label extends the
+ * typed prefix (a token that is already complete and valid offers
+ * nothing). When no completion matches but the token at the caret is
+ * a near miss of exactly one valid token, the answer is a
+ * correction — "did you mean: opacity?" — instead of a list.
+ */
+export function dslPopupAt(
+  source: string,
+  caret: number,
+  env: DslNameEnv,
+): DslPopup | null {
+  const a = analyze(source, caret, env);
+  if (!a) return null;
+  const midToken = caret < a.to;
+  if (!midToken) {
+    const lower = a.prefix.toLowerCase();
+    const filtered = a.items
+      .filter(
+        (it) =>
+          it.label.toLowerCase().startsWith(lower) &&
+          it.label.toLowerCase() !== lower,
+      )
+      .slice(0, 12);
+    if (filtered.length > 0) {
+      return { kind: "complete", from: a.from, to: a.to, items: filtered };
+    }
+  }
+  // Correction: the token at the caret is invalid here but close to
+  // exactly one valid token.
+  const word = a.full;
+  if (word.length >= 2) {
+    const maxDist = word.length >= 5 ? 2 : 1;
+    let best: string | null = null;
+    let bestDist = Infinity;
+    let ties = 0;
+    for (const it of a.items) {
+      const dist = editDistance(word.toLowerCase(), it.label.toLowerCase());
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = it.label;
+        ties = 1;
+      } else if (dist === bestDist) {
+        ties += 1;
+      }
+    }
+    if (best !== null && bestDist >= 1 && bestDist <= maxDist && ties === 1) {
+      return { kind: "correction", from: a.from, to: a.to, suggestion: best };
+    }
+  }
+  return null;
+}
+
+export interface DslNumberSpan {
+  /** Span of the whole literal, unit included. */
+  start: number;
+  end: number;
+  /** The literal's numeric value (fractions computed; % NOT divided —
+   *  a 50% literal has value 50 and unit "%", so stepping it goes
+   *  50 -> 51 in its own terms). */
+  value: number;
+  unit: string | null;
+  /** Decimal places in the written literal — a decimal's step unit
+   *  is 10^-decimals (0.35 steps by 0.01, 2.4 by 0.1, 50 by 1). */
+  decimals: number;
+  /** True when the literal was written as a fraction (1/2). */
+  fraction: boolean;
+  /** How the literal was written: a decimal, a fraction, or a
+   *  percentage. Stepping follows the form. */
+  form: "decimal" | "fraction" | "percent";
+  /** The literal's exact value as a rational, reduced (for a
+   *  percentage, the value in points: 50% -> 50/1, 12.5% -> 25/2). */
+  rnum: number;
+  rden: number;
+  /** A fraction literal's step unit as a rational: 1 over the
+   *  denominator AS WRITTEN (1/8 steps by 1/8, even once the display
+   *  reduces to 1/4). 0/1 for the other forms. */
+  unitNum: number;
+  unitDen: number;
+}
+
+function spanFromParts(
+  start: number,
+  end: number,
+  text: string,
+  value: number,
+  unit: string | null,
+): DslNumberSpan {
+  const numText = unit ? text.slice(0, text.length - unit.length) : text;
+  const fraction = numText.includes("/");
+  const dot = numText.indexOf(".");
+  const decimals = fraction ? 2 : dot >= 0 ? numText.length - dot - 1 : 0;
+  const form: DslNumberSpan["form"] =
+    unit === "%" ? "percent" : fraction ? "fraction" : "decimal";
+  const lit = parseNumberLiteral(numText);
+  let unitNum = 0;
+  let unitDen = 1;
+  if (lit.frac) {
+    // The step unit is 1 over the denominator as written: for
+    // "1/8" that's 1/8; for "1.5/2" the denominator's value is 2,
+    // so the unit is 1/2.
+    const den = decimalRational(numText.slice(numText.indexOf("/") + 1));
+    if (den.n !== 0) {
+      const u = makeRational(den.d, den.n);
+      unitNum = u.num;
+      unitDen = u.den;
+    }
+  }
+  return {
+    start, end, value, unit, decimals, fraction, form,
+    rnum: lit.rnum, rden: lit.rden, unitNum, unitDen,
+  };
+}
+
+/**
+ * The numeric literal under the caret (the caret may sit anywhere
+ * inside it, or directly at either edge), or null. Uses the real
+ * lexer, so numbers inside strings and comments don't count; if the
+ * source doesn't lex (mid-edit), a regex fallback covers the common
+ * case.
+ */
+export function numberSpanAt(
+  source: string,
+  caret: number,
+): DslNumberSpan | null {
+  try {
+    const toks = tokenizeDsl(source);
+    for (const t of toks) {
+      if (t.type === "NUMBER" && caret >= t.start && caret <= t.end) {
+        return spanFromParts(
+          t.start,
+          t.end,
+          source.slice(t.start, t.end),
+          t.num,
+          t.unit,
+        );
+      }
+    }
+    return null;
+  } catch {
+    const re =
+      /[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:\/(?:\d+(?:\.\d+)?|\.\d+))?(?:ms|deg|px|s|%)?/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(source)) !== null) {
+      const start = m.index;
+      const end = start + m[0].length;
+      if (caret < start) break;
+      if (caret <= end) {
+        const unitM = /(ms|deg|px|s|%)$/.exec(m[0]);
+        const unit = unitM ? unitM[0] : null;
+        const numText = unit ? m[0].slice(0, m[0].length - unit.length) : m[0];
+        let value = parseFloat(numText);
+        const slash = numText.indexOf("/");
+        if (slash >= 0) {
+          const den = parseFloat(numText.slice(slash + 1));
+          if (den !== 0) value = parseFloat(numText.slice(0, slash)) / den;
+        }
+        return spanFromParts(start, end, m[0], value, unit);
+      }
+    }
+    return null;
+  }
+}
