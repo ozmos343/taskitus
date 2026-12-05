@@ -104,6 +104,8 @@ const pieces = [
   extractFn(mainJs, "scrollTopForItem"),
   extractFn(mainJs, "moveCompletionSel"),
   extractFn(mainJs, "stepNumText"),
+  extractFn(mainJs, "reduceFraction"),
+  extractFn(mainJs, "gcd"),
   extractFn(mainJs, "findNumberAt"),
   extractFn(mainJs, "numberSpanAtCaret"),
   extractFn(mainJs, "nudgeAtCaret"),
@@ -273,7 +275,13 @@ check("nudge decimal down by 0.01", n.handled && n.text === "layer ghost_ascii p
 n = nudge("layer ghost_ascii palette dense dim 35%", 37, 1, false);
 check("nudge percent up by 1 point", n.handled && n.text === "layer ghost_ascii palette dense dim 36%", n.text);
 n = nudge("layer ghost_ascii palette dense dim 1/4", 38, 1, false);
-check("nudge fraction up by 1/4", n.handled && n.text === "layer ghost_ascii palette dense dim 2/4", n.text);
+check("nudge fraction up by 1/4, reduced to lowest terms", n.handled && n.text === "layer ghost_ascii palette dense dim 1/2", n.text);
+n = nudge("layer ghost_ascii palette dense dim 0.5", 38, 1, false);
+check("nudge decimal with one place steps fixed 0.01", n.handled && n.text === "layer ghost_ascii palette dense dim 0.51", n.text);
+n = nudge("layer ghost_ascii palette dense dim 0.35", 38, 1, true);
+check("nudge decimal with shift steps 0.1", n.handled && n.text === "layer ghost_ascii palette dense dim 0.45", n.text);
+n = nudge("layer ghost_ascii palette dense dim 0.4", 37, 1, false);
+check("nudge decimal 0.4 steps 0.01, not 0.1", n.handled && n.text === "layer ghost_ascii palette dense dim 0.41", n.text);
 n = nudge("layer scanline bands 12", 22, 1, true);
 check("nudge int with shift x10", n.handled && n.text === "layer scanline bands 22", n.text);
 // the range limits come from the live registry (the range audit
@@ -302,12 +310,21 @@ check("nudge on .. steps both range ends", n.handled && n.text === "layer scanli
 n = nudge("layer scanline bands 8..24", "layer scanline bands 8..24".indexOf("..") + 1, 1, true);
 check("nudge on .. with shift x10, top end clamps", n.handled && n.text === "layer scanline bands 18.." + Math.min(34, bandsMax), n.text);
 n = nudge("layer feedback decay 1/4..3/4", "layer feedback decay 1/4..3/4".indexOf("..") + 1, 1, false);
-check("nudge on .. with fractions, top end clamps", n.handled && n.text === "layer feedback decay 2/4.." + Math.floor(regRange("feedback", "decay")[1] * 4 + 1e-9) + "/4", n.text);
+function reduceFd(n, d) { const g = (a, b) => b === 0 ? a : g(b, a % b); const gg = g(Math.abs(n), d); return (n / gg) + "/" + (d / gg); }
+check("nudge on .. with fractions, top end clamps, both ends reduced",
+  n.handled && n.text === "layer feedback decay " + reduceFd(2, 4) + ".." + reduceFd(Math.floor(regRange("feedback", "decay")[1] * 4 + 1e-9), 4), n.text);
 
 // 7. stepNumText — the single step the keys and the spinner share
 check("stepNumText decimal", stepNumText("0.35", 1, false, null) === "0.36", String(stepNumText("0.35", 1, false, null)));
+check("stepNumText decimal with one place steps fixed 0.01", stepNumText("0.5", 1, false, null) === "0.51", String(stepNumText("0.5", 1, false, null)));
+check("stepNumText decimal 2.4 steps 0.01, not 0.1", stepNumText("2.4", 1, false, null) === "2.41", String(stepNumText("2.4", 1, false, null)));
+check("stepNumText decimal with shift steps 0.1", stepNumText("0.35", 1, true, null) === "0.45", String(stepNumText("0.35", 1, true, null)));
 check("stepNumText percent", stepNumText("35%", 1, false, [0, 100]) === "36%", String(stepNumText("35%", 1, false, [0, 100])));
-check("stepNumText fraction", stepNumText("1/4", 1, false, null) === "2/4", String(stepNumText("1/4", 1, false, null)));
+check("stepNumText fraction reduces to lowest terms", stepNumText("1/4", 1, false, null) === "1/2", String(stepNumText("1/4", 1, false, null)));
+check("stepNumText fraction 2/8 up stays reduced", stepNumText("2/8", 1, false, null) === "3/8", String(stepNumText("2/8", 1, false, null)));
+check("stepNumText fraction down to zero is 0/1", stepNumText("1/2", -1, false, null) === "0/1", String(stepNumText("1/2", -1, false, null)));
+check("stepNumText fraction 4/4 reduces to 1/1", stepNumText("3/4", 1, false, [0, 1]) === "1/1", String(stepNumText("3/4", 1, false, [0, 1])));
+check("stepNumText fraction with zero denominator is null", stepNumText("1/0", 1, false, null) === null, String(stepNumText("1/0", 1, false, null)));
 check("stepNumText px", stepNumText("10px", -1, false, null) === "9px", String(stepNumText("10px", -1, false, null)));
 check("stepNumText at boundary is null", stepNumText("30", 1, false, [2, 30]) === null, String(stepNumText("30", 1, false, [2, 30])));
 check("stepNumText clamps into range", stepNumText("0.07", -1, false, [0.005, 0.06]) === "0.06", String(stepNumText("0.07", -1, false, [0.005, 0.06])));

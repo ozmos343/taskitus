@@ -220,7 +220,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
             <button id="btnLoadPreset" type="button" title="Load a .glitch preset — or drag &amp; drop one onto this panel">Load .glitch…</button>
           </div>
           <div class="panel-body">
-            <p class="hint">This text <em>is</em> your stack — one line per layer, in the engine's own format, so a file saved here runs through the API too. The stack follows the text as you type: a line that parses clean rebuilds the layers panel and the sliders at once, and a broken line leaves the stack exactly as it was until you fix it. Put the caret on a number and a small ▲▼ spinner appears next to it — click it, or use ↑/↓ or +/− on the number, to nudge it (shift steps ×10); the step follows the value as written, so 50% steps a point and 1/8 steps an eighth. You can also drag &amp; drop a <span style="font-family:ui-monospace,monospace">.glitch</span> file onto this panel to load it. The box completes as you type (tab to accept), and the API checks the text as you type.</p>
+            <p class="hint">This text <em>is</em> your stack — one line per layer, in the engine's own format, so a file saved here runs through the API too. The stack follows the text as you type: a line that parses clean rebuilds the layers panel and the sliders at once, and a broken line leaves the stack exactly as it was until you fix it. Put the caret on a number and a small ▲▼ spinner appears next to it — click it, or use ↑/↓ or +/− on the number, to nudge it (shift steps ×10); decimals step 0.01, 50% steps a point and 1/8 steps an eighth, reduced to lowest terms. You can also drag &amp; drop a <span style="font-family:ui-monospace,monospace">.glitch</span> file onto this panel to load it. The box completes as you type (tab to accept), and the API checks the text as you type.</p>
             <div class="dsl-editor" id="dslEditorWrap">
               <pre id="dslHighlight" aria-hidden="true"></pre>
               <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text"></textarea>
@@ -2359,13 +2359,29 @@ function acceptCompletion(item) {
   if (reopen) showCompletion(true);
 }
 
+/* a fraction in lowest terms, sign on the numerator. 0/anything
+   is 0/1; a zero denominator cannot step and returns null. */
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+function reduceFraction(num, den) {
+  if (den === 0) return null;
+  if (den < 0) { num = -num; den = -den; }
+  if (num === 0) return "0/1";
+  const g = gcd(Math.abs(num), den);
+  return (num / g) + "/" + (den / g);
+}
+
 /* ----- nudging: arrow keys / + / - / spinner on a number -----
    one step of one numeric token, in the form it was written:
-   50% steps a point, 0.35 steps 0.01, 1/8 steps an eighth, 10px
-   steps 1. returns the new text, or null when the step changes
-   nothing (already at the range boundary). the keyboard, the +/-
-   keys and the spinner all go through this one function, so the
-   step, the shift ×10 and the range clamp can never drift apart. */
+   50% steps a point, 0.35 steps 0.01, 1/8 steps an eighth and
+   reduces to lowest terms (1/8 up is 1/4, not 2/8), 10px steps 1.
+   the decimal step is fixed at 0.01 (shift 0.1) whatever the
+   written precision — 2.4 steps 0.01, not 0.1 — and the output
+   keeps at least two decimal places so the step can show (0.5
+   steps to 0.51, not back to 0.5). returns the new text, or null
+   when the step changes nothing (already at the range boundary).
+   the keyboard, the +/- keys and the spinner all go through this
+   one function, so the step, the shift ×10 and the range clamp
+   can never drift apart. */
 function stepNumText(text, dir, times10, range) {
   const frac = text.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
   if (frac) {
@@ -2373,16 +2389,22 @@ function stepNumText(text, dir, times10, range) {
     let next = num + dir * (times10 ? 10 : 1);
     if (range) next = Math.max(Math.ceil(range[0] * den - 1e-9), Math.min(Math.floor(range[1] * den + 1e-9), next));
     if (next === num) return null;
-    return next + "/" + den;
+    return reduceFraction(next, den);
   }
   const isPercent = text.endsWith("%");
+  const hasDot = text.indexOf(".") >= 0;
   const dec = (text.split(".")[1] || "").replace(/[%px]/g, "").length;
-  const step = Math.pow(10, -dec) * (times10 ? 10 : 1);
+  /* the step: percents move a point, decimals move a fixed 0.01
+     (shift 0.1), integers and px move 1 (shift 10). */
+  let step, outDec;
+  if (isPercent) { step = times10 ? 10 : 1; outDec = dec; }
+  else if (hasDot) { step = times10 ? 0.1 : 0.01; outDec = Math.max(dec, 2); }
+  else { step = times10 ? 10 : 1; outDec = 0; }
   const cur = parseFloat(text);
-  let next = parseFloat((cur + dir * step).toFixed(dec));
+  let next = parseFloat((cur + dir * step).toFixed(outDec));
   if (range) next = Math.min(range[1], Math.max(range[0], next));
   if (next === cur) return null;
-  let out = dec ? next.toFixed(dec) : String(Math.round(next));
+  let out = outDec ? next.toFixed(outDec) : String(Math.round(next));
   if (isPercent) out += "%";
   else if (text.endsWith("px")) out += "px";
   return out;
