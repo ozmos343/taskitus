@@ -74,6 +74,12 @@ const pieces = [
   extractFn(mainJs, "touchParam"),
   extractFn(mainJs, "parseNumToken"),
   extractFn(mainJs, "parseValueToken"),
+  extractFn(mainJs, "tokenizeDslLine"),
+  extractFn(mainJs, "logicalDslLines"),
+  extractFn(mainJs, "sliceParenText"),
+  extractFn(mainJs, "scanParenPairs"),
+  extractFn(mainJs, "singleParam"),
+  extractFn(mainJs, "bareValuePlausible"),
   extractFn(mainJs, "parseDSL"),
   extractFn(mainJs, "parseDslLine"),
   extractFn(mainJs, "lookupName"),
@@ -90,6 +96,9 @@ const pieces = [
   extractFn(mainJs, "refDefinition"),
   extractFn(mainJs, "syncAliasArgs"),
   extractFn(mainJs, "aliasParamToken"),
+  extractFn(mainJs, "fadeParts"),
+  extractFn(mainJs, "paramValueText"),
+  extractFn(mainJs, "parenSetValue"),
   extractFn(mainJs, "layerToLine"),
   extractFn(mainJs, "stackToDSL"),
   extractFn(mainJs, "resolveAllRanges"),
@@ -311,8 +320,10 @@ check("serialiser preserves written form", stackToDSL().trim() === "layer channe
 // 3. errors
 t = parseDSL("layer nosuchfx bands 3\n", 343);
 check("unknown effect errors", t.errors.length === 1 && /unknown effect/.test(t.errors[0]), t.errors.join(";"));
-t = parseDSL("scanline bands 3\n", 343);
-check("bare effect gets the layer hint", t.errors.length === 1 && /a layer line reads/.test(t.errors[0]), t.errors.join(";"));
+t = parseOk("scanline bands 3\n");
+check("bare effect line is a layer (keyword optional)", t.ok && t.p.layers.length === 1 && t.p.layers[0].fx === "scanline" && t.p.layers[0].layerKeyword === false, JSON.stringify(t.p.errors));
+state.layers = t.p.layers;
+check("bare layer serialises without the keyword", stackToDSL().trim() === "scanline bands 3", stackToDSL());
 t = parseDSL("layer scanline bands 3 fade nosuchblend\n", 343);
 check("unknown blend errors", t.errors.length === 1 && /unknown blend/.test(t.errors[0]), t.errors.join(";"));
 t = parseDSL("use grain\n", 343);
@@ -1490,6 +1501,83 @@ stubEl.value = "layer blur";
 stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
 const strip27 = docStripHtml(describeAtCaret(), false, true);
 check("arg rows carry their effect in data-fx", strip27.includes('data-fx="blur"') && strip27.includes('data-param="radius"'), strip27.slice(0, 200));
+
+
+// 28. paren form + layer-optional (Dec 5, 2026) — the frontend parser
+// mirrors dsl.py: parenthesised filters, keyword-less blends, bare
+// values, shadowing, and the verbatim paren serialiser.
+t = parseOk("blur(radius: 8)\n");
+check("paren filter parses", t.ok && t.p.layers[0].form === "paren" && t.p.layers[0].parenText === "radius: 8" && t.p.layers[0].params.radius.v === 8, JSON.stringify(t.p.errors));
+check("paren value span recorded", t.p.layers[0].parenSpans.radius.start === 8 && t.p.layers[0].parenSpans.radius.end === 9, JSON.stringify(t.p.layers[0].parenSpans));
+state.layers = t.p.layers;
+check("paren filter serialises verbatim", stackToDSL().trim() === "blur(radius: 8)", stackToDSL());
+t = parseOk("blur(radius: 8) normal 50%\n");
+check("keyword-less blend after paren", t.ok && t.p.layers[0].fadeWord === "" && t.p.layers[0].blend === "normal" && t.p.layers[0].opacity === 0.5, JSON.stringify(t.p.errors));
+state.layers = t.p.layers;
+check("keyword-less blend serialises bare", stackToDSL().trim() === "blur(radius: 8) normal 50%", stackToDSL());
+t = parseOk("blur(radius: 8) fade overlay 60%\n");
+check("fade word after paren kept", t.ok && t.p.layers[0].fadeWord === "fade" && t.p.layers[0].blend === "overlay", JSON.stringify(t.p.errors));
+t = parseOk("blur(radius: 8) as soft\n");
+check("as after paren", t.ok && t.p.layers[0].name === "soft", JSON.stringify(t.p.errors));
+t = parseOk("soft as blur(radius: 8)\n");
+check("name-first paren", t.ok && t.p.layers[0].name === "soft" && t.p.layers[0].nameFirst, JSON.stringify(t.p.errors));
+t = parseOk("blur(\n  mode: gaussian,\n  radius: 8\n)\n");
+check("multi-line paren parses", t.ok && t.p.layers[0].params.mode.v === "gaussian" && t.p.layers[0].params.radius.v === 8, JSON.stringify(t.p.errors));
+state.layers = t.p.layers;
+check("multi-line paren round-trips verbatim", stackToDSL().trim() === "blur(\n  mode: gaussian,\n  radius: 8\n)", stackToDSL());
+t = parseOk("blur()\n");
+check("empty parens valid", t.ok && t.p.layers[0].form === "paren" && t.p.layers[0].parenText === "", JSON.stringify(t.p.errors));
+t = parseOk("blur(radius: 8, mode: gaussian)\n");
+check("comma-separated pairs", t.ok && t.p.layers[0].params.mode.v === "gaussian", JSON.stringify(t.p.errors));
+t = parseDSL("blur(radius: 8 mode: gaussian)\n", 343);
+check("missing separator errors", t.errors.length === 1 && /need a comma or a newline/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("blur(radius: 8\n", 343);
+check("unclosed paren errors", t.errors.length === 1 && /missing its closing/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("blur radius 8)\n", 343);
+check("stray close paren errors", t.errors.length === 1 && /without a filter to close/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("blur(radius 8)\n", 343);
+check("missing colon errors", t.errors.length === 1 && /needs a ':' after it/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("blur radius: 8\n", 343);
+check("colon outside parens errors", t.errors.length === 1 && /has no meaning outside/.test(t.errors[0]), t.errors.join(";"));
+t = parseDSL("blur(8)\n", 343);
+check("value where a name belongs errors", t.errors.length === 1 && /expected a parameter name/.test(t.errors[0]), t.errors.join(";"));
+t = parseOk("mirror vertical\n");
+check("bare enum value", t.ok && t.p.layers[0].bareParam === "axis" && t.p.layers[0].params.axis.v === "vertical", JSON.stringify(t.p.errors));
+state.layers = t.p.layers;
+check("bare value serialises bare", stackToDSL().trim() === "mirror vertical", stackToDSL());
+t = parseOk("pixelate 12\n");
+check("bare numeric value", t.ok && t.p.layers[0].bareParam === "size" && t.p.layers[0].params.size.v === 12, JSON.stringify(t.p.errors));
+t = parseDSL("blur 8\n", 343);
+check("bare value on a multi-param effect errors", t.errors.length === 1 && /needs a value/.test(t.errors[0]), t.errors.join(";"));
+t = parseOk("mirror verticall\n");
+check("bare near-miss is a value attempt", t.ok && t.p.layers[0].bareParam === "axis", JSON.stringify(t.p.errors));
+t = parseOk("alias softblur blur(radius: ?)\nsoftblur 12\n");
+check("alias def in paren form", t.ok && t.p.definitions.length === 1 && t.p.definitions[0].placeholders.length === 1 && t.p.layers[0].aliasName === "softblur", JSON.stringify(t.p.errors));
+t = parseOk("block celshade {\n  edges(mode: sobel, threshold: ?)\n  invert\n  blur(mode: gaussian, radius: 8)\n}\ncelshade 30%\n");
+check("block with paren layers + placeholder", t.ok && t.p.definitions[0].placeholders.length === 1 && t.p.layers[0].blockRef === "celshade", JSON.stringify(t.p.errors));
+t = parseOk("alias mirror pixelate size ?\nmirror 12\n");
+check("shadowing: definition wins + warning", t.ok && t.p.warnings.length === 1 && /definition wins/.test(t.p.warnings[0]) && t.p.layers[0].aliasName === "mirror", JSON.stringify(t.p.errors) + " " + JSON.stringify(t.p.warnings));
+t = parseOk("alias mirror pixelate size ?\nlayer mirror vertical\n");
+check("shadowing escape hatch: layer keyword is the effect", t.ok && t.p.warnings.length === 0 && t.p.layers[0].fx === "mirror" && t.p.layers[0].bareParam === "axis", JSON.stringify(t.p.errors));
+t = parseDSL(Array.from({ length: 21 }, () => "blur(radius: 8)").join("\n") + "\n", 343);
+check("21 paren layers errors (20 cap)", t.errors.length === 1 && /more than 20/.test(t.errors[0]), t.errors.join(";"));
+t = parseOk("blur(radius: 8)\n");
+const pl = t.p.layers[0];
+pl.params.radius.v = 12; pl.params.radius.raw = null;
+touchParam(pl, "radius");
+check("paren slider edit rewrites only the value", pl.parenText === "radius: 12", pl.parenText);
+state.layers = [pl];
+check("paren slider edit serialises", stackToDSL().trim() === "blur(radius: 12)", stackToDSL());
+t = parseOk("blur(radius: 8)\n");
+const pl2 = t.p.layers[0];
+pl2.params.angle = { v: 30, range: null, set: true, raw: null, unit: null };
+touchParam(pl2, "angle");
+check("paren edit appends a missing param", pl2.parenText === "radius: 8, angle: 30", pl2.parenText);
+t = parseOk("blur(\n  radius: 8\n)\n");
+const pl3 = t.p.layers[0];
+pl3.params.angle = { v: 30, range: null, set: true, raw: null, unit: null };
+touchParam(pl3, "angle");
+check("paren edit appends a line in a multi-line paren", pl3.parenText === "\n  radius: 8,\n  angle: 30\n", JSON.stringify(pl3.parenText));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

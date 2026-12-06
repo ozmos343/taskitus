@@ -564,19 +564,23 @@ function newLayer(fx) {
   const params = {};
   const spec = fxSpec(fx);
   for (const sp of (spec ? spec.params : [])) params[sp.k] = defaultStored(sp);
-  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: null, blockRef: null, blockArgs: null, aliasName: null, aliasForm: null, aliasArgs: null, layerRef: null, refFx: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: 1 };
+  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: null, blockRef: null, blockArgs: null, aliasName: null, aliasForm: null, aliasArgs: null, layerRef: null, refFx: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: 1, form: "flat", parenText: null, parenSpans: null, layerKeyword: true, bareParam: null, startLine: null, endLine: null };
 }
 function cloneLayer(l) {
   const c = newLayer(l.fx);
   c.params = JSON.parse(JSON.stringify(l.params));
   c.extra = Object.assign({}, l.extra);
   c.blend = l.blend; c.opacity = l.opacity; c.on = l.on;
-  c.name = l.name; c.nameFirst = l.nameFirst; c.opacityRaw = l.opacityRaw; c.blendWritten = l.blendWritten; c.fadeWord = l.fadeWord || "blend";
+  c.name = l.name; c.nameFirst = l.nameFirst; c.opacityRaw = l.opacityRaw; c.blendWritten = l.blendWritten; c.fadeWord = l.fadeWord === undefined ? "blend" : l.fadeWord;
   c.paramOrder = (l.paramOrder || []).slice();
   c.blockRef = l.blockRef || null; c.blockArgs = l.blockArgs || null;
   c.aliasName = l.aliasName || null; c.aliasForm = l.aliasForm || null;
   c.aliasArgs = l.aliasArgs ? JSON.parse(JSON.stringify(l.aliasArgs)) : null;
   c.layerRef = l.layerRef || null; c.refFx = l.refFx || null;
+  c.form = l.form || "flat"; c.parenText = l.parenText || null;
+  c.parenSpans = l.parenSpans ? JSON.parse(JSON.stringify(l.parenSpans)) : null;
+  c.layerKeyword = l.layerKeyword !== false; c.bareParam = l.bareParam || null;
+  c.startLine = null; c.endLine = null; // the next parse re-derives the span
   c.expanded = l.expanded || 1;
   return c;
 }
@@ -591,6 +595,74 @@ function touchParam(layer, k) {
   if (!layer.paramOrder) layer.paramOrder = [];
   if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
   if (layer.aliasName && layer.aliasForm === "bare") syncAliasArgs(layer, k);
+  /* a panel edit to a parenthesised layer rewrites only the
+     changed value inside the paren text (parenSetValue) — the
+     serialiser re-emits parenText verbatim, so without this the
+     edit would be lost. */
+  if (layer.form === "paren") parenSetValue(layer, k);
+}
+
+/* the current value of one parameter, as a written token — the
+   same rule the serialiser uses (a raw token when the sliders
+   never touched it, else the value plain, degrees back to
+   degrees). for a parameter the panel is editing, raw is already
+   cleared, so this is the new text. */
+function paramValueText(layer, k) {
+  const st = layer.params[k];
+  if (!st) return null;
+  const spec = fxSpec(layer.fx);
+  const sp = spec && spec.params.find((p) => p.k === k);
+  if (st.range) {
+    const r = sp && sp.unit === "deg" ? st.range.map((x) => x * Math.PI / 180) : st.range;
+    return st.raw || (fmtNum(r[0]) + ".." + fmtNum(r[1]));
+  }
+  if (st.v === null || st.v === undefined) return null;
+  if (st.raw) return st.raw;
+  const v = sp && sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
+  return typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v);
+}
+
+/* a panel edit to a parenthesised layer rewrites only the changed
+   parameter's value inside the paren text — at the span recorded
+   at parse time — never reformats the whole span. a parameter
+   that was not in the parens is appended (`, name: value`, or a
+   new line when the paren spans lines). text defaults to the
+   parameter's current written token. */
+function parenSetValue(layer, k, text) {
+  if (layer.form !== "paren" || layer.parenText === null || layer.parenText === undefined) return;
+  if (text === undefined || text === null) text = paramValueText(layer, k);
+  if (text === null || text === undefined) return;
+  const spans = layer.parenSpans || {};
+  /* the palette mode is written `mode: <v>` in the parens, while
+     the panel edits it as the palette_mode parameter — the mode
+     pair IS the palette mode in written form. */
+  const spanKey = spans[k] ? k : (k === "palette_mode" && spans["mode"] ? "mode" : null);
+  const span = spanKey ? spans[spanKey] : null;
+  if (span) {
+    layer.parenText = layer.parenText.slice(0, span.start) + text + layer.parenText.slice(span.end);
+    const d = text.length - (span.end - span.start);
+    for (const key of Object.keys(spans)) {
+      if (key !== spanKey && spans[key].start > span.start) { spans[key].start += d; spans[key].end += d; }
+    }
+    spans[spanKey] = { start: span.start, end: span.start + text.length };
+    return;
+  }
+  // not in the parens yet: append the pair.
+  const inner = layer.parenText;
+  let insert, at, prefix;
+  if (inner === "") { insert = k + ": " + text; at = 0; prefix = k + ": "; }
+  else if (inner.endsWith("\n")) {
+    const lines = inner.slice(0, -1).split("\n");
+    const last = lines[lines.length - 1];
+    const indent = (last.match(/^\s*/) || [""])[0];
+    prefix = ",\n" + indent + k + ": ";
+    insert = prefix + text;
+    at = inner.length - 1;
+  } else if (inner.endsWith(",")) { insert = " " + k + ": " + text; at = inner.length; prefix = " " + k + ": "; }
+  else { insert = ", " + k + ": " + text; at = inner.length; prefix = ", " + k + ": "; }
+  layer.parenText = inner.slice(0, at) + insert + inner.slice(at);
+  spans[k] = { start: at + prefix.length, end: at + prefix.length + text.length };
+  layer.parenSpans = spans;
 }
 
 /* the current value of one alias parameter, as a written token —
@@ -672,8 +744,19 @@ function parseValueToken(tok, rng) {
    use <name> / use preset <name>
    blank lines and # comments are ignored. a use counts toward the
    20-layer cap as the layers it expands to. */
-/* the DSL, one line per layer:
+/* the DSL, one line per layer (a multi-line parenthesised filter
+   is one logical line, one layer):
    layer <effect> <param> <value> ... [as <name>] [fade <blend> [<opacity>]]
+   <effect> <param> <value> ...              (the `layer` keyword is optional)
+   <effect>(<param>: <value>, ...) [as <name>] [<blend> [<opacity>]]
+                                              (a parenthesised filter — pairs
+                                              are `name: value`, separated by
+                                              a comma, a newline, or both,
+                                              never neither; the blend after
+                                              the closing paren needs no
+                                              keyword)
+   <effect> <value>                          (a bare value, only when the
+                                              effect has exactly one param)
    layer <name> as <effect> <param> <value> ...
    layer <alias> <param> <value> ...        (the alias layer form)
    use <name> / use preset <name>
@@ -684,22 +767,162 @@ function parseValueToken(tok, rng) {
    toward the 20-layer cap; a block reference counts the layers
    its expansion produces. a ? value only ever appears inside a
    definition — it is a placeholder the reference line must fill. */
+/* the paren-form delimiters: ( ) , : split off wherever they
+   appear, so `blur(radius: 8)` tokenizes as blur ( radius : 8 ).
+   returns {toks, cols} — cols[i] is the 1-based column of toks[i]
+   on its physical line. */
+function tokenizeDslLine(raw) {
+  const toks = [], cols = [];
+  const re = /\(|\)|,|:|[^\s(),:]+/g;
+  let m;
+  while ((m = re.exec(raw))) { toks.push(m[0]); cols.push(m.index + 1); }
+  return { toks, cols };
+}
+
+/* group physical lines into logical lines: a line with an
+   unbalanced `(` joins with the following lines until the parens
+   balance (or EOF). returns [{start, raws: [{li, raw}]}] for
+   non-blank, non-comment lines. a lone `}` line is never joined
+   into a paren span — it closes a block, and the unclosed paren
+   is the paren scanner's error, not a swallowed brace. */
+function logicalDslLines(lines) {
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const li = i; const raw = lines[i]; i++;
+    if (!raw.trim() || raw.trim().startsWith("#")) continue;
+    const group = [{ li, raw }];
+    let depth = (raw.match(/\(/g) || []).length - (raw.match(/\)/g) || []).length;
+    while (depth > 0 && i < lines.length) {
+      if (lines[i].trim() === "}") break;
+      const li2 = i; const raw2 = lines[i]; i++;
+      if (!raw2.trim() || raw2.trim().startsWith("#")) continue;
+      group.push({ li: li2, raw: raw2 });
+      depth += (raw2.match(/\(/g) || []).length - (raw2.match(/\)/g) || []).length;
+    }
+    out.push({ start: group[0].li, raws: group });
+  }
+  return out;
+}
+
+/* raw text strictly between two positions: just after the char at
+   (sl, sc) and just before the char at (el, ec). raws is a Map
+   {lineIndex: raw}; columns are 1-based. */
+function sliceParenText(raws, sl, sc, el, ec) {
+  if (sl === el) return (raws.get(sl) || "").slice(sc, ec - 1);
+  const parts = [(raws.get(sl) || "").slice(sc)];
+  for (let ln = sl + 1; ln < el; ln++) parts.push(raws.get(ln) || "");
+  parts.push((raws.get(el) || "").slice(0, ec - 1));
+  return parts.join("\n");
+}
+
+/* scan `name: value` pairs from toks[i] == "(". returns {pairs,
+   next, open, close} or {error}. pairs: [{name, line, col, value,
+   vline, vcol}]. enforces the separator rule: pairs separated by
+   a comma, a newline, or both — never neither. tokLines/tokCols
+   are the parallel line/col arrays for toks; raws is the Map for
+   quoting the offending text. */
+function scanParenPairs(toks, tokLines, tokCols, i, effect, raws) {
+  const openLine = tokLines[i], openCol = tokCols[i];
+  const pairs = [];
+  const n = toks.length;
+  let j = i + 1;
+  let afterSep = true;
+  let lastLine = openLine;
+  const unclosed = () => ({ error: "line " + (openLine + 1) + ": \u201c" + effect + "\u201d is missing its closing ')'" });
+  const IDENT = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
+  while (true) {
+    if (j >= n) return unclosed();
+    const tok = toks[j], tline = tokLines[j], tcol = tokCols[j];
+    if (tok === ")") return { pairs, next: j + 1, open: { line: openLine, col: openCol }, close: { line: tline, col: tcol } };
+    if (tok === ",") {
+      if (afterSep) return { error: "line " + (tline + 1) + ": unexpected ',' in a parenthesised filter" };
+      afterSep = true; lastLine = tline; j++;
+      continue;
+    }
+    if (tok === "(" || tok === ":") return { error: "line " + (tline + 1) + ": expected a parameter name in a parenthesised filter, got '" + tok + "'" };
+    if (!afterSep && tline === lastLine) {
+      const rawLine = raws.get(tline) || "";
+      const closeIdx = rawLine.indexOf(")", tcol - 1);
+      const endCol = closeIdx === -1 ? rawLine.length + 1 : closeIdx + 1;
+      const inner = sliceParenText(raws, openLine, openCol, tline, endCol);
+      return { error: "line " + (tline + 1) + ": pairs inside (...) need a comma or a newline between them \u2014 '" + effect + "(" + inner + ")' has neither" };
+    }
+    if (!IDENT.test(tok)) return { error: "line " + (tline + 1) + ": expected a parameter name in a parenthesised filter, got '" + tok + "'" };
+    const name = tok, nline = tline, ncol = tcol;
+    if (j + 1 >= n) return unclosed();
+    if (toks[j + 1] !== ":") return { error: "line " + (nline + 1) + ": '" + name + "' needs a ':' after it in a parenthesised filter, e.g. '" + name + ": 8'" };
+    if (j + 2 >= n) return unclosed();
+    const vtok = toks[j + 2], vline = tokLines[j + 2], vcol = tokCols[j + 2];
+    if (vtok === "," || vtok === ")" || vtok === ":") return { error: "line " + (nline + 1) + ": parameter '" + name + "' needs a value after it" };
+    pairs.push({ name, line: nline, col: ncol, value: vtok, vline, vcol });
+    lastLine = vline; afterSep = false; j += 3;
+  }
+}
+
+/* the single parameter of an effect, or null — for the bare-value
+   form (`mirror vertical`, `pixelate 12`), which is only allowed
+   when the effect has exactly one parameter. registry first, the
+   bundled FX table as a fallback. */
+function singleParam(effect) {
+  const reg = regEffect(effect);
+  if (reg && Array.isArray(reg.params)) {
+    if (reg.params.length === 1) return reg.params[0].name;
+    return null;
+  }
+  const bundled = FX[effect];
+  if (bundled && bundled.params && bundled.params.length === 1) return bundled.params[0].k;
+  return null;
+}
+
+/* is tok a plausible value for a single parameter? used only by
+   the bare-value branch, to tell a value (`mirror vertical`) from
+   a parameter name or garbage (`blur 8` is not a bare value —
+   blur has three parameters). a `?` is always plausible: inside
+   a definition it is a placeholder. */
+function bareValuePlausible(tok, sp) {
+  if (!sp) return false;
+  if (tok.startsWith("?")) return true;
+  if (sp.type === "bool") return tok === "true" || tok === "false";
+  if (sp.type === "enum" || (sp.options && sp.options.length)) {
+    if (sp.options.indexOf(tok) >= 0) return true;
+    /* a near-miss is still a value attempt (`mirror verticall` is
+       a bad value, not a missing one) — the api validates it. */
+    const head = tok.slice(0, 3);
+    return sp.options.some((o) => o.indexOf(head) === 0 || tok.indexOf(o.slice(0, 3)) === 0);
+  }
+  if (parseNumToken(tok)) return true;
+  if (tok.indexOf("..") >= 0) { const p = tok.split(".."); return !!(parseNumToken(p[0]) && parseNumToken(p[1])); }
+  return false;
+}
+
 function parseDSL(text, seed) {
   const rng = makeRng(seed >>> 0);
-  const layers = [], errors = [], definitions = [];
+  const layers = [], errors = [], warnings = [], definitions = [];
   const names = {};    // layer name -> layer object, top level
   const blocks = {};   // block name -> {placeholders, template, expanded}
   const aliases = {};  // alias name -> {fx, placeholders, params}
   const count = { n: 0 };
   const lines = String(text).split(/\r?\n/);
-  let i = 0;
   const at = (li) => "line " + (li + 1) + ": ";
-  while (i < lines.length) {
-    const raw = lines[i];
-    const li = i; i++;
-    const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    const toks = line.split(/\s+/);
+  /* a line with an unbalanced `(` joins with the following lines
+     until the parens balance — a multi-line parenthesised filter
+     is one logical line, one layer. */
+  const groups = logicalDslLines(lines);
+  let gi = 0;
+  while (gi < groups.length) {
+    const group = groups[gi];
+    const li = group.start;
+    const endLine = group.raws[group.raws.length - 1].li;
+    const raws = new Map(group.raws.map((g) => [g.li, g.raw]));
+    const rawText = group.raws.map((g) => g.raw).join("\n");
+    const toks = [], tokLines = [], tokCols = [];
+    for (const g of group.raws) {
+      const tk = tokenizeDslLine(g.raw);
+      for (let k = 0; k < tk.toks.length; k++) { toks.push(tk.toks[k]); tokLines.push(g.li); tokCols.push(tk.cols[k]); }
+    }
+    gi++;
+    const baseCtx = { names, blocks, aliases, warnings, tokLines, tokCols, raws, rawText };
     if (toks[0] === "block") {
       const bname = toks[1];
       if (!bname || toks[2] !== "{") { errors.push(at(li) + "block needs a name and { after it, e.g. block celshade {"); continue; }
@@ -707,28 +930,33 @@ function parseDSL(text, seed) {
          block (duplicate name, bad body) still consumes its lines,
          so its } never comes back as a stray brace. */
       const body = []; let closed = false;
-      while (i < lines.length) {
-        const braw = lines[i]; const bli = i; i++;
-        const bs = braw.trim();
-        if (!bs || bs.startsWith("#")) continue;
-        if (bs === "}") { closed = true; break; }
-        body.push({ raw: braw, li: bli });
+      while (gi < groups.length) {
+        const g = groups[gi];
+        if (g.raws.length === 1 && g.raws[0].raw.trim() === "}") { closed = true; gi++; break; }
+        body.push(g); gi++;
       }
       if (!closed) { errors.push(at(li) + "block " + bname + " is missing its closing }"); continue; }
       if (!body.length) { errors.push(at(li) + "block " + bname + " has no layers"); continue; }
-      if (names[bname] || blocks[bname] || aliases[bname]) { errors.push(at(li) + "name “" + bname + "” is already defined"); continue; }
+      if (names[bname] || blocks[bname] || aliases[bname]) { errors.push(at(li) + "name \u201c" + bname + "\u201d is already defined"); continue; }
       const sink = [];
       const template = [];
       const localNames = {};
-      const ctx = { names: localNames, fileNames: names, blocks, aliases, sink, inBody: true, count, definingName: bname };
       let bodyOk = true;
-      for (const b of body) {
-        const btoks = b.raw.trim().split(/\s+/);
-        const r = parseDslLine(btoks, b.li, rng, ctx);
+      for (const g of body) {
+        const btoks = [], btokLines = [], btokCols = [];
+        for (const gr of g.raws) {
+          const tk = tokenizeDslLine(gr.raw);
+          for (let k = 0; k < tk.toks.length; k++) { btoks.push(tk.toks[k]); btokLines.push(gr.li); btokCols.push(tk.cols[k]); }
+        }
+        const braws = new Map(g.raws.map((gr) => [gr.li, gr.raw]));
+        const brawText = g.raws.map((gr) => gr.raw).join("\n");
+        const ctx = { names: localNames, fileNames: names, blocks, aliases, sink, inBody: true, count, definingName: bname, warnings, tokLines: btokLines, tokCols: btokCols, raws: braws, rawText: brawText };
+        const r = parseDslLine(btoks, g.start, rng, ctx);
         if (r.error) { errors.push(r.error); bodyOk = false; continue; }
         if (!r.layer) continue;
+        r.layer.startLine = g.start; r.layer.endLine = g.raws[g.raws.length - 1].li;
         if (r.layer.name) {
-          if (localNames[r.layer.name] || names[r.layer.name] || blocks[r.layer.name] || aliases[r.layer.name]) { errors.push(at(b.li) + "name “" + r.layer.name + "” is already defined"); bodyOk = false; continue; }
+          if (localNames[r.layer.name] || names[r.layer.name] || blocks[r.layer.name] || aliases[r.layer.name]) { errors.push(at(g.start) + "name \u201c" + r.layer.name + "\u201d is already defined"); bodyOk = false; continue; }
           localNames[r.layer.name] = r.layer;
         }
         template.push(r.layer);
@@ -736,11 +964,11 @@ function parseDSL(text, seed) {
       if (!bodyOk || !template.length) continue;
       const expanded = template.reduce((n, l) => n + (l.expanded || 1), 0);
       blocks[bname] = { placeholders: sink, template, expanded };
-      definitions.push({ kind: "block", name: bname, line: li + 1, text: [raw, ...body.map((b) => b.raw), "}"].join("\n"), placeholders: sink, expanded, template });
+      definitions.push({ kind: "block", name: bname, line: li + 1, text: [rawText, ...body.map((g) => g.raws.map((gr) => gr.raw).join("\n")), "}"].join("\n"), placeholders: sink, expanded, template });
       continue;
     }
     if (toks[0] === "alias") {
-      const r = parseAliasDef(toks, li, rng, { names, blocks, aliases });
+      const r = parseAliasDef(toks, li, rng, Object.assign({ names, blocks, aliases }, baseCtx));
       if (r.error) { errors.push(r.error); continue; }
       if (r.def) {
         aliases[r.def.name] = { fx: r.def.fx, placeholders: r.def.placeholders, params: r.def.params };
@@ -748,17 +976,18 @@ function parseDSL(text, seed) {
       }
       continue;
     }
-    const ctx = { names, fileNames: names, blocks, aliases, sink: null, inBody: false, count };
+    const ctx = Object.assign({ names, fileNames: names, sink: null, inBody: false, count }, baseCtx);
     const r = parseDslLine(toks, li, rng, ctx);
     if (r.error) { errors.push(r.error); continue; }
     if (!r.layer) continue;
+    r.layer.startLine = li; r.layer.endLine = endLine;
     if (r.layer.name) {
-      if (names[r.layer.name]) { errors.push(at(li) + "layer name “" + r.layer.name + "” is already used"); continue; }
+      if (names[r.layer.name]) { errors.push(at(li) + "layer name \u201c" + r.layer.name + "\u201d is already used"); continue; }
       names[r.layer.name] = r.layer;
     }
     layers.push(r.layer);
   }
-  return { layers, definitions, errors };
+  return { layers, definitions, errors, warnings };
 }
 
 /* one line of DSL -> {layer} or {error}. ctx is the parse context:
@@ -774,12 +1003,30 @@ function parseDslLine(toks, li, rng, ctx) {
   if (first === "alias") return { error: at + "alias definitions live at the top level — move it out of here" };
   if (first === "}") return { error: at + "} without a block to close" };
   if (first !== "layer") {
-    if (isEffect(first)) return { error: at + "“" + first + "” is an effect — a layer line reads `layer " + first + " <param> <value>...`" };
     if (ctx.definingName && first === ctx.definingName) return { error: at + "block " + ctx.definingName + " uses itself, directly or through other blocks" };
+    /* name-first, keyword-less: `soft as blur(radius: 8)` — the
+       name is new, the effect (or alias) follows `as`. */
+    if (toks[1] === "as" && (isEffect(toks[2]) || ctx.aliases[toks[2]])) {
+      ctx.layerKeyword = false;
+      return parseLayerLine(toks, li, rng, ctx);
+    }
     const ref = lookupName(first, ctx);
-    if (ref) return parseReferenceLine(toks, li, rng, ctx, ref);
+    if (ref) {
+      /* shadowing: a bare name that is both an effect and a
+         definition in the file — the file's own definition wins,
+         with a warning; `layer <name> ...` is the escape hatch. */
+      if (isEffect(first) && ctx.warnings) ctx.warnings.push(at + "\u201c" + first + "\u201d is both an effect and a definition in this file — the definition wins; write `layer " + first + " ...` for the effect");
+      return parseReferenceLine(toks, li, rng, ctx, ref);
+    }
+    if (isEffect(first)) {
+      /* a bare line starting with an effect name is a layer — the
+         `layer` keyword is optional. */
+      ctx.layerKeyword = false;
+      return parseLayerLine(toks, li, rng, ctx);
+    }
     return { error: at + "a layer line starts with `layer`, or `use` to re-use a named layer" };
   }
+  ctx.layerKeyword = true;
   return parseLayerLine(toks, li, rng, ctx);
 }
 
@@ -823,16 +1070,15 @@ function parseAliasDef(toks, li, rng, ctx) {
   const at = "line " + (li + 1) + ": ";
   const aname = toks[1], fxName = toks[2];
   if (!aname || !fxName) return { error: at + "alias needs a name and an effect after it, e.g. alias softblur blur mode gaussian radius ?" };
-  if (!isEffect(fxName)) return { error: at + "alias " + aname + " must wrap an effect, got “" + fxName + "”" };
-  if (ctx.names[aname] || ctx.blocks[aname] || ctx.aliases[aname]) return { error: at + "name “" + aname + "” is already defined" };
+  if (!isEffect(fxName)) return { error: at + "alias " + aname + " must wrap an effect, got \u201c" + fxName + "\u201d" };
+  if (ctx.names[aname] || ctx.blocks[aname] || ctx.aliases[aname]) return { error: at + "name \u201c" + aname + "\u201d is already defined" };
   const sink = [];
   const params = {};
   const spec = fxSpec(fxName);
-  for (let j = 3; j < toks.length; j += 2) {
-    const k = toks[j], vraw = toks[j + 1];
-    if (vraw === undefined) return { error: at + "param “" + k + "” needs a value" };
+  const setPair = (k, vraw) => {
+    if (vraw === "," || vraw === ":") return { error: at + "'" + vraw + "' has no meaning outside a parenthesised filter" };
     const sp = spec.params.find((p) => p.k === k);
-    if (!sp) return { error: at + "unknown parameter “" + k + "” on " + fxName };
+    if (!sp) return { error: at + "unknown parameter \u201c" + k + "\u201d on " + fxName };
     if (vraw === "_") return { error: at + "'_' is not a placeholder — use '?'" };
     if (vraw === "?") { sink.push({ name: null, param: k, effect: fxName }); params[k] = { v: null, range: null, set: true, raw: "?", unit: null, placeholder: true }; }
     else if (vraw.startsWith("?")) { sink.push({ name: vraw.slice(1), param: k, effect: fxName }); params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true }; }
@@ -844,8 +1090,28 @@ function parseAliasDef(toks, li, rng, ctx) {
       if (sp.type === "int" && typeof v === "number") v = Math.round(v);
       params[k] = { v, range, set: true, raw: parsed.raw, unit: parsed.unit };
     }
+    return null;
+  };
+  let i = 3;
+  if (toks[3] === "(") {
+    /* parenthesised params: `alias softblur blur(radius: ?)` */
+    const scan = scanParenPairs(toks, ctx.tokLines, ctx.tokCols, 3, fxName, ctx.raws);
+    if (scan.error) return { error: scan.error };
+    for (const pair of scan.pairs) {
+      const err = setPair(pair.name, pair.value);
+      if (err) return err;
+    }
+    i = scan.next;
+    if (i < toks.length) return { error: at + "unexpected text after \u201c" + aname + "\u201d: \u201c" + toks[i] + "\u201d" };
+  } else {
+    for (; i < toks.length; i += 2) {
+      const k = toks[i], vraw = toks[i + 1];
+      if (vraw === undefined) return { error: at + "param \u201c" + k + "\u201d needs a value" };
+      const err = setPair(k, vraw);
+      if (err) return err;
+    }
   }
-  return { def: { kind: "alias", name: aname, line: li + 1, text: toks.join(" "), placeholders: sink, fx: fxName, params } };
+  return { def: { kind: "alias", name: aname, line: li + 1, text: ctx.rawText || toks.join(" "), placeholders: sink, fx: fxName, params } };
 }
 
 /* a bare-name reference line: `<name> [args ...] [fade <blend>
@@ -1081,70 +1347,154 @@ function argsToPairs(alias, args) {
    params fill the alias's placeholders by parameter name. */
 function parseLayerLine(toks, li, rng, ctx) {
   const at = "line " + (li + 1) + ": ";
-  let i = 1, lname = null, nameFirst = false;
-  if (toks[2] === "as") { lname = toks[1]; nameFirst = true; i = 3; }
+  /* the `layer` keyword is optional: a bare line starting with an
+     effect name is a layer too (ctx.layerKeyword is false for
+     those). name-first (`soft as blur ...`) works in both forms. */
+  const keyworded = ctx.layerKeyword !== false;
+  let i = keyworded ? 1 : 0, lname = null, nameFirst = false;
+  if (toks[i + 1] === "as" && (isEffect(toks[i + 2]) || ctx.aliases[toks[i + 2]])) { lname = toks[i]; nameFirst = true; i += 2; }
   const fxName = toks[i];
   if (!fxName) return { error: at + "layer needs an effect name" };
   if (!isEffect(fxName)) {
     if (ctx.aliases[fxName]) return parseAliasLayerLine(toks, i, fxName, lname, nameFirst, li, rng, ctx);
-    if (ctx.blocks[fxName]) return { error: at + "“" + fxName + "” is a block — reference it by its bare name, not as a layer" };
-    return { error: at + "unknown effect “" + fxName + "”" };
+    if (ctx.blocks[fxName]) return { error: at + "\u201c" + fxName + "\u201d is a block — reference it by its bare name, not as a layer" };
+    return { error: at + "unknown effect \u201c" + fxName + "\u201d" };
   }
   i++;
   const layer = newLayer(fxName);
+  layer.layerKeyword = keyworded;
   const spec = fxSpec(fxName);
-  let blendName = "normal", opacityStr = null;
-  while (i < toks.length) {
-    const tok = toks[i];
-    if (tok === "as") {
-      lname = toks[i + 1];
-      if (!lname) { return { error: at + "as needs a layer name" }; }
-      i += 2;
-      continue;
-    }
-    if (tok === "fade" || tok === "blend") {
-      blendName = toks[i + 1];
-      if (!blendName) return { error: at + tok + " needs a blend name" };
-      opacityStr = toks[i + 2] || null;
-      layer.blendWritten = true;
-      layer.fadeWord = tok;
-      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
-        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: fxName });
-      }
-      i = toks.length;
-      continue;
-    }
-    if (tok === "->") return { error: at + "unexpected token '->'" };
-    const k = tok, vraw = toks[i + 1];
-    if (vraw === undefined || vraw === "as" || vraw === "fade" || vraw === "blend") { return { error: at + "param “" + k + "” needs a value" }; }
-    const sp = spec.params.find((p) => p.k === k);
-    if (vraw === "_") return { error: at + "'_' is not a placeholder — use '?'" };
+  let blendName = "normal", opacityStr = null, fadeWord = "blend";
+  let blendWritten = false, seenFade = false;
+  /* one `name value` pair, flat or parenthesised — the pair writer
+     both forms share. tline is the pair's physical line, for errors. */
+  const setPair = (k, vraw, tline) => {
+    const pat = "line " + (tline + 1) + ": ";
+    if (vraw === "," || vraw === ":") return { error: pat + "'" + vraw + "' has no meaning outside a parenthesised filter" };
+    if (vraw === "_") return { error: pat + "'_' is not a placeholder — use '?'" };
     if (vraw.startsWith("?")) {
-      if (!ctx.sink) return { error: at + "“" + vraw + "” is a placeholder — it can only appear inside a block or alias definition" };
+      if (!ctx.sink) return { error: pat + "\u201c" + vraw + "\u201d is a placeholder — it can only appear inside a block or alias definition" };
       const ph = vraw === "?" ? null : vraw.slice(1);
       ctx.sink.push({ name: ph, param: k, effect: fxName });
       if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
       layer.params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true };
-      i += 2;
-      continue;
+      return null;
     }
+    const sp = spec.params.find((p) => p.k === k);
     const parsed = parseValueToken(vraw, rng);
     if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
-    if (!sp) { layer.extra[k] = vraw; i += 2; continue; }
+    if (!sp) { layer.extra[k] = vraw; return null; }
     let v = parsed.v, range = parsed.range;
     if (sp.unit === "deg" && typeof v === "number") v = v * 180 / Math.PI;
     if (sp.unit === "deg" && range) range = [range[0] * 180 / Math.PI, range[1] * 180 / Math.PI];
     if (sp.type === "int" && typeof v === "number") v = Math.round(v);
     layer.params[k] = { v, range, set: true, raw: parsed.raw, unit: parsed.unit };
+    return null;
+  };
+  /* a parenthesised filter: `blur(radius: 8)` — the pairs are
+     parsed by scanParenPairs, the inner text kept verbatim for
+     the serialiser, and each pair's value span recorded so a panel
+     edit can rewrite just that value. */
+  if (i < toks.length && toks[i] === "(") {
+    const scan = scanParenPairs(toks, ctx.tokLines, ctx.tokCols, i, fxName, ctx.raws);
+    if (scan.error) return { error: scan.error };
+    layer.form = "paren";
+    layer.parenText = sliceParenText(ctx.raws, scan.open.line, scan.open.col, scan.close.line, scan.close.col);
+    layer.parenSpans = {};
+    const lineOff = new Map();
+    lineOff.set(scan.open.line, -scan.open.col);
+    let off = (ctx.raws.get(scan.open.line) || "").length - scan.open.col;
+    for (let ln = scan.open.line + 1; ln <= scan.close.line; ln++) {
+      off += 1;
+      lineOff.set(ln, off);
+      off += (ctx.raws.get(ln) || "").length;
+    }
+    for (const pair of scan.pairs) {
+      const err = setPair(pair.name, pair.value, pair.line);
+      if (err) return err;
+      const start = lineOff.get(pair.vline) + pair.vcol - 1;
+      layer.parenSpans[pair.name] = { start, end: start + pair.value.length };
+    }
+    i = scan.next;
+  }
+  /* the tail: fade/blend, as, and — flat form only — the parameter
+     pairs and bare values. after a closing paren the blend keyword
+     is optional (`blur(radius: 8) normal 50%`) and nothing else
+     may follow the paren. */
+  while (i < toks.length) {
+    const tok = toks[i];
+    const tline = ctx.tokLines ? ctx.tokLines[i] : li;
+    const tat = "line " + (tline + 1) + ": ";
+    if (tok === "as") {
+      lname = toks[i + 1];
+      if (!lname) return { error: tat + "as needs a layer name" };
+      i += 2;
+      continue;
+    }
+    if (tok === "fade" || tok === "blend") {
+      if (seenFade) return { error: tat + "blend/fade appears twice on one layer" };
+      seenFade = true;
+      blendName = toks[i + 1];
+      if (!blendName) return { error: tat + tok + " needs a blend name" };
+      const next = toks[i + 2];
+      opacityStr = (next && next !== "as") ? next : null;
+      blendWritten = true;
+      fadeWord = tok;
+      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
+        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: fxName });
+      }
+      i += 2 + (opacityStr ? 1 : 0);
+      continue;
+    }
+    if (tok === "," || tok === ":") return { error: tat + "'" + tok + "' has no meaning outside a parenthesised filter" };
+    if (tok === ")") return { error: tat + "')' without a filter to close" };
+    if (tok === "(") return { error: tat + "unexpected '(' on a " + fxName + " layer — a parenthesised filter reads " + fxName + "(...)" };
+    if (layer.form === "paren" && BLENDS.indexOf(tok) >= 0) {
+      if (seenFade) return { error: tat + "blend/fade appears twice on one layer" };
+      seenFade = true;
+      blendName = tok;
+      const next = toks[i + 1];
+      opacityStr = (next && next !== "as") ? next : null;
+      blendWritten = true;
+      fadeWord = "";
+      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
+        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: fxName });
+      }
+      i += 1 + (opacityStr ? 1 : 0);
+      continue;
+    }
+    if (layer.form === "paren") return { error: tat + "unexpected text after " + fxName + "(...): '" + tok + "'" };
+    if (tok === "->") return { error: tat + "unexpected token '->'" };
+    /* flat form: a parameter pair, or a bare value on a
+       single-parameter effect (`mirror vertical`, `pixelate 12`). */
+    const k = tok, vraw = toks[i + 1];
+    if (vraw === undefined || vraw === "as" || vraw === "fade" || vraw === "blend") {
+      const single = singleParam(fxName);
+      if (single) {
+        const st = layer.params[single];
+        const sp = spec.params.find((p) => p.k === single);
+        if (st && !st.set && bareValuePlausible(tok, sp)) {
+          const err = setPair(single, tok, tline);
+          if (err) return err;
+          layer.bareParam = single;
+          i += 1;
+          continue;
+        }
+      }
+      return { error: tat + "param \u201c" + k + "\u201d needs a value" };
+    }
+    const err = setPair(k, vraw, tline);
+    if (err) return err;
     i += 2;
   }
-  if (blendName && BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend “" + blendName + "”" };
+  if (blendName && BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend \u201c" + blendName + "\u201d" };
   layer.blend = blendName || "normal";
   if (opacityStr) {
     const op = parseNumToken(opacityStr);
     layer.opacity = op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0);
     layer.opacityRaw = opacityStr;
   }
+  layer.blendWritten = blendWritten; layer.fadeWord = fadeWord;
   if (lname) {
     layer.name = lname; layer.nameFirst = nameFirst;
   }
@@ -1194,6 +1544,7 @@ function parseAliasLayerLine(toks, i, aliasName, lname, nameFirst, li, rng, ctx)
     if (tok === "->") return { error: at + "unexpected token '->'" };
     const k = tok, vraw = toks[i + 1];
     if (vraw === undefined || vraw === "as" || vraw === "fade" || vraw === "blend") return { error: at + "param “" + k + "” needs a value" };
+    if (vraw === "," || vraw === ":") return { error: at + "'" + vraw + "' has no meaning outside a parenthesised filter" };
     const sp = spec.params.find((p) => p.k === k);
     if (!sp) return { error: at + "unknown parameter “" + k + "” on " + alias.fx };
     if (!(k in phByParam)) return { error: at + "alias " + aliasName + " has no placeholder called " + k };
@@ -1258,6 +1609,13 @@ function fmtNum(v) {
   if (Number.isInteger(v)) return String(v);
   return String(parseFloat(v.toFixed(4)));
 }
+/* the blend tokens as written: a keyword-less blend (`blur(...)
+   normal 50%`) writes the blend name bare, with no `blend` or
+   `fade` word in front. */
+function fadeParts(layer) {
+  if (layer.fadeWord === "") return [layer.blend];
+  return [layer.fadeWord || "blend", layer.blend];
+}
 function layerToLine(layer) {
   /* the serialiser writes values exactly as written: a param the
      sliders never touched keeps its raw token (50%, 1/8, 10px, a
@@ -1269,7 +1627,7 @@ function layerToLine(layer) {
     const parts = [layer.blockRef];
     if (layer.blockArgs) parts.push(layer.blockArgs);
     if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
-      parts.push(layer.fadeWord || "blend", layer.blend);
+      parts.push(...fadeParts(layer));
       if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
     }
     return parts.join(" ");
@@ -1277,7 +1635,7 @@ function layerToLine(layer) {
   if (layer.layerRef) {
     const parts = [layer.layerRef];
     if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
-      parts.push(layer.fadeWord || "blend", layer.blend);
+      parts.push(...fadeParts(layer));
       if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
     }
     if (layer.name) parts.push("as", layer.name);
@@ -1292,7 +1650,7 @@ function layerToLine(layer) {
       }
       if (layer.name) parts.push("as", layer.name);
       if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
-        parts.push(layer.fadeWord || "blend", layer.blend);
+        parts.push(...fadeParts(layer));
         if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
       }
       return parts.join(" ");
@@ -1326,15 +1684,14 @@ function layerToLine(layer) {
     if (layer.name && !layer.nameFirst) parts.push("as", layer.name);
     if (layer.nameFirst && layer.name) parts.splice(1, 0, layer.name, "as");
     if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
-      parts.push(layer.fadeWord || "blend", layer.blend);
+      parts.push(...fadeParts(layer));
       if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
     }
     return parts.join(" ");
   }
   const spec = fxSpec(layer.fx);
-  const parts = ["layer"];
+  const parts = layer.layerKeyword === false ? [] : ["layer"];
   if (layer.nameFirst && layer.name) parts.push(layer.name, "as");
-  parts.push(layer.fx);
   /* params go out in the order they were written (or first touched),
      not the FX table's order — `axis col thresh 70..150` stays in
      that order instead of being re-sorted. */
@@ -1348,23 +1705,39 @@ function layerToLine(layer) {
     const v = sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
     return [sp.k, typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v)];
   };
-  const seen = new Set();
-  for (const k of layer.paramOrder || []) {
-    const sp = spec.params.find((p) => p.k === k);
-    if (sp) {
-      const st = layer.params[k];
-      if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(k); }
-    } else if (Object.prototype.hasOwnProperty.call(layer.extra, k)) {
-      parts.push(k, layer.extra[k]); seen.add(k);
+  if (layer.form === "paren") {
+    /* a parenthesised filter re-emits its inner text verbatim —
+       layout, spacing and order as written. panel edits to a
+       paren layer rewrite the changed value inside parenText
+       (parenSetValue), so the serialiser never reformats it. */
+    parts.push(layer.fx + "(" + (layer.parenText || "") + ")");
+  } else if (layer.bareParam) {
+    /* a bare value stays bare: `mirror vertical` round-trips as
+       `mirror vertical`, not `mirror axis vertical`. */
+    parts.push(layer.fx);
+    const sp = spec.params.find((p) => p.k === layer.bareParam);
+    const st = layer.params[layer.bareParam];
+    if (sp && st) { const pp = specParts(sp, st); if (pp) parts.push(pp[1]); }
+  } else {
+    parts.push(layer.fx);
+    const seen = new Set();
+    for (const k of layer.paramOrder || []) {
+      const sp = spec.params.find((p) => p.k === k);
+      if (sp) {
+        const st = layer.params[k];
+        if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(k); }
+      } else if (Object.prototype.hasOwnProperty.call(layer.extra, k)) {
+        parts.push(k, layer.extra[k]); seen.add(k);
+      }
     }
-  }
-  for (const sp of spec.params) {
-    if (seen.has(sp.k)) continue;
-    const st = layer.params[sp.k];
-    if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(sp.k); }
-  }
-  for (const k of Object.keys(layer.extra)) {
-    if (!seen.has(k)) parts.push(k, layer.extra[k]);
+    for (const sp of spec.params) {
+      if (seen.has(sp.k)) continue;
+      const st = layer.params[sp.k];
+      if (st && st.set) { const pp = specParts(sp, st); if (pp) parts.push(...pp); seen.add(sp.k); }
+    }
+    for (const k of Object.keys(layer.extra)) {
+      if (!seen.has(k)) parts.push(k, layer.extra[k]);
+    }
   }
   if (layer.name && !layer.nameFirst) parts.push("as", layer.name);
   /* a blend that was written in the file stays written — `fade normal`
@@ -1373,7 +1746,7 @@ function layerToLine(layer) {
      until the blend control is touched. the line keeps the word it
      was written with — blend or fade — and slider edits never change it. */
   if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
-    parts.push(layer.fadeWord || "blend", layer.blend);
+    parts.push(...fadeParts(layer));
     if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
   }
   return parts.join(" ");
