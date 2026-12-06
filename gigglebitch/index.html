@@ -1678,16 +1678,35 @@ function createMixedReplaceParser(boundary, onPart) {
   return { feed };
 }
 
-let renderToken = 0, renderTimer = null;
+let renderToken = 0;
+let renderTimer = null, renderFirstAt = 0;
+const RENDER_DEBOUNCE_MS = 250, RENDER_MAX_WAIT_MS = 600;
 /* the current render's controller — a newer render aborts it, so a
    stale fetch cannot linger; the client-side render timeout,
    matching the server's 60s — a stalled connection cannot hold the
    "rendering…" pill up forever. */
 let renderAbort = null;
 let RENDER_TIMEOUT_MS = 60000;
+/* renders are debounced with a max wait: a burst of edits (a
+   slider drag, arrow-key ticks, spinner clicks) coalesces into
+   one render after a 250ms pause, but continuous ticking still
+   produces a periodic render every 600ms — the per-layer stream
+   exists so the user sees changes while rendering, so live
+   updates are not killed, just coalesced. a single discrete edit
+   still renders promptly, 250ms after it. without the max wait,
+   ticks landing more than 90ms apart each fired their own render
+   (the old 90ms trailing debounce only coalesced rapid-fire
+   events, not discrete ticks). */
 function scheduleRender() {
+  const now = Date.now();
+  if (!renderFirstAt) renderFirstAt = now;
   clearTimeout(renderTimer);
-  renderTimer = setTimeout(renderNow, 90);
+  if (now - renderFirstAt >= RENDER_MAX_WAIT_MS) {
+    renderFirstAt = 0;
+    renderNow();
+    return;
+  }
+  renderTimer = setTimeout(() => { renderFirstAt = 0; renderNow(); }, RENDER_DEBOUNCE_MS);
 }
 function drawBitmap(bmp) {
   if (stage.width !== bmp.width || stage.height !== bmp.height) { stage.width = bmp.width; stage.height = bmp.height; }

@@ -160,6 +160,8 @@ const pieces = [
   extractFn(mainJs, "renderStreamed"),
   extractFn(mainJs, "renderNow"),
   extractLine(mainJs, /let renderToken = /),
+  extractLine(mainJs, /let renderTimer = /),
+  extractLine(mainJs, /const RENDER_DEBOUNCE_MS = /),
   extractLine(mainJs, /let renderAbort = /),
   extractLine(mainJs, /let RENDER_TIMEOUT_MS = /),
 ].join("\n");
@@ -1244,6 +1246,48 @@ await renderNow();
 check("stalled fetch: pill clears after the timeout", busyOn() === false, "");
 check("stalled fetch: timeout surfaces", /timed out/.test(readoutEl.textContent), readoutEl.textContent);
 setRenderTimeout(60000);
+
+// 25. debounce render submissions (Dec 5, 2026) — tick-by-tick
+// must not resubmit a job per tick. the old 90ms trailing
+// debounce only coalesced rapid-fire events; arrow keys, spinner
+// clicks and slider steps each land more than 90ms apart, so
+// each fired its own render. the new shape is 250ms trailing
+// with a 600ms max wait: a burst coalesces into one render after
+// a pause, continuous ticking still produces a periodic render,
+// and a single discrete edit still renders promptly. this uses
+// its own small factory (a counting renderNow stub) so the real
+// render never runs here — the main factory keeps its no-op
+// scheduleRender stub because mirrorStackFromText calls it.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const debounceFactory = new Function(
+  extractLine(mainJs, /let renderTimer = /) + "\n" +
+  extractLine(mainJs, /const RENDER_DEBOUNCE_MS = /) + "\n" +
+  extractFn(mainJs, "scheduleRender") + "\n" +
+  "let renderCalls = 0;\nfunction renderNow(){ renderCalls++; }\n" +
+  "return { scheduleRender, renderCalls: () => renderCalls };");
+const { scheduleRender: scheduleDebounced, renderCalls } = debounceFactory();
+// a burst of rapid ticks produces one render after a pause
+for (let i = 0; i < 10; i++) scheduleDebounced();
+check("burst of 10 rapid ticks: no render before the pause ends", renderCalls() === 0, "calls=" + renderCalls());
+await sleep(400);
+check("burst of 10 rapid ticks: exactly one render after the pause", renderCalls() === 1, "calls=" + renderCalls());
+// a single discrete edit still renders promptly (250ms after it)
+const beforeSingle = renderCalls();
+scheduleDebounced();
+await sleep(100);
+check("single edit: no render inside the debounce window", renderCalls() === beforeSingle, "calls=" + renderCalls());
+await sleep(300);
+check("single edit: one render after the window", renderCalls() === beforeSingle + 1, "calls=" + renderCalls());
+// continuous ticking at ~100ms intervals: the max wait fires a
+// periodic render, far fewer than one per tick
+const beforeTicks = renderCalls();
+let tickCount = 0;
+const ticker = setInterval(() => { tickCount++; scheduleDebounced(); }, 100);
+await sleep(1500);
+clearInterval(ticker);
+await sleep(400);
+const tickRenders = renderCalls() - beforeTicks;
+check("continuous ticks: periodic renders, far fewer than the tick count", tickRenders >= 2 && tickRenders <= 4 && tickRenders < tickCount, "ticks=" + tickCount + " renders=" + tickRenders);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
