@@ -1835,6 +1835,115 @@ docStub.calls.length = 0;
 insertArgAtCaret("angle", "blur");
 check("arg click after a paren value separates with a comma", stubEl.value === "blur(radius: 8, angle: 0)" && stubEl.selectionStart === "blur(radius: 8, angle: ".length && stubEl.selectionEnd === "blur(radius: 8, angle: ".length + 1, JSON.stringify(stubEl.value));
 
+// §33 — batch item 6 (Dec 6, 2026). (a) the "first in Xms" readout
+// is wall-clock from the triggering edit to the first painted
+// frame — it used to start at the response headers, so a render
+// the user waited 400ms for read "first in 2ms".
+renderSetup();
+fetchImpl = async (url, opts) => {
+  await sleep(150); // request + server queue, before any header
+  if (url.endsWith("/preview/stream")) return streamResponse([["image/jpeg", [0xff, 0xd8]], ["image/png", [0x89, 0x50]]], "b1");
+  return imageResponse();
+};
+await renderNow();
+const firstIn1 = readoutEl.textContent.match(/streamed 2 frames, first in (\d+)ms/);
+check("first-in includes the time before the response headers", !!firstIn1 && Number(firstIn1[1]) >= 100, readoutEl.textContent);
+// (b) an explicit trigger in the past is honoured: renderNow with
+// a trigger 250ms ago (the debounce a real edit went through)
+// reports at least that, even when the fetch itself is fast.
+renderSetup();
+fetchImpl = async (url, opts) => {
+  if (url.endsWith("/preview/stream")) return streamResponse([["image/jpeg", [0xff, 0xd8]], ["image/png", [0x89, 0x50]]], "b1");
+  return imageResponse();
+};
+await renderNow(performance.now() - 250);
+const firstIn2 = readoutEl.textContent.match(/streamed 2 frames, first in (\d+)ms/);
+check("first-in honours a trigger from before the fetch", !!firstIn2 && Number(firstIn2[1]) >= 200, readoutEl.textContent);
+// (c) scheduleRender threads the edit time into renderNow: a
+// small factory with a capturing renderNow stub, like the §25
+// debounce factory.
+const threadFactory = new Function(
+  extractLine(mainJs, /let renderTimer = /) + "\n" +
+  extractLine(mainJs, /const RENDER_DEBOUNCE_MS = /) + "\n" +
+  extractFn(mainJs, "scheduleRender") + "\n" +
+  "let renderArgs = [];\nfunction renderNow(t){ renderArgs.push(t); }\n" +
+  "return { scheduleRender, renderArgs: () => renderArgs };");
+const { scheduleRender: scheduleThreaded, renderArgs } = threadFactory();
+const tBefore = performance.now();
+scheduleThreaded();
+await sleep(400);
+check("scheduleRender threads the edit time into renderNow", renderArgs().length === 1 && renderArgs()[0] >= tBefore - 50 && renderArgs()[0] <= tBefore + 200, "args=" + JSON.stringify(renderArgs()));
+
+// (d) voronoi slider/spinbox precision: a max_shift sampled from
+// a 0.02..0.05 range is a full-precision float (0.02005…), and
+// the slider used to show the raw value while the number box
+// rounded to 4 decimals (0.0201) — two numbers for one param.
+// both controls now show the same step-quantised value, while
+// the stored value and the DSL keep the exact sample / range.
+const vorText = "layer voronoi_shatter cells 6..12 max_shift 0.02..0.05\n";
+state.layers = parseDSL(vorText, 343).layers; state.definitions = [];
+stubEl.value = vorText;
+mirrorStackFromText();
+let vorLayer = state.layers.find((l) => l.fx === "voronoi_shatter");
+const msSp = fxSpec("voronoi_shatter").params.find((p) => p.k === "max_shift");
+let vorWrap = buildParamControl(vorLayer, msSp);
+let vorSlider = descendants(vorWrap).find((e) => e.type === "range");
+let vorNum = descendants(vorWrap).find((e) => e.type === "number");
+check("range-sampled max_shift: slider and number box agree", String(vorSlider.value) === String(vorNum.value), "slider=" + vorSlider.value + " num=" + vorNum.value);
+check("range-sampled max_shift: the agreed value is on the step grid", Number(vorNum.value) / 0.005 === Math.round(Number(vorNum.value) / 0.005), "num=" + vorNum.value);
+check("range-sampled max_shift: the stored value is still the exact sample", vorLayer.params.max_shift.v !== Number(vorNum.value) && vorLayer.params.max_shift.raw === "0.02..0.05", "v=" + vorLayer.params.max_shift.v);
+check("range-sampled max_shift: the DSL still writes the raw range", stubEl.value.includes("max_shift 0.02..0.05"), JSON.stringify(stubEl.value));
+// the same quirk on another float param with a range: the shared
+// control builder is the fix, not a per-effect patch.
+const csText = "layer channel_shift amount 0.01..0.05\n";
+state.layers = parseDSL(csText, 343).layers; state.definitions = [];
+stubEl.value = csText;
+mirrorStackFromText();
+let csLayer = state.layers.find((l) => l.fx === "channel_shift");
+const csSp = fxSpec("channel_shift").params.find((p) => p.k === "amount");
+let csWrap = buildParamControl(csLayer, csSp);
+let csSlider = descendants(csWrap).find((e) => e.type === "range");
+let csNum = descendants(csWrap).find((e) => e.type === "number");
+check("range-sampled channel_shift amount: slider and number box agree", String(csSlider.value) === String(csNum.value), "slider=" + csSlider.value + " num=" + csNum.value);
+// (e) a typed off-step value: the panel display rounds to the
+// step grid in both controls, while the stored value and the
+// DSL keep exactly what was typed.
+state.layers = parseDSL(vorText, 343).layers; state.definitions = [];
+stubEl.value = vorText;
+mirrorStackFromText();
+vorLayer = state.layers.find((l) => l.fx === "voronoi_shatter");
+vorWrap = buildParamControl(vorLayer, msSp);
+vorNum = descendants(vorWrap).find((e) => e.type === "number");
+vorNum.value = "0.0637";
+vorNum.fire("change");
+vorWrap = buildParamControl(vorLayer, msSp);
+vorSlider = descendants(vorWrap).find((e) => e.type === "range");
+vorNum = descendants(vorWrap).find((e) => e.type === "number");
+check("typed off-step max_shift: both controls show the step value", String(vorSlider.value) === "0.065" && String(vorNum.value) === "0.065", "slider=" + vorSlider.value + " num=" + vorNum.value);
+check("typed off-step max_shift: the stored value keeps what was typed", vorLayer.params.max_shift.v === 0.0637, "v=" + vorLayer.params.max_shift.v);
+check("typed off-step max_shift: the DSL keeps what was typed", stubEl.value.includes("max_shift 0.0637"), JSON.stringify(stubEl.value));
+// (f) on-grid drags are unchanged: slider and box stay exact.
+vorWrap = buildParamControl(vorLayer, msSp);
+vorSlider = descendants(vorWrap).find((e) => e.type === "range");
+vorSlider.value = "0.065";
+vorSlider.fire("pointerdown");
+vorSlider.fire("input");
+vorSlider.fire("pointerup");
+vorWrap = buildParamControl(vorLayer, msSp);
+vorNum = descendants(vorWrap).find((e) => e.type === "number");
+check("on-grid drag: both controls show the dragged value", String(vorSlider.value) === "0.065" && String(vorNum.value) === "0.065", "slider=" + vorSlider.value + " num=" + vorNum.value);
+check("on-grid drag: the DSL writes the dragged value", stubEl.value.includes("max_shift 0.065"), JSON.stringify(stubEl.value));
+// (g) int params are untouched by the quantisation.
+const cellsSp = fxSpec("voronoi_shatter").params.find((p) => p.k === "cells");
+vorWrap = buildParamControl(vorLayer, cellsSp);
+let cellsSlider = descendants(vorWrap).find((e) => e.type === "range");
+let cellsNum = descendants(vorWrap).find((e) => e.type === "number");
+cellsSlider.value = "13";
+cellsSlider.fire("pointerdown");
+cellsSlider.fire("input");
+cellsSlider.fire("pointerup");
+check("int param drag: slider and number box agree", String(cellsSlider.value) === "13" && String(cellsNum.value) === "13", "slider=" + cellsSlider.value + " num=" + cellsNum.value);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
 
