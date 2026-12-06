@@ -4417,7 +4417,27 @@ function buildParamControl(layer, sp) {
       num.value = "";
       slider.value = sp.min !== undefined ? sp.min : 0;
     } else {
-      slider.value = disp; num.value = sp.type === "int" ? Math.round(disp) : parseFloat(Number(disp).toFixed(4));
+      /* one number for both controls, on the slider's step
+         grid. the slider snaps to its step in the browser and
+         the number box rounded to 4 decimals, so a value off
+         the grid showed two different numbers — a voronoi
+         max_shift sampled from a 0.02..0.05 range is 0.02005…,
+         the slider showed 0.02 and the box 0.0201, and a typed
+         0.0637 showed 0.0637 in the box against a slider
+         snapped to 0.065. the stored value and the DSL keep the
+         exact number (the range chip still shows the raw range);
+         only the panel display rounds to the controls'
+         granularity — the number box already rounded to 4
+         decimals, so this is the same rounding, made to agree
+         with the slider instead of disagreeing with it. */
+      const step = sp.step && sp.step > 0 ? sp.step : (sp.type === "int" ? 1 : 0.01);
+      let q;
+      if (sp.type === "int") q = Math.round(disp);
+      else {
+        const decimals = step >= 1 ? 0 : Math.min(6, Math.ceil(-Math.log10(step)));
+        q = parseFloat((Math.round(disp / step) * step).toFixed(decimals));
+      }
+      slider.value = q; num.value = q;
     }
     wrap.classList.toggle("unset", disp === null);
   };
