@@ -129,6 +129,11 @@ const pieces = [
   extractLine(mainJs, /let dslDirty = /),
   extractFn(mainJs, "topLevelLineIndexes"),
   extractFn(mainJs, "deleteLayerRow"),
+  extractFn(mainJs, "isNameUse"),
+  extractFn(mainJs, "findDefinitionLine"),
+  extractFn(mainJs, "goToDefinition"),
+  extractFn(mainJs, "findAllUses"),
+  extractFn(mainJs, "renameName"),
   extractLine(mainJs, /let sliderActive = /),
   extractFn(mainJs, "paramEditStart"),
   extractFn(mainJs, "paramEditEnd"),
@@ -195,7 +200,7 @@ const state = { seed: 343, layers: [], definitions: [] };
 // run it inside a factory so its consts stay contained and the
 // functions come back as an object. the nudge tests drive a stub
 // textarea; onDslInput/scheduleRender are no-ops there.
-const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
+const stubEl = { value: "", selectionStart: 0, selectionEnd: 0, focus() {},
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
 // a minimal DOM element for the panel-control tests (§27): the
 // real buildParamControl / buildFxPicker run against it, so a
@@ -212,6 +217,7 @@ function stubElement(tag) {
       add(c) { this._set.add(c); }, remove(c) { this._set.delete(c); },
       toggle(c, f) { if (f === undefined) { if (this._set.has(c)) this._set.delete(c); else this._set.add(c); } else if (f) this._set.add(c); else this._set.delete(c); },
       contains(c) { return this._set.has(c); } },
+    focus() {}, setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; },
     setAttribute(k, v) { this["attr:" + k] = v; },
     getAttribute(k) { return this["attr:" + k]; },
     addEventListener(t, fn) { (this._handlers[t] = this._handlers[t] || []).push(fn); },
@@ -248,15 +254,62 @@ const docStub = { calls: [],
 let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
-  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nlet promptAnswer = null;\nfunction prompt(msg, def) { return promptAnswer; }\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, setPromptAnswer: (v) => { promptAnswer = v; } };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, setPromptAnswer } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
   if (ok) { pass++; console.log("pass  " + name + "  " + extra); }
   else { fail++; console.log("FAIL  " + name + "  " + extra); }
 }
+
+// §31 — go-to-definition / find-all-uses / rename across both forms
+// (spec §4): the delimiter tokenizer sees a name glued to `(`,
+// and only name-position tokens count — a parameter named like
+// the definition is untouched.
+function dslSet(text) { stubEl.value = text; }
+dslSet("alias softblur blur(radius: ?)\nsoftblur(radius: 8) normal 50%\nuse softblur\n");
+findAllUses("softblur");
+check("findAllUses finds a paren alias ref + its use", dslErrorText() === "softblur is used on lines 1, 2, 3.", dslErrorText());
+dslSet("alias softblur blur(radius: ?)\nsoft as softblur 12\nblur(radius: 8) as soft\n");
+findAllUses("soft");
+check("findAllUses finds a name-first def + a trailing as", dslErrorText() === "soft is used on lines 2, 3.", dslErrorText());
+findAllUses("softblur");
+check("findAllUses finds an alias wrapped by a name-first layer", dslErrorText() === "softblur is used on lines 1, 2.", dslErrorText());
+dslSet("block celshade {\n  edges(mode: sobel, threshold: 30%)\n  blur(radius: 8)\n}\ncelshade\n");
+findAllUses("celshade");
+check("findAllUses finds a block def + its bare ref", dslErrorText() === "celshade is used on lines 1, 5.", dslErrorText());
+dslSet("alias mirror pixelate size ?\nlayer mirror vertical\nmirror 12\n");
+findAllUses("mirror");
+check("findAllUses skips the layer-escape-hatch effect but counts the shadowed refs", dslErrorText() === "mirror is used on lines 1, 3.", dslErrorText());
+dslSet("blur(radius: 8) as soft\nsoft as blur(radius: 8)\n");
+findAllUses("blur");
+check("findAllUses does not count an effect after as", dslErrorText() === "blur is not used anywhere.", dslErrorText());
+dslSet("alias softblur blur(radius: ?)\nsoftblur(radius: 8)\n");
+setPromptAnswer("softy");
+renameName("softblur");
+check("rename rewrites a paren alias def + its paren ref", stubEl.value === "alias softy blur(radius: ?)\nsofty(radius: 8)\n", JSON.stringify(stubEl.value));
+dslSet("blur(radius: 8) as soft\nsoft as blur(radius: 8)\nlayer softblur radius 12\n");
+setPromptAnswer("velvet");
+renameName("soft");
+check("rename rewrites a trailing as + a name-first def, leaves the effect alone", stubEl.value === "blur(radius: 8) as velvet\nvelvet as blur(radius: 8)\nlayer softblur radius 12\n", JSON.stringify(stubEl.value));
+dslSet("blur(radius: 8) as soft\nblur(radius: 8)\n");
+setPromptAnswer("velvet");
+renameName("radius");
+check("rename leaves a parameter named like the definition alone", stubEl.value === "blur(radius: 8) as soft\nblur(radius: 8)\n", JSON.stringify(stubEl.value));
+dslSet("alias softblur blur(radius: ?)\nsoftblur 12\n");
+goToDefinition("softblur");
+check("goToDefinition lands on a paren alias def line", stubEl.selectionStart === 0, "sel=" + stubEl.selectionStart);
+dslSet("block celshade {\n  edges(mode: sobel, threshold: 30%)\n}\ncelshade\n");
+goToDefinition("celshade");
+check("goToDefinition lands on a block def line", stubEl.selectionStart === 0, "sel=" + stubEl.selectionStart);
+check("isNameUse: first token is a name", isNameUse(["softblur", "(", "radius"], 0) === true, "");
+check("isNameUse: token after ( is not a name", isNameUse(["softblur", "(", "radius", ":", "8"], 2) === false, "");
+check("isNameUse: token after layer that is an effect is not a name", isNameUse(["layer", "blur", "radius"], 1) === false, "");
+check("isNameUse: token after layer that is an alias is a name", isNameUse(["layer", "softblur", "radius"], 1) === true, "");
+check("isNameUse: token after as in a trailing as is a name", isNameUse(["blur", "(", ")", "as", "soft"], 4) === true, "");
+check("isNameUse: token after as in a name-first line that is an effect is not", isNameUse(["soft", "as", "blur"], 2) === false, "");
 
 // 1. every bundled preset parses clean and round-trips
 let rtFail = [];

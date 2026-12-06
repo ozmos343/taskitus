@@ -3839,6 +3839,30 @@ function renderDefinitions() {
   });
 }
 
+/* is the token at index i a use or definition of a name — not
+   a parameter, a value, or an effect? name positions: the first
+   token of a line, after layer/use/block/alias/preset, and after
+   `as`. the token after `layer` is the effect being wrapped, not
+   a use, when it is an effect (`layer blur ...` is the blur
+   effect, not a layer named blur); the token after `as` in a
+   name-first line (`soft as blur`, `layer soft as blur`) is the
+   effect too, unless it is an alias being wrapped. */
+function isNameUse(toks, i) {
+  /* a first token that is an effect with a trailing `as`
+     (`blur(radius: 8) as soft`) is the effect, not a use of a
+     definition named blur — the `as` pins the layer name. a bare
+     first token with no `as` is the definition under shadowing. */
+  if (i === 0) return !(isEffect(toks[0]) && toks.indexOf("as") > 1);
+  const prev = toks[i - 1];
+  if (prev === "use" || prev === "block" || prev === "alias" || prev === "preset") return true;
+  if (prev === "layer") return !isEffect(toks[i]);
+  if (prev === "as") {
+    const asIdx = i - 1;
+    if (asIdx <= 2 && isEffect(toks[i])) return false;
+    return true;
+  }
+  return false;
+}
 function findDefinitionLine(name) {
   const lines = dslTextEl.value.split("\n");
   for (let i = 0; i < lines.length; i++) {
@@ -3860,9 +3884,11 @@ function findAllUses(name) {
   const lines = dslTextEl.value.split("\n");
   const hits = [];
   lines.forEach((l, i) => {
-    const toks = l.trim().split(/\s+/);
+    const toks = tokenizeDslLine(l).toks;
     if (!toks.length || toks[0].startsWith("#")) return;
-    if (toks[0] === name || toks[1] === name || toks[2] === name) hits.push(i + 1);
+    for (let j = 0; j < toks.length; j++) {
+      if (toks[j] === name && isNameUse(toks, j)) { hits.push(i + 1); break; }
+    }
   });
   dslErrorEl.textContent = hits.length
     ? name + " is used on line" + (hits.length > 1 ? "s" : "") + " " + hits.join(", ") + "."
@@ -3876,10 +3902,20 @@ function renameName(oldName) {
   const taken = new Set((state.definitions || []).map((d) => d.name));
   definedLayerNames().forEach((n) => taken.add(n));
   if (taken.has(trimmed)) { dslErrorEl.textContent = "name '" + trimmed + "' is already defined."; return; }
+  /* only name-position tokens are renamed, by column, right to
+     left so the offsets stay valid — a parameter named like the
+     definition (`blur(radius: 8)` while renaming a layer called
+     radius) is untouched. */
   const lines = dslTextEl.value.split("\n");
   const out = lines.map((l) => {
-    const toks = l.split(/(\s+)/);
-    return toks.map((t) => t === oldName ? trimmed : t).join("");
+    const { toks, cols } = tokenizeDslLine(l);
+    let res = l;
+    for (let i = toks.length - 1; i >= 0; i--) {
+      if (toks[i] !== oldName || !isNameUse(toks, i)) continue;
+      const col = cols[i];
+      res = res.slice(0, col - 1) + trimmed + res.slice(col - 1 + oldName.length);
+    }
+    return res;
   });
   dslTextEl.value = out.join("\n");
   onDslInput();
