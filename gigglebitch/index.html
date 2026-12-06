@@ -5224,9 +5224,22 @@ async function setSource(blob, name, kind) {
   renderNow();
   scheduleIdeSave();
 }
+/* replacing a user upload throws it away — the demo reloads by
+   name, a new upload overwrites the stored one — so ask first,
+   but only when the current image is an upload; the demo itself
+   is never worth a prompt. returns false when the user cancels
+   (or there was no file), so callers don't toast a load that
+   never happened. */
+function confirmReplaceImage(next) {
+  if (state.srcKind !== "upload") return true;
+  if (typeof window.confirm !== "function") return true;
+  return window.confirm("you have “" + (state.srcName || "your image") + "” open — replace it with " + next + "?");
+}
 function loadImageFile(f) {
-  if (!f) return;
+  if (!f) return false;
+  if (!confirmReplaceImage("“" + f.name + "”")) return false;
   setSource(f, f.name).catch(() => toast("that file wouldn't load as an image"));
+  return true;
 }
 async function loadDemo() {
   try {
@@ -5237,6 +5250,13 @@ async function loadDemo() {
     toast("demo image missing — open one of yours instead");
   }
 }
+$("btnOpen").addEventListener("click", () => $("fileImage").click());
+$("fileImage").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  loadImageFile(f);
+});
+$("btnDemo").addEventListener("click", () => { if (confirmReplaceImage("the demo image")) loadDemo(); });
 
 /* ---------------- ide state restore ----------------
    the whole setup survives a closed tab: the dsl text, seed,
@@ -5494,7 +5514,7 @@ function setupDropZone(el, onDrop) {
 }
 setupDropZone($("imageDropZone"), (files) => {
   const f = firstFile(files, isImageFile);
-  if (f) { loadImageFile(f); toast("opened “" + f.name + "”"); }
+  if (f) { if (loadImageFile(f)) toast("opened “" + f.name + "”"); }
   else if (files && files.length) toast("that wasn't an image — drop a PNG, JPG, WebP or other image file");
 });
 setupDropZone($("presetDropZone"), (files) => {
@@ -5513,7 +5533,7 @@ window.addEventListener("drop", (e) => {
   const preset = firstFile(files, isPresetFile);
   const image = firstFile(files, isImageFile);
   // If both kinds were dropped, load both; otherwise load whichever matched.
-  if (image) { loadImageFile(image); toast("opened “" + image.name + "”"); }
+  if (image) { if (loadImageFile(image)) toast("opened “" + image.name + "”"); }
   if (preset) loadPresetFile(preset);
   if (!image && !preset) toast("couldn't use that file — drop an image or a .glitch preset");
 });
@@ -5900,6 +5920,7 @@ async function builderOpen() {
    is closed best-effort — if that fails it just expires in 24h. */
 async function builderNewImage(f) {
   if (!f) return;
+  if (!confirmReplaceImage("“" + f.name + "”")) return;
   if (builder.session) {
     try {
       await builderApi("/builder/sessions/" + encodeURIComponent(builder.session.id) + "/close", {
