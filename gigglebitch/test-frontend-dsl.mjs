@@ -198,6 +198,23 @@ const pieces = [
   extractLine(mainJs, /const RENDER_DEBOUNCE_MS = /),
   extractLine(mainJs, /let renderAbort = /),
   extractLine(mainJs, /let RENDER_TIMEOUT_MS = /),
+  extractLine(mainJs, /const IDE_STATE_KEY = /),
+  extractLine(mainJs, /const IDE_IDB_NAME = /),
+  extractLine(mainJs, /const IDE_IDB_STORE = /),
+  extractLine(mainJs, /const IDE_IDB_KEY = /),
+  extractLine(mainJs, /let ideSaveTimer = /),
+  extractFn(mainJs, "buildIdeState"),
+  extractFn(mainJs, "parseIdeState"),
+  extractFn(mainJs, "applyIdeState"),
+  extractFn(mainJs, "ideIdbOpen"),
+  extractFn(mainJs, "ideIdbPut"),
+  extractFn(mainJs, "ideIdbGet"),
+  extractFn(mainJs, "ideIdbDelete"),
+  extractFn(mainJs, "saveIdeState"),
+  extractFn(mainJs, "scheduleIdeSave"),
+  extractFn(mainJs, "restoreIdeState"),
+  extractFn(mainJs, "setSource"),
+  extractFn(mainJs, "loadDemo"),
 ].join("\n");
 
 // bundle + registry as the page would see them
@@ -267,8 +284,8 @@ let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -1957,6 +1974,114 @@ cellsSlider.fire("pointerdown");
 cellsSlider.fire("input");
 cellsSlider.fire("pointerup");
 check("int param drag: slider and number box agree", String(cellsSlider.value) === "13" && String(cellsNum.value) === "13", "slider=" + cellsSlider.value + " num=" + cellsNum.value);
+
+// 34. ide state restore: the whole setup survives a closed tab.
+// localStorage holds the text state, indexeddb the uploaded
+// image bytes, the demo reloads by name. the store and the
+// indexeddb are injected fakes here; the live browser check
+// proves the real ones.
+function fakeStore() {
+  const data = new Map();
+  return {
+    getItem(k) { return data.has(k) ? data.get(k) : null; },
+    setItem(k, v) { data.set(k, String(v)); },
+    removeItem(k) { data.delete(k); },
+    _data: data,
+  };
+}
+function fakeIdb() {
+  const data = new Map();
+  const store = {
+    put(v, k) { data.set(k, v); const r = {}; setTimeout(() => { if (r.onsuccess) r.onsuccess(); }, 0); return r; },
+    get(k) { const r = { result: data.has(k) ? data.get(k) : undefined }; setTimeout(() => { if (r.onsuccess) r.onsuccess(); }, 0); return r; },
+    delete(k) { data.delete(k); const r = {}; setTimeout(() => { if (r.onsuccess) r.onsuccess(); }, 0); return r; },
+  };
+  const db = {
+    transaction() { return { objectStore() { return store; }, oncomplete: null, onerror: null }; },
+    close() {},
+    createObjectStore() {},
+  };
+  return {
+    open() {
+      const r = { result: db };
+      setTimeout(() => { if (r.onupgradeneeded) r.onupgradeneeded(); if (r.onsuccess) r.onsuccess(); }, 0);
+      return r;
+    },
+    _data: data,
+  };
+}
+// parse: valid, corrupt, old version, missing dsl, defaults.
+check("ide state parses a valid record", (() => { const s = parseIdeState(JSON.stringify({ v: 1, dsl: "layer invert\n", name: "x", seed: 7, imageKind: "demo", imageName: "demo tower", off: [0], livingBg: false })); return s && s.seed === 7 && s.off.length === 1 && s.livingBg === false; })(), "");
+check("ide state rejects corrupt json", parseIdeState("{nope") === null, "");
+check("ide state rejects an old version", parseIdeState(JSON.stringify({ v: 0, dsl: "layer invert\n" })) === null, "");
+check("ide state rejects a missing dsl", parseIdeState(JSON.stringify({ v: 1 })) === null, "");
+check("ide state defaults a missing seed", parseIdeState(JSON.stringify({ v: 1, dsl: "layer invert\n" })).seed === 343, "");
+// build + apply round-trip: dsl, seed, name, muted layers.
+state.seed = 343; state.layers = []; state.definitions = []; stubEl.value = "";
+docStub.getElementById("dslName").value = "";
+const DSL_R = "layer scanline bands 12\nlayer invert\n";
+const apR = applyIdeState({ v: 1, dsl: DSL_R, name: "restore-test", seed: 99, imageKind: "demo", imageName: "", off: [1], livingBg: true });
+check("restore applies the dsl text verbatim", stubEl.value === DSL_R, JSON.stringify(stubEl.value));
+check("restore applies the seed", state.seed === 99 && docStub.getElementById("seedInput").value === 99, "seed=" + state.seed);
+check("restore applies the preset name", docStub.getElementById("dslName").value === "restore-test", "");
+check("restore parses without errors", apR.errors.length === 0, JSON.stringify(apR.errors));
+check("restore mutes the saved-off layers", state.layers.length === 2 && state.layers[0].on === true && state.layers[1].on === false, JSON.stringify(state.layers.map((l) => l.on)));
+const built = buildIdeState();
+check("build reads the restored state back", built.dsl === DSL_R && built.seed === 99 && built.off.length === 1 && built.off[0] === 1, JSON.stringify(built));
+check("build keeps comments in the dsl", (() => { stubEl.value = "# a comment\nlayer invert\n"; const b = buildIdeState(); return b.dsl.includes("# a comment"); })(), "");
+state.layers = []; state.definitions = []; stubEl.value = "";
+docStub.getElementById("dslName").value = "";
+// save: text state to the store, upload bytes to indexeddb;
+// a demo save clears the stored upload.
+const store1 = fakeStore();
+const idb1 = fakeIdb();
+state.seed = 42; state.layers = []; state.definitions = [];
+stubEl.value = "layer invert\n";
+state.srcBlob = { fake: "blob" }; state.srcName = "mine.png"; state.srcKind = "upload";
+saveIdeState(store1, idb1);
+await sleep(20);
+const savedJson = store1._data.get("gigglebitch.ide.state.v1");
+check("save writes the state to the store", !!savedJson && JSON.parse(savedJson).seed === 42 && JSON.parse(savedJson).imageKind === "upload", String(savedJson));
+check("save stores the upload bytes in indexeddb", idb1._data.get("upload") && idb1._data.get("upload").fake === "blob", "");
+stubEl.value = "layer scanline bands 3\n";
+scheduleIdeSave(0, store1, idb1);
+await sleep(20);
+check("debounced save lands", JSON.parse(store1._data.get("gigglebitch.ide.state.v1")).dsl === "layer scanline bands 3\n", "");
+state.srcBlob = { fake: "blob" }; state.srcName = "demo tower"; state.srcKind = "demo";
+saveIdeState(store1, idb1);
+await sleep(20);
+check("demo save clears the stored upload", !idb1._data.has("upload"), "");
+// restore: nothing saved -> false, default init runs instead.
+const store2 = fakeStore();
+const idb2 = fakeIdb();
+check("restore with nothing saved reports false", (await restoreIdeState(store2, idb2)) === false, "");
+// restore: demo state -> true, dsl + seed + off applied.
+state.layers = []; state.definitions = []; stubEl.value = "";
+store2.setItem("gigglebitch.ide.state.v1", JSON.stringify({ v: 1, dsl: "layer invert\nlayer scanline bands 5\n", name: "demo-restore", seed: 5, imageKind: "demo", imageName: "demo tower", off: [0], livingBg: true }));
+check("restore with a demo state reports true", (await restoreIdeState(store2, idb2)) === true, "");
+check("restore applies the saved dsl", stubEl.value === "layer invert\nlayer scanline bands 5\n", JSON.stringify(stubEl.value));
+check("restore applies the saved seed", state.seed === 5, "seed=" + state.seed);
+check("restore mutes the saved-off layer", state.layers.length === 2 && state.layers[0].on === false && state.layers[1].on === true, JSON.stringify(state.layers.map((l) => l.on)));
+// restore: upload state with a blob -> true, dsl applied (the
+// image load falls back gracefully in the harness — no canvas).
+state.layers = []; state.definitions = []; stubEl.value = "";
+const store3 = fakeStore();
+const idb3 = fakeIdb();
+idb3._data.set("upload", { fake: "blob" });
+store3.setItem("gigglebitch.ide.state.v1", JSON.stringify({ v: 1, dsl: "layer dither levels 3\n", name: "up", seed: 11, imageKind: "upload", imageName: "mine.png", off: [], livingBg: true }));
+check("restore with an upload state reports true", (await restoreIdeState(store3, idb3)) === true, "");
+check("restore applies the upload state's dsl", stubEl.value === "layer dither levels 3\n", JSON.stringify(stubEl.value));
+// restore: upload state with no blob -> still true, dsl applied,
+// image falls back to the demo.
+state.layers = []; state.definitions = []; stubEl.value = "";
+const store4 = fakeStore();
+const idb4 = fakeIdb();
+store4.setItem("gigglebitch.ide.state.v1", JSON.stringify({ v: 1, dsl: "layer invert\n", name: "up2", seed: 12, imageKind: "upload", imageName: "gone.png", off: [], livingBg: true }));
+check("restore with a missing upload blob still reports true", (await restoreIdeState(store4, idb4)) === true, "");
+check("restore applies the dsl even when the blob is missing", stubEl.value === "layer invert\n", JSON.stringify(stubEl.value));
+state.seed = 343; state.layers = []; state.definitions = []; stubEl.value = "";
+state.srcBlob = null; state.srcName = ""; state.srcKind = "demo";
+docStub.getElementById("dslName").value = "";
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

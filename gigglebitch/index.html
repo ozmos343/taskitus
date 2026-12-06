@@ -2466,6 +2466,7 @@ const state = {
   selectedId: null,
   srcBlob: null,       // original image bytes (full res)
   srcName: "",
+  srcKind: "demo",     // "demo" (assets/demo-tower.webp) or "upload" (a user file)
   srcPreview: null,    // canvas at working resolution, the untouched original
   previewBlob: null,   // srcPreview as a jpeg — what preview renders upload
   resultBitmap: null,  // last rendered ImageBitmap
@@ -3013,6 +3014,7 @@ function syncDsl() {
      for a 3-line stack after adding parameter-less pixelate). the
      350ms debounce coalesces rapid stack edits into one check. */
   scheduleValidate();
+  scheduleIdeSave();
 }
 
 /* ---------------- DSL studio ----------------
@@ -4279,6 +4281,7 @@ function onDslInput() {
   refreshSpinner();
   scheduleValidate();
   if (compState || slotItems().partial) showCompletion(false);
+  scheduleIdeSave();
 }
 dslTextEl.addEventListener("input", onDslInput);
 dslTextEl.addEventListener("scroll", () => {
@@ -5143,7 +5146,7 @@ $("btnCopyDsl").addEventListener("click", async () => {
    the original bytes are kept as a blob (what renders upload);
    a downscaled preview canvas is what the stage shows untouched
    for compare. previews upload at WORK_MAX, exports at full res. */
-async function setSource(blob, name) {
+async function setSource(blob, name, kind) {
   const bmp = await createImageBitmap(blob);
   const natW = bmp.width, natH = bmp.height;
   const scale = Math.min(1, WORK_MAX / Math.max(natW, natH));
@@ -5154,11 +5157,13 @@ async function setSource(blob, name) {
   bmp.close();
   state.srcBlob = blob;
   state.srcName = name || "";
+  state.srcKind = kind || "upload";
   state.srcPreview = cv;
   state.previewBlob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.92));
   if (state.resultBitmap) { state.resultBitmap.close(); state.resultBitmap = null; }
   drawOriginal();
   renderNow();
+  scheduleIdeSave();
 }
 function loadImageFile(f) {
   if (!f) return;
@@ -5168,10 +5173,220 @@ async function loadDemo() {
   try {
     const res = await fetch("assets/demo-tower.webp");
     if (!res.ok) throw new Error("http " + res.status);
-    await setSource(await res.blob(), "demo tower");
+    await setSource(await res.blob(), "demo tower", "demo");
   } catch (e) {
     toast("demo image missing — open one of yours instead");
   }
+}
+
+/* ---------------- ide state restore ----------------
+   the whole setup survives a closed tab: the dsl text, seed,
+   preset name, muted layers and living-background flag live in
+   localStorage; an uploaded image's bytes live in indexeddb (the
+   demo image reloads by name, nothing stored). restore runs in
+   place of the default first-load init (see the init block).
+   everything here is best effort — a missing store, a corrupt
+   record, a missing blob or a denied quota falls back to the
+   default demo, never a blank page. nothing leaves the browser:
+   this is local restore, not an account, and it works logged
+   out exactly like the engine does. */
+const IDE_STATE_KEY = "gigglebitch.ide.state.v1";
+const IDE_IDB_NAME = "gigglebitch-ide";
+const IDE_IDB_STORE = "images";
+const IDE_IDB_KEY = "upload";
+let ideSaveTimer = null;
+
+function buildIdeState() {
+  /* the setup as it stands right now. the editor text verbatim
+     (comments and all — the serialiser would drop them), the
+     seed, the image kind + name (bytes go to indexeddb
+     separately), the muted layer indexes, and the living
+     background flag as the toggle button reports it. */
+  const bg = $("bgToggle");
+  const nameEl = $("dslName");
+  return {
+    v: 1,
+    dsl: dslTextEl.value,
+    name: nameEl ? nameEl.value : "",
+    seed: state.seed >>> 0,
+    imageKind: state.srcBlob ? state.srcKind : "demo",
+    imageName: state.srcName || "",
+    off: state.layers.map((l, i) => (l.on ? -1 : i)).filter((i) => i >= 0),
+    livingBg: bg ? bg.getAttribute("aria-pressed") !== "false" : true,
+  };
+}
+
+function parseIdeState(raw) {
+  /* null on anything unusable — a corrupt record, an old
+     version, a missing dsl string. the caller falls back to
+     the default demo. */
+  let s;
+  try { s = JSON.parse(raw); } catch (e) { return null; }
+  if (!s || s.v !== 1 || typeof s.dsl !== "string") return null;
+  return {
+    v: 1,
+    dsl: s.dsl,
+    name: typeof s.name === "string" ? s.name : "",
+    seed: (typeof s.seed === "number" && isFinite(s.seed)) ? (s.seed >>> 0) : 343,
+    imageKind: s.imageKind === "upload" ? "upload" : "demo",
+    imageName: typeof s.imageName === "string" ? s.imageName : "",
+    off: Array.isArray(s.off) ? s.off.filter((i) => Number.isInteger(i) && i >= 0) : [],
+    livingBg: s.livingBg !== false,
+  };
+}
+
+function applyIdeState(saved) {
+  /* the dsl + seed + toggles, synchronously — the image follows
+     separately (restoreIdeState). the seed goes in first, so the
+     ranges resolve from it during the parse. the editor text is
+     kept verbatim (comments and all): this is the paste path, not
+     the preset-load path, so nothing rewrites what was saved. */
+  state.seed = saved.seed >>> 0;
+  const seedEl = $("seedInput");
+  if (seedEl) seedEl.value = state.seed;
+  dslTextEl.value = saved.dsl;
+  const nameEl = $("dslName");
+  if (nameEl && saved.name) nameEl.value = saved.name;
+  const parsed = parseDSL(saved.dsl, state.seed);
+  state.layers = parsed.layers;
+  state.definitions = parsed.definitions;
+  state.selectedId = state.layers.length ? state.layers[0].id : null;
+  state.layers.forEach((l, i) => { l.on = !saved.off.includes(i); });
+  dslErrorEl.textContent = parsed.errors.length ? parsed.errors.join("\n") : "";
+  renderLayers(); refreshDslState(); highlightDSL(); scheduleRender(); scheduleValidate();
+  return parsed;
+}
+
+function ideIdbOpen(idb) {
+  /* null when indexeddb is unavailable (private mode, old
+     browser, test env) — every caller treats null as "no
+     stored image" and falls back. never throws. */
+  const impl = idb || (typeof indexedDB !== "undefined" ? indexedDB : null);
+  if (!impl) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let req;
+    try { req = impl.open(IDE_IDB_NAME, 1); } catch (e) { resolve(null); return; }
+    req.onupgradeneeded = () => { try { req.result.createObjectStore(IDE_IDB_STORE); } catch (e) {} };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+}
+function ideIdbPut(blob, idb) {
+  return ideIdbOpen(idb).then((db) => {
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDE_IDB_STORE, "readwrite");
+        const req = tx.objectStore(IDE_IDB_STORE).put(blob, IDE_IDB_KEY);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+        tx.oncomplete = () => { try { db.close(); } catch (e) {} };
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  });
+}
+function ideIdbGet(idb) {
+  return ideIdbOpen(idb).then((db) => {
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDE_IDB_STORE, "readonly");
+        const req = tx.objectStore(IDE_IDB_STORE).get(IDE_IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+        tx.oncomplete = () => { try { db.close(); } catch (e) {} };
+        tx.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  });
+}
+function ideIdbDelete(idb) {
+  return ideIdbOpen(idb).then((db) => {
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDE_IDB_STORE, "readwrite");
+        const req = tx.objectStore(IDE_IDB_STORE).delete(IDE_IDB_KEY);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+        tx.oncomplete = () => { try { db.close(); } catch (e) {} };
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  });
+}
+
+function saveIdeState(store, idb) {
+  /* the text state to localStorage, the image bytes to
+     indexeddb. best effort throughout — a denied store never
+     breaks the editor. a demo image clears any stored upload,
+     so a stale blob can never resurrect. */
+  const s = buildIdeState();
+  const st = store || (typeof localStorage !== "undefined" ? localStorage : null);
+  try { if (st) st.setItem(IDE_STATE_KEY, JSON.stringify(s)); } catch (e) {}
+  if (s.imageKind === "upload" && state.srcBlob) ideIdbPut(state.srcBlob, idb);
+  else if (s.imageKind === "demo") ideIdbDelete(idb);
+  return s;
+}
+function scheduleIdeSave(delay, store, idb) {
+  /* debounced: typing fires this on every keystroke, the write
+     lands after the last one (400ms by default). beforeunload
+     and the hidden tab save immediately instead. the store and
+     indexeddb are injectable for the harness; in the browser
+     they default to localStorage + the real indexeddb. */
+  if (ideSaveTimer) clearTimeout(ideSaveTimer);
+  ideSaveTimer = setTimeout(() => saveIdeState(store, idb), delay === undefined ? 400 : delay);
+}
+function restoreIdeState(store, idb) {
+  /* false when there is nothing to restore (or nothing usable)
+     — the caller then runs the default first-load init. true
+     once the setup is applied; the image follows async. a
+     restore that throws anywhere falls back to false, never a
+     blank page. */
+  let saved = null;
+  try {
+    const st = store || (typeof localStorage !== "undefined" ? localStorage : null);
+    let raw = null;
+    try { raw = st && st.getItem(IDE_STATE_KEY); } catch (e) {}
+    saved = raw ? parseIdeState(raw) : null;
+  } catch (e) { saved = null; }
+  if (!saved) return Promise.resolve(false);
+  try { applyIdeState(saved); } catch (e) { return Promise.resolve(false); }
+  /* the living background is owned by the shared script, which
+     loads after this one — nudge its toggle once the page is
+     whole, and only when it disagrees with the saved flag. */
+  const wantBg = saved.livingBg;
+  const applyBg = () => {
+    const bg = $("bgToggle");
+    if (!bg) return;
+    if ((bg.getAttribute("aria-pressed") !== "false") !== wantBg) bg.click();
+  };
+  if (typeof document !== "undefined" && document.readyState === "complete") applyBg();
+  else if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("load", applyBg, { once: true });
+  /* the image: the demo reloads by name; an upload comes from
+     indexeddb, and a missing blob falls back to the demo — the
+     dsl is already back either way. */
+  if (saved.imageKind !== "upload" || !saved.imageName) {
+    loadDemo();
+    return Promise.resolve(true);
+  }
+  return ideIdbGet(idb).then((blob) => {
+    if (blob) setSource(blob, saved.imageName, "upload").catch(() => loadDemo());
+    else loadDemo();
+    return true;
+  });
+}
+
+/* the toggle and the unload hooks save too: the living
+   background is the one piece of state no editor/stack hook
+   sees, and the unload hooks catch a close inside the
+   debounce window. */
+const bgToggleEl = $("bgToggle");
+if (bgToggleEl) bgToggleEl.addEventListener("click", () => scheduleIdeSave());
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", () => saveIdeState());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveIdeState(); });
 }
 
 /* ---------------- drag & drop for uploads ----------------
@@ -5710,6 +5925,7 @@ function setSeed(v, rerender) {
   $("seedInput").value = state.seed;
   resolveAllRanges(state.seed);
   if (rerender !== false) { renderLayers(); scheduleRender(); }
+  scheduleIdeSave();
 }
 $("seedInput").addEventListener("change", () => setSeed($("seedInput").value));
 $("btnReroll").addEventListener("click", () => {
@@ -5770,12 +5986,15 @@ buildFxPicker();
 renderPresetGrid();
 renderBlendCount(); // blend count from the local table until the registry lands
 loadApiData();
-loadDemo();
-if (PRESETS["vhs_ghost"]) {
-  loadStackFromText(PRESETS["vhs_ghost"], "vhs_ghost");
-} else {
-  loadStackFromText("layer channel_shift amount 0.03 fade screen 0.85\nlayer scanline bands 14 fade difference 0.4\nlayer dither levels 3 fade overlay 0.35\n", "starter");
-}
+restoreIdeState().then((restored) => {
+  if (restored) return;
+  loadDemo();
+  if (PRESETS["vhs_ghost"]) {
+    loadStackFromText(PRESETS["vhs_ghost"], "vhs_ghost");
+  } else {
+    loadStackFromText("layer channel_shift amount 0.03 fade screen 0.85\nlayer scanline bands 14 fade difference 0.4\nlayer dither levels 3 fade overlay 0.35\n", "starter");
+  }
+});
 
 /* measured glitch: one brief effect on one chrome element every ~18-40s.
    Never on body text, never on the element under the cursor or holding focus,
