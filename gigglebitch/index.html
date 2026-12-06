@@ -73,15 +73,46 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 .panel.drag-over{ outline:3px dashed var(--cyan); outline-offset:-3px; }
 .panel.drag-over .drop-overlay{ opacity:.92; }
 @media (prefers-reduced-motion: reduce){ .drop-overlay{ transition:none; } }
+/* GohuFont (WTFPL, Hugo Chargois; TTF conversion by Guilherme
+   Maeda), self-hosted — the lenovo google-fonts rule forbids
+   external font loads. the TTF is an outline conversion of the
+   bitmap font, so at 14px it renders GohuFont's shapes with
+   smoothing, not raw pixels. the uni-14 build has the broadest
+   coverage (838 glyphs), so pasted unicode does not turn to tofu.
+   woff2 first (20KB), TTF fallback. */
+@font-face{
+  font-family:"GohuFont"; font-style:normal; font-weight:400; font-display:swap;
+  src:url("assets/fonts/gohufont-uni-14.woff2") format("woff2"),
+      url("assets/fonts/gohufont-uni-14.ttf") format("truetype");
+}
 /* DSL studio: the text box is an editor, not a plain textarea. the
    highlight layer sits under a transparent textarea with identical
    font metrics, so the colours line up with the caret. */
 .dsl-editor{ position:relative; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
 .dsl-editor:focus-within{ outline:2px solid var(--focus); outline-offset:-1px; }
+/* the editor runs in GohuFont at exactly 14px — the size the font
+   is drawn for. a bitmap font at any other size blurs, so the
+   editor, its highlight layer and its gutter all use 14px, not the
+   .85rem the rest of the page uses, and all three share the same
+   line-height so the rows line up. the text's left padding clears
+   the gutter. */
 #dslText, #dslHighlight{
-  font-family:var(--font-mono); font-size:.85rem; line-height:1.55;
-  padding:.7rem .8rem; margin:0; border:0; width:100%; box-sizing:border-box;
+  font-family:"GohuFont", var(--font-mono); font-size:14px; line-height:1.55;
+  padding:.7rem .8rem .7rem 3rem; margin:0; border:0; width:100%; box-sizing:border-box;
   white-space:pre-wrap; overflow-wrap:break-word; tab-size:2;
+}
+/* the line-number gutter: one number per logical line, right
+   aligned, scrolled in step with the textarea (see highlightDSL
+   and the scroll listener). a logical line that wraps takes two
+   visual rows but gets one number — the numbers below it sit one
+   row high until the wrap ends. dsl lines are short, so a wrap is
+   rare, and the numbers stay in order either way. */
+#dslGutter{
+  position:absolute; left:0; top:0; bottom:0; width:2.6rem; z-index:1;
+  overflow:hidden; pointer-events:none; text-align:right;
+  font-family:"GohuFont", var(--font-mono); font-size:14px; line-height:1.55;
+  color:var(--ink-dim); padding:.7rem .45rem .7rem 0; box-sizing:border-box;
+  white-space:pre;
 }
 #dslText{
   display:block; position:relative; z-index:2; min-height:11.5rem; resize:vertical;
@@ -248,6 +279,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
           <div class="panel-body">
             <p class="hint">This text <em>is</em> your stack — one line per layer, in the engine's own format, so a file saved here runs through the API too. The stack follows the text as you type: a line that parses clean rebuilds the layers panel and the sliders at once, and a broken line leaves the stack exactly as it was until you fix it. Put the caret on a number and a small ▲▼ spinner appears next to it — click it, or use ↑/↓ or +/− on the number, to nudge it (shift steps ×10); decimals step 0.01, 50% steps a point and 1/8 steps an eighth, reduced to lowest terms. You can also drag &amp; drop a <span style="font-family:ui-monospace,monospace">.glitch</span> file onto this panel to load it. The box completes as you type (tab to accept), and the API checks the text as you type.</p>
             <div class="dsl-editor" id="dslEditorWrap">
+              <div id="dslGutter" aria-hidden="true"></div>
               <pre id="dslHighlight" aria-hidden="true"></pre>
               <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text" autocomplete="off"></textarea>
               <div id="dslComplete" role="listbox" aria-label="DSL completions"></div>
@@ -2495,7 +2527,7 @@ const stage = $("stage"), stageCtx = stage.getContext("2d");
 const busyEl = $("busy"), readoutEl = $("readout");
 const layerListEl = $("layerList"), noLayersEl = $("noLayers");
 const dslTextEl = $("dslText"), dslNameEl = $("dslName"), dslErrorEl = $("dslError");
-const dslHighlightEl = $("dslHighlight"), dslCompleteEl = $("dslComplete"), dslDocEl = $("dslDoc"), dslStatusEl = $("dslStatus"), dslEditorWrap = $("dslEditorWrap");
+const dslHighlightEl = $("dslHighlight"), dslGutterEl = $("dslGutter"), dslCompleteEl = $("dslComplete"), dslDocEl = $("dslDoc"), dslStatusEl = $("dslStatus"), dslEditorWrap = $("dslEditorWrap");
 const dslSpinnerEl = $("dslSpinner"), dslSpinUpEl = $("dslSpinUp"), dslSpinDownEl = $("dslSpinDown");
 let toastTimer = null;
 function toast(msg) {
@@ -3274,6 +3306,17 @@ function refDefinition(name) {
   return null;
 }
 
+/* the gutter's text: one number per logical line, joined by \n,
+   so the gutter's rows match the editor's line for line. a text
+   ending in \n has one more (empty) line, and the caret can sit
+   on it, so it gets a number too. pure — the harness tests it. */
+function dslLineNumbers(text) {
+  const n = text.split("\n").length;
+  let out = "";
+  for (let i = 1; i <= n; i++) out += (i > 1 ? "\n" : "") + i;
+  return out;
+}
+
 let dslErrorLines = new Set();
 function highlightDSL() {
   const text = dslTextEl.value;
@@ -3298,6 +3341,10 @@ function highlightDSL() {
   dslHighlightEl.innerHTML = out + "\n";
   dslHighlightEl.scrollTop = dslTextEl.scrollTop;
   dslHighlightEl.scrollLeft = dslTextEl.scrollLeft;
+  if (dslGutterEl) {
+    dslGutterEl.textContent = dslLineNumbers(text);
+    dslGutterEl.scrollTop = dslTextEl.scrollTop;
+  }
 }
 
 /* ----- docs for the token under the caret ----- */
@@ -4298,6 +4345,7 @@ dslTextEl.addEventListener("input", onDslInput);
 dslTextEl.addEventListener("scroll", () => {
   dslHighlightEl.scrollTop = dslTextEl.scrollTop;
   dslHighlightEl.scrollLeft = dslTextEl.scrollLeft;
+  if (dslGutterEl) dslGutterEl.scrollTop = dslTextEl.scrollTop;
   refreshSpinner();
 });
 dslTextEl.addEventListener("keyup", () => { if (compState && !completionAnchorValid()) hideCompletion(); refreshDslDoc(); refreshSpinner(); });
