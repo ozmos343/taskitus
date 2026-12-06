@@ -9,6 +9,20 @@
     <link rel="stylesheet" href="/assets/shared/css/living-background.css" />
     <link rel="stylesheet" href="/assets/site.css" />
     <title>Gigglebitch — glitch layer composer</title>
+    <meta name="description" content="A layer composer over the gigglebitch engine: renders run through the Python API — the same 21 effects, 20 blend modes and .glitch format as the pipeline." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://glitch.casuconsulto.click/" />
+    <meta property="og:site_name" content="casuconsulto.click" />
+    <meta property="og:title" content="Gigglebitch — glitch layer composer" />
+    <meta property="og:description" content="A layer composer over the gigglebitch engine: renders run through the Python API — the same 21 effects, 20 blend modes and .glitch format as the pipeline." />
+    <meta property="og:image" content="https://glitch.casuconsulto.click/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Gigglebitch — glitch layer composer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Gigglebitch — glitch layer composer" />
+    <meta name="twitter:description" content="A layer composer over the gigglebitch engine: renders run through the Python API — the same 21 effects, 20 blend modes and .glitch format as the pipeline." />
+    <meta name="twitter:image" content="https://glitch.casuconsulto.click/assets/og-image.png" />
     <style>
 :root{
   color-scheme: dark;
@@ -289,7 +303,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
           </div>
           <div class="panel-body">
             <details id="defSection" hidden>
-              <summary>blocks &amp; aliases</summary>
+              <summary>subs &amp; aliases</summary>
               <p class="hint">Definitions live in the text — this list is read-only. Click a name to jump to its definition; <em>uses</em> lists every line that references it, <em>rename</em> renames it everywhere.</p>
               <ol id="defList"></ol>
             </details>
@@ -564,7 +578,7 @@ function newLayer(fx) {
   const params = {};
   const spec = fxSpec(fx);
   for (const sp of (spec ? spec.params : [])) params[sp.k] = defaultStored(sp);
-  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", opacity: 1, on: true, name: null, nameFirst: false, use: null, usePreset: null, blockRef: null, blockArgs: null, aliasName: null, aliasForm: null, aliasArgs: null, layerRef: null, refFx: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: 1, form: "flat", parenText: null, parenSpans: null, layerKeyword: true, bareParam: null, startLine: null, endLine: null };
+  return { id: ++layerSeq, fx, params, extra: {}, blend: "normal", blendArgRef: null, opacity: 1, opacityArgRef: null, on: true, name: null, nameFirst: false, use: null, usePreset: null, subRef: null, subArgs: null, subFills: null, subForm: null, aliasName: null, aliasForm: null, aliasArgs: null, aliasFills: null, layerRef: null, refFx: null, opacityRaw: null, blendWritten: false, fadeWord: "blend", paramOrder: [], expanded: 1, form: "flat", parenText: null, parenSpans: null, layerKeyword: true, bareParam: null, startLine: null, endLine: null };
 }
 function cloneLayer(l) {
   const c = newLayer(l.fx);
@@ -573,9 +587,12 @@ function cloneLayer(l) {
   c.blend = l.blend; c.opacity = l.opacity; c.on = l.on;
   c.name = l.name; c.nameFirst = l.nameFirst; c.opacityRaw = l.opacityRaw; c.blendWritten = l.blendWritten; c.fadeWord = l.fadeWord === undefined ? "blend" : l.fadeWord;
   c.paramOrder = (l.paramOrder || []).slice();
-  c.blockRef = l.blockRef || null; c.blockArgs = l.blockArgs || null;
+  c.subRef = l.subRef || null; c.subArgs = l.subArgs ? JSON.parse(JSON.stringify(l.subArgs)) : null;
+  c.subFills = l.subFills ? JSON.parse(JSON.stringify(l.subFills)) : null; c.subForm = l.subForm || null;
+  c.blendArgRef = l.blendArgRef || null; c.opacityArgRef = l.opacityArgRef || null;
   c.aliasName = l.aliasName || null; c.aliasForm = l.aliasForm || null;
   c.aliasArgs = l.aliasArgs ? JSON.parse(JSON.stringify(l.aliasArgs)) : null;
+  c.aliasFills = l.aliasFills ? JSON.parse(JSON.stringify(l.aliasFills)) : null;
   c.layerRef = l.layerRef || null; c.refFx = l.refFx || null;
   c.form = l.form || "flat"; c.parenText = l.parenText || null;
   c.parenSpans = l.parenSpans ? JSON.parse(JSON.stringify(l.parenSpans)) : null;
@@ -595,6 +612,12 @@ function touchParam(layer, k) {
   if (!layer.paramOrder) layer.paramOrder = [];
   if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
   if (layer.aliasName && layer.aliasForm === "bare") syncAliasArgs(layer, k);
+  /* a sub reference row edits its arguments, not effect params:
+     the sync rewrites the call's argument (flat form) or the
+     paren span (paren form) — the generic paren rewrite below
+     would append a spurious `name: value` pair for a positional
+     argument, so a sub reference returns here. */
+  if (layer.subRef) { syncSubArgs(layer, k); return; }
   /* a panel edit to a parenthesised layer rewrites only the
      changed value inside the paren text (parenSetValue) — the
      serialiser re-emits parenText verbatim, so without this the
@@ -696,6 +719,77 @@ function syncAliasArgs(layer, k) {
   }
 }
 
+/* the current value of one sub argument, as a written token — the
+   same rule the serialiser uses (a raw token when the sliders
+   never touched it, else the value plain, degrees back to
+   degrees, from the parameter the argument fills). */
+function subArgToken(layer, argName) {
+  const st = (layer.subFills || {})[argName];
+  if (!st) return null;
+  if (st.raw) return st.raw;
+  if (st.v === null || st.v === undefined) return null;
+  const def = (state.definitions || []).find((d) => d.kind === "sub" && d.name === layer.subRef);
+  const slots = (def && def.slots && def.slots[argName]) || [];
+  const slot = slots[0];
+  const spec = slot && slot.effect ? fxSpec(slot.effect) : null;
+  const sp = spec && spec.params.find((p) => p.k === slot.param);
+  const v = sp && sp.unit === "deg" ? st.v * Math.PI / 180 : st.v;
+  return typeof v === "boolean" ? (v ? "true" : "false") : fmtNum(v);
+}
+/* a panel edit to one sub argument rewrites the call's argument:
+   the named/positional pair in flat form, or the paren span
+   (by the span key recorded at parse time) in paren form. */
+function syncSubArgs(layer, argName) {
+  const tok = subArgToken(layer, argName);
+  if (tok === null) return;
+  if (layer.subForm === "paren") {
+    const st = (layer.subFills || {})[argName];
+    parenSetValue(layer, (st && st._spanKey) || argName, tok);
+    return;
+  }
+  for (const a of layer.subArgs || []) {
+    if (a.name === argName) { a.value = tok; return; }
+  }
+  // a positional value: match it to its argument by signature
+  // order, from the sub definition in state.
+  const def = (state.definitions || []).find((d) => d.kind === "sub" && d.name === layer.subRef);
+  const args = def ? def.args || [] : [];
+  let pos = 0;
+  for (const a of layer.subArgs || []) {
+    if (a.name) continue;
+    if (pos < args.length && args[pos].name === argName) { a.value = tok; return; }
+    pos++;
+  }
+}
+
+/* one editable argument control for a sub reference row: the
+   argument's value, driven by the parameter it fills (the first
+   slot). an unfilled optional argument has no control — the
+   parameter is omitted, and there is nothing to edit. a blend
+   or blend-opacity slot has no slider either. */
+function buildSubArgControl(layer, argName) {
+  const def = (state.definitions || []).find((d) => d.kind === "sub" && d.name === layer.subRef);
+  const slots = (def && def.slots && def.slots[argName]) || [];
+  if (!slots.length) return null;
+  const slot = slots[0];
+  if (!slot.effect) return null;
+  const spec = fxSpec(slot.effect);
+  const sp = spec && spec.params.find((p) => p.k === slot.param);
+  if (!sp) return null;
+  const st = (layer.subFills || {})[argName];
+  if (!st) return null;
+  /* the control reads layer.params[argName] — a sub reference
+     layer's params map IS its fills map, so the state object is
+     shared and the edit lands on the arg directly. */
+  const ctl = buildParamControl(layer, Object.assign({}, sp, { k: argName, label: argName }));
+  /* buildParamControl's aria-labels read layer.fx, which is null
+     on a sub reference — give them the sub name instead. */
+  for (const el of ctl.querySelectorAll("[aria-label]")) {
+    el.setAttribute("aria-label", el.getAttribute("aria-label").replace(/^null /, layer.subRef + " "));
+  }
+  return ctl;
+}
+
 function sampleRange(rng, a, b) {
   if (Number.isInteger(a) && Number.isInteger(b)) return rng.randint(a, b);
   return rng.uniform(a, b);
@@ -760,20 +854,25 @@ function parseValueToken(tok, rng) {
    layer <name> as <effect> <param> <value> ...
    layer <alias> <param> <value> ...        (the alias layer form)
    use <name> / use preset <name>
-   block <name> { ... }                     (a named group of filters)
+   sub <name>(<arg>, ...) { ... }           (a named group of filters, a subroutine)
    alias <name> <effect> <param> <value-or-?> ...
    <name> [args ...] [fade <blend> [<opacity>]] [as <name>]   (a bare reference)
    blank lines and # comments are ignored. definitions count 0
-   toward the 20-layer cap; a block reference counts the layers
-   its expansion produces. a ? value only ever appears inside a
-   definition — it is a placeholder the reference line must fill. */
+   toward the 20-layer cap; a sub reference counts the layers
+   its expansion produces. a ? value only ever appears inside an
+   alias definition — it is a hole the use site may fill. a $name
+   value only ever appears inside a sub definition — it is a
+   reference to one of the sub's declared arguments. */
 /* the paren-form delimiters: ( ) , : split off wherever they
    appear, so `blur(radius: 8)` tokenizes as blur ( radius : 8 ).
-   returns {toks, cols} — cols[i] is the 1-based column of toks[i]
-   on its physical line. */
+   `$name` is one token (an argument reference) and `!` splits
+   off on its own (a required-argument marker) — mirroring the
+   api tokenizer, so a value-reading call site always reads one
+   token. returns {toks, cols} — cols[i] is the 1-based column of
+   toks[i] on its physical line. */
 function tokenizeDslLine(raw) {
   const toks = [], cols = [];
-  const re = /\(|\)|,|:|[^\s(),:]+/g;
+  const re = /\(|\)|,|:|\$[a-z0-9_-]*|!|[^\s(),:$!]+/g;
   let m;
   while ((m = re.exec(raw))) { toks.push(m[0]); cols.push(m.index + 1); }
   return { toks, cols };
@@ -783,7 +882,7 @@ function tokenizeDslLine(raw) {
    unbalanced `(` joins with the following lines until the parens
    balance (or EOF). returns [{start, raws: [{li, raw}]}] for
    non-blank, non-comment lines. a lone `}` line is never joined
-   into a paren span — it closes a block, and the unclosed paren
+   into a paren span — it closes a sub, and the unclosed paren
    is the paren scanner's error, not a swallowed brace. */
 function logicalDslLines(lines) {
   const out = [];
@@ -821,8 +920,11 @@ function sliceParenText(raws, sl, sc, el, ec) {
    vline, vcol}]. enforces the separator rule: pairs separated by
    a comma, a newline, or both — never neither. tokLines/tokCols
    are the parallel line/col arrays for toks; raws is the Map for
-   quoting the offending text. */
-function scanParenPairs(toks, tokLines, tokCols, i, effect, raws) {
+   quoting the offending text. allowBare (sub/alias calls only):
+   an item with no `name:` is a bare positional value — its pair
+   has name null — filling the next unfilled argument left to
+   right. a filter's parens take named pairs only. */
+function scanParenPairs(toks, tokLines, tokCols, i, effect, raws, allowBare) {
   const openLine = tokLines[i], openCol = tokCols[i];
   const pairs = [];
   const n = toks.length;
@@ -848,10 +950,27 @@ function scanParenPairs(toks, tokLines, tokCols, i, effect, raws) {
       const inner = sliceParenText(raws, openLine, openCol, tline, endCol);
       return { error: "line " + (tline + 1) + ": pairs inside (...) need a comma or a newline between them \u2014 '" + effect + "(" + inner + ")' has neither" };
     }
-    if (!IDENT.test(tok)) return { error: "line " + (tline + 1) + ": expected a parameter name in a parenthesised filter, got '" + tok + "'" };
+    if (!IDENT.test(tok)) {
+      /* a bare positional value (`celshade(30%)`) — sub/alias
+         calls only. a number or a word with no colon is a value,
+         not a pair name. */
+      if (allowBare) {
+        pairs.push({ name: null, line: tline, col: tcol, value: tok, vline: tline, vcol: tcol });
+        lastLine = tline; afterSep = false; j++;
+        continue;
+      }
+      return { error: "line " + (tline + 1) + ": expected a parameter name in a parenthesised filter, got '" + tok + "'" };
+    }
     const name = tok, nline = tline, ncol = tcol;
     if (j + 1 >= n) return unclosed();
-    if (toks[j + 1] !== ":") return { error: "line " + (nline + 1) + ": '" + name + "' needs a ':' after it in a parenthesised filter, e.g. '" + name + ": 8'" };
+    if (toks[j + 1] !== ":") {
+      if (allowBare) {
+        pairs.push({ name: null, line: tline, col: tcol, value: tok, vline: tline, vcol: tcol });
+        lastLine = tline; afterSep = false; j++;
+        continue;
+      }
+      return { error: "line " + (nline + 1) + ": '" + name + "' needs a ':' after it in a parenthesised filter, e.g. '" + name + ": 8'" };
+    }
     if (j + 2 >= n) return unclosed();
     const vtok = toks[j + 2], vline = tokLines[j + 2], vcol = tokCols[j + 2];
     if (vtok === "," || vtok === ")" || vtok === ":") return { error: "line " + (nline + 1) + ": parameter '" + name + "' needs a value after it" };
@@ -896,11 +1015,191 @@ function bareValuePlausible(tok, sp) {
   return false;
 }
 
+/* parse a sub signature from the header tokens: `sub name`,
+   `sub name(...)`. args are {name, default, required} — optional
+   is the default state, `name!` is required, `name!` with a
+   default is a contradiction. returns {name, args} or {error}. */
+function parseSubSignature(toks, li) {
+  const at = "line " + (li + 1) + ": ";
+  const name = toks[1];
+  if (!name) return { error: at + "sub needs a name, e.g. sub celshade(edge: 0.3) {" };
+  if (!/^[a-z0-9_-]+$/.test(name)) return { error: at + "sub name \u201c" + name + "\u201d must be lowercase letters, digits, _ or -, max 64 chars" };
+  const args = [];
+  const seen = new Set();
+  let j = 2;
+  if (toks[j] === "(") {
+    j++;
+    if (toks[j] === ")") { j++; }
+    else {
+      while (true) {
+        if (j >= toks.length) return { error: at + "sub " + name + " is missing its closing ')'" };
+        const aname = toks[j];
+        if (aname === ")") break;
+        if (!/^[a-z0-9_-]+$/.test(aname)) return { error: at + "argument \u201c" + aname + "\u201d of sub " + name + " must be lowercase letters, digits, _ or -" };
+        if (seen.has(aname)) return { error: at + "argument " + aname + " is given twice in sub " + name };
+        seen.add(aname);
+        j++;
+        let required = false, def = null;
+        if (toks[j] === "!") { required = true; j++; }
+        if (toks[j] === ":") {
+          if (required) return { error: at + "argument " + aname + " of " + name + " is required — it can't have a default" };
+          j++;
+          if (j >= toks.length || toks[j] === ")" || toks[j] === ",") return { error: at + "argument " + aname + " of " + name + " needs a default value after ':'" };
+          def = toks[j]; j++;
+        }
+        args.push({ name: aname, default: def, required });
+        if (toks[j] === ",") { j++; continue; }
+        if (toks[j] === ")") { j++; break; }
+        return { error: at + "expected ',' or ')' after argument " + aname + " of sub " + name + ", got \u201c" + (toks[j] || "") + "\u201d" };
+      }
+    }
+  }
+  if (toks[j] !== "{") return { error: at + "sub " + name + " needs '{' after its signature, e.g. sub " + name + " {" };
+  if (j + 1 < toks.length) return { error: at + "unexpected text after 'sub " + name + " {': \u201c" + toks[j + 1] + "\u201d" };
+  return { name, args };
+}
+
+/* collect a sub's body groups from groups starting at gi (the
+   group just after the header): brace-depth-aware — a nested
+   `sub ... {` deepens the count, a lone `}` decrements it.
+   returns {body, closed, nextGi}. */
+function collectSubBody(groups, gi) {
+  const body = [];
+  let depth = 1, closed = false;
+  while (gi < groups.length) {
+    const g = groups[gi];
+    const firstRaw = g.raws[0].raw.trim();
+    const firstTok = firstRaw.split(/\s+/)[0];
+    if (g.raws.length === 1 && firstRaw === "}") {
+      depth--;
+      gi++;
+      if (depth === 0) { closed = true; break; }
+      body.push(g);
+      continue;
+    }
+    if (firstTok === "sub" && firstRaw.endsWith("{")) depth++;
+    body.push(g);
+    gi++;
+  }
+  return { body, closed, nextGi: gi };
+}
+
+/* the argument slots of a sub's template: arg name -> [{effect,
+   param}] — every (effect, param) a $arg fills, including
+   transitively through inner sub references (resolved through
+   the reference's fills) and the reference line's own blend
+   slots. used to validate use-site values and to drive the
+   panel's arg controls. */
+function collectArgSlots(template, subs) {
+  const slots = {};
+  const add = (arg, effect, param) => {
+    if (!slots[arg]) slots[arg] = [];
+    slots[arg].push({ effect, param });
+  };
+  for (const layer of template) {
+    if (layer.blendArgRef) add(layer.blendArgRef, null, "blend");
+    if (layer.opacityArgRef) add(layer.opacityArgRef, null, "blend opacity");
+    if (layer.fx || layer.aliasName) {
+      for (const [k, st] of Object.entries(layer.params || {})) {
+        if (st && st.argRef) add(st.argRef, layer.fx, k);
+      }
+    }
+    if (layer.subRef) {
+      const inner = subs[layer.subRef];
+      if (inner) {
+        for (const [arg, innerSlots] of Object.entries(inner.slots || {})) {
+          for (const s of innerSlots) {
+            const fill = (layer.subFills || {})[arg];
+            if (fill && fill.argRef) add(fill.argRef, s.effect, s.param);
+          }
+        }
+      }
+    }
+  }
+  return slots;
+}
+
+/* parse one sub definition: headerToks/headerLi/headerRawText
+   are the header line, groups/gi the logical lines after it.
+   collects the body, parses it (nested subs recurse, nested
+   aliases go through parseAliasDef), computes the arg slots,
+   and registers the sub in ctx.subs + ctx.definitions. returns
+   {nextGi, errors} — errors is empty on success. a broken sub
+   still consumes its lines, so its } never comes back as a
+   stray brace. */
+function parseSubDefinition(headerToks, headerLi, headerRawText, groups, gi, rng, ctx) {
+  const at = "line " + (headerLi + 1) + ": ";
+  const sig = parseSubSignature(headerToks, headerLi);
+  if (sig.error) return { nextGi: gi, errors: [sig.error] };
+  const collected = collectSubBody(groups, gi);
+  gi = collected.nextGi;
+  if (!collected.closed) return { nextGi: gi, errors: [at + "sub " + sig.name + " is missing its closing }"] };
+  if (!collected.body.length) return { nextGi: gi, errors: [at + "sub " + sig.name + " has no layers"] };
+  if (ctx.names[sig.name] || ctx.subs[sig.name] || ctx.aliases[sig.name]) return { nextGi: gi, errors: [at + "name \u201c" + sig.name + "\u201d is already defined"] };
+  const argNames = sig.args.map((a) => a.name);
+  const template = [];
+  const localNames = {};
+  let bodyOk = true;
+  const errors = [];
+  const bodyCtx = { names: localNames, fileNames: ctx.names, subs: ctx.subs, aliases: ctx.aliases, sink: null, inBody: true, count: ctx.count, definingName: sig.name, definingStack: (ctx.definingStack || []).concat([sig.name]), subArgs: argNames, warnings: ctx.warnings };
+  let bi = 0;
+  while (bi < collected.body.length) {
+    const g = collected.body[bi];
+    const btoks = [], btokLines = [], btokCols = [];
+    for (const gr of g.raws) {
+      const tk = tokenizeDslLine(gr.raw);
+      for (let k = 0; k < tk.toks.length; k++) { btoks.push(tk.toks[k]); btokLines.push(gr.li); btokCols.push(tk.cols[k]); }
+    }
+    const braws = new Map(g.raws.map((gr) => [gr.li, gr.raw]));
+    const brawText = g.raws.map((gr) => gr.raw).join("\n");
+    if (btoks[0] === "sub") {
+      // a nested definition: it registers into the one global
+      // namespace at its file position, like a top-level one —
+      // but its defining stack includes the enclosing sub, so a
+      // reference back to the enclosing sub is a cycle.
+      const r = parseSubDefinition(btoks, g.start, brawText, collected.body, bi + 1, rng, Object.assign({}, ctx, { definingStack: bodyCtx.definingStack }));
+      bi = r.nextGi;
+      if (r.errors.length) { errors.push(...r.errors); bodyOk = false; }
+      continue;
+    }
+    if (btoks[0] === "alias") {
+      const r = parseAliasDef(btoks, g.start, rng, Object.assign({ names: ctx.names, subs: ctx.subs, aliases: ctx.aliases }, bodyCtx, { tokLines: btokLines, tokCols: btokCols, raws: braws, rawText: brawText }));
+      if (r.error) { errors.push(r.error); bodyOk = false; }
+      else if (r.def) {
+        ctx.aliases[r.def.name] = { fx: r.def.fx, placeholders: r.def.placeholders, params: r.def.params };
+        ctx.definitions.push(r.def);
+      }
+      bi++;
+      continue;
+    }
+    const bctx = Object.assign({}, bodyCtx, { tokLines: btokLines, tokCols: btokCols, raws: braws, rawText: brawText });
+    const r = parseDslLine(btoks, g.start, rng, bctx);
+    if (r.error) { errors.push(r.error); bodyOk = false; bi++; continue; }
+    if (!r.layer) { bi++; continue; }
+    r.layer.startLine = g.start; r.layer.endLine = g.raws[g.raws.length - 1].li;
+    if (r.layer.name) {
+      if (localNames[r.layer.name] || ctx.names[r.layer.name] || ctx.subs[r.layer.name] || ctx.aliases[r.layer.name]) { errors.push("line " + (g.start + 1) + ": name \u201c" + r.layer.name + "\u201d is already defined"); bodyOk = false; bi++; continue; }
+      localNames[r.layer.name] = r.layer;
+    }
+    template.push(r.layer);
+    bi++;
+  }
+  if (!bodyOk || !template.length) return { nextGi: gi, errors };
+  const slots = collectArgSlots(template, ctx.subs);
+  for (const a of sig.args) {
+    if (!slots[a.name]) ctx.warnings.push("line " + (headerLi + 1) + ": argument " + a.name + " of " + sig.name + " is never used");
+  }
+  const expanded = template.reduce((n, l) => n + (l.expanded || 1), 0);
+  ctx.subs[sig.name] = { name: sig.name, args: sig.args, slots, template, expanded };
+  ctx.definitions.push({ kind: "sub", name: sig.name, line: headerLi + 1, text: [headerRawText, ...collected.body.map((g) => g.raws.map((gr) => gr.raw).join("\n")), "}"].join("\n"), args: sig.args, slots, expanded, template });
+  return { nextGi: gi, errors: [] };
+}
+
 function parseDSL(text, seed) {
   const rng = makeRng(seed >>> 0);
   const layers = [], errors = [], warnings = [], definitions = [];
   const names = {};    // layer name -> layer object, top level
-  const blocks = {};   // block name -> {placeholders, template, expanded}
+  const subs = {};     // sub name -> {args, slots, template, expanded}
   const aliases = {};  // alias name -> {fx, placeholders, params}
   const count = { n: 0 };
   const lines = String(text).split(/\r?\n/);
@@ -909,6 +1208,7 @@ function parseDSL(text, seed) {
      until the parens balance — a multi-line parenthesised filter
      is one logical line, one layer. */
   const groups = logicalDslLines(lines);
+  const ctx = { names, subs, aliases, warnings, definitions, count, definingStack: [] };
   let gi = 0;
   while (gi < groups.length) {
     const group = groups[gi];
@@ -922,53 +1222,28 @@ function parseDSL(text, seed) {
       for (let k = 0; k < tk.toks.length; k++) { toks.push(tk.toks[k]); tokLines.push(g.li); tokCols.push(tk.cols[k]); }
     }
     gi++;
-    const baseCtx = { names, blocks, aliases, warnings, tokLines, tokCols, raws, rawText };
+    const baseCtx = { names, subs, aliases, warnings, tokLines, tokCols, raws, rawText };
     if (toks[0] === "block") {
+      /* `block` is removed, not deprecated — the error points at
+         `sub`. the would-be body is consumed when the header ends
+         with `{`, so its } never comes back as a stray brace. */
       const bname = toks[1];
-      if (!bname || toks[2] !== "{") { errors.push(at(li) + "block needs a name and { after it, e.g. block celshade {"); continue; }
-      /* collect the body first, before any validation — a broken
-         block (duplicate name, bad body) still consumes its lines,
-         so its } never comes back as a stray brace. */
-      const body = []; let closed = false;
-      while (gi < groups.length) {
-        const g = groups[gi];
-        if (g.raws.length === 1 && g.raws[0].raw.trim() === "}") { closed = true; gi++; break; }
-        body.push(g); gi++;
+      if (rawText.trimEnd().endsWith("{")) {
+        const collected = collectSubBody(groups, gi);
+        gi = collected.nextGi;
       }
-      if (!closed) { errors.push(at(li) + "block " + bname + " is missing its closing }"); continue; }
-      if (!body.length) { errors.push(at(li) + "block " + bname + " has no layers"); continue; }
-      if (names[bname] || blocks[bname] || aliases[bname]) { errors.push(at(li) + "name \u201c" + bname + "\u201d is already defined"); continue; }
-      const sink = [];
-      const template = [];
-      const localNames = {};
-      let bodyOk = true;
-      for (const g of body) {
-        const btoks = [], btokLines = [], btokCols = [];
-        for (const gr of g.raws) {
-          const tk = tokenizeDslLine(gr.raw);
-          for (let k = 0; k < tk.toks.length; k++) { btoks.push(tk.toks[k]); btokLines.push(gr.li); btokCols.push(tk.cols[k]); }
-        }
-        const braws = new Map(g.raws.map((gr) => [gr.li, gr.raw]));
-        const brawText = g.raws.map((gr) => gr.raw).join("\n");
-        const ctx = { names: localNames, fileNames: names, blocks, aliases, sink, inBody: true, count, definingName: bname, warnings, tokLines: btokLines, tokCols: btokCols, raws: braws, rawText: brawText };
-        const r = parseDslLine(btoks, g.start, rng, ctx);
-        if (r.error) { errors.push(r.error); bodyOk = false; continue; }
-        if (!r.layer) continue;
-        r.layer.startLine = g.start; r.layer.endLine = g.raws[g.raws.length - 1].li;
-        if (r.layer.name) {
-          if (localNames[r.layer.name] || names[r.layer.name] || blocks[r.layer.name] || aliases[r.layer.name]) { errors.push(at(g.start) + "name \u201c" + r.layer.name + "\u201d is already defined"); bodyOk = false; continue; }
-          localNames[r.layer.name] = r.layer;
-        }
-        template.push(r.layer);
-      }
-      if (!bodyOk || !template.length) continue;
-      const expanded = template.reduce((n, l) => n + (l.expanded || 1), 0);
-      blocks[bname] = { placeholders: sink, template, expanded };
-      definitions.push({ kind: "block", name: bname, line: li + 1, text: [rawText, ...body.map((g) => g.raws.map((gr) => gr.raw).join("\n")), "}"].join("\n"), placeholders: sink, expanded, template });
+      if (bname && /^[a-z0-9_-]+$/.test(bname)) errors.push(at(li) + "'block' is now 'sub' — rename the definition to sub " + bname + "(...) {");
+      else errors.push(at(li) + "'block' is now 'sub' — rename the definition to sub <name>(...) {");
+      continue;
+    }
+    if (toks[0] === "sub") {
+      const r = parseSubDefinition(toks, li, rawText, groups, gi, rng, ctx);
+      gi = r.nextGi;
+      if (r.errors.length) errors.push(...r.errors);
       continue;
     }
     if (toks[0] === "alias") {
-      const r = parseAliasDef(toks, li, rng, Object.assign({ names, blocks, aliases }, baseCtx));
+      const r = parseAliasDef(toks, li, rng, Object.assign({ names, subs, aliases }, baseCtx));
       if (r.error) { errors.push(r.error); continue; }
       if (r.def) {
         aliases[r.def.name] = { fx: r.def.fx, placeholders: r.def.placeholders, params: r.def.params };
@@ -976,8 +1251,8 @@ function parseDSL(text, seed) {
       }
       continue;
     }
-    const ctx = Object.assign({ names, fileNames: names, sink: null, inBody: false, count }, baseCtx);
-    const r = parseDslLine(toks, li, rng, ctx);
+    const lineCtx = Object.assign({ names, fileNames: names, sink: null, inBody: false, count, definingStack: [] }, baseCtx);
+    const r = parseDslLine(toks, li, rng, lineCtx);
     if (r.error) { errors.push(r.error); continue; }
     if (!r.layer) continue;
     r.layer.startLine = li; r.layer.endLine = endLine;
@@ -992,18 +1267,27 @@ function parseDSL(text, seed) {
 
 /* one line of DSL -> {layer} or {error}. ctx is the parse context:
    names (the scope's name -> layer map), fileNames (the file-level
-   map, for lookups from inside a block body), blocks, aliases,
-   sink (the definition's placeholder list, or null at the top
-   level), inBody, count ({n}, the expanded layer count). */
+   map, for lookups from inside a sub body), subs, aliases,
+   sink (the definition's placeholder list, or null — subs have
+   none; only alias definitions register placeholders), inBody,
+   count ({n}, the expanded layer count), definingStack (the subs
+   currently being defined, innermost last), subArgs (the declared
+   argument names of the enclosing sub, or null at the top
+   level). */
 function parseDslLine(toks, li, rng, ctx) {
   const at = "line " + (li + 1) + ": ";
   const first = toks[0];
   if (first === "use") return parseUseLine(toks, li, rng, ctx);
-  if (first === "block") return { error: at + "block definitions live at the top level — move it out of here" };
-  if (first === "alias") return { error: at + "alias definitions live at the top level — move it out of here" };
-  if (first === "}") return { error: at + "} without a block to close" };
+  if (first === "block") {
+    const name = toks[1];
+    if (name && /^[a-z0-9_-]+$/.test(name)) return { error: at + "'block' is now 'sub' — rename the definition to sub " + name + "(...) {" };
+    return { error: at + "'block' is now 'sub' — rename the definition to sub <name>(...) {" };
+  }
+  if (first === "sub") return { error: at + "sub definitions live at the top level or inside a sub body — move this line out of here" };
+  if (first === "alias") return { error: at + "alias definitions live at the top level or inside a sub body — move this line out of here" };
+  if (first === "}") return { error: at + "} without a sub to close" };
   if (first !== "layer") {
-    if (ctx.definingName && first === ctx.definingName) return { error: at + "block " + ctx.definingName + " uses itself, directly or through other blocks" };
+    if (ctx.definingStack && ctx.definingStack.indexOf(first) >= 0) return { error: at + "sub " + ctx.definingName + " uses itself, directly or through other subs" };
     /* name-first, keyword-less: `soft as blur(radius: 8)` — the
        name is new, the effect (or alias) follows `as`. */
     if (toks[1] === "as" && (isEffect(toks[2]) || ctx.aliases[toks[2]])) {
@@ -1033,7 +1317,7 @@ function parseDslLine(toks, li, rng, ctx) {
 function lookupName(name, ctx) {
   if (ctx.names[name]) return { kind: "layer", target: ctx.names[name] };
   if (ctx.fileNames !== ctx.names && ctx.fileNames[name]) return { kind: "layer", target: ctx.fileNames[name] };
-  if (ctx.blocks[name]) return { kind: "block", target: ctx.blocks[name] };
+  if (ctx.subs[name]) return { kind: "sub", target: ctx.subs[name] };
   if (ctx.aliases[name]) return { kind: "alias", target: ctx.aliases[name] };
   return null;
 }
@@ -1054,8 +1338,8 @@ function parseUseLine(toks, li, rng, ctx) {
   if (!lname) return { error: at + "use needs a layer name" };
   const ref = lookupName(lname, ctx);
   if (!ref) return { error: at + "unknown layer name “" + lname + "” — a name must be defined before it is used" };
-  if (ref.kind === "block") return { error: at + lname + " is a block — write '" + lname + "' on its own line, not use '" + lname + "'" };
-  if (ref.kind === "alias") return { error: at + lname + " is an alias — write '" + lname + "' on its own line, not use '" + lname + "'" };
+  if (ref.kind === "sub") return { error: at + lname + " is a sub — write '" + lname + " ...' not 'use '" + lname + "'" };
+  if (ref.kind === "alias") return { error: at + lname + " is an alias — write '" + lname + " ...' not 'use '" + lname + "'" };
   if (!ctx.inBody) {
     ctx.count.n += 1;
     if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
@@ -1071,7 +1355,7 @@ function parseAliasDef(toks, li, rng, ctx) {
   const aname = toks[1], fxName = toks[2];
   if (!aname || !fxName) return { error: at + "alias needs a name and an effect after it, e.g. alias softblur blur mode gaussian radius ?" };
   if (!isEffect(fxName)) return { error: at + "alias " + aname + " must wrap an effect, got \u201c" + fxName + "\u201d" };
-  if (ctx.names[aname] || ctx.blocks[aname] || ctx.aliases[aname]) return { error: at + "name \u201c" + aname + "\u201d is already defined" };
+  if (ctx.names[aname] || ctx.subs[aname] || ctx.aliases[aname]) return { error: at + "name \u201c" + aname + "\u201d is already defined" };
   const sink = [];
   const params = {};
   const spec = fxSpec(fxName);
@@ -1080,6 +1364,7 @@ function parseAliasDef(toks, li, rng, ctx) {
     const sp = spec.params.find((p) => p.k === k);
     if (!sp) return { error: at + "unknown parameter \u201c" + k + "\u201d on " + fxName };
     if (vraw === "_") return { error: at + "'_' is not a placeholder — use '?'" };
+    if (vraw.startsWith("$")) return { error: at + vraw + " is not valid here — $ arguments only exist inside a sub" };
     if (vraw === "?") { sink.push({ name: null, param: k, effect: fxName }); params[k] = { v: null, range: null, set: true, raw: "?", unit: null, placeholder: true }; }
     else if (vraw.startsWith("?")) { sink.push({ name: vraw.slice(1), param: k, effect: fxName }); params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true }; }
     else {
@@ -1115,91 +1400,192 @@ function parseAliasDef(toks, li, rng, ctx) {
 }
 
 /* a bare-name reference line: `<name> [args ...] [fade <blend>
-   [<opacity>]] [as <name>]`. the name resolves to a layer, a
-   block or an alias (lookupName, checked by the caller). inside a
-   block body a ? arg is a placeholder of the enclosing block,
-   passed through to the outer use site. */
+   [<opacity>]] [as <name>]`, or the parenthesised call
+   `<name>(<arg>: <value>, ...)` for a sub or alias. the name
+   resolves to a layer, a sub or an alias (lookupName, checked by
+   the caller). inside a sub body a `$name` arg is a pass-through
+   to the outer use site; a `?` arg is an error — `?` is for
+   aliases only. */
 function parseReferenceLine(toks, li, rng, ctx, ref) {
   const at = "line " + (li + 1) + ": ";
   const name = toks[0];
   let i = 1;
-  const args = [];
-  while (i < toks.length && toks[i] !== "fade" && toks[i] !== "blend" && toks[i] !== "as") {
-    if (toks[i] === "->") return { error: at + "unexpected token '->'" };
-    args.push(toks[i]); i++;
-  }
-  let blendName = "normal", opacityStr = null, blendWritten = false, fadeWord = "blend";
-  if (i < toks.length && (toks[i] === "fade" || toks[i] === "blend")) {
-    fadeWord = toks[i];
-    blendName = toks[i + 1];
-    if (!blendName) return { error: at + fadeWord + " needs a blend name" };
-    if (BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend “" + blendName + "”" };
-    opacityStr = toks[i + 2] || null;
-    blendWritten = true;
-    if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
-      ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: ref.kind === "alias" ? ref.target.fx : null });
+  let form = "flat", parenText = null, parenSpans = null;
+  let items = [];
+  if (toks[1] === "(" && (ref.kind === "sub" || ref.kind === "alias")) {
+    /* parenthesised call: `celshade(edge: 30%)` — named pairs
+       and bare positional values, never a bare value for a
+       filter. */
+    const scan = scanParenPairs(toks, ctx.tokLines, ctx.tokCols, 1, name, ctx.raws, true);
+    if (scan.error) return { error: scan.error };
+    form = "paren";
+    parenText = sliceParenText(ctx.raws, scan.open.line, scan.open.col, scan.close.line, scan.close.col);
+    parenSpans = {};
+    const lineOff = new Map();
+    lineOff.set(scan.open.line, -scan.open.col);
+    let off = (ctx.raws.get(scan.open.line) || "").length - scan.open.col;
+    for (let ln = scan.open.line + 1; ln <= scan.close.line; ln++) {
+      off += 1;
+      lineOff.set(ln, off);
+      off += (ctx.raws.get(ln) || "").length;
     }
-    i += 2 + (opacityStr ? 1 : 0);
+    for (const pair of scan.pairs) {
+      items.push({ name: pair.name, value: pair.value, line: pair.vline, col: pair.vcol });
+      const start = lineOff.get(pair.vline) + pair.vcol - 1;
+      /* spans are keyed by the argument name for a named pair,
+         and by "#<index>" for a bare positional pair — the
+         binder records the same key on the filled arg, so a
+         panel edit can rewrite just that value inside the
+         paren text. */
+      parenSpans[pair.name === null ? "#" + (items.length - 1) : pair.name] = { start, end: start + pair.value.length };
+    }
+    i = scan.next;
+  } else {
+    while (i < toks.length && toks[i] !== "fade" && toks[i] !== "blend" && toks[i] !== "as") {
+      if (toks[i] === "->") return { error: at + "unexpected token '->'" };
+      items.push({ name: null, value: toks[i], line: li, col: ctx.tokCols ? ctx.tokCols[i] : 0, rawIndex: i });
+      i++;
+    }
+    /* a flat `name value` pair is recognised by the binder from
+       the item stream: an item whose value matches a declared
+       argument/placeholder name and is followed by another item
+       is a pair. rebuild the stream with pairs marked. */
+    const byName = {};
+    if (ref.kind === "sub") {
+      for (const a of ref.target.args || []) byName[a.name] = true;
+    } else if (ref.kind === "alias") {
+      for (const d of ref.target.placeholders || []) {
+        if (d.name) byName[d.name] = true;
+        byName[d.param] = true;
+      }
+    }
+    const paired = [];
+    for (let j = 0; j < items.length; j++) {
+      if (byName[items[j].value] && j + 1 < items.length) {
+        paired.push({ name: items[j].value, value: items[j + 1].value, line: items[j + 1].line, col: items[j + 1].col });
+        j++;
+      } else {
+        paired.push(items[j]);
+      }
+    }
+    items = paired;
+  }
+  /* the fade: a blend name or an opacity may be a `$name`
+     argument reference inside a sub body; a `?` is an error. */
+  let blendName = "normal", blendArgRef = null, opacityStr = null, opacityArgRef = null, blendWritten = false, fadeWord = "blend";
+  const readFade = (idx) => {
+    // toks[idx] is fade/blend; returns the index after the fade, or {error}.
+    const word = toks[idx];
+    const btok = toks[idx + 1];
+    if (!btok) return { error: at + word + " needs a blend name" };
+    if (btok.startsWith("$")) {
+      const r = parseDollarArg(btok, ctx, at);
+      if (r.error) return { error: r.error };
+      blendArgRef = btok.slice(1);
+      blendName = "$" + blendArgRef;
+    } else {
+      if (BLENDS.indexOf(btok) < 0) return { error: at + "unknown blend \u201c" + btok + "\u201d" };
+      blendName = btok;
+    }
+    let next = toks[idx + 2];
+    let after = idx + 2;
+    if (next && next !== "as") {
+      if (next.startsWith("$")) {
+        const r = parseDollarArg(next, ctx, at);
+        if (r.error) return { error: r.error };
+        opacityArgRef = next.slice(1);
+        opacityStr = next;
+      } else {
+        const err = checkValueToken(next, ctx, at);
+        if (err) return { error: err };
+        opacityStr = next;
+      }
+      after = idx + 3;
+    }
+    blendWritten = true;
+    fadeWord = word;
+    return { next: after };
+  };
+  if (i < toks.length && (toks[i] === "fade" || toks[i] === "blend")) {
+    const r = readFade(i);
+    if (r.error) return { error: r.error };
+    i = r.next;
+  } else if (form === "paren" && i < toks.length && BLENDS.indexOf(toks[i]) >= 0) {
+    // a keyword-less blend after a closing paren.
+    blendName = toks[i];
+    let next = toks[i + 1];
+    if (next && next !== "as") {
+      if (next.startsWith("$")) {
+        const r = parseDollarArg(next, ctx, at);
+        if (r.error) return { error: r.error };
+        opacityArgRef = next.slice(1);
+        opacityStr = next;
+      } else {
+        const err = checkValueToken(next, ctx, at);
+        if (err) return { error: err };
+        opacityStr = next;
+      }
+      i += 2;
+    } else {
+      i += 1;
+    }
+    blendWritten = true;
+    fadeWord = "";
   }
   let asName = null;
   if (i < toks.length && toks[i] === "as") {
     asName = toks[i + 1];
     if (!asName) return { error: at + "as needs a layer name after it" };
+    if (asName.startsWith("$")) return { error: at + "$ arguments are values, not names — \u201c" + asName + "\u201d can't name a layer" };
     i += 2;
   }
-  if (i < toks.length) return { error: at + "unexpected text after “" + name + "”: “" + toks[i] + "”" };
-  const opacity = opacityStr ? (() => { const op = parseNumToken(opacityStr); return op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0); })() : 1;
-  if (ref.kind === "block") {
-    if (asName) return { error: at + "block " + name + " expands to many layers — it can't be named as one layer with as " + asName };
-    const ph = ref.target.placeholders || [];
-    const argErr = checkRefArgs(name, args, ph, ctx, at);
-    if (argErr) return { error: argErr };
-    if (!ctx.inBody) {
-      ctx.count.n += ref.target.expanded || 1;
-      if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+  if (i < toks.length) return { error: at + "unexpected text after \u201c" + name + "\u201d: \u201c" + toks[i] + "\u201d" };
+  const opacity = opacityStr && !opacityArgRef ? (() => { const op = parseNumToken(opacityStr); return op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0); })() : 1;
+  if (ref.kind === "sub") {
+    if (asName) return { error: at + "sub " + name + " expands to many layers — it can't be named as one layer with as " + asName };
+    const sub = ref.target;
+    const bound = bindSubArgs(sub, items, rng, ctx, at);
+    if (bound.error) return { error: bound.error };
+    if (ctx.inBody) {
+      return { layer: { id: ++layerSeq, fx: null, params: bound.fills, extra: {}, blend: blendName, blendArgRef, opacity, opacityArgRef, opacityRaw: opacityStr, on: true, name: null, nameFirst: false, use: null, usePreset: null, subRef: name, subArgs: bound.pairs, subFills: bound.fills, subForm: form, form, parenText, parenSpans, blendWritten, fadeWord, paramOrder: [], expanded: sub.expanded || 1 } };
     }
-    return { layer: { id: ++layerSeq, fx: null, params: {}, extra: {}, blend: blendName, opacity, on: true, name: null, nameFirst: false, use: null, usePreset: null, blockRef: name, blockArgs: args.join(" "), opacityRaw: opacityStr, blendWritten, fadeWord, paramOrder: [], expanded: ref.target.expanded || 1 } };
+    ctx.count.n += sub.expanded || 1;
+    if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+    return { layer: { id: ++layerSeq, fx: null, params: bound.fills, extra: {}, blend: blendName, blendArgRef, opacity, opacityArgRef, opacityRaw: opacityStr, on: true, name: null, nameFirst: false, use: null, usePreset: null, subRef: name, subArgs: bound.pairs, subFills: bound.fills, subForm: form, form, parenText, parenSpans, blendWritten, fadeWord, paramOrder: [], expanded: sub.expanded || 1 } };
   }
   if (ref.kind === "alias") {
     const alias = ref.target;
-    const ph = alias.placeholders || [];
-    const argErr = checkRefArgs(name, args, ph, ctx, at);
-    if (argErr) return { error: argErr };
-    const filled = aliasArgsToParams(alias, args, rng, ctx, at);
-    if (filled.error) return { error: filled.error };
-    if (!ctx.inBody) {
-      ctx.count.n += 1;
-      if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
+    const bound = bindAliasArgs(alias, items, rng, ctx, at);
+    if (bound.error) return { error: bound.error };
+    const filled = aliasArgsToParams(alias, bound.fills);
+    if (ctx.inBody) {
+      return { layer: { id: ++layerSeq, fx: alias.fx, params: filled.params, extra: {}, blend: blendName, blendArgRef, opacity, opacityArgRef, opacityRaw: opacityStr, on: true, name: null, nameFirst: false, use: null, usePreset: null, aliasName: name, aliasForm: form === "paren" ? "paren" : "bare", aliasArgs: bound.pairs, aliasFills: bound.fills, form, parenText, parenSpans, blendWritten, fadeWord, paramOrder: Object.keys(filled.params), expanded: 1 } };
     }
+    ctx.count.n += 1;
+    if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
     const layer = newLayer(alias.fx);
     layer.params = filled.params;
     layer.paramOrder = Object.keys(filled.params);
-    layer.blend = blendName; layer.opacity = opacity; layer.opacityRaw = opacityStr;
+    layer.blend = blendName; layer.blendArgRef = blendArgRef; layer.opacity = opacity; layer.opacityArgRef = opacityArgRef; layer.opacityRaw = opacityStr;
     layer.blendWritten = blendWritten; layer.fadeWord = fadeWord;
-    layer.aliasName = name; layer.aliasForm = "bare";
-    layer.aliasArgs = argsToPairs(alias, args);
+    layer.aliasName = name; layer.aliasForm = form === "paren" ? "paren" : "bare";
+    layer.aliasArgs = bound.pairs; layer.aliasFills = bound.fills;
+    layer.form = form; layer.parenText = parenText; layer.parenSpans = parenSpans;
     layer.name = asName; layer.expanded = 1;
     return { layer };
   }
   // a bare reference to a named layer: a copy, with the reference
   // line's fade replacing the layer's own fade when one was written.
+  if (items.length) return { error: at + "\u201c" + name + "\u201d is a layer — it takes no arguments" };
   const target = ref.target;
   if (!ctx.inBody) {
     ctx.count.n += 1;
     if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
   }
-  const layer = { id: ++layerSeq, fx: target.fx || null, params: {}, extra: {}, blend: blendWritten ? blendName : (target.blend || "normal"), opacity: blendWritten ? opacity : (target.opacity !== undefined ? target.opacity : 1), on: true, name: asName, nameFirst: false, use: null, usePreset: null, layerRef: name, refFx: target.fx || null, opacityRaw: blendWritten ? opacityStr : target.opacityRaw, blendWritten, fadeWord, paramOrder: [], expanded: 1 };
+  const layer = { id: ++layerSeq, fx: target.fx || null, params: {}, extra: {}, blend: blendWritten ? blendName : (target.blend || "normal"), blendArgRef, opacity: blendWritten ? opacity : (target.opacity !== undefined ? target.opacity : 1), opacityArgRef, on: true, name: asName, nameFirst: false, use: null, usePreset: null, layerRef: name, refFx: target.fx || null, opacityRaw: blendWritten ? opacityStr : target.opacityRaw, blendWritten, fadeWord, paramOrder: [], expanded: 1 };
   return { layer };
 }
 
-/* the argument list on a block/alias reference line against the
-   definition's placeholders: positional in definition order, or
-   `name value` pairs (the name is the placeholder's name or, when
-   that is unambiguous, its parameter name). a ? arg is only legal
-   inside a definition, where it registers a placeholder of the
-   enclosing block. returns an error string, or null. the api
-   validate is authoritative on types and ranges — this only
-   catches the structural errors (extra, duplicate, unfilled). */
 /* is this token a plausible value for the placeholder's real
    parameter? a word where a number belongs is a name, not a
    value — the parser treats it as a `name value` pair and
@@ -1220,93 +1606,172 @@ function tokenPlausibleFor(tok, ph) {
   }
   return true;
 }
-function checkRefArgs(owner, args, placeholders, ctx, at) {
+
+/* a value token that is never a value: `->` is not syntax, and
+   `?` is for alias definitions, not use sites. returns an error
+   string, or null. */
+function checkValueToken(tok, ctx, at) {
+  if (tok === "->") return at + "unexpected token '->'";
+  if (tok.startsWith("?")) {
+    if (ctx.subArgs) return at + "'?' is for aliases — in a sub, declare the argument in the signature and use $name";
+    return at + "\u201c" + tok + "\u201d is a placeholder — it can only appear inside an alias definition";
+  }
+  return null;
+}
+
+/* a `$name` value token -> the param state for an argument
+   reference of the enclosing sub, or {error}. `$` is always an
+   argument, a bare word is always a literal. */
+function parseDollarArg(tok, ctx, at) {
+  const name = tok.slice(1);
+  if (!name || !/^[a-z0-9_-]+$/.test(name)) return { error: at + "unexpected token '$'" };
+  if (!ctx.subArgs) return { error: at + "$" + name + " is not valid here — $ arguments only exist inside a sub" };
+  if (ctx.subArgs.indexOf(name) < 0) return { error: at + "$" + name + " is not an argument of " + ctx.definingName + " — declare it in the signature" };
+  return { state: { v: null, range: null, set: true, raw: tok, unit: null, argRef: name } };
+}
+
+/* one supplied value token for one sub argument -> the param
+   state (validated against the first slot the argument fills)
+   or an ArgRef pass-through from an enclosing sub. */
+function bindSubArgValue(sub, aname, tok, rng, ctx, at) {
+  const err = checkValueToken(tok, ctx, at);
+  if (err) return { error: err };
+  if (tok.startsWith("$")) return parseDollarArg(tok, ctx, at);
+  const slots = (sub.slots || {})[aname] || [];
+  if (!slots.length) return { state: { v: tok, range: null, set: true, raw: tok, unit: null } };
+  return { state: valueParam(slots[0].effect, slots[0].param, tok, rng) };
+}
+
+/* is tok a plausible value for this sub argument? a word where a
+   number belongs is a name, not a value — the binder treats it
+   as an unknown argument name instead of miscounting the args.
+   an argument with no slots (unused) accepts anything. */
+function subArgValuePlausible(sub, aname, tok) {
+  const slots = (sub.slots || {})[aname] || [];
+  if (!slots.length) return true;
+  return tokenPlausibleFor(tok, { effect: slots[0].effect, param: slots[0].param });
+}
+
+/* bind a sub reference's use-site items to its declared
+   arguments. items is [{name, value}] — name null for a
+   positional value. returns {fills, pairs} or {error}. fills is
+   {argName: paramState} — a supplied or defaulted value, an
+   ArgRef pass-through, or absent for an unfilled optional
+   argument (the parameter is omitted). pairs is the written
+   [{name, value}] for the serialiser. raises per §1.2: unknown
+   argument name, double fill, extra values, a required argument
+   left out. */
+function bindSubArgs(sub, items, rng, ctx, at) {
+  const argNames = sub.args.map((a) => a.name);
+  const filled = {};
+  const pairs = [];
+  let pos = 0;
+  for (const item of items) {
+    if (item.name !== null && item.name !== undefined) {
+      const aname = item.name;
+      if (argNames.indexOf(aname) < 0) return { error: at + sub.name + " has no argument called " + aname };
+      if (aname in filled) return { error: at + "argument " + aname + " of " + sub.name + " is filled twice" };
+      const pv = bindSubArgValue(sub, aname, item.value, rng, ctx, at);
+      if (pv.error) return { error: pv.error };
+      pv.state._spanKey = aname;
+      filled[aname] = pv.state;
+      pairs.push({ name: aname, value: item.value });
+      continue;
+    }
+    while (pos < argNames.length && argNames[pos] in filled) pos++;
+    if (pos >= argNames.length) return { error: at + sub.name + " takes at most " + argNames.length + " values, got " + items.length };
+    const aname = argNames[pos];
+    if (!item.value.startsWith("$") && !subArgValuePlausible(sub, aname, item.value)) return { error: at + sub.name + " has no argument called " + item.value };
+    const pv = bindSubArgValue(sub, aname, item.value, rng, ctx, at);
+    if (pv.error) return { error: pv.error };
+    pv.state._spanKey = "#" + pairs.length;
+    filled[aname] = pv.state;
+    pairs.push({ name: null, value: item.value });
+    pos++;
+  }
+  const fills = {};
+  for (const a of sub.args) {
+    if (a.name in filled) { fills[a.name] = filled[a.name]; continue; }
+    if (a.required) return { error: at + sub.name + " needs a value for " + a.name + " (required argument " + a.name + ")" };
+    if (a.default !== null && a.default !== undefined) {
+      const pv = bindSubArgValue(sub, a.name, a.default, rng, ctx, at);
+      if (pv.error) return { error: pv.error };
+      fills[a.name] = pv.state;
+    }
+    // else: an unfilled optional argument — omitted.
+  }
+  return { fills, pairs };
+}
+
+/* one supplied value token for one alias hole -> the param state
+   (validated against the hole's parameter) or an ArgRef
+   pass-through from an enclosing sub. */
+function bindAliasArgValue(alias, idx, tok, rng, ctx, at) {
+  const err = checkValueToken(tok, ctx, at);
+  if (err) return { error: err };
+  if (tok.startsWith("$")) return parseDollarArg(tok, ctx, at);
+  const d = alias.placeholders[idx];
+  return { state: valueParam(alias.fx, d.param, tok, rng) };
+}
+
+/* bind an alias reference's use-site items to its `?` holes.
+   returns {fills, pairs} or {error}. fills is {placeholder
+   index: paramState} — a filled hole, an ArgRef pass-through, or
+   absent for an unfilled hole (the parameter is omitted, §3.2).
+   too many values are dropped silently; too few leave the holes
+   out. raises for an unknown hole name or a double fill. pairs
+   is the written [{name, value}] for the serialiser — extras
+   included, so the line round-trips verbatim. */
+function bindAliasArgs(alias, items, rng, ctx, at) {
+  const ph = alias.placeholders || [];
   const byName = {};
   const ambiguous = new Set();
-  placeholders.forEach((d, idx) => {
+  ph.forEach((d, idx) => {
     const cands = (d.name ? [d.name] : []).concat([d.param]);
     for (const c of cands) {
       if (c in byName && byName[c] !== idx) ambiguous.add(c);
       if (!(c in byName)) byName[c] = idx;
     }
   });
-  let totalValues = 0;
-  for (let j = 0; j < args.length; j++) {
-    if (args[j] in byName && j + 1 < args.length) { totalValues++; j++; }
-    else totalValues++;
-  }
-  const filled = new Set();
+  const filled = {};
+  const pairs = [];
   let pos = 0;
-  for (let j = 0; j < args.length; j++) {
-    const tok = args[j];
-    if (tok === "->") return at + "unexpected token '->'";
-    if (tok.startsWith("?")) {
-      if (!ctx.sink) return at + "“" + tok + "” is a placeholder — it can only appear inside a block or alias definition";
-      while (pos < placeholders.length && filled.has(pos)) pos++;
-      if (pos >= placeholders.length) return at + owner + " takes " + placeholders.length + " values, got " + totalValues;
-      const ph = tok === "?" ? null : tok.slice(1);
-      ctx.sink.push({ name: ph, param: placeholders[pos].param, effect: placeholders[pos].effect });
-      filled.add(pos); pos++;
+  for (const item of items) {
+    if (item.name !== null && item.name !== undefined) {
+      const aname = item.name;
+      if (!(aname in byName)) return { error: at + alias.name + " has no placeholder called " + aname };
+      if (ambiguous.has(aname)) return { error: at + "placeholder \u201c" + aname + "\u201d of " + alias.name + " is ambiguous — it fills more than one value" };
+      const idx = byName[aname];
+      if (idx in filled) return { error: at + "placeholder ?" + (ph[idx].name || ph[idx].param) + " of " + alias.name + " is filled twice" };
+      const pv = bindAliasArgValue(alias, idx, item.value, rng, ctx, at);
+      if (pv.error) return { error: pv.error };
+      pv.state._spanKey = aname;
+      filled[idx] = pv.state;
+      pairs.push({ name: aname, value: item.value });
       continue;
     }
-    if (tok in byName) {
-      if (ambiguous.has(tok)) return at + "placeholder “" + tok + "” of " + owner + " is ambiguous — it fills more than one value";
-      const idx = byName[tok];
-      if (filled.has(idx)) return at + "placeholder ?" + (placeholders[idx].name || placeholders[idx].param) + " of " + owner + " is filled twice";
-      if (j + 1 >= args.length) return at + "placeholder ?" + tok + " of " + owner + " needs a value after it";
-      filled.add(idx); j++;
-      continue;
-    }
-    while (pos < placeholders.length && filled.has(pos)) pos++;
-    if (pos >= placeholders.length) return at + owner + " takes " + placeholders.length + " values, got " + totalValues;
-    if (!tokenPlausibleFor(tok, placeholders[pos])) return at + owner + " has no placeholder called " + tok;
-    filled.add(pos); pos++;
+    while (pos < ph.length && pos in filled) pos++;
+    if (pos >= ph.length) { pairs.push({ name: null, value: item.value }); continue; }
+    if (!item.value.startsWith("$") && !tokenPlausibleFor(item.value, ph[pos])) return { error: at + alias.name + " has no placeholder called " + item.value };
+    const pv = bindAliasArgValue(alias, pos, item.value, rng, ctx, at);
+    if (pv.error) return { error: pv.error };
+    pv.state._spanKey = "#" + pairs.length;
+    filled[pos] = pv.state;
+    pairs.push({ name: null, value: item.value });
+    pos++;
   }
-  for (let idx = 0; idx < placeholders.length; idx++) {
-    if (!filled.has(idx)) {
-      const d = placeholders[idx];
-      return at + owner + " needs a value for " + d.param + " (placeholder ?" + (d.name || "") + ")";
-    }
-  }
-  return null;
+  return { fills: filled, pairs };
 }
 
-/* the filled placeholder params for an alias use, keyed by
-   parameter name: positional values and `name value` pairs resolve
-   against the alias's placeholder list. a ? value inside a
-   definition becomes a placeholder param (the value is supplied
-   at the outer use site). */
-function aliasArgsToParams(alias, args, rng, ctx, at) {
-  const ph = alias.placeholders || [];
-  const byName = {};
-  ph.forEach((d, idx) => {
-    const cands = (d.name ? [d.name] : []).concat([d.param]);
-    for (const c of cands) if (!(c in byName)) byName[c] = idx;
-  });
+/* the filled hole params for an alias use, keyed by
+   parameter name, from the bound fills (placeholder index ->
+   param state). unfilled holes are omitted — a ? hole is
+   optional, and the parameter is left out. */
+function aliasArgsToParams(alias, fills) {
   const params = {};
-  let pos = 0;
-  for (let j = 0; j < args.length; j++) {
-    const tok = args[j];
-    if (tok.startsWith("?")) {
-      while (pos < ph.length && params[ph[pos].param]) pos++;
-      const d = ph[pos];
-      params[d.param] = { v: null, range: null, set: true, raw: tok, unit: null, placeholder: true };
-      pos++;
-      continue;
-    }
-    let idx;
-    if (tok in byName) {
-      idx = byName[tok];
-      const vraw = args[j + 1];
-      j++;
-      if (vraw === undefined) return { error: at + "placeholder ?" + tok + " needs a value after it" };
-      params[ph[idx].param] = valueParam(alias.fx, ph[idx].param, vraw, rng);
-    } else {
-      while (pos < ph.length && params[ph[pos].param]) pos++;
-      idx = pos;
-      params[ph[idx].param] = valueParam(alias.fx, ph[idx].param, tok, rng);
-      pos++;
-    }
+  for (const [idx, st] of Object.entries(fills || {})) {
+    const d = alias.placeholders[idx];
+    if (d) params[d.param] = st;
   }
   return { params };
 }
@@ -1357,7 +1822,7 @@ function parseLayerLine(toks, li, rng, ctx) {
   if (!fxName) return { error: at + "layer needs an effect name" };
   if (!isEffect(fxName)) {
     if (ctx.aliases[fxName]) return parseAliasLayerLine(toks, i, fxName, lname, nameFirst, li, rng, ctx);
-    if (ctx.blocks[fxName]) return { error: at + "\u201c" + fxName + "\u201d is a block — reference it by its bare name, not as a layer" };
+    if (ctx.subs[fxName]) return { error: at + "\u201c" + fxName + "\u201d is a sub — reference it by its bare name, not as a layer" };
     return { error: at + "unknown effect \u201c" + fxName + "\u201d" };
   }
   i++;
@@ -1373,11 +1838,16 @@ function parseLayerLine(toks, li, rng, ctx) {
     if (vraw === "," || vraw === ":") return { error: pat + "'" + vraw + "' has no meaning outside a parenthesised filter" };
     if (vraw === "_") return { error: pat + "'_' is not a placeholder — use '?'" };
     if (vraw.startsWith("?")) {
-      if (!ctx.sink) return { error: pat + "\u201c" + vraw + "\u201d is a placeholder — it can only appear inside a block or alias definition" };
-      const ph = vraw === "?" ? null : vraw.slice(1);
-      ctx.sink.push({ name: ph, param: k, effect: fxName });
+      /* `?` is for aliases only — even inside a sub body, where
+         the pass-through is `$name`. */
+      if (ctx.subArgs) return { error: pat + "'?' is for aliases — in a sub, declare the argument in the signature and use $name" };
+      return { error: pat + "\u201c" + vraw + "\u201d is a placeholder — it can only appear inside an alias definition" };
+    }
+    if (vraw.startsWith("$")) {
+      const r = parseDollarArg(vraw, { subArgs: ctx.subArgs, definingName: ctx.definingName }, pat);
+      if (r.error) return { error: r.error };
       if (layer.paramOrder.indexOf(k) < 0) layer.paramOrder.push(k);
-      layer.params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true };
+      layer.params[k] = r.state;
       return null;
     }
     const sp = spec.params.find((p) => p.k === k);
@@ -1428,6 +1898,7 @@ function parseLayerLine(toks, li, rng, ctx) {
     if (tok === "as") {
       lname = toks[i + 1];
       if (!lname) return { error: tat + "as needs a layer name" };
+      if (lname.startsWith("$")) return { error: tat + "$ arguments are values, not names — \u201c" + lname + "\u201d can't name a layer" };
       i += 2;
       continue;
     }
@@ -1440,8 +1911,13 @@ function parseLayerLine(toks, li, rng, ctx) {
       opacityStr = (next && next !== "as") ? next : null;
       blendWritten = true;
       fadeWord = tok;
-      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
-        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: fxName });
+      if (opacityStr && opacityStr.startsWith("$")) {
+        const r = parseDollarArg(opacityStr, ctx, tat);
+        if (r.error) return { error: r.error };
+        layer.opacityArgRef = opacityStr.slice(1);
+      } else if (opacityStr && opacityStr.startsWith("?")) {
+        const err = checkValueToken(opacityStr, ctx, tat);
+        if (err) return { error: err };
       }
       i += 2 + (opacityStr ? 1 : 0);
       continue;
@@ -1457,8 +1933,13 @@ function parseLayerLine(toks, li, rng, ctx) {
       opacityStr = (next && next !== "as") ? next : null;
       blendWritten = true;
       fadeWord = "";
-      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
-        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: fxName });
+      if (opacityStr && opacityStr.startsWith("$")) {
+        const r = parseDollarArg(opacityStr, ctx, tat);
+        if (r.error) return { error: r.error };
+        layer.opacityArgRef = opacityStr.slice(1);
+      } else if (opacityStr && opacityStr.startsWith("?")) {
+        const err = checkValueToken(opacityStr, ctx, tat);
+        if (err) return { error: err };
       }
       i += 1 + (opacityStr ? 1 : 0);
       continue;
@@ -1489,9 +1970,13 @@ function parseLayerLine(toks, li, rng, ctx) {
   }
   if (blendName && BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend \u201c" + blendName + "\u201d" };
   layer.blend = blendName || "normal";
-  if (opacityStr) {
+  if (opacityStr && !layer.opacityArgRef) {
     const op = parseNumToken(opacityStr);
     layer.opacity = op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0);
+    layer.opacityRaw = opacityStr;
+  } else if (opacityStr) {
+    // a `$name` opacity is an argument reference, not a number —
+    // the value resolves at the outer use site.
     layer.opacityRaw = opacityStr;
   }
   layer.blendWritten = blendWritten; layer.fadeWord = fadeWord;
@@ -1520,17 +2005,31 @@ function parseAliasLayerLine(toks, i, aliasName, lname, nameFirst, li, rng, ctx)
   alias.placeholders.forEach((d, idx) => { phByParam[d.param] = idx; });
   const params = {};
   const argFills = {};
-  let blendName = "normal", opacityStr = null, blendWritten = false, fadeWord = "blend";
+  let blendName = "normal", blendArgRef = null, opacityStr = null, opacityArgRef = null, blendWritten = false, fadeWord = "blend";
   let name = lname;
   while (i < toks.length) {
     const tok = toks[i];
     if (tok === "fade" || tok === "blend") {
-      blendName = toks[i + 1];
-      if (!blendName) return { error: at + tok + " needs a blend name" };
+      const btok = toks[i + 1];
+      if (!btok) return { error: at + tok + " needs a blend name" };
+      if (btok.startsWith("$")) {
+        const r = parseDollarArg(btok, ctx, at);
+        if (r.error) return { error: r.error };
+        blendArgRef = btok.slice(1);
+        blendName = btok;
+      } else {
+        if (BLENDS.indexOf(btok) < 0) return { error: at + "unknown blend \u201c" + btok + "\u201d" };
+        blendName = btok;
+      }
       opacityStr = toks[i + 2] || null;
       blendWritten = true; fadeWord = tok;
-      if (opacityStr && opacityStr.startsWith("?") && ctx.sink) {
-        ctx.sink.push({ name: opacityStr === "?" ? null : opacityStr.slice(1), param: "blend opacity", effect: alias.fx });
+      if (opacityStr && opacityStr.startsWith("$")) {
+        const r = parseDollarArg(opacityStr, ctx, at);
+        if (r.error) return { error: r.error };
+        opacityArgRef = opacityStr.slice(1);
+      } else if (opacityStr && opacityStr.startsWith("?")) {
+        const err = checkValueToken(opacityStr, ctx, at);
+        if (err) return { error: err };
       }
       i = toks.length;
       continue;
@@ -1538,6 +2037,7 @@ function parseAliasLayerLine(toks, i, aliasName, lname, nameFirst, li, rng, ctx)
     if (tok === "as") {
       name = toks[i + 1];
       if (!name) return { error: at + "as needs a layer name" };
+      if (name.startsWith("$")) return { error: at + "$ arguments are values, not names — \u201c" + name + "\u201d can't name a layer" };
       i += 2;
       continue;
     }
@@ -1550,31 +2050,38 @@ function parseAliasLayerLine(toks, i, aliasName, lname, nameFirst, li, rng, ctx)
     if (!(k in phByParam)) return { error: at + "alias " + aliasName + " has no placeholder called " + k };
     if (k in params) return { error: at + "parameter “" + k + "” appears twice on one layer" };
     if (vraw.startsWith("?")) {
-      if (!ctx.sink) return { error: at + "“" + vraw + "” is a placeholder — it can only appear inside a block or alias definition" };
-      const ph = vraw === "?" ? null : vraw.slice(1);
-      ctx.sink.push({ name: ph, param: k, effect: alias.fx });
-      params[k] = { v: null, range: null, set: true, raw: vraw, unit: null, placeholder: true };
-      argFills[phByParam[k]] = { placeholder: true, raw: vraw };
+      /* a `?` is a definition-time placeholder, never a use-site
+         value — even inside a sub body, where the pass-through
+         is `$name`. */
+      const err = checkValueToken(vraw, ctx, at);
+      if (err) return { error: err };
+      return { error: at + "\u201c" + vraw + "\u201d is a placeholder — it can only appear inside an alias definition" };
+    }
+    if (vraw.startsWith("$")) {
+      const r = parseDollarArg(vraw, ctx, at);
+      if (r.error) return { error: r.error };
+      params[k] = r.state;
+      argFills[phByParam[k]] = r.state;
     } else {
       params[k] = valueParam(alias.fx, k, vraw, rng);
-      argFills[phByParam[k]] = { placeholder: false, raw: vraw };
+      argFills[phByParam[k]] = params[k];
     }
     i += 2;
   }
-  for (let idx = 0; idx < alias.placeholders.length; idx++) {
-    if (!(idx in argFills)) {
-      const d = alias.placeholders[idx];
-      return { error: at + aliasName + " needs a value for " + d.param + " (placeholder ?" + (d.name || "") + ")" };
-    }
-  }
-  if (blendName && BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend “" + blendName + "”" };
+  /* a hole left out is omitted (§3.2), not an error — there is no
+     unfilled check here any more. */
+  if (blendName && !blendArgRef && BLENDS.indexOf(blendName) < 0) return { error: at + "unknown blend \u201c" + blendName + "\u201d" };
   const layer = newLayer(alias.fx);
   layer.params = params;
   layer.paramOrder = Object.keys(params);
   layer.blend = blendName || "normal";
-  if (opacityStr) {
+  layer.blendArgRef = blendArgRef;
+  layer.opacityArgRef = opacityArgRef;
+  if (opacityStr && !opacityArgRef) {
     const op = parseNumToken(opacityStr);
     layer.opacity = op ? clamp01(op.v) : clamp01(parseFloat(opacityStr) || 0);
+    layer.opacityRaw = opacityStr;
+  } else if (opacityStr) {
     layer.opacityRaw = opacityStr;
   }
   layer.blendWritten = blendWritten; layer.fadeWord = fadeWord;
@@ -1623,12 +2130,21 @@ function layerToLine(layer) {
      edit clears raw and the value is written plain. */
   if (layer.use) return "use " + layer.use;
   if (layer.usePreset) return "use preset " + layer.usePreset;
-  if (layer.blockRef) {
-    const parts = [layer.blockRef];
-    if (layer.blockArgs) parts.push(layer.blockArgs);
-    if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
+  if (layer.subRef) {
+    let parts;
+    if (layer.subForm === "paren") {
+      /* a parenthesised call re-emits its inner text verbatim. */
+      parts = [layer.subRef + "(" + (layer.parenText || "") + ")"];
+    } else {
+      parts = [layer.subRef];
+      for (const a of layer.subArgs || []) {
+        if (a.name) parts.push(a.name, a.value);
+        else parts.push(a.value);
+      }
+    }
+    if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1 || layer.opacityArgRef) {
       parts.push(...fadeParts(layer));
-      if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+      if (layer.opacity !== 1 || layer.opacityArgRef) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
     }
     return parts.join(" ");
   }
@@ -1642,6 +2158,15 @@ function layerToLine(layer) {
     return parts.join(" ");
   }
   if (layer.aliasName) {
+    if (layer.aliasForm === "paren") {
+      const parts = [layer.aliasName + "(" + (layer.parenText || "") + ")"];
+      if (layer.name) parts.push("as", layer.name);
+      if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1 || layer.opacityArgRef) {
+        parts.push(...fadeParts(layer));
+        if (layer.opacity !== 1 || layer.opacityArgRef) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+      }
+      return parts.join(" ");
+    }
     if (layer.aliasForm === "bare") {
       const parts = [layer.aliasName];
       for (const a of layer.aliasArgs || []) {
@@ -1649,9 +2174,9 @@ function layerToLine(layer) {
         else parts.push(a.value);
       }
       if (layer.name) parts.push("as", layer.name);
-      if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1) {
+      if (layer.blendWritten || layer.blend !== "normal" || layer.opacity !== 1 || layer.opacityArgRef) {
         parts.push(...fadeParts(layer));
-        if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
+        if (layer.opacity !== 1 || layer.opacityArgRef) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
       }
       return parts.join(" ");
     }
@@ -1908,7 +2433,7 @@ async function loadApiData() {
 const state = {
   seed: 343,
   layers: [],
-  definitions: [],  // block/alias definitions, in definition order ({kind, name, line, text, placeholders, ...})
+  definitions: [],  // sub/alias definitions, in definition order ({kind, name, line, text, placeholders, ...})
   selectedId: null,
   srcBlob: null,       // original image bytes (full res)
   srcName: "",
@@ -2341,9 +2866,16 @@ function canonLayer(l) {
       if (l.opacity !== 1) parts.push(l.opacityRaw || fmtNum(l.opacity));
     }
   };
-  if (l.blockRef) {
-    parts.push(l.blockRef);
-    if (l.blockArgs) parts.push(l.blockArgs);
+  if (l.subRef) {
+    if (l.subForm === "paren") {
+      parts.push(l.subRef + "(" + (l.parenText || "") + ")");
+    } else {
+      parts.push(l.subRef);
+      for (const a of l.subArgs || []) {
+        if (a.name) parts.push(a.name, a.value);
+        else parts.push(a.value);
+      }
+    }
     blendTail();
     return parts.join(" ");
   }
@@ -2354,6 +2886,12 @@ function canonLayer(l) {
     return parts.join(" ");
   }
   if (l.aliasName) {
+    if (l.aliasForm === "paren") {
+      parts.push(l.aliasName + "(" + (l.parenText || "") + ")");
+      if (l.name) parts.push("as", l.name);
+      blendTail();
+      return parts.join(" ");
+    }
     if (l.aliasForm === "bare") {
       parts.push(l.aliasName);
       for (const a of l.aliasArgs || []) {
@@ -2509,17 +3047,30 @@ function classifyLine(line) {
   const words = [];
   /* the paren delimiters are words of their own, so `blur(radius:
      8)` classifies as blur ( radius : 8 ) — the docs strip, the
-     highlighter and the completion slots all see the parens. */
-  const re = /\(|\)|,|:|[^\s(),:]+/g;
+     highlighter and the completion slots all see the parens.
+     `$name` is one token (an argument reference), `!` splits off
+     on its own, mirroring the python tokenizer. */
+  const re = /\(|\)|,|:|\$[a-z0-9_-]*|!|[^\s(),:$!]+/g;
   let m;
   while ((m = re.exec(line))) words.push({ text: m[0], start: m.index, end: m.index + m[0].length, cls: "", role: "plain", effect: null, param: null });
   let effect = null;
-  /* a bare reference line's definition (block/alias), from the
+  /* a bare reference line's definition (sub/alias), from the
      parsed definitions in state — for classifying its arguments. */
   const refDef = words.length ? refDefinition(words[0].text) : null;
-  const refPlaceholders = refDef && refDef.placeholders ? refDef.placeholders : [];
+  /* a sub's arguments come from its signature + slots; an
+     alias's from its placeholders — both are a name → (param,
+     effect) list for classifying the reference line's values. */
+  const refParams = [];
+  if (refDef && refDef.kind === "sub") {
+    for (const a of refDef.args || []) {
+      const slots = (refDef.slots && refDef.slots[a.name]) || [];
+      refParams.push({ name: a.name, param: a.name, effect: slots[0] ? slots[0].effect : null, slotParam: slots[0] ? slots[0].param : null });
+    }
+  } else if (refDef && refDef.placeholders) {
+    refParams.push(...refDef.placeholders);
+  }
   const refByName = {};
-  refPlaceholders.forEach((d, idx) => {
+  refParams.forEach((d) => {
     const cands = (d.name ? [d.name] : []).concat([d.param]);
     for (const c of cands) if (!(c in refByName)) refByName[c] = d;
   });
@@ -2528,18 +3079,27 @@ function classifyLine(line) {
     const prev = words[i - 1], next = words[i + 1];
     if (w.text === "(" || w.text === ")") { w.cls = "tok-kw"; w.role = "paren"; continue; }
     if (w.text === ":" || w.text === ",") { w.role = "punct"; continue; }
+    if (w.text === "!") { w.role = "punct"; continue; }
+    /* a $name anywhere a value goes is an argument of the
+       enclosing sub — it reads as a parameter slot, not a word. */
+    if (/^\$[a-z0-9_-]*$/.test(w.text)) { w.cls = "tok-param"; w.role = "argref"; continue; }
     /* name-first, keyword-less: `soft as blur(...)` — the name
        before `as` is a layer name. */
     if (i === 0 && words[1] && words[1].text === "as" && words[2] && (isEffect(words[2].text) || refDefinition(words[2].text))) { w.cls = "tok-str"; w.role = "name"; continue; }
     if (i === 0 && w.text === "layer") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (i === 0 && w.text === "use") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
-    if (i === 0 && w.text === "block") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
+    if (i === 0 && w.text === "sub") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (i === 0 && w.text === "alias") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (w.text === "}") { w.cls = "tok-kw"; w.role = "brace"; continue; }
-    if (i === 1 && words[0].text === "block") { w.cls = "tok-str"; w.role = "defname"; continue; }
-    if (words[0].text === "block" && w.text === "{") { w.cls = "tok-kw"; w.role = "brace"; continue; }
+    if (i === 1 && words[0].text === "sub") { w.cls = "tok-str"; w.role = "defname"; continue; }
+    if (words[0].text === "sub" && w.text === "{") { w.cls = "tok-kw"; w.role = "brace"; continue; }
     if (i === 1 && words[0].text === "alias") { w.cls = "tok-str"; w.role = "defname"; continue; }
     if (i === 2 && words[0].text === "alias") { w.cls = "tok-fx"; w.role = "effect"; effect = w.text; continue; }
+    /* a sub signature: `sub celshade(edge: 30%)` — the default
+       after `:` is a value, any other ident in the parens is an
+       argument name. */
+    if (words[0].text === "sub" && i > 1 && prev && prev.text === ":") { w.role = "value"; w.cls = isNumToken(w.text) ? "tok-num" : "tok-str"; continue; }
+    if (words[0].text === "sub" && i > 1 && w.text !== "{") { w.cls = "tok-param"; w.role = "argname"; continue; }
     if (i === 0 && refDef) { w.cls = "tok-str"; w.role = "ref"; w.refDef = refDef; continue; }
     if (i === 1 && words[0].text === "use") {
       if (w.text === "preset") { w.cls = "tok-kw"; w.role = "keyword"; }
@@ -2563,19 +3123,21 @@ function classifyLine(line) {
     if (refDef) {
       /* an argument on a bare reference line: a `name value` pair's
          name, or a positional value for the next placeholder. */
-      if (refByName[w.text]) { w.cls = "tok-param"; w.role = "param"; w.param = refByName[w.text].param; w.effect = refByName[w.text].effect; continue; }
+      if (refByName[w.text]) { w.cls = "tok-param"; w.role = "param"; w.param = refByName[w.text].param; w.effect = refByName[w.text].effect; if (refByName[w.text].slotParam) w.slotParam = refByName[w.text].slotParam; continue; }
       if (prev && prev.text === ":" && words[i - 2] && words[i - 2].role === "param") {
         w.role = "value"; w.param = words[i - 2].param; w.effect = words[i - 2].effect;
+        if (words[i - 2].slotParam) w.slotParam = words[i - 2].slotParam;
         w.cls = isNumToken(w.text) ? "tok-num" : "tok-str";
         continue;
       }
       if (prev && prev.role === "param") {
         w.role = "value"; w.param = prev.param; w.effect = prev.effect;
+        if (prev.slotParam) w.slotParam = prev.slotParam;
         w.cls = isNumToken(w.text) ? "tok-num" : "tok-str";
         continue;
       }
       const posIdx = words.slice(0, i).filter((x) => x.role === "value").length;
-      const d = refPlaceholders[posIdx];
+      const d = refParams[posIdx];
       w.role = "value"; w.param = d ? d.param : null; w.effect = d ? d.effect : null;
       w.cls = isNumToken(w.text) ? "tok-num" : "tok-str";
       continue;
@@ -2617,7 +3179,7 @@ function classifyLine(line) {
   return words;
 }
 
-/* the definition (block/alias) a bare name refers to, from the
+/* the definition (sub/alias) a bare name refers to, from the
    parsed definitions in state — or a layer name, which has no
    placeholders. null when the name is not defined. */
 function refDefinition(name) {
@@ -2751,9 +3313,9 @@ function describeAtCaret() {
   if (tok.role === "ref") {
     const d = tok.refDef;
     if (!d) return { label: tok.text, desc: "a reference — the name it points at." };
-    if (d.kind === "block") {
-      const ph = (d.placeholders || []).map((p) => (p.name ? "?" + p.name : "?") + " for " + p.param).join(", ");
-      return { label: "block " + tok.text, desc: "a named group of filters — renders against a snapshot of the canvas as it was before the block, then blends back with the blend on this line." + (ph ? " placeholders: " + ph + "." : " no placeholders — takes no arguments.") + (d.expanded ? " expands to " + d.expanded + " layers." : "") };
+    if (d.kind === "sub") {
+      const args = (d.args || []).map((a) => a.name + (a.required ? "!" : "") + (a.default !== undefined && a.default !== null ? ": " + a.default : "")).join(", ");
+      return { label: "sub " + tok.text, desc: "a named subroutine — its layers run against a snapshot of the canvas as it was before the sub, then blend back with the blend on this line." + (args ? " arguments: " + args + "." : " no arguments — takes none.") + (d.expanded ? " expands to " + d.expanded + " layers." : "") };
     }
     if (d.kind === "alias") {
       const ph = (d.placeholders || []).map((p) => (p.name ? "?" + p.name : "?") + " for " + p.param).join(", ");
@@ -2763,9 +3325,20 @@ function describeAtCaret() {
   }
   if (tok.role === "defname") {
     const d = (state.definitions || []).find((x) => x.name === tok.text);
-    if (d && d.kind === "block") return { label: "block " + tok.text, desc: "a named group of filters, defined here — reference it by its bare name." };
+    if (d && d.kind === "sub") return { label: "sub " + tok.text, desc: "a named subroutine, defined here — reference it by its bare name." };
     if (d && d.kind === "alias") return { label: "alias " + tok.text, desc: "a parametrized " + (d.fx || "effect") + ", defined here." };
     return { label: tok.text, desc: "a definition name." };
+  }
+  if (tok.role === "punct" && tok.text === "!") {
+    const k = regKeywords().find((x) => x.name === "!");
+    return { label: "!", desc: k ? k.description + (k.usage ? " — e.g. " + k.usage : "") : "marks a sub argument required." };
+  }
+  if (tok.role === "argref") {
+    const k = regKeywords().find((x) => x.name === "$");
+    return { label: tok.text, desc: k ? k.description + (k.usage ? " — e.g. " + k.usage : "") : "an argument of the enclosing sub." };
+  }
+  if (tok.role === "argname") {
+    return { label: tok.text, desc: "an argument of this sub — supplied at the use site, referenced in the body as $" + tok.text + "." };
   }
   if (tok.role === "placeholder") {
     const k = regKeywords().find((x) => x.name === "?");
@@ -3025,16 +3598,16 @@ function slotItems() {
     }
   };
   /* every name the file defines, for offering as a reference:
-     blocks and aliases from the parsed definitions, layers from
+     subs and aliases from the parsed definitions, layers from
      the text. */
   const offerDefinedNames = () => {
     for (const d of state.definitions || []) {
-      if (d.kind === "block" && match(d.name)) push(d.name + " ", "block", d.name, "a named group of filters — reference it by its bare name.");
+      if (d.kind === "sub" && match(d.name)) push(d.name + " ", "sub", d.name, "a named subroutine — reference it by its bare name.");
       else if (d.kind === "alias" && match(d.name)) push(d.name + " ", "alias", d.name, "a parametrized " + (d.fx || "effect") + " — reference it by its bare name, or as `layer " + d.name + " …`.");
     }
     for (const n of definedLayerNames()) if (match(n)) push(n + " ", "name", n, "a layer — copy it with `use " + n + "` or reference it by its bare name.");
   };
-  /* the placeholders of a block/alias, as `name value` pairs. */
+  /* the placeholders of an alias, as `name value` pairs. */
   const offerPlaceholders = (def) => {
     for (const d of def.placeholders || []) {
       const label = d.name ? d.name : d.param;
@@ -3062,15 +3635,98 @@ function slotItems() {
       }
     }
   };
+  /* the arguments of a sub, as `name value` pairs (flat form) —
+     each with its parameter's example value selected, and a
+     description of whether it is required or has a default. */
+  const offerSubArgs = (def) => {
+    for (const a of def.args || []) {
+      if (!match(a.name)) continue;
+      const slots = (def.slots && def.slots[a.name]) || [];
+      const slot = slots[0];
+      const rp = slot && slot.effect ? regParam(slot.effect, slot.param) : null;
+      const ex = rp ? exampleValue(rp) : null;
+      const text = ex ? a.name + " " + ex : a.name + " ";
+      const bits = [];
+      if (a.required) bits.push("required");
+      else if (a.default !== undefined && a.default !== null) bits.push("default " + a.default);
+      else bits.push("optional");
+      if (slot) bits.push("fills " + slot.param + " of " + slot.effect);
+      push(text, "param", a.name, bits.join(" — ") + ".", ex ? [a.name.length + 1, text.length] : null, true);
+    }
+  };
+  /* the arguments of a sub inside parens, as `name: <default>`
+     pairs — the form the paren slot takes. */
+  const offerParenSubArgs = (def) => {
+    for (const a of def.args || []) {
+      if (parenUsed.has(a.name) || !match(a.name)) continue;
+      const slots = (def.slots && def.slots[a.name]) || [];
+      const slot = slots[0];
+      const rp = slot && slot.effect ? regParam(slot.effect, slot.param) : null;
+      const ex = rp ? exampleValue(rp) : null;
+      const text = ex ? a.name + ": " + ex : a.name + ": ";
+      const bits = [];
+      if (a.required) bits.push("required");
+      else if (a.default !== undefined && a.default !== null) bits.push("default " + a.default);
+      else bits.push("optional");
+      if (slot) bits.push("fills " + slot.param + " of " + slot.effect);
+      push(text, "param", a.name, bits.join(" — ") + ".", ex ? [a.name.length + 2, text.length] : null);
+    }
+  };
+  /* the sub definition the caret sits inside, if any — for
+     offering its declared arguments as $name in value slots.
+     the last `sub ... {` before the caret whose braces have not
+     yet closed; a closed inner sub keeps looking outward. */
+  const enclosingSub = () => {
+    const before = dslTextEl.value.slice(0, info.pos);
+    const lines = before.split("\n");
+    for (let li = lines.length - 1; li >= 0; li--) {
+      const trimmed = lines[li].trim();
+      if (!trimmed.startsWith("sub ")) continue;
+      /* the header match stops before the `{` — a `{` inside a
+         regex literal would break the harness's brace matching
+         (it is not regex-aware), so the brace is checked as a
+         plain string below. */
+      const m = trimmed.match(/^sub\s+([a-z0-9_-]+)\s*(?:\(([^)]*)\))?\s*/);
+      if (!m || !trimmed.slice(m[0].length).startsWith("{")) continue;
+      let depth = 0;
+      for (let k = li; k < lines.length; k++) {
+        for (const ch of lines[k]) { if (ch === "{") depth++; else if (ch === "}") depth--; }
+      }
+      if (depth <= 0) continue;
+      const def = (state.definitions || []).find((d) => d.kind === "sub" && d.name === m[1]);
+      if (def) return def;
+      /* the definition is still being typed and is not in state
+         yet — read its signature off the header line. */
+      return { name: m[1], args: (m[2] || "").split(",").map((a) => a.trim()).filter(Boolean).map((a) => ({ name: a.split(":")[0].replace(/!$/, "").trim() })) };
+    }
+    return null;
+  };
+  /* the declared arguments of the enclosing sub, as `$name` —
+     the pass-through form for a value slot inside a sub body. */
+  const offerDollarArgs = () => {
+    const sub = enclosingSub();
+    if (!sub) return;
+    for (const a of sub.args || []) {
+      const label = "$" + a.name;
+      const ok = partial.startsWith("$") ? a.name.toLowerCase().startsWith(partial.slice(1).toLowerCase()) : match(label);
+      if (!ok) continue;
+      push(label + " ", "argref", label, "the " + a.name + " argument of this sub — its value at the use site.");
+    }
+  };
 
   if (!last) {
-    if (inParens) offerParenParams(parenEffect);
-    else {
+    if (inParens) {
+      const sub = parenEffect && (state.definitions || []).find((d) => d.kind === "sub" && d.name === parenEffect);
+      if (sub) offerParenSubArgs(sub);
+      else offerParenParams(parenEffect);
+    } else {
       for (const k of regKeywords()) if (match(k.name)) push(k.name + " ", "keyword", k.name, k.description + (k.usage ? " — e.g. " + k.usage : ""), null, k.name === "layer" || k.name === "use");
       offerDefinedNames();
     }
   } else if (inParens && last.role === "paren" && last.text === "(") {
-    offerParenParams(effectOf || parenEffect);
+    const sub = (effectOf || parenEffect) && (state.definitions || []).find((d) => d.kind === "sub" && d.name === (effectOf || parenEffect));
+    if (sub) offerParenSubArgs(sub);
+    else offerParenParams(effectOf || parenEffect);
   } else if (last.role === "paren" && last.text === ")") {
     /* after the closing paren: the blend (keyword optional) and `as`. */
     for (const b of regBlends()) if (match(b.name)) push(b.name + " ", "blend", b.name, b.description || "");
@@ -3081,11 +3737,16 @@ function slotItems() {
     if (match(":")) push(": ", "punct", ":", "a colon separates the parameter name from its value — `radius: 8`");
   } else if (inParens && last.text === ":") {
     const pw = prevWords[prevWords.length - 2];
-    if (pw && pw.role === "param") offerValues(pw.effect, pw.param);
+    if (pw && pw.role === "param") offerValues(pw.effect, pw.slotParam || pw.param);
+    offerDollarArgs();
   } else if (inParens && last.text === ",") {
-    offerParenParams(effectOf || parenEffect);
+    const sub = (effectOf || parenEffect) && (state.definitions || []).find((d) => d.kind === "sub" && d.name === (effectOf || parenEffect));
+    if (sub) offerParenSubArgs(sub);
+    else offerParenParams(effectOf || parenEffect);
   } else if (inParens && (last.role === "value" || last.role === "mode-value")) {
-    offerParenParams(effectOf || parenEffect);
+    const sub = (effectOf || parenEffect) && (state.definitions || []).find((d) => d.kind === "sub" && d.name === (effectOf || parenEffect));
+    if (sub) offerParenSubArgs(sub);
+    else offerParenParams(effectOf || parenEffect);
   } else if (last.role === "keyword" && last.text === "layer") {
     offerEffects();
     offerAliasNames();
@@ -3103,14 +3764,23 @@ function slotItems() {
   } else if (last.role === "keyword" && last.text === "mode") {
     for (const v of ["ramp", "density", "second", "bag"]) if (match(v)) push(v + " ", "mode", v, "");
   } else if (last.role === "ref") {
-    /* after a bare reference name: its placeholder names, plus a
-       value hint for the next positional placeholder. */
+    /* after a bare reference name: its argument/placeholder
+       names, plus a value hint for the next positional one. */
     const def = last.refDef;
     if (def) {
-      offerPlaceholders(def);
-      const posIdx = prevWords.filter((x) => x.role === "value").length;
-      const d = (def.placeholders || [])[posIdx];
-      if (d) offerValues(d.effect, d.param);
+      if (def.kind === "sub") {
+        offerSubArgs(def);
+        const posIdx = prevWords.filter((x) => x.role === "value").length;
+        const a = (def.args || [])[posIdx];
+        const slot = a && (def.slots && def.slots[a.name] || [])[0];
+        if (a && slot) offerValues(slot.effect, slot.param);
+        offerDollarArgs();
+      } else {
+        offerPlaceholders(def);
+        const posIdx = prevWords.filter((x) => x.role === "value").length;
+        const d = (def.placeholders || [])[posIdx];
+        if (d) offerValues(d.effect, d.param);
+      }
     }
   } else if (last.role === "effect") {
     /* an alias in the effect slot takes its placeholders, not the
@@ -3118,8 +3788,10 @@ function slotItems() {
     const alias = (state.definitions || []).find((d) => d.kind === "alias" && d.name === last.text);
     if (alias) offerPlaceholders(alias);
     else offerParams(last.text);
+    offerDollarArgs();
   } else if (last.role === "param") {
-    offerValues(last.effect, last.param);
+    offerValues(last.effect, last.slotParam || last.param);
+    offerDollarArgs();
   } else if (last.role === "value" || last.role === "mode-value") {
     offerParams(effectOf);
   } else if (last.role === "plain" && !effectOf) {
@@ -3728,11 +4400,11 @@ function buildParamControl(layer, sp) {
 }
 
 /* the blend mode + opacity + move row, shared by a normal
-   layer row and by a block / layer reference row. the blend on a
-   reference row is the block's exit blend — it belongs to the
+   layer row and by a sub / layer reference row. the blend on a
+   reference row is the sub's exit blend — it belongs to the
    reference, not the definition, so it is editable here. */
 function appendBlendAndMove(layer, body, i) {
-  const displayLabel = layer.blockRef ? "block " + layer.blockRef : layer.layerRef ? layer.layerRef : layer.fx;
+  const displayLabel = layer.subRef ? "sub " + layer.subRef : layer.layerRef ? layer.layerRef : layer.fx;
   // blend mode
   const brow = document.createElement("div");
   brow.className = "param wide";
@@ -3811,14 +4483,14 @@ function renderDefinitions() {
     const name = document.createElement("button");
     name.className = "lname";
     name.type = "button";
-    name.textContent = (d.kind === "block" ? "block " : "alias ") + d.name;
+    name.textContent = (d.kind === "sub" ? "sub " : "alias ") + d.name;
     name.title = "Jump to the definition";
     name.addEventListener("click", () => goToDefinition(d.name));
     const summary = document.createElement("span");
     summary.className = "def-summary";
-    if (d.kind === "block") {
-      const ph = (d.placeholders || []).map((p) => (p.name ? "?" + p.name : "?") + " " + p.param).join(", ");
-      summary.textContent = (d.expanded || 0) + " layers" + (ph ? " · placeholders: " + ph : "");
+    if (d.kind === "sub") {
+      const args = (d.args || []).map((a) => a.name + (a.required ? "!" : "") + (a.default !== undefined && a.default !== null ? ": " + a.default : "")).join(", ");
+      summary.textContent = (d.expanded || 0) + " layers" + (args ? " · args: " + args : "");
     } else {
       summary.textContent = (d.fx || "effect") + ((d.placeholders || []).length ? " · " + d.placeholders.map((p) => (p.name ? "?" + p.name : "?") + " " + p.param).join(", ") : "");
     }
@@ -3841,7 +4513,7 @@ function renderDefinitions() {
 
 /* is the token at index i a use or definition of a name — not
    a parameter, a value, or an effect? name positions: the first
-   token of a line, after layer/use/block/alias/preset, and after
+   token of a line, after layer/use/sub/alias/preset, and after
    `as`. the token after `layer` is the effect being wrapped, not
    a use, when it is an effect (`layer blur ...` is the blur
    effect, not a layer named blur); the token after `as` in a
@@ -3854,7 +4526,7 @@ function isNameUse(toks, i) {
      first token with no `as` is the definition under shadowing. */
   if (i === 0) return !(isEffect(toks[0]) && toks.indexOf("as") > 1);
   const prev = toks[i - 1];
-  if (prev === "use" || prev === "block" || prev === "alias" || prev === "preset") return true;
+  if (prev === "use" || prev === "sub" || prev === "alias" || prev === "preset") return true;
   if (prev === "layer") return !isEffect(toks[i]);
   if (prev === "as") {
     const asIdx = i - 1;
@@ -3867,7 +4539,7 @@ function findDefinitionLine(name) {
   const lines = dslTextEl.value.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const t = lines[i].trim();
-    if (t.startsWith("block " + name + " ") || t.startsWith("block " + name + "{") || t.startsWith("alias " + name + " ")) return i;
+    if (t.startsWith("sub " + name + " ") || t.startsWith("sub " + name + "(") || t.startsWith("sub " + name + "{") || t.startsWith("alias " + name + " ")) return i;
   }
   return -1;
 }
@@ -3921,10 +4593,75 @@ function renameName(oldName) {
   onDslInput();
 }
 
+/* rename one argument of a sub: the signature and every `$old`
+   in the body, plus every use site's named pairs. positional
+   values need no rename — they carry no name. the rename runs
+   on the definition's own lines (its body is between the header
+   and the closing brace) and on the use sites, which the same
+   name-position walk as renameName handles for `name value`
+   pairs; paren pairs are rewritten by column inside the parens.
+   a use site's named pair is renamed only when the pair's name
+   is the argument — a parameter of the same name on an unrelated
+   layer is untouched, because the pair is only renamed on lines
+   that reference this sub. */
+function renameSubArg(subName, oldArg) {
+  const def = (state.definitions || []).find((d) => d.kind === "sub" && d.name === subName);
+  if (!def) return;
+  const neu = prompt("Rename argument " + oldArg + " of " + subName + " to:", oldArg);
+  if (!neu || neu === oldArg) return;
+  const trimmed = neu.trim();
+  if (!/^[a-z0-9_-]+$/.test(trimmed)) { dslErrorEl.textContent = "an argument name is lowercase letters, digits, _ and -."; return; }
+  if ((def.args || []).some((a) => a.name === trimmed)) { dslErrorEl.textContent = "argument '" + trimmed + "' already exists on " + subName + "."; return; }
+  const lines = dslTextEl.value.split("\n");
+  const defLine = findDefinitionLine(subName);
+  /* the definition's own span: header line through its closing
+     brace, from the parsed definition's line count. */
+  let defEnd = defLine;
+  if (defLine >= 0) {
+    let depth = 0;
+    for (let i = defLine; i < lines.length; i++) {
+      for (const ch of lines[i]) { if (ch === "{") depth++; else if (ch === "}") depth--; }
+      if (depth === 0 && i > defLine) { defEnd = i; break; }
+      defEnd = i;
+    }
+  }
+  const out = lines.map((l, li) => {
+    const { toks, cols } = tokenizeDslLine(l);
+    let res = l;
+    const inDef = defLine >= 0 && li >= defLine && li <= defEnd;
+    const isUse = toks.length > 0 && toks[0] === subName;
+    if (!inDef && !isUse) return res;
+    for (let i = toks.length - 1; i >= 0; i--) {
+      const tok = toks[i];
+      if (inDef) {
+        /* the signature's argument name, and every $old in the
+           body — both are name positions inside the definition. */
+        if (tok === oldArg && (i === 1 || toks[i - 1] === "," || toks[i - 1] === "(")) {
+          const col = cols[i];
+          res = res.slice(0, col - 1) + trimmed + res.slice(col - 1 + oldArg.length);
+        } else if (tok === "$" + oldArg) {
+          const col = cols[i];
+          res = res.slice(0, col - 1) + "$" + trimmed + res.slice(col - 1 + oldArg.length + 1);
+        }
+      } else if (isUse) {
+        /* a named pair on a use site: `edge 30%` or `edge: 30%`
+           — the name token, wherever it sits on the line. */
+        if (tok === oldArg && (toks[i + 1] !== undefined && toks[i + 1] !== "fade" && toks[i + 1] !== "blend" && toks[i + 1] !== "as")) {
+          const col = cols[i];
+          res = res.slice(0, col - 1) + trimmed + res.slice(col - 1 + oldArg.length);
+        }
+      }
+    }
+    return res;
+  });
+  dslTextEl.value = out.join("\n");
+  onDslInput();
+}
+
 /* the top-level layer lines of a text: blank lines, comments,
-   definition lines and block bodies are not layer lines. a block
+   definition lines and sub bodies are not layer lines. a sub
    body line can be identical to a top-level layer line (the
-   cel-shading block's `layer edges ...` next to a top-level edges
+   cel-shading sub's `layer edges ...` next to a top-level edges
    layer), so a deletion must never match inside a definition. */
 function topLevelLineIndexes(lines) {
   /* the physical line indexes of top-level lines — definition
@@ -3936,8 +4673,14 @@ function topLevelLineIndexes(lines) {
   for (const group of logicalDslLines(lines)) {
     const t = group.raws[0].raw.trim();
     const toks = t.split(/\s+/);
-    if (depth === 0 && toks[0] === "block" && toks[2] === "{") { depth = 1; continue; }
-    if (depth > 0) { if (group.raws.length === 1 && t === "}") depth--; continue; }
+    if (depth === 0 && toks[0] === "sub" && t.endsWith("{")) { depth = 1; continue; }
+    if (depth > 0) {
+      /* a nested sub deepens the count — its own closing brace
+         must not close the outer definition. */
+      if (toks[0] === "sub" && t.endsWith("{")) depth++;
+      else if (group.raws.length === 1 && t === "}") depth--;
+      continue;
+    }
     if (toks[0] === "alias") continue;
     idx.add(group.start);
   }
@@ -3949,8 +4692,8 @@ function topLevelLineIndexes(lines) {
    path rebuilds the panel and re-renders. deleting only the panel
    model would let the next mirror resurrect the row — the text
    still holds the line, and the text is the source of truth. the
-   match is on the canonicalised serialised line, so a block
-   reference deletes only its own line (the definition is `block
+   match is on the canonicalised serialised line, so a sub
+   reference deletes only its own line (the definition is `sub
    ...`, a different line) and an alias use deletes only its use
    site, never the definition. duplicates delete the Nth matching
    line, where N counts the identical rows above this one. when
@@ -3986,8 +4729,8 @@ function deleteLayerRow(layer) {
     }
   }
   /* single-line fallback: the match is on the canonicalised
-     serialised line, so a block reference deletes only its own
-     line (the definition is `block ...`, a different line) and an
+     serialised line, so a sub reference deletes only its own
+     line (the definition is `sub ...`, a different line) and an
      alias use deletes only its use site, never the definition.
      duplicates delete the Nth matching line, where N counts the
      identical rows above this one. when the row's line is not in
@@ -4026,7 +4769,7 @@ function renderLayers() {
   noLayersEl.hidden = state.layers.length > 0;
   state.layers.forEach((layer, i) => {
     const li = document.createElement("li");
-    li.className = "layer" + (layer.on ? "" : " off") + (layer.id === state.selectedId ? " sel" : "") + ((layer.use || layer.usePreset) ? " use-row" : "") + (layer.blockRef ? " block-row" : "") + (layer.aliasName ? " alias-row" : "") + (layer.layerRef ? " ref-row" : "");
+    li.className = "layer" + (layer.on ? "" : " off") + (layer.id === state.selectedId ? " sel" : "") + ((layer.use || layer.usePreset) ? " use-row" : "") + (layer.subRef ? " sub-row" : "") + (layer.aliasName ? " alias-row" : "") + (layer.layerRef ? " ref-row" : "");
     li.dataset.id = layer.id;
 
     const head = document.createElement("div");
@@ -4060,8 +4803,8 @@ function renderLayers() {
     const nameBtn = document.createElement("button");
     nameBtn.className = "lname";
     nameBtn.type = "button";
-    nameBtn.textContent = layer.use ? "use " + layer.use : layer.usePreset ? "use preset " + layer.usePreset : layer.blockRef ? "block " + layer.blockRef : layer.aliasName ? layer.aliasName + " (" + layer.fx + ")" : layer.layerRef ? layer.layerRef : (layer.name ? layer.fx + " as " + layer.name : layer.fx);
-    nameBtn.title = layer.use ? "Re-uses the layer named “" + layer.use + "” — a flat copy, not a live link" : layer.usePreset ? "Inlines the preset “" + layer.usePreset + "”" : layer.blockRef ? "Renders the block “" + layer.blockRef + "” — " + (layer.expanded || 1) + " layers, blended back with the blend on this row" : layer.aliasName ? "Alias “" + layer.aliasName + "” — a parametrized " + layer.fx + ". edits change this use site only, never the definition." : layer.layerRef ? "A copy of the layer named “" + layer.layerRef + "”, with this row's blend replacing its own when one is written" : "Select / expand this layer";
+    nameBtn.textContent = layer.use ? "use " + layer.use : layer.usePreset ? "use preset " + layer.usePreset : layer.subRef ? "sub " + layer.subRef : layer.aliasName ? layer.aliasName + " (" + layer.fx + ")" : layer.layerRef ? layer.layerRef : (layer.name ? layer.fx + " as " + layer.name : layer.fx);
+    nameBtn.title = layer.use ? "Re-uses the layer named “" + layer.use + "” — a flat copy, not a live link" : layer.usePreset ? "Inlines the preset “" + layer.usePreset + "”" : layer.subRef ? "Renders the sub “" + layer.subRef + "” — " + (layer.expanded || 1) + " layers, blended back with the blend on this row" : layer.aliasName ? "Alias “" + layer.aliasName + "” — a parametrized " + layer.fx + ". edits change this use site only, never the definition." : layer.layerRef ? "A copy of the layer named “" + layer.layerRef + "”, with this row's blend replacing its own when one is written" : "Select / expand this layer";
     nameBtn.addEventListener("click", () => {
       state.selectedId = state.selectedId === layer.id ? null : layer.id;
       renderLayers();
@@ -4079,7 +4822,7 @@ function renderLayers() {
     const dupBtn = document.createElement("button");
     dupBtn.className = "icon-btn"; dupBtn.type = "button"; dupBtn.textContent = "⧉";
     dupBtn.title = "Duplicate layer";
-    dupBtn.hidden = !!(layer.use || layer.usePreset || layer.blockRef || layer.layerRef); // a reference has no params to copy — an alias row does, it copies the use site
+    dupBtn.hidden = !!(layer.use || layer.usePreset || layer.subRef || layer.layerRef); // a reference has no params to copy — an alias row does, it copies the use site
     dupBtn.addEventListener("click", () => {
       const c = cloneLayer(layer);
       state.layers.splice(layerIndex(layer.id) + 1, 0, c);
@@ -4103,15 +4846,24 @@ function renderLayers() {
         : "inlines every layer of the preset “" + layer.usePreset + "” at this point in the stack.";
       body.appendChild(blurb);
       li.appendChild(body);
-    } else if (layer.id === state.selectedId && (layer.blockRef || layer.layerRef)) {
+    } else if (layer.id === state.selectedId && (layer.subRef || layer.layerRef)) {
       const body = document.createElement("div");
       body.className = "layer-body";
       const blurb = document.createElement("p");
       blurb.className = "blurb";
-      blurb.textContent = layer.blockRef
-        ? "a block of " + (layer.expanded || 1) + " layers — renders against a snapshot of the canvas as it was before the block, then blends back with the blend below."
+      blurb.textContent = layer.subRef
+        ? "a sub of " + (layer.expanded || 1) + " layers — renders against a snapshot of the canvas as it was before the sub, then blends back with the blend below. edits change this use site only, never the definition."
         : "a copy of the layer named “" + layer.layerRef + "”, with the blend below replacing its own when one is written.";
       body.appendChild(blurb);
+      /* the call's argument values, as editable params — an
+         unfilled optional argument has no control, it is omitted. */
+      if (layer.subRef) {
+        const def = (state.definitions || []).find((d) => d.kind === "sub" && d.name === layer.subRef);
+        for (const a of (def && def.args) || []) {
+          const ctl = buildSubArgControl(layer, a.name);
+          if (ctl) body.appendChild(ctl);
+        }
+      }
       appendBlendAndMove(layer, body, i);
       li.appendChild(body);
     } else if (layer.id === state.selectedId) {
