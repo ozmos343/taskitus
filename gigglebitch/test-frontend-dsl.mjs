@@ -98,9 +98,11 @@ const pieces = [
   extractFn(mainJs, "currentLineInfo"),
   extractLine(mainJs, /const BLEND_SEMANTICS = /),
   extractFn(mainJs, "blendSection"),
+  extractFn(mainJs, "argsSection"),
   extractFn(mainJs, "escHtml"),
   extractFn(mainJs, "docStripHtml"),
   extractFn(mainJs, "describeAtCaret"),
+  extractFn(mainJs, "insertArgAtCaret"),
   extractFn(mainJs, "scrollTopForItem"),
   extractFn(mainJs, "moveCompletionSel"),
   extractFn(mainJs, "stepNumText"),
@@ -160,10 +162,23 @@ const state = { seed: 343, layers: [], definitions: [] };
 // textarea; onDslInput/scheduleRender are no-ops there.
 const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
-const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl",
+// the browser's document, stubbed: execCommand("insertText")
+// splices at the stub textarea's selection, the way the editing
+// engine does, so the undoable-insert tests can assert on it.
+const docStub = { calls: [],
+  execCommand(cmd, ui, text) {
+    this.calls.push([cmd, ui, text]);
+    if (cmd !== "insertText") return false;
+    const el = stubEl;
+    el.value = el.value.slice(0, el.selectionStart) + text + el.value.slice(el.selectionEnd);
+    const pos = el.selectionStart + text.length;
+    el.setSelectionRange(pos, pos);
+    return true;
+  } };
+const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl);
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -405,7 +420,7 @@ check("slider input wires the guard (source)",
   && html.includes('slider.addEventListener("input", () => { paramEditStart(); apply(slider.value); })')
   && html.includes('slider.addEventListener("pointerup", paramEditEnd)'), "");
 // the FX fallback (registry unreachable) still offers the new effects
-const fb = factory(PRESETS, null, { seed: 343, layers: [], definitions: [] }, stubEl);
+const fb = factory(PRESETS, null, { seed: 343, layers: [], definitions: [] }, stubEl, docStub);
 const fbEffects = fb.regEffects().map((e) => e.name);
 check("FX fallback offers blur/edges/invert (registry down)",
   ["blur", "edges", "invert"].every((n) => fbEffects.includes(n)), fbEffects.join(","));
@@ -451,7 +466,7 @@ d = docAt(fadeLine, fadeLine.indexOf("80%") + 1);
 check("blend opacity shows the blend list with the line's blend selected", !!d && d.label === "blend opacity" && d.list.find((b) => b.sel).name === "screen", JSON.stringify(d && d.list && d.list.filter((b) => b.sel)));
 check("opacity detail is relative to the original, not absolute", !!d && /full strength over the original/.test(d.detail || "") && /half-transparent relative/.test(d.detail || "") && !/bright/i.test(d.detail || ""), d && d.detail);
 d = docAt("layer scanline bands 12 fade screen 80%", 10);
-check("non-blend token has no blend list", !!d && !d.list, JSON.stringify(d));
+check("non-blend token has no blend list — the effect gets its arg list instead", !!d && d.listKind === "args" && d.list.length > 0, JSON.stringify(d));
 
 // 11. dropdown keyboard scroll — the pure scroll-target computation
 // renderCompletion() uses to keep the highlighted item in view
@@ -874,7 +889,7 @@ check("picker: all 8 parity effects are listed", PARITY.every((n) => entries.som
 check("picker: blurbs are the registry descriptions",
   entries.every((e) => e.blurb === (REGISTRY.effects.find((r) => r.name === e.name) || {}).description), "");
 check("picker: names are unique", new Set(entries.map((e) => e.name)).size === entries.length, "");
-const { fxPickerEntries: fxPickerEntriesOffline, fxSpec: fxSpecOffline } = factory(PRESETS, null, state, stubEl);
+const { fxPickerEntries: fxPickerEntriesOffline, fxSpec: fxSpecOffline } = factory(PRESETS, null, state, stubEl, docStub);
 const offEntries = fxPickerEntriesOffline();
 check("picker: registry missing falls back to the bundled 21", offEntries.length === 21, "got " + offEntries.length);
 check("picker: fallback has no parity effects", PARITY.every((n) => !offEntries.some((e) => e.name === n)), "");
@@ -1011,6 +1026,27 @@ check("syncDsl schedules validation after a stack edit", validateCalls() === vBe
 const vBefore2 = validateCalls();
 syncDsl(); syncDsl(); syncDsl();
 check("each stack edit schedules its own validation check", validateCalls() === vBefore2 + 3, "calls=" + validateCalls() + " before=" + vBefore2);
+
+// 22. filter-name arg dropdown (Dec 5, 2026) — when the caret is
+// on/after a filter name, the guide strip shows that filter's
+// arguments (name + type + default + range, from the registry)
+// collapsed behind an expander, mirroring the blend list; a click
+// inserts the argument's name at the caret.
+const blurDesc = docAt("layer blur radius 8", "layer blur radius 8".indexOf("blur") + 1);
+check("effect caret returns the filter's arg list", !!blurDesc && blurDesc.listKind === "args" && JSON.stringify(blurDesc.list.map((a) => a.name)) === JSON.stringify(["mode", "radius", "angle"]), JSON.stringify(blurDesc && blurDesc.list));
+check("arg items carry type + default + range", !!blurDesc && /enum, one of gaussian, box, motion, radial, default gaussian/.test(blurDesc.list[0].desc) && /float, default 8, range 0 and up/.test(blurDesc.list[1].desc) && /range 0 to 360/.test(blurDesc.list[2].desc), JSON.stringify(blurDesc && blurDesc.list));
+check("arg list starts collapsed behind an expander", (() => { const h = docStripHtml(blurDesc, false, false); return h.includes("all 3 args") && h.includes('aria-expanded="false"') && !h.includes('<ul class="doc-args">'); })());
+check("open arg expander lists every arg with its name", (() => { const h = docStripHtml(blurDesc, false, true); return h.includes('<ul class="doc-args">') && ["mode", "radius", "angle"].every((n) => h.includes('data-param="' + n + '"')); })());
+check("a parameter-less effect has no arg list", (() => { const dd = docAt("layer invert", "layer invert".indexOf("invert") + 1); return !!dd && dd.listKind === "args" && dd.list.length === 0; })());
+check("arg expander state is a module variable, toggled by a delegated listener",
+  html.includes("let docArgsOpen = false") && html.includes("docArgsOpen = !docArgsOpen")
+  && html.includes(".doc-args-toggle") && html.includes(".doc-arg"), "");
+stubEl.value = "layer blur ";
+stubEl.selectionStart = stubEl.selectionEnd = "layer blur ".length;
+docStub.calls.length = 0;
+insertArgAtCaret("radius");
+check("click-to-insert inserts the param name at the caret", stubEl.value === "layer blur radius " && stubEl.selectionStart === "layer blur radius ".length, JSON.stringify(stubEl.value) + " caret=" + stubEl.selectionStart);
+check("click-to-insert goes through execCommand (undoable)", docStub.calls.length === 1 && docStub.calls[0][0] === "insertText" && docStub.calls[0][2] === "radius ", JSON.stringify(docStub.calls));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

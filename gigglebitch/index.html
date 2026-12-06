@@ -131,6 +131,11 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 .dsl-doc .doc-fades li{ padding:.1rem .35rem; border-radius:4px; }
 .dsl-doc .doc-fades li.sel{ background:var(--panel2); }
 .dsl-doc .doc-fades li.sel b{ color:var(--cyan); }
+.dsl-doc .doc-args-toggle{ display:block; margin:.3rem 0 0; padding:.1rem .35rem; border:0; border-radius:4px; background:transparent; color:var(--cyan); font:inherit; cursor:pointer; text-align:left; }
+.dsl-doc .doc-args-toggle:hover{ background:var(--panel2); }
+.dsl-doc .doc-args{ margin:.3rem 0 0; padding:0; list-style:none; }
+.dsl-doc .doc-args li{ padding:.1rem .35rem; border-radius:4px; cursor:pointer; }
+.dsl-doc .doc-args li:hover{ background:var(--panel2); }
 #dslError{ white-space:pre-wrap; color:var(--red); font-size:.8rem; font-family:var(--font-mono); margin-top:.4rem; }
 #dslError:empty{ display:none; }
 #dslStatus{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); margin-top:.4rem; }
@@ -2065,7 +2070,25 @@ function currentLineInfo() {
    either word. */
 const BLEND_SEMANTICS = "the blend picks HOW the layer and what's underneath combine; the % picks HOW MUCH of the layer shows — its transparency relative to the original. (also written fade.)";
 function blendSection(selBlend) {
-  return { label: "blend", desc: BLEND_SEMANTICS, detail: null, list: regBlends().map((b) => ({ name: b.name, desc: b.description || "", sel: b.name === selBlend })) };
+  return { label: "blend", desc: BLEND_SEMANTICS, detail: null, listKind: "blends", list: regBlends().map((b) => ({ name: b.name, desc: b.description || "", sel: b.name === selBlend })) };
+}
+/* the argument list for a filter, from the registry: name + type
+   + default + range for each of its params. the guide strip
+   shows it collapsed behind an expander, mirroring the blend
+   list — the full arg reference for this filter, as distinct
+   from autocomplete, which is "what can go here next". */
+function argsSection(fxName) {
+  const fx = regEffect(fxName);
+  if (!fx || !fx.params) return [];
+  return fx.params.map((p) => {
+    const bits = [p.type];
+    if (Array.isArray(p.values)) bits.push("one of " + p.values.join(", "));
+    if (p.default !== undefined && p.default !== null) bits.push("default " + p.default);
+    if (p.range) bits.push("range " + p.range);
+    let d = bits.join(", ");
+    if (p.description) d += (d ? " — " : "") + p.description;
+    return { name: p.name, desc: d };
+  });
 }
 function describeAtCaret() {
   const info = currentLineInfo();
@@ -2087,7 +2110,7 @@ function describeAtCaret() {
   };
   if (tok.role === "effect") {
     const fx = regEffect(tok.text);
-    return { label: tok.text, desc: fx ? fx.description : "" };
+    return { label: tok.text, desc: fx ? fx.description : "", listKind: "args", list: argsSection(tok.text) };
   }
   if (tok.role === "param") return { label: (tok.effect || "") + " " + tok.text, desc: paramDesc(tok.effect, tok.text) };
   if (tok.role === "value") {
@@ -2157,35 +2180,70 @@ function describeAtCaret() {
    re-collapse it, and the open list keeps highlighting the caret's
    blend as it moves. */
 let docBlendsOpen = false;
-function docStripHtml(d, blendsOpen) {
+let docArgsOpen = false;
+function docStripHtml(d, blendsOpen, argsOpen) {
   if (!d || !d.desc) return "";
   let html = "<b>" + escHtml(d.label) + "</b> — " + escHtml(d.desc);
   if (d.detail) html += "<br>" + escHtml(d.detail);
   if (d.list && d.list.length) {
-    const cur = d.list.find((b) => b.sel);
-    if (cur) html += '<div class="doc-blend-cur"><b>' + escHtml(cur.name) + "</b> — " + escHtml(cur.desc) + "</div>";
-    html += '<button type="button" class="doc-blends-toggle" aria-expanded="' + (blendsOpen ? "true" : "false") + '">all ' + d.list.length + " blends " + (blendsOpen ? "▾" : "▸") + "</button>";
-    if (blendsOpen) {
-      html += '<ul class="doc-fades">' + d.list.map((b) => '<li' + (b.sel ? ' class="sel"' : "") + '><b>' + escHtml(b.name) + "</b> — " + escHtml(b.desc) + "</li>").join("") + "</ul>";
+    if (d.listKind === "args") {
+      html += '<button type="button" class="doc-args-toggle" aria-expanded="' + (argsOpen ? "true" : "false") + '">all ' + d.list.length + " args " + (argsOpen ? "▾" : "▸") + "</button>";
+      if (argsOpen) {
+        html += '<ul class="doc-args">' + d.list.map((a) => '<li class="doc-arg" data-param="' + escHtml(a.name) + '"><b>' + escHtml(a.name) + "</b> — " + escHtml(a.desc) + "</li>").join("") + "</ul>";
+      }
+    } else {
+      const cur = d.list.find((b) => b.sel);
+      if (cur) html += '<div class="doc-blend-cur"><b>' + escHtml(cur.name) + "</b> — " + escHtml(cur.desc) + "</div>";
+      html += '<button type="button" class="doc-blends-toggle" aria-expanded="' + (blendsOpen ? "true" : "false") + '">all ' + d.list.length + " blends " + (blendsOpen ? "▾" : "▸") + "</button>";
+      if (blendsOpen) {
+        html += '<ul class="doc-fades">' + d.list.map((b) => '<li' + (b.sel ? ' class="sel"' : "") + '><b>' + escHtml(b.name) + "</b> — " + escHtml(b.desc) + "</li>").join("") + "</ul>";
+      }
     }
   }
   return html;
 }
 function refreshDslDoc() {
-  dslDocEl.innerHTML = docStripHtml(describeAtCaret(), docBlendsOpen);
+  dslDocEl.innerHTML = docStripHtml(describeAtCaret(), docBlendsOpen, docArgsOpen);
 }
-/* the expander toggle lives on the strip element itself, so it
-   survives the innerHTML rebuilds: one delegated listener, state
-   in docBlendsOpen. mousedown preventDefault keeps the textarea
-   focused and the caret where it was, like the spinner. */
+/* insert an argument name at the caret, from the guide strip's
+   arg list. through the editing engine (execCommand insertText)
+   so the insertion lands on the native undo stack — a direct
+   value splice would not be undoable with ctrl+z. execCommand
+   fires an input event, so onDslInput runs and no explicit call
+   is needed; the fallback splice calls it directly. */
+function insertArgAtCaret(paramName) {
+  const el = dslTextEl;
+  const text = paramName + " ";
+  const pos = el.selectionStart;
+  let ok = false;
+  try { ok = !!(typeof document !== "undefined" && document.execCommand && document.execCommand("insertText", false, text)); } catch (e) { ok = false; }
+  if (!ok) {
+    el.value = el.value.slice(0, pos) + text + el.value.slice(el.selectionEnd);
+    el.setSelectionRange(pos + text.length, pos + text.length);
+    onDslInput();
+  }
+}
+/* the expander toggles live on the strip element itself, so they
+   survive the innerHTML rebuilds: one delegated listener, state
+   in docBlendsOpen / docArgsOpen. mousedown preventDefault keeps
+   the textarea focused and the caret where it was, like the
+   spinner — so a click on an arg inserts at the caret, not where
+   the click landed. */
 dslDocEl.addEventListener("mousedown", (e) => {
   if (e.target.closest && e.target.closest(".doc-blends-toggle")) e.preventDefault();
+  if (e.target.closest && e.target.closest(".doc-args-toggle, .doc-arg")) e.preventDefault();
 });
 dslDocEl.addEventListener("click", (e) => {
   if (e.target.closest && e.target.closest(".doc-blends-toggle")) {
     docBlendsOpen = !docBlendsOpen;
     refreshDslDoc();
   }
+  if (e.target.closest && e.target.closest(".doc-args-toggle")) {
+    docArgsOpen = !docArgsOpen;
+    refreshDslDoc();
+  }
+  const arg = e.target.closest && e.target.closest(".doc-arg");
+  if (arg && arg.dataset && arg.dataset.param) insertArgAtCaret(arg.dataset.param);
 });
 
 /* ----- autocomplete: only tokens valid at the caret ----- */
