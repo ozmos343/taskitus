@@ -156,6 +156,13 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 #dslStatus:empty{ display:none; }
 .layer.use-row .lname{ font-style:italic; }
 .layer.use-row .layer-body .blurb{ font-style:italic; }
+/* the inline rename input in the definitions list: same mono
+   face as the name button it replaces, visibly an edit field. */
+.def-row .rename-input{
+  font-family:var(--font-mono); font-size:.85rem; color:var(--ink);
+  background:var(--panel2); border:1px solid var(--cyan); border-radius:4px;
+  padding:.15rem .35rem; width:10rem;
+}
 /* preset builder chat panel: the same backend as the discord
    threads, second frontend. the log is the conversation; each
    assistant turn shows its dsl + preview + an apply button. the
@@ -4505,7 +4512,7 @@ function renderDefinitions() {
     ren.type = "button";
     ren.textContent = "rename";
     ren.title = "Rename " + d.name + " everywhere it is used";
-    ren.addEventListener("click", () => renameName(d.name));
+    ren.addEventListener("click", () => startRename(d.name, li, name));
     li.append(name, summary, uses, ren);
     wrap.appendChild(li);
   });
@@ -4566,14 +4573,23 @@ function findAllUses(name) {
     ? name + " is used on line" + (hits.length > 1 ? "s" : "") + " " + hits.join(", ") + "."
     : name + " is not used anywhere.";
 }
-function renameName(oldName) {
-  const neu = prompt("Rename " + oldName + " to:", oldName);
-  if (!neu || neu === oldName) return;
-  const trimmed = neu.trim();
-  if (!/^[a-z0-9_-]+$/.test(trimmed)) { dslErrorEl.textContent = "a name is lowercase letters, digits, _ and -."; return; }
+/* rename a definition everywhere it is used: the definition
+   itself, its bare and parenthesised references, `use` lines and
+   `as` names. returns an error string, or null on success (and
+   on a no-op — an empty name, or the same name — which is a
+   cancel, not an error). the new name comes from the caller;
+   there is no prompt() here — prompt() never surfaces in a cloud
+   browser (it auto-dismisses, so the old rename button looked
+   dead) and is blocked in sandboxed iframes. the definitions
+   list opens an inline input instead (startRename). */
+function renameName(oldName, newName) {
+  if (newName === undefined || newName === null) return null;
+  const trimmed = String(newName).trim();
+  if (!trimmed || trimmed === oldName) return null;
+  if (!/^[a-z0-9_-]+$/.test(trimmed)) { const m = "a name is lowercase letters, digits, _ and -."; dslErrorEl.textContent = m; return m; }
   const taken = new Set((state.definitions || []).map((d) => d.name));
   definedLayerNames().forEach((n) => taken.add(n));
-  if (taken.has(trimmed)) { dslErrorEl.textContent = "name '" + trimmed + "' is already defined."; return; }
+  if (taken.has(trimmed)) { const m = "name '" + trimmed + "' is already defined."; dslErrorEl.textContent = m; return m; }
   /* only name-position tokens are renamed, by column, right to
      left so the offsets stay valid — a parameter named like the
      definition (`blur(radius: 8)` while renaming a layer called
@@ -4591,6 +4607,37 @@ function renameName(oldName) {
   });
   dslTextEl.value = out.join("\n");
   onDslInput();
+  return null;
+}
+/* the rename button's inline editor: the row's name becomes a
+   text input with the current name selected. Enter commits
+   through renameName, Escape or blur cancels (and a re-render
+   cancels too — the input only lives until the next
+   renderDefinitions). */
+function startRename(oldName, li, nameBtn) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "rename-input";
+  input.value = oldName;
+  input.setAttribute("aria-label", "Rename " + oldName);
+  li.replaceChild(input, nameBtn);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (commit) => {
+    if (done) return;
+    done = true;
+    if (commit) {
+      const neu = input.value.trim();
+      if (neu && neu !== oldName) renameName(oldName, neu);
+    }
+    renderDefinitions();
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); finish(true); }
+    else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener("blur", () => finish(false));
 }
 
 /* rename one argument of a sub: the signature and every `$old`
