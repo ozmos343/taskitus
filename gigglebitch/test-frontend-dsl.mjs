@@ -49,7 +49,7 @@ function extractArray(src, startRe) {
   return src.slice(m.index, end + 2);
 }
 function extractFn(src, name) {
-  return extract(src, new RegExp(`function ${name}\\s*\\(`));
+  return extract(src, new RegExp(`(async )?function ${name}\\s*\\(`));
 }
 function extractConst(src, name) {
   return extract(src, new RegExp(`const ${name} = `));
@@ -155,6 +155,13 @@ const pieces = [
   extractFn(mainJs, "builderPreviewUrl"),
   extractFn(mainJs, "mixedReplaceBoundary"),
   extractFn(mainJs, "createMixedReplaceParser"),
+  extractFn(mainJs, "drawBitmap"),
+  extractFn(mainJs, "drawOriginal"),
+  extractFn(mainJs, "renderStreamed"),
+  extractFn(mainJs, "renderNow"),
+  extractLine(mainJs, /let renderToken = /),
+  extractLine(mainJs, /let renderAbort = /),
+  extractLine(mainJs, /let RENDER_TIMEOUT_MS = /),
 ].join("\n");
 
 // bundle + registry as the page would see them
@@ -184,10 +191,14 @@ const docStub = { calls: [],
     el.setSelectionRange(pos, pos);
     return true;
   } };
-const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document",
-  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub);
+// the render fetch, swappable per test: the factory's fetch param
+// delegates to fetchImpl, so each render test can stub the api.
+let fetchImpl = null;
+const fetchStub = (url, opts) => fetchImpl(url, opts);
+const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -429,7 +440,7 @@ check("slider input wires the guard (source)",
   && html.includes('slider.addEventListener("input", () => { paramEditStart(); apply(slider.value); })')
   && html.includes('slider.addEventListener("pointerup", paramEditEnd)'), "");
 // the FX fallback (registry unreachable) still offers the new effects
-const fb = factory(PRESETS, null, { seed: 343, layers: [], definitions: [] }, stubEl, docStub);
+const fb = factory(PRESETS, null, { seed: 343, layers: [], definitions: [] }, stubEl, docStub, fetchStub);
 const fbEffects = fb.regEffects().map((e) => e.name);
 check("FX fallback offers blur/edges/invert (registry down)",
   ["blur", "edges", "invert"].every((n) => fbEffects.includes(n)), fbEffects.join(","));
@@ -898,7 +909,7 @@ check("picker: all 8 parity effects are listed", PARITY.every((n) => entries.som
 check("picker: blurbs are the registry descriptions",
   entries.every((e) => e.blurb === (REGISTRY.effects.find((r) => r.name === e.name) || {}).description), "");
 check("picker: names are unique", new Set(entries.map((e) => e.name)).size === entries.length, "");
-const { fxPickerEntries: fxPickerEntriesOffline, fxSpec: fxSpecOffline } = factory(PRESETS, null, state, stubEl, docStub);
+const { fxPickerEntries: fxPickerEntriesOffline, fxSpec: fxSpecOffline } = factory(PRESETS, null, state, stubEl, docStub, fetchStub);
 const offEntries = fxPickerEntriesOffline();
 check("picker: registry missing falls back to the bundled 21", offEntries.length === 21, "got " + offEntries.length);
 check("picker: fallback has no parity effects", PARITY.every((n) => !offEntries.some((e) => e.name === n)), "");
@@ -1116,6 +1127,123 @@ check("a selection dismisses the dropdown", completionAnchorValid() === false, "
 // plain newline instead of the completion.
 stubEl.selectionStart = stubEl.selectionEnd = 22;
 check("Enter after arrowing out does not accept (anchor invalid)", completionAnchorValid() === false, "");
+
+// 24. the stuck "rendering…" pill (Dec 5, 2026) — the pill must
+// clear on every exit path, and a stalled connection cannot hold
+// it up forever (60s client timeout, matching the server's).
+// the server side is ruled out: the sidecar reports 637 renders
+// / 0 failed and 320 previews / 0 failed, so this is the
+// frontend notice not clearing.
+function renderSetup(layers) {
+  state.layers = layers || parseDSL("layer ascii cell 10\n", 343).layers;
+  state.srcBlob = new Blob([new Uint8Array([1, 2, 3])]);
+  state.previewBlob = new Blob([new Uint8Array([1, 2, 3])]);
+  state.srcPreview = { width: 800, height: 533 };
+  state.resultBitmap = { width: 800, height: 533, close(){} }; // the last good render
+  readoutEl.textContent = "";
+  toastCalls().length = 0; drawCalls().length = 0;
+}
+function streamResponse(parts, boundary) {
+  const chunks = [];
+  for (const [ct, bytes] of parts) {
+    chunks.push(Buffer.from(`--${boundary}\r\nContent-Type: ${ct}\r\n\r\n`));
+    chunks.push(Buffer.from(bytes));
+    chunks.push(Buffer.from("\r\n"));
+  }
+  chunks.push(Buffer.from(`--${boundary}--\r\n`));
+  const body = Buffer.concat(chunks);
+  return {
+    ok: true,
+    headers: { get: (n) => n.toLowerCase() === "content-type" ? `multipart/x-mixed-replace; boundary=${boundary}` : null },
+    body: { getReader() { let sent = false; return { async read() { if (sent) return { done: true, value: undefined }; sent = true; return { done: false, value: new Uint8Array(body) }; }, cancel(){} }; } },
+  };
+}
+function errorResponse(status, detail, errors) {
+  return { ok: false, status, json: async () => ({ detail, errors: errors || [] }) };
+}
+function imageResponse() {
+  return { ok: true, headers: { get: () => "image/png" }, blob: async () => new Blob([new Uint8Array([1])]) };
+}
+// a stream that ends with no final part falls back to buffered
+// /render; when that 400s too, the pill clears and the error
+// shows, and the intermediate frame still drew on the way.
+renderSetup();
+fetchImpl = async (url, opts) => {
+  if (url.endsWith("/preview/stream")) return streamResponse([["image/jpeg", [0xff, 0xd8]]], "b1");
+  return errorResponse(400, "invalid dsl", ["dsl:1:18: ascii cell is 32, outside its range 4 to 20"]);
+};
+await renderNow();
+check("stream with no final part: pill clears", busyOn() === false, "");
+check("stream with no final part: error surfaces", /render failed/.test(readoutEl.textContent), readoutEl.textContent);
+check("stream with no final part: the intermediate frame still drew", drawCalls().length === 1, "draws=" + drawCalls().length);
+// the exact case oz hit: layer ascii cell 32 — the stream 400s
+// and the buffered fallback 400s. the pill must clear, the error
+// must surface, and the image must stay at the last good render
+// (the slider wrote the out-of-range value straight into the
+// stack, bypassing the parser — which is why the stack, not the
+// text, carries it).
+const badLayer = newLayer("ascii");
+badLayer.params.cell.v = 32; badLayer.params.cell.set = true;
+renderSetup([badLayer]);
+let seenDsl = null;
+fetchImpl = async (url, opts) => {
+  if (url.endsWith("/preview/stream")) { seenDsl = opts.body.get("dsl"); return errorResponse(400, "invalid dsl", ["dsl:1:18: ascii cell is 32, outside its range 4 to 20"]); }
+  return errorResponse(400, "invalid dsl", ["dsl:1:18: ascii cell is 32, outside its range 4 to 20"]);
+};
+const beforeBitmap = state.resultBitmap;
+await renderNow();
+check("cell 32: stream 400s and fallback 400s with the exact dsl", seenDsl && seenDsl.trim() === "layer ascii cell 32", seenDsl);
+check("cell 32: pill clears on failure", busyOn() === false, "");
+check("cell 32: error surfaces", /render failed — invalid dsl/.test(readoutEl.textContent), readoutEl.textContent);
+check("cell 32: image stays at the last good render", drawCalls().length === 0 && state.resultBitmap === beforeBitmap, "draws=" + drawCalls().length);
+// a stale render (superseded by a newer one) must not hold the
+// pill: the newer render aborts it, and the current render clears
+// the pill when it finishes.
+renderSetup();
+let streamCalls = 0;
+fetchImpl = (url, opts) => {
+  if (url.endsWith("/preview/stream")) {
+    streamCalls++;
+    if (streamCalls === 1) {
+      // the first render stalls — the second render aborts it
+      return new Promise((_, reject) => { opts.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))); });
+    }
+    // the second render: slow enough for the pill to show, then done
+    return new Promise((resolve) => setTimeout(() => resolve(imageResponse()), 200));
+  }
+  return imageResponse();
+};
+const rp1 = renderNow();
+const rp2 = renderNow();
+await Promise.all([rp1, rp2]);
+check("stale render cancelled: pill clears", busyOn() === false, "");
+check("stale render cancelled: current render completes", /via api/.test(readoutEl.textContent) && drawCalls().length >= 1, readoutEl.textContent);
+// a fetch that throws (api unreachable) clears the pill and
+// reports it, with no retry.
+renderSetup();
+fetchImpl = async () => { throw new Error("network down"); };
+await renderNow();
+check("fetch throwing: pill clears", busyOn() === false, "");
+check("fetch throwing: error surfaces, no retry", /could not reach the api/.test(readoutEl.textContent) && toastCalls().length === 1, readoutEl.textContent + " toasts=" + toastCalls().length);
+// a stalled connection cannot hold the pill forever: the client
+// timeout aborts it (shortened here so the test runs; the pill
+// shows at 120ms and the abort lands at 200ms).
+renderSetup();
+setRenderTimeout(200);
+// a real fetch rejects immediately when its signal is already
+// aborted — the stub must too, or the buffered fallback after the
+// stream's abort would never settle.
+function abortableNever(signal) {
+  return new Promise((_, reject) => {
+    if (signal.aborted) { reject(new DOMException("aborted", "AbortError")); return; }
+    signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+  });
+}
+fetchImpl = (url, opts) => abortableNever(opts.signal);
+await renderNow();
+check("stalled fetch: pill clears after the timeout", busyOn() === false, "");
+check("stalled fetch: timeout surfaces", /timed out/.test(readoutEl.textContent), readoutEl.textContent);
+setRenderTimeout(60000);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

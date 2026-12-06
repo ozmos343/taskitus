@@ -1679,6 +1679,12 @@ function createMixedReplaceParser(boundary, onPart) {
 }
 
 let renderToken = 0, renderTimer = null;
+/* the current render's controller — a newer render aborts it, so a
+   stale fetch cannot linger; the client-side render timeout,
+   matching the server's 60s — a stalled connection cannot hold the
+   "rendering…" pill up forever. */
+let renderAbort = null;
+let RENDER_TIMEOUT_MS = 60000;
 function scheduleRender() {
   clearTimeout(renderTimer);
   renderTimer = setTimeout(renderNow, 90);
@@ -1703,10 +1709,10 @@ function drawOriginal() {
    part. a plain image/* body is the api's sidecar-down fallback —
    one frame, done, no /render retry. parts draw in arrival order;
    a stale token cancels the reader and returns null. */
-async function renderStreamed(fd, token) {
+async function renderStreamed(fd, token, signal) {
   let res;
   try {
-    res = await fetch(API_BASE + "/preview/stream", { method: "POST", body: fd });
+    res = await fetch(API_BASE + "/preview/stream", { method: "POST", body: fd, signal });
   } catch (e) { return null; }
   if (token !== renderToken) { try { if (res.body) res.body.cancel(); } catch (e) {} return null; }
   if (!res.ok) return null;
@@ -1763,6 +1769,18 @@ async function renderStreamed(fd, token) {
 async function renderNow() {
   if (!state.srcBlob || !state.previewBlob) return;
   const token = ++renderToken;
+  /* a newer render aborts the one it supersedes, and the timeout
+     aborts a stalled one — either way the awaits below settle and
+     the finally clears the pill. without this, a fetch or a
+     stream that never settles never reaches the finally, and the
+     "rendering…" pill stays up for as long as the connection
+     hangs (oz watched it stick for 30+ seconds). the same
+     controller covers the stream and the buffered fallback, so
+     the timeout is per render, not per fetch. */
+  if (renderAbort) renderAbort.abort();
+  const ctrl = new AbortController();
+  renderAbort = ctrl;
+  const timeoutId = setTimeout(() => ctrl.abort(), RENDER_TIMEOUT_MS);
   const busyTimer = setTimeout(() => { if (token === renderToken) busyEl.classList.add("on"); }, 120);
   try {
     const on = state.layers.filter((l) => l.on);
@@ -1776,7 +1794,7 @@ async function renderNow() {
     fd.append("image", state.previewBlob, "preview.jpg");
     fd.append("dsl", stackToDSL());
     fd.append("seed", String(state.seed));
-    const streamed = await renderStreamed(fd, token);
+    const streamed = await renderStreamed(fd, token, ctrl.signal);
     if (token !== renderToken) return;
     if (streamed) {
       const bmp = state.resultBitmap;
@@ -1786,7 +1804,7 @@ async function renderNow() {
         (streamed.firstFrameMs === null ? "" : ", first in " + streamed.firstFrameMs + "ms");
       return;
     }
-    const res = await fetch(API_BASE + "/render", { method: "POST", body: fd });
+    const res = await fetch(API_BASE + "/render", { method: "POST", body: fd, signal: ctrl.signal });
     if (token !== renderToken) return;
     if (!res.ok) {
       let detail = "http " + res.status;
@@ -1804,10 +1822,18 @@ async function renderNow() {
       on.length + "/" + state.layers.length + " layers on · via api";
   } catch (e) {
     if (token !== renderToken) return;
-    readoutEl.textContent = "render failed — could not reach the api";
-    toast("render failed — could not reach the api (" + API_BASE + ")");
+    /* a current render whose signal is aborted can only have hit
+       the timeout — a newer render would have made it stale. */
+    if (ctrl.signal.aborted) {
+      readoutEl.textContent = "render failed — timed out after " + (RENDER_TIMEOUT_MS / 1000) + "s";
+      toast("render failed — the api did not answer in " + (RENDER_TIMEOUT_MS / 1000) + "s");
+    } else {
+      readoutEl.textContent = "render failed — could not reach the api";
+      toast("render failed — could not reach the api (" + API_BASE + ")");
+    }
   } finally {
     clearTimeout(busyTimer);
+    clearTimeout(timeoutId);
     if (token === renderToken) busyEl.classList.remove("on");
   }
 }
