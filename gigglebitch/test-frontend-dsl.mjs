@@ -122,6 +122,7 @@ const pieces = [
   extractFn(mainJs, "numberSpanAtCaret"),
   extractFn(mainJs, "nudgeAtCaret"),
   extractFn(mainJs, "canonDsl"),
+  extractFn(mainJs, "canonLayer"),
   extractFn(mainJs, "mirrorStackFromText"),
   extractFn(mainJs, "refreshDslState"),
   extractFn(mainJs, "syncDsl"),
@@ -1578,6 +1579,35 @@ const pl3 = t.p.layers[0];
 pl3.params.angle = { v: 30, range: null, set: true, raw: null, unit: null };
 touchParam(pl3, "angle");
 check("paren edit appends a line in a multi-line paren", pl3.parenText === "\n  radius: 8,\n  angle: 30\n", JSON.stringify(pl3.parenText));
+
+
+// 29. model canon + span deletion (Dec 5, 2026) — canonDsl compares
+// over the model, so paren whitespace never marks dirty; a row
+// deletion removes a multi-line paren layer's whole span.
+check("canonDsl ignores re-spacing inside parens", canonDsl("blur(radius:  8)\n") === canonDsl("blur(radius: 8)\n"), "");
+check("canonDsl fires on a real paren value change", canonDsl("blur(radius: 8)\n") !== canonDsl("blur(radius: 9)\n"), "");
+check("canonDsl fires on a paren pair reorder", canonDsl("blur(radius: 8, mode: gaussian)\n") !== canonDsl("blur(mode: gaussian, radius: 8)\n"), "");
+check("canonDsl fires on a keyword change", canonDsl("layer blur radius 8\n") !== canonDsl("blur radius 8\n"), "");
+check("canonDsl fires on a typed 0.5 vs a stored 50%", canonDsl("layer ghost_ascii dim 0.5\n") !== canonDsl("layer ghost_ascii dim 50%\n"), "");
+setStack("blur(radius: 8)\n");
+stubEl.value = "blur(radius:  8)\n"; // re-spaced only, inside the parens
+mirrorStackFromText();
+check("mirror is a no-op for paren re-spacing", state.layers.length === 1 && state.layers[0].form === "paren", "rebuilt");
+stubEl.value = "blur(radius: 9)\n";
+mirrorStackFromText();
+check("mirror applies a real paren value change", state.layers[0].params.radius.v === 9, "v=" + state.layers[0].params.radius.v);
+dl = delSetup("blur(\n  mode: gaussian,\n  radius: 8\n)\nlayer scanline bands 12\n");
+deleteLayerRow(dl[0]);
+check("delete: multi-line paren row removes the whole span",
+  stubEl.value === "layer scanline bands 12\n", JSON.stringify(stubEl.value));
+check("delete: multi-line paren row leaves the other layer",
+  state.layers.length === 1 && state.layers[0].fx === "scanline", "layers=" + state.layers.length);
+dl = delSetup("blur(radius: 8)\nlayer blur(radius: 8)\n");
+deleteLayerRow(dl[1]);
+check("delete: duplicate paren rows — deleting the second keeps one",
+  stubEl.value === "blur(radius: 8)\n" && state.layers.length === 1, JSON.stringify(stubEl.value));
+check("topLevelLineIndexes counts a multi-line paren as one line",
+  (() => { const idx = topLevelLineIndexes(["blur(", "  radius: 8", ")", "layer scanline bands 12"]); return idx.size === 2 && idx.has(0) && idx.has(3); })(), "");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -2278,7 +2278,123 @@ async function renderNow() {
    (the serialiser hoists definitions above layers). */
 let dslDirty = false;
 function canonDsl(s) {
-  return String(s).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l) => l !== "").join("\n");
+  /* the canonical form of a DSL text, for deciding whether the
+     text the user typed differs from the stack (dslDirty) and
+     whether the mirror needs to rebuild the panel. it is computed
+     over the parsed model, not the text, so a parenthesised
+     filter's internal whitespace never counts as a change —
+     re-spacing `blur(radius:  8)` does not mark the text dirty.
+     the comparison includes everything the serialiser writes
+     (keyword, form, pair order, bare param, fade word), so an
+     edit to one of those still marks dirty; a param's raw token
+     is compared, so a typed `0.5` against a stored `50%` still
+     marks dirty. when the text has parse errors, the old text
+     canon is used instead, prefixed so it can never equal the
+     stack canon. */
+  const p = parseDSL(s, state.seed || 343);
+  if (p.errors.length) {
+    return "ERR\n" + String(s).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l) => l !== "").join("\n");
+  }
+  const defs = (p.definitions || []).map((d) => String(d.text).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l) => l !== "").join("\n"));
+  return defs.concat(p.layers.map(canonLayer)).join("\n");
+}
+
+/* the canonical serialisation of one layer model — the same shape
+   as layerToLine, except a parenthesised filter is written from
+   its parameters, not its verbatim paren text: the pairs in
+   written order, each `name: value`, whitespace gone. two texts
+   that parse to the same model canon to the same string. */
+function canonLayer(l) {
+  if (l.use) return "use " + l.use;
+  if (l.usePreset) return "use preset " + l.usePreset;
+  const tokFor = (k) => {
+    const st = l.params && l.params[k];
+    if (st && st.raw) return st.raw;
+    return paramValueText(l, k);
+  };
+  const paramPairs = (spec) => {
+    const out = [];
+    const seen = new Set();
+    for (const k of l.paramOrder || []) {
+      const sp = spec && spec.params.find((p) => p.k === k);
+      if (sp) {
+        const st = l.params[k];
+        if (st && st.set) { const v = tokFor(k); if (v !== null && v !== undefined) { out.push([k, v]); seen.add(k); } }
+      } else if (l.extra && Object.prototype.hasOwnProperty.call(l.extra, k)) {
+        out.push([k, l.extra[k]]); seen.add(k);
+      }
+    }
+    if (spec) for (const sp of spec.params) {
+      if (seen.has(sp.k)) continue;
+      const st = l.params[sp.k];
+      if (st && st.set) { const v = tokFor(sp.k); if (v !== null && v !== undefined) { out.push([sp.k, v]); seen.add(sp.k); } }
+    }
+    if (l.extra) for (const k of Object.keys(l.extra)) {
+      if (!seen.has(k)) out.push([k, l.extra[k]]);
+    }
+    return out;
+  };
+  const parts = [];
+  const blendTail = () => {
+    if (l.blendWritten || l.blend !== "normal" || l.opacity !== 1) {
+      parts.push(...fadeParts(l));
+      if (l.opacity !== 1) parts.push(l.opacityRaw || fmtNum(l.opacity));
+    }
+  };
+  if (l.blockRef) {
+    parts.push(l.blockRef);
+    if (l.blockArgs) parts.push(l.blockArgs);
+    blendTail();
+    return parts.join(" ");
+  }
+  if (l.layerRef) {
+    parts.push(l.layerRef);
+    blendTail();
+    if (l.name) parts.push("as", l.name);
+    return parts.join(" ");
+  }
+  if (l.aliasName) {
+    if (l.aliasForm === "bare") {
+      parts.push(l.aliasName);
+      for (const a of l.aliasArgs || []) {
+        if (a.name) parts.push(a.name, a.value);
+        else parts.push(a.value);
+      }
+      if (l.name) parts.push("as", l.name);
+      blendTail();
+      return parts.join(" ");
+    }
+    if (l.layerKeyword !== false) parts.push("layer");
+    if (l.nameFirst && l.name) parts.push(l.name, "as");
+    parts.push(l.aliasName);
+    for (const [k, v] of paramPairs(fxSpec(l.fx))) parts.push(k, v);
+    if (l.name && !l.nameFirst) parts.push("as", l.name);
+    blendTail();
+    return parts.join(" ");
+  }
+  if (l.layerKeyword !== false) parts.push("layer");
+  if (l.nameFirst && l.name) parts.push(l.name, "as");
+  if (l.form === "paren") {
+    const spans = l.parenSpans || {};
+    const keys = Object.keys(spans).sort((a, b) => spans[a].start - spans[b].start);
+    const pairs = keys.map((k) => {
+      let v = null;
+      if (l.params && l.params[k]) v = tokFor(k);
+      else if (l.extra && Object.prototype.hasOwnProperty.call(l.extra, k)) v = l.extra[k];
+      return k + ": " + (v === null || v === undefined ? "" : v);
+    });
+    parts.push(l.fx + "(" + pairs.join(", ") + ")");
+  } else if (l.bareParam) {
+    parts.push(l.fx);
+    const v = tokFor(l.bareParam);
+    if (v !== null && v !== undefined) parts.push(v);
+  } else {
+    parts.push(l.fx);
+    for (const [k, v] of paramPairs(fxSpec(l.fx))) parts.push(k, v);
+  }
+  if (l.name && !l.nameFirst) parts.push("as", l.name);
+  blendTail();
+  return parts.join(" ");
 }
 function syncDsl() {
   if (!dslDirty) dslTextEl.value = stackToDSL();
@@ -3659,16 +3775,19 @@ function renameName(oldName) {
    cel-shading block's `layer edges ...` next to a top-level edges
    layer), so a deletion must never match inside a definition. */
 function topLevelLineIndexes(lines) {
+  /* the physical line indexes of top-level lines — definition
+     bodies and alias definitions excluded. over logical lines, so
+     a multi-line parenthesised filter contributes only its start
+     line, and its continuation lines are never mistaken for rows. */
   const idx = new Set();
   let depth = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim();
-    if (!t || t.startsWith("#")) continue;
+  for (const group of logicalDslLines(lines)) {
+    const t = group.raws[0].raw.trim();
     const toks = t.split(/\s+/);
     if (depth === 0 && toks[0] === "block" && toks[2] === "{") { depth = 1; continue; }
-    if (depth > 0) { if (t === "}") depth--; continue; }
+    if (depth > 0) { if (group.raws.length === 1 && t === "}") depth--; continue; }
     if (toks[0] === "alias") continue;
-    idx.add(i);
+    idx.add(group.start);
   }
   return idx;
 }
@@ -3689,18 +3808,52 @@ function topLevelLineIndexes(lines) {
    than deleting none. */
 function deleteLayerRow(layer) {
   const canon = (s) => s.trim().replace(/\s+/g, " ");
-  const want = canon(layerToLine(layer));
+  const lines = dslTextEl.value.split("\n");
+  /* a row deletion is a text edit: the row's lines come out of the
+     textarea, and the normal validation/mirror path rebuilds the
+     panel and re-renders. deleting only the panel model would let
+     the next mirror resurrect the row — the text still holds the
+     line, and the text is the source of truth. a multi-line
+     parenthesised filter occupies a span (startLine..endLine,
+     recorded at parse time) — the whole span comes out, not just
+     the first line. the span is used only when its text still is
+     this row; otherwise the single-line match below runs, and a
+     stale span refuses rather than deleting the wrong lines. */
+  if (layer.startLine !== null && layer.startLine !== undefined && layer.endLine !== null && layer.endLine !== undefined) {
+    const at = layer.startLine, end = layer.endLine;
+    if (at >= 0 && end >= at && end < lines.length) {
+      const want = layerToLine(layer).split("\n").map(canon).join("\n");
+      const spanText = lines.slice(at, end + 1).map(canon).join("\n");
+      if (spanText === want) {
+        lines.splice(at, end - at + 1);
+        dslTextEl.value = lines.join("\n");
+        onDslInput();
+        mirrorStackFromText();
+        return;
+      }
+    }
+  }
+  /* single-line fallback: the match is on the canonicalised
+     serialised line, so a block reference deletes only its own
+     line (the definition is `block ...`, a different line) and an
+     alias use deletes only its use site, never the definition.
+     duplicates delete the Nth matching line, where N counts the
+     identical rows above this one. when the row's line is not in
+     the text — the text holds un-applied edits that changed it —
+     nothing is deleted and the user is told to apply the text
+     first; deleting the wrong line would be worse than deleting
+     none. */
+  const wantLine = canon(layerToLine(layer));
   let nth = 0;
   for (const l of state.layers) {
     if (l === layer) break;
-    if (canon(layerToLine(l)) === want) nth++;
+    if (canon(layerToLine(l)) === wantLine) nth++;
   }
-  const lines = dslTextEl.value.split("\n");
   const top = topLevelLineIndexes(lines);
   let seen = -1, at = -1;
   for (let i = 0; i < lines.length; i++) {
     if (!top.has(i)) continue;
-    if (canon(lines[i]) === want) {
+    if (canon(lines[i]) === wantLine) {
       seen++;
       if (seen === nth) { at = i; break; }
     }
