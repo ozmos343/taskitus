@@ -76,6 +76,7 @@ const pieces = [
   extractFn(mainJs, "parseValueToken"),
   extractFn(mainJs, "tokenizeDslLine"),
   extractFn(mainJs, "logicalDslLines"),
+  extractFn(mainJs, "stripDslComment"),
   extractFn(mainJs, "sliceParenText"),
   extractFn(mainJs, "scanParenPairs"),
   extractFn(mainJs, "singleParam"),
@@ -284,8 +285,8 @@ let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -2082,6 +2083,30 @@ check("restore applies the dsl even when the blob is missing", stubEl.value === 
 state.seed = 343; state.layers = []; state.definitions = []; stubEl.value = "";
 state.srcBlob = null; state.srcName = ""; state.srcKind = "demo";
 docStub.getElementById("dslName").value = "";
+
+// 35. trailing comments: # runs to end of line, anywhere.
+check("trailing comment: logical lines drop the comment part", (() => {
+  const g = logicalDslLines(["layer scanline bands 12 # the bands", "layer invert # tail"]);
+  return g.length === 2 && g[0].raws[0].raw.trim() === "layer scanline bands 12"
+    && !g[0].raws[0].raw.includes("#") && g[1].raws[0].raw.trim() === "layer invert";
+})(), "");
+check("trailing comment: strip helper cuts at the first #", stripDslComment("layer invert # a # b") === "layer invert ", "");
+check("trailing comment: a layer line with a trailing comment parses", (() => {
+  const p = parseDSL("layer scanline bands 12 # the bands\nlayer invert # tail\n", 343);
+  return p.errors.length === 0 && p.layers.length === 2;
+})(), "");
+check("trailing comment: parens inside a comment do not unbalance the join", (() => {
+  const p = parseDSL("layer blur( # (open\n  radius: 8 # (still open)\n)\n", 343);
+  return p.errors.length === 0 && p.layers.length === 1;
+})(), "");
+check("trailing comment: a closing brace with a trailing comment still closes the sub", (() => {
+  const p = parseDSL("sub soft {\n  layer blur radius 8\n} # done\nsoft\n", 343);
+  return p.errors.length === 0 && p.layers.length === 1;
+})(), "");
+check("trailing comment: full-line comment + trailing comment together", (() => {
+  const p = parseDSL("# only a comment\nlayer invert # tail\n", 343);
+  return p.errors.length === 0 && p.layers.length === 1;
+})(), "");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

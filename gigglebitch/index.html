@@ -227,7 +227,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
         <div class="transport">
           <div class="grp">
             <label for="seedInput">Seed</label>
-            <input id="seedInput" type="number" value="343" step="1" />
+            <input id="seedInput" type="number" value="343" step="1" autocomplete="off" />
             <button id="btnReroll" type="button" title="Re-roll the seed: ranges and random choices resolve again">⟳ re-roll</button>
           </div>
           <div class="grp">
@@ -241,7 +241,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
           <div class="panel-head">
             <h2>Preset · .glitch</h2>
             <span class="spacer"></span>
-            <input id="dslName" type="text" value="untitled" aria-label="Preset name" />
+            <input id="dslName" type="text" value="untitled" aria-label="Preset name" autocomplete="off" />
             <button id="btnSavePreset" type="button">Save .glitch</button>
             <button id="btnLoadPreset" type="button" title="Load a .glitch preset — or drag &amp; drop one onto this panel">Load .glitch…</button>
           </div>
@@ -249,7 +249,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
             <p class="hint">This text <em>is</em> your stack — one line per layer, in the engine's own format, so a file saved here runs through the API too. The stack follows the text as you type: a line that parses clean rebuilds the layers panel and the sliders at once, and a broken line leaves the stack exactly as it was until you fix it. Put the caret on a number and a small ▲▼ spinner appears next to it — click it, or use ↑/↓ or +/− on the number, to nudge it (shift steps ×10); decimals step 0.01, 50% steps a point and 1/8 steps an eighth, reduced to lowest terms. You can also drag &amp; drop a <span style="font-family:ui-monospace,monospace">.glitch</span> file onto this panel to load it. The box completes as you type (tab to accept), and the API checks the text as you type.</p>
             <div class="dsl-editor" id="dslEditorWrap">
               <pre id="dslHighlight" aria-hidden="true"></pre>
-              <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text"></textarea>
+              <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text" autocomplete="off"></textarea>
               <div id="dslComplete" role="listbox" aria-label="DSL completions"></div>
               <div id="dslSpinner" hidden aria-label="Step number">
                 <button type="button" id="dslSpinUp" tabindex="-1" aria-label="Step number up — or use the arrow keys while the caret is in a number">▲</button>
@@ -902,18 +902,25 @@ function tokenizeDslLine(raw) {
    non-blank, non-comment lines. a lone `}` line is never joined
    into a paren span — it closes a sub, and the unclosed paren
    is the paren scanner's error, not a swallowed brace. */
+function stripDslComment(raw) {
+  /* a `#` starts a comment that runs to the end of the line —
+     at the start of a line or trailing after code. no dsl value
+     can contain a `#`, so cutting here is always safe. */
+  const i = raw.indexOf("#");
+  return i < 0 ? raw : raw.slice(0, i);
+}
 function logicalDslLines(lines) {
   const out = [];
   let i = 0;
   while (i < lines.length) {
-    const li = i; const raw = lines[i]; i++;
-    if (!raw.trim() || raw.trim().startsWith("#")) continue;
+    const li = i; const raw = stripDslComment(lines[i]); i++;
+    if (!raw.trim()) continue;
     const group = [{ li, raw }];
     let depth = (raw.match(/\(/g) || []).length - (raw.match(/\)/g) || []).length;
     while (depth > 0 && i < lines.length) {
-      if (lines[i].trim() === "}") break;
-      const li2 = i; const raw2 = lines[i]; i++;
-      if (!raw2.trim() || raw2.trim().startsWith("#")) continue;
+      if (stripDslComment(lines[i]).trim() === "}") break;
+      const li2 = i; const raw2 = stripDslComment(lines[i]); i++;
+      if (!raw2.trim()) continue;
       group.push({ li: li2, raw: raw2 });
       depth += (raw2.match(/\(/g) || []).length - (raw2.match(/\)/g) || []).length;
     }
@@ -3273,15 +3280,19 @@ function highlightDSL() {
   const lines = text.split("\n");
   const out = lines.map((raw, li) => {
     if (!raw.trim()) return "";
-    if (raw.trimStart().startsWith("#")) return '<span class="tok-comment">' + escHtml(raw) + "</span>";
-    const words = classifyLine(raw);
+    const hash = raw.indexOf("#");
+    const code = hash < 0 ? raw : raw.slice(0, hash);
+    const comment = hash < 0 ? "" : raw.slice(hash);
+    if (!code.trim()) return comment ? '<span class="tok-comment">' + escHtml(raw) + "</span>" : "";
+    const words = classifyLine(code);
     let html = "", at = 0;
     for (const w of words) {
-      if (w.start > at) html += escHtml(raw.slice(at, w.start));
+      if (w.start > at) html += escHtml(code.slice(at, w.start));
       html += w.cls ? '<span class="' + w.cls + '">' + escHtml(w.text) + "</span>" : escHtml(w.text);
       at = w.end;
     }
-    if (at < raw.length) html += escHtml(raw.slice(at));
+    if (at < code.length) html += escHtml(code.slice(at));
+    if (comment) html += '<span class="tok-comment">' + escHtml(comment) + "</span>";
     return dslErrorLines.has(li + 1) ? '<span class="tok-errline">' + html + "</span>" : html;
   }).join("\n");
   dslHighlightEl.innerHTML = out + "\n";
@@ -5331,10 +5342,11 @@ function saveIdeState(store, idb) {
 }
 function scheduleIdeSave(delay, store, idb) {
   /* debounced: typing fires this on every keystroke, the write
-     lands after the last one (400ms by default). beforeunload
-     and the hidden tab save immediately instead. the store and
-     indexeddb are injectable for the harness; in the browser
-     they default to localStorage + the real indexeddb. */
+     lands after the last one (400ms by default). there is no
+     save on unload, by design — see the note by the bgToggle
+     listener. the store and indexeddb are injectable for the
+     harness; in the browser they default to localStorage + the
+     real indexeddb. */
   if (ideSaveTimer) clearTimeout(ideSaveTimer);
   ideSaveTimer = setTimeout(() => saveIdeState(store, idb), delay === undefined ? 400 : delay);
 }
@@ -5378,16 +5390,16 @@ function restoreIdeState(store, idb) {
   });
 }
 
-/* the toggle and the unload hooks save too: the living
-   background is the one piece of state no editor/stack hook
-   sees, and the unload hooks catch a close inside the
-   debounce window. */
+/* the toggle saves too: the living background is the one piece
+   of state no editor/stack hook sees. there is deliberately no
+   save on unload — one would resurrect state the user just
+   cleared on purpose (clear storage + refresh kept the editor
+   content, Dec 6, 2026: the beforeunload save re-wrote it on the
+   way out). the 400ms debounced save already covers everything
+   older than 400ms; only the last few keystrokes before a close
+   are at risk, and that is the better trade. */
 const bgToggleEl = $("bgToggle");
 if (bgToggleEl) bgToggleEl.addEventListener("click", () => scheduleIdeSave());
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeunload", () => saveIdeState());
-  document.addEventListener("visibilitychange", () => { if (document.hidden) saveIdeState(); });
-}
 
 /* ---------------- drag & drop for uploads ----------------
    Both file inputs support drag & drop: images onto the stage
