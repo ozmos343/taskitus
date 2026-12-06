@@ -287,9 +287,9 @@ findAllUses("soft");
 check("findAllUses finds a name-first def + a trailing as", dslErrorText() === "soft is used on lines 2, 3.", dslErrorText());
 findAllUses("softblur");
 check("findAllUses finds an alias wrapped by a name-first layer", dslErrorText() === "softblur is used on lines 1, 2.", dslErrorText());
-dslSet("block celshade {\n  edges(mode: sobel, threshold: 30%)\n  blur(radius: 8)\n}\ncelshade\n");
+dslSet("sub celshade(edge: 30%) {\n  edges(mode: sobel, threshold: $edge)\n  blur(radius: 8)\n}\ncelshade\n");
 findAllUses("celshade");
-check("findAllUses finds a block def + its bare ref", dslErrorText() === "celshade is used on lines 1, 5.", dslErrorText());
+check("findAllUses finds a sub def + its bare ref", dslErrorText() === "celshade is used on lines 1, 5.", dslErrorText());
 dslSet("alias mirror pixelate size ?\nlayer mirror vertical\nmirror 12\n");
 findAllUses("mirror");
 check("findAllUses skips the layer-escape-hatch effect but counts the shadowed refs", dslErrorText() === "mirror is used on lines 1, 3.", dslErrorText());
@@ -311,9 +311,9 @@ check("rename leaves a parameter named like the definition alone", stubEl.value 
 dslSet("alias softblur blur(radius: ?)\nsoftblur 12\n");
 goToDefinition("softblur");
 check("goToDefinition lands on a paren alias def line", stubEl.selectionStart === 0, "sel=" + stubEl.selectionStart);
-dslSet("block celshade {\n  edges(mode: sobel, threshold: 30%)\n}\ncelshade\n");
+dslSet("sub celshade(edge: 30%) {\n  edges(mode: sobel, threshold: $edge)\n}\ncelshade\n");
 goToDefinition("celshade");
-check("goToDefinition lands on a block def line", stubEl.selectionStart === 0, "sel=" + stubEl.selectionStart);
+check("goToDefinition lands on a sub def line", stubEl.selectionStart === 0, "sel=" + stubEl.selectionStart);
 check("isNameUse: first token is a name", isNameUse(["softblur", "(", "radius"], 0) === true, "");
 check("isNameUse: token after ( is not a name", isNameUse(["softblur", "(", "radius", ":", "8"], 2) === false, "");
 check("isNameUse: token after layer that is an effect is not a name", isNameUse(["layer", "blur", "radius"], 1) === false, "");
@@ -761,37 +761,83 @@ check("builder: turn input caps at the server's 1000-char message limit",
 check("builder: session id persists in localStorage for refresh-resume",
   html.includes('localStorage.setItem(BUILDER_LS_SESSION') && html.includes('localStorage.getItem(BUILDER_LS_SESSION)'), "");
 
-// 15. blocks + aliases (Dec 5, 2026) — the frontend parser mirrors
-// the python dsl: definitions, references, placeholders, caps.
-const CEL = "block celshade {\n  layer edges mode sobel threshold 30%\n  layer invert\n  layer blur mode gaussian radius 8\n}\ncelshade blend soft_light 60%\n";
+// 15. subs + aliases (Dec 5, 2026, rewritten Dec 6 for subs) — the
+// frontend parser mirrors the python dsl: definitions, references,
+// arguments, placeholders, caps.
+const CEL = "sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n  layer invert\n  layer blur mode gaussian radius 8\n}\ncelshade blend soft_light 60%\n";
 t = parseOk(CEL);
-check("block: cel-shading definition + reference parses", t.ok && t.p.layers.length === 1 && t.p.layers[0].blockRef === "celshade" && t.p.layers[0].blend === "soft_light" && Math.abs(t.p.layers[0].opacity - 0.6) < 1e-9, JSON.stringify(t.p.errors));
-check("block: definition captured (kind, name, placeholders, expanded)", t.p.definitions.length === 1 && t.p.definitions[0].kind === "block" && t.p.definitions[0].name === "celshade" && t.p.definitions[0].expanded === 3 && t.p.definitions[0].placeholders.length === 0, JSON.stringify(t.p.definitions));
+check("sub: cel-shading definition + reference parses", t.ok && t.p.layers.length === 1 && t.p.layers[0].subRef === "celshade" && t.p.layers[0].blend === "soft_light" && Math.abs(t.p.layers[0].opacity - 0.6) < 1e-9, JSON.stringify(t.p.errors));
+check("sub: definition captured (kind, name, args, expanded)", t.p.definitions.length === 1 && t.p.definitions[0].kind === "sub" && t.p.definitions[0].name === "celshade" && t.p.definitions[0].expanded === 3 && t.p.definitions[0].args.length === 1 && t.p.definitions[0].args[0].name === "edge" && t.p.definitions[0].args[0].default === "30%", JSON.stringify(t.p.definitions));
+check("sub: slots captured", t.p.definitions[0].slots && t.p.definitions[0].slots.edge && t.p.definitions[0].slots.edge[0].param === "threshold" && t.p.definitions[0].slots.edge[0].effect === "edges", JSON.stringify(t.p.definitions[0].slots));
 state.layers = t.p.layers; state.definitions = t.p.definitions;
-check("block: round-trips verbatim (definitions first)", stackToDSL() === CEL, stackToDSL());
-check("block: reference row serialises its blend", layerToLine(t.p.layers[0]) === "celshade blend soft_light 60%", layerToLine(t.p.layers[0]));
-t = parseOk("block softblur {\n  layer blur mode gaussian radius ?radius\n}\nsoftblur radius 12\n");
-check("block: named placeholder + named fill parses", t.ok && t.p.layers[0].blockRef === "softblur" && t.p.definitions[0].placeholders.length === 1 && t.p.definitions[0].placeholders[0].name === "radius" && t.p.definitions[0].placeholders[0].param === "radius", JSON.stringify(t.p.errors));
+check("sub: round-trips verbatim (definitions first)", stackToDSL() === CEL, stackToDSL());
+check("sub: reference row serialises its blend", layerToLine(t.p.layers[0]) === "celshade blend soft_light 60%", layerToLine(t.p.layers[0]));
+t = parseOk("sub softblur(radius: 12) {\n  layer blur mode gaussian radius $radius\n}\nsoftblur radius 12\n");
+check("sub: named arg + named fill parses", t.ok && t.p.layers[0].subRef === "softblur" && t.p.layers[0].subFills.radius.v === 12, JSON.stringify(t.p.errors));
 state.layers = t.p.layers; state.definitions = t.p.definitions;
-check("block: named fill round-trips", stackToDSL().trim() === "block softblur {\n  layer blur mode gaussian radius ?radius\n}\nsoftblur radius 12", stackToDSL());
-t = parseOk("block softblur {\n  layer blur mode gaussian radius ?\n}\nsoftblur 12\n");
-check("block: anonymous placeholder + positional fill parses", t.ok && t.p.layers[0].blockArgs === "12" && t.p.definitions[0].placeholders[0].name === null, JSON.stringify(t.p.errors));
-t = parseOk("block a {\n  layer invert\n}\nblock b {\n  a\n}\nb\n");
-check("block: nested block reference parses, depth ok", t.ok && t.p.definitions.length === 2 && t.p.layers[0].blockRef === "b", JSON.stringify(t.p.errors));
-t = parseOk("block a {\n  a\n}\na\n");
-check("block: self reference errors", t.p.errors.length >= 1 && /uses itself/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block softblur {\n  layer blur mode gaussian radius ?\n}\nsoftblur\n");
-check("block: unfilled placeholder errors", t.p.errors.length >= 1 && /needs a value/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block softblur {\n  layer blur mode gaussian radius ?\n}\nsoftblur 12 13\n");
-check("block: extra values error", t.p.errors.length >= 1 && /takes 1 values, got 2/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block softblur {\n  layer blur mode gaussian radius ?\n}\nsoftblur bogus 12\n");
-check("block: unknown placeholder name errors", t.p.errors.length >= 1 && /has no placeholder called bogus/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n  layer invert\n}\nuse a\n");
-check("block: use of a block errors", t.p.errors.length >= 1 && /not use 'a'/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n  layer invert\n}\na as grain\n");
-check("block: as on a block reference errors", t.p.errors.length >= 1 && /can't be named as one layer/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n  layer invert\n}\nblock b {\n  a fade normal 50%\n}\nb\n");
-check("block: inner reference line with a fade parses", t.ok && t.p.definitions[1].template[0].blockRef === "a" && Math.abs(t.p.definitions[1].template[0].opacity - 0.5) < 1e-9 && t.p.definitions[1].expanded === 1, JSON.stringify(t.p.errors));
+check("sub: named fill round-trips", stackToDSL().trim() === "sub softblur(radius: 12) {\n  layer blur mode gaussian radius $radius\n}\nsoftblur radius 12", stackToDSL());
+t = parseOk("sub softblur(radius) {\n  layer blur mode gaussian radius $radius\n}\nsoftblur 12\n");
+check("sub: positional fill parses", t.ok && t.p.layers[0].subFills.radius.v === 12, JSON.stringify(t.p.errors));
+t = parseOk("sub softblur(radius: 12) {\n  layer blur mode gaussian radius $radius\n}\nsoftblur(radius: 13)\n");
+check("sub: paren named fill parses", t.ok && t.p.layers[0].subForm === "paren" && t.p.layers[0].subFills.radius.v === 13, JSON.stringify(t.p.errors));
+state.layers = t.p.layers; state.definitions = t.p.definitions;
+check("sub: paren named fill round-trips", stackToDSL().trim() === "sub softblur(radius: 12) {\n  layer blur mode gaussian radius $radius\n}\nsoftblur(radius: 13)", stackToDSL());
+t = parseOk("sub softblur(radius: 12) {\n  layer blur mode gaussian radius $radius\n}\nsoftblur(13)\n");
+check("sub: paren positional fill parses", t.ok && t.p.layers[0].subForm === "paren" && t.p.layers[0].subFills.radius.v === 13, JSON.stringify(t.p.errors));
+t = parseOk("sub softblur(radius: 12) {\n  layer blur mode gaussian radius $radius\n}\nsoftblur(radius: 13) soft_light 60%\n");
+check("sub: bare blend after a paren call parses", t.ok && t.p.layers[0].blend === "soft_light" && Math.abs(t.p.layers[0].opacity - 0.6) < 1e-9 && t.p.layers[0].fadeWord === "", JSON.stringify(t.p.errors));
+t = parseOk("sub a {\n  layer invert\n}\nsub b {\n  a\n}\nb\n");
+check("sub: nested sub reference parses, depth ok", t.ok && t.p.definitions.length === 2 && t.p.layers[0].subRef === "b", JSON.stringify(t.p.errors));
+t = parseOk("sub a {\n  a\n}\na\n");
+check("sub: self reference errors", t.p.errors.length >= 1 && /uses itself/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  a\n}\n");
+check("sub: cycle fires even when never used", t.p.errors.length >= 1 && /uses itself/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub celshade(edge!) {\n  layer edges mode sobel threshold $edge\n}\ncelshade\n");
+check("sub: required unfilled errors", t.p.errors.length >= 1 && /needs a value for edge/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n}\ncelshade edge 50% extra 1\n");
+check("sub: extra values error", t.p.errors.length >= 1 && /takes at most 1 values, got 3/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n}\ncelshade bogus 50%\n");
+check("sub: unknown argument name errors", t.p.errors.length >= 1 && /has no argument called bogus/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  layer invert\n}\nuse a\n");
+check("sub: use of a sub errors", t.p.errors.length >= 1 && /not 'use a'/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  layer invert\n}\na as grain\n");
+check("sub: as on a sub reference errors", t.p.errors.length >= 1 && /can't be named as one layer/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  layer invert\n}\nsub b {\n  a fade normal 50%\n}\nb\n");
+check("sub: inner reference line with a fade parses", t.ok && t.p.definitions[1].template[0].subRef === "a" && Math.abs(t.p.definitions[1].template[0].opacity - 0.5) < 1e-9 && t.p.definitions[1].expanded === 1, JSON.stringify(t.p.errors));
+t = parseOk("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $nope\n}\n");
+check("sub: undeclared $ errors", t.p.errors.length >= 1 && /is not an argument of celshade/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $\n}\n");
+check("sub: bare $ errors", t.p.errors.length >= 1 && /unexpected token '\$'/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("layer edges mode sobel threshold $edge\n");
+check("sub: $ outside a sub errors", t.p.errors.length >= 1 && /only exist inside a sub/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub celshade {\n  layer edges mode sobel threshold ?\n}\n");
+check("sub: ? in a sub body errors (alias-only)", t.p.errors.length >= 1 && /alias/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n}\ncelshade ?\n");
+check("sub: ? as a use-site value errors", t.p.errors.length >= 1 && /\?/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("block celshade {\n  layer invert\n}\n");
+check("block: removal error points at sub", t.p.errors.length >= 1 && /'block' is now 'sub'/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub celshade(edge!: 30%) {\n  layer edges threshold $edge\n}\n");
+check("sub: required + default is a contradiction", t.p.errors.length >= 1 && /required/.test(t.p.errors.join("; ")) && /default/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  layer invert\n}\nsub a {\n  layer dither levels 2\n}\n");
+check("sub: duplicate name across kinds errors", t.p.errors.length >= 1 && /already defined/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  layer invert\n}\nsub a {\n  layer dither levels 2\n}\na\n");
+check("sub: broken duplicate is not registered — the reference still resolves to the first definition", t.p.errors.length === 1 && t.p.layers.length === 1 && t.p.layers[0].subRef === "a", t.p.errors.join("; "));
+t = parseOk("sub a {\n  layer invert\n");
+check("sub: unclosed sub errors", t.p.errors.length >= 1 && /missing its closing/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n}\na\n");
+check("sub: empty sub errors", t.p.errors.length >= 1 && /has no layers/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("}\n");
+check("sub: stray closing brace errors", t.p.errors.length >= 1 && /without a sub to close/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  layer invert\n}\nlayer scanline bands 3 ->\n");
+check("sub: -> is not syntax", t.p.errors.length >= 1 && /unexpected token '->'/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  sub b {\n    layer invert\n  }\n  b\n}\na\n");
+check("sub: nested definition parses (into the one global namespace)", t.ok && t.p.definitions.length === 2 && t.p.definitions[0].name === "b" && t.p.definitions[1].name === "a", JSON.stringify(t.p.errors));
+t = parseOk("sub a {\n  layer invert\n}\nlayer scanline bands 12 as grain\ngrain 12\n");
+check("sub: layer reference takes no arguments", t.p.errors.length >= 1 && /takes no arguments/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk(CEL + Array.from({ length: 7 }, () => "celshade").join("\n") + "\n");
+check("sub: cap counts expanded layers (7 x 3 = 21 > 20)", t.p.errors.length >= 1 && /more than 20/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+t = parseOk("sub a {\n  layer invert\n}\na\na\na\n");
+check("sub: cap counts a sub reference as its expanded layers", t.ok && t.p.layers.length === 3, JSON.stringify(t.p.errors));
 t = parseOk("alias softblur blur mode gaussian radius ?\nsoftblur 12\n");
 check("alias: definition + bare reference parses", t.ok && t.p.layers[0].aliasName === "softblur" && t.p.layers[0].aliasForm === "bare" && t.p.layers[0].fx === "blur" && t.p.layers[0].params.radius.v === 12, JSON.stringify(t.p.errors));
 check("alias: definition captured", t.p.definitions.length === 1 && t.p.definitions[0].kind === "alias" && t.p.definitions[0].fx === "blur", JSON.stringify(t.p.definitions));
@@ -802,42 +848,30 @@ check("alias: layer form parses (param fills the placeholder)", t.ok && t.p.laye
 state.layers = t.p.layers; state.definitions = t.p.definitions;
 check("alias: layer form round-trips", stackToDSL().trim() === "alias softblur blur mode gaussian radius ?\nlayer softblur radius 12", stackToDSL());
 t = parseOk("alias softblur blur mode gaussian radius ?\nsoftblur\n");
-check("alias: unfilled placeholder errors", t.p.errors.length >= 1 && /needs a value/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
+check("alias: unfilled hole is valid (optional, omitted)", t.ok && t.p.layers[0].aliasName === "softblur" && !("radius" in t.p.layers[0].params), JSON.stringify(t.p.errors));
+t = parseOk("alias softblur blur mode gaussian radius ?\nsoftblur 12 13\n");
+check("alias: extra values dropped silently", t.ok && t.p.layers[0].params.radius.v === 12, JSON.stringify(t.p.errors));
 t = parseOk("alias softblur blur mode gaussian radius ?\nsoftblur 12 as grain\n");
 check("alias: bare form with as parses, names the layer", t.ok && t.p.layers[0].name === "grain", JSON.stringify(t.p.errors));
+t = parseOk("alias softblur blur mode gaussian radius _\nsoftblur 12\n");
+check("alias: _ is not a placeholder", t.p.errors.length >= 1 && /not a placeholder/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
 t = parseOk("layer scanline bands 12 as grain\ngrain fade normal 50%\n");
 check("layer ref: bare name with a fade override parses", t.ok && t.p.layers[1].layerRef === "grain" && Math.abs(t.p.layers[1].opacity - 0.5) < 1e-9 && t.p.layers[1].refFx === "scanline", JSON.stringify(t.p.errors));
 state.layers = t.p.layers; state.definitions = t.p.definitions;
 check("layer ref: round-trips", stackToDSL().trim() === "layer scanline bands 12 as grain\ngrain fade normal 50%", stackToDSL());
 t = parseOk("layer scanline bands 12 as grain\ngrain\n");
 check("layer ref: bare name without a fade parses", t.ok && t.p.layers[1].layerRef === "grain", JSON.stringify(t.p.errors));
-t = parseOk("block a {\n  layer invert\n}\nblock a {\n  layer dither levels 2\n}\n");
-check("block: duplicate name across kinds errors", t.p.errors.length >= 1 && /already defined/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n  layer invert\n}\nblock a {\n  layer dither levels 2\n}\na\n");
-check("block: broken duplicate is not registered — the reference still resolves to the first definition", t.p.errors.length === 1 && t.p.layers.length === 1 && t.p.layers[0].blockRef === "a", t.p.errors.join("; "));
-t = parseOk("block a {\n  layer invert\n");
-check("block: unclosed block errors", t.p.errors.length >= 1 && /missing its closing/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n}\na\n");
-check("block: empty block errors", t.p.errors.length >= 1 && /has no layers/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("}\n");
-check("block: stray closing brace errors", t.p.errors.length >= 1 && /without a block to close/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n  layer invert\n}\nlayer scanline bands 3 ->\n");
-check("block: -> is not syntax", t.p.errors.length >= 1 && /unexpected token '->'/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("alias softblur blur mode gaussian radius _\nsoftblur 12\n");
-check("alias: _ is not a placeholder", t.p.errors.length >= 1 && /not a placeholder/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n  block b {\n    layer invert\n  }\n}\n");
-check("block: nested definition errors", t.p.errors.length >= 1 && /top level/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk(CEL + Array.from({ length: 7 }, () => "celshade").join("\n") + "\n");
-check("block: cap counts expanded layers (7 x 3 = 21 > 20)", t.p.errors.length >= 1 && /more than 20/.test(t.p.errors.join("; ")), t.p.errors.join(";"));
-t = parseOk("block a {\n  layer invert\n}\na\na\na\n");
-check("block: cap counts a block reference as its expanded layers", t.ok && t.p.layers.length === 3, JSON.stringify(t.p.errors));
-check("classify block header", roles("block celshade {") === "keyword:block defname:celshade brace:{", roles("block celshade {"));
+check("classify sub header", roles("sub celshade(edge: 30%) {") === "keyword:sub defname:celshade paren:( argname:edge punct:: value:30% paren:) brace:{", roles("sub celshade(edge: 30%) {"));
 check("classify alias header", roles("alias softblur blur mode gaussian radius ?") === "keyword:alias defname:softblur effect:blur param:mode value:gaussian param:radius placeholder:?", roles("alias softblur blur mode gaussian radius ?"));
 check("classify closing brace", roles("}") === "brace:}", roles("}"));
-check("classify bare block reference", (() => {
+check("classify bare sub reference", (() => {
   const p = parseDSL(CEL, 343); state.definitions = p.definitions;
   return roles("celshade blend soft_light 60%");
 })() === "ref:celshade keyword:blend blend:soft_light opacity:60%", roles("celshade blend soft_light 60%"));
+check("classify $edge in a sub body", (() => {
+  const p = parseDSL(CEL, 343); state.definitions = p.definitions;
+  return roles("  layer edges mode sobel threshold $edge");
+})() === "keyword:layer effect:edges param:mode value:sobel param:threshold argref:$edge", roles("  layer edges mode sobel threshold $edge"));
 check("classify alias bare reference with a positional arg", (() => {
   const p = parseDSL("alias softblur blur mode gaussian radius ?\nsoftblur 12\n", 343); state.definitions = p.definitions;
   return roles("softblur 12");
@@ -846,10 +880,19 @@ check("classify alias bare reference with a named arg", (() => {
   const p = parseDSL("alias softblur blur mode gaussian radius ?radius\nsoftblur radius 12\n", 343); state.definitions = p.definitions;
   return roles("softblur radius 12");
 })() === "ref:softblur param:radius value:12", roles("softblur radius 12"));
-check("describe: block reference names the block and its placeholders", (() => {
-  const p = parseDSL("block softblur {\n  layer blur mode gaussian radius ?radius\n}\nsoftblur radius 12\n", 343); state.definitions = p.definitions;
-  const d = docAt("softblur radius 12", 4);
-  return d && d.label === "block softblur" && /\?radius for radius/.test(d.desc);
+check("classify sub bare reference with a named arg", (() => {
+  const p = parseDSL(CEL, 343); state.definitions = p.definitions;
+  return roles("celshade edge 50%");
+})() === "ref:celshade param:edge value:50%", roles("celshade edge 50%"));
+check("describe: sub reference names the sub and its args", (() => {
+  const p = parseDSL(CEL, 343); state.definitions = p.definitions;
+  const d = docAt("celshade blend soft_light 60%", 4);
+  return d && d.label === "sub celshade" && /edge: 30%/.test(d.desc);
+})(), "");
+check("describe: $edge shows the $ docs", (() => {
+  const p = parseDSL(CEL, 343); state.definitions = p.definitions;
+  const d = docAt("  layer edges mode sobel threshold $edge", 38);
+  return d && /\$/.test(d.label) && /argument/.test(d.desc);
 })(), "");
 check("describe: ? token shows the placeholder docs", (() => {
   const d = docAt("alias softblur blur mode gaussian radius ?", 42);
@@ -860,18 +903,23 @@ check("describe: alias reference names the alias and its effect", (() => {
   const d = docAt("softblur 12", 4);
   return d && d.label === "alias softblur" && /parametrized blur/.test(d.desc);
 })(), "");
+check("findAllUses finds a sub def + its bare ref", (() => {
+  const p = parseDSL(CEL, 343); state.definitions = p.definitions;
+  stubEl.value = CEL;
+  findAllUses("celshade");
+  return dslErrorText() === "celshade is used on lines 1, 6.";
+})(), dslErrorText());
 check("mirror sets state.definitions from the text", (() => {
   setStack("layer scanline bands 12\n");
   stubEl.value = CEL;
   mirrorStackFromText();
-  return state.definitions.length === 1 && state.definitions[0].name === "celshade" && state.layers.length === 1 && state.layers[0].blockRef === "celshade";
+  return state.definitions.length === 1 && state.definitions[0].name === "celshade" && state.layers.length === 1 && state.layers[0].subRef === "celshade";
 })(), "definitions=" + JSON.stringify(state.definitions));
 check("mirror keeps definitions verbatim (stackToDSL includes them)", (() => {
   return stackToDSL() === CEL;
 })(), stackToDSL());
-check("registry keywords now include block, alias, ?", REGISTRY.keywords.some((k) => k.name === "block") && REGISTRY.keywords.some((k) => k.name === "alias") && REGISTRY.keywords.some((k) => k.name === "?"), REGISTRY.keywords.map((k) => k.name).join(","));
-check("dsl_syntax teaches blocks + aliases", /block/.test(REGISTRY.dsl_syntax) && /alias/.test(REGISTRY.dsl_syntax) && /sealed/.test(REGISTRY.dsl_syntax), REGISTRY.dsl_syntax.slice(0, 120));
-
+check("registry keywords now include sub, alias, ?, $, !", REGISTRY.keywords.some((k) => k.name === "sub") && REGISTRY.keywords.some((k) => k.name === "alias") && REGISTRY.keywords.some((k) => k.name === "?") && REGISTRY.keywords.some((k) => k.name === "$") && REGISTRY.keywords.some((k) => k.name === "!") && !REGISTRY.keywords.some((k) => k.name === "block"), REGISTRY.keywords.map((k) => k.name).join(","));
+check("dsl_syntax teaches subs + aliases", /sub/.test(REGISTRY.dsl_syntax) && /alias/.test(REGISTRY.dsl_syntax) && /sealed/.test(REGISTRY.dsl_syntax), REGISTRY.dsl_syntax.slice(0, 120));
 // 16. preview streaming (Dec 5, 2026) — the multipart/x-mixed-replace
 // parser renderNow draws from, driven on canned bodies. the parser is
 // pure bytes in / parts out; drawing (createImageBitmap) stays in the
@@ -970,11 +1018,11 @@ dl = delSetup("layer ascii palette dense cell 10 as grain\nuse grain\n");
 deleteLayerRow(dl[1]);
 check("delete: use row deletes only the use line", stubEl.value === "layer ascii palette dense cell 10 as grain\n", JSON.stringify(stubEl.value));
 check("delete: use row leaves the named layer", state.layers.length === 1 && state.layers[0].name === "grain", "layers=" + state.layers.length);
-dl = delSetup("block celshade {\n  layer edges mode sobel threshold 30%\n  layer invert\n}\ncelshade blend soft_light 60%\nlayer scanline bands 12\n");
+dl = delSetup("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n  layer invert\n}\ncelshade blend soft_light 60%\nlayer scanline bands 12\n");
 deleteLayerRow(dl[0]);
-check("delete: block reference deletes only its own line, not the definition",
-  stubEl.value === "block celshade {\n  layer edges mode sobel threshold 30%\n  layer invert\n}\nlayer scanline bands 12\n", JSON.stringify(stubEl.value));
-check("delete: block reference leaves the plain layer", state.layers.length === 1 && state.layers[0].fx === "scanline", "layers=" + state.layers.length);
+check("delete: sub reference deletes only its own line, not the definition",
+  stubEl.value === "sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n  layer invert\n}\nlayer scanline bands 12\n", JSON.stringify(stubEl.value));
+check("delete: sub reference leaves the plain layer", state.layers.length === 1 && state.layers[0].fx === "scanline", "layers=" + state.layers.length);
 dl = delSetup("alias softblur blur mode gaussian radius ?\nsoftblur 12\n");
 deleteLayerRow(dl[0]);
 check("delete: bare alias use deletes only the use line, not the definition",
@@ -990,11 +1038,11 @@ check("delete: duplicate lines — deleting the second keeps one", stubEl.value 
 dl = delSetup("layer dither levels 3\nlayer dither levels 3\n");
 deleteLayerRow(dl[0]);
 check("delete: duplicate lines — deleting the first keeps one", stubEl.value === "layer dither levels 3\n" && state.layers.length === 1, JSON.stringify(stubEl.value));
-dl = delSetup("block celshade {\n  layer edges mode sobel threshold 30%\n}\ncelshade blend normal\nlayer edges mode sobel threshold 30%\n");
+dl = delSetup("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n}\ncelshade blend normal\nlayer edges mode sobel threshold 30%\n");
 deleteLayerRow(dl[1]);
-check("delete: a block body line identical to the row survives",
-  stubEl.value === "block celshade {\n  layer edges mode sobel threshold 30%\n}\ncelshade blend normal\n", JSON.stringify(stubEl.value));
-check("delete: the block reference survives that deletion", state.layers.length === 1 && !!state.layers[0].blockRef, "layers=" + state.layers.length);
+check("delete: a sub body line identical to the row survives",
+  stubEl.value === "sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n}\ncelshade blend normal\n", JSON.stringify(stubEl.value));
+check("delete: the sub reference survives that deletion", state.layers.length === 1 && !!state.layers[0].subRef, "layers=" + state.layers.length);
 dl = delSetup("layer scanline bands 12\nlayer dither levels 3\nlayer moire amp 0.2\n");
 state.selectedId = dl[1].id;
 deleteLayerRow(dl[1]);
@@ -1623,8 +1671,8 @@ t = parseOk("mirror verticall\n");
 check("bare near-miss is a value attempt", t.ok && t.p.layers[0].bareParam === "axis", JSON.stringify(t.p.errors));
 t = parseOk("alias softblur blur(radius: ?)\nsoftblur 12\n");
 check("alias def in paren form", t.ok && t.p.definitions.length === 1 && t.p.definitions[0].placeholders.length === 1 && t.p.layers[0].aliasName === "softblur", JSON.stringify(t.p.errors));
-t = parseOk("block celshade {\n  edges(mode: sobel, threshold: ?)\n  invert\n  blur(mode: gaussian, radius: 8)\n}\ncelshade 30%\n");
-check("block with paren layers + placeholder", t.ok && t.p.definitions[0].placeholders.length === 1 && t.p.layers[0].blockRef === "celshade", JSON.stringify(t.p.errors));
+t = parseOk("sub celshade(edge) {\n  edges(mode: sobel, threshold: $edge)\n  invert\n  blur(mode: gaussian, radius: 8)\n}\ncelshade 30%\n");
+check("sub with paren layers + $ arg", t.ok && t.p.definitions[0].args.length === 1 && t.p.layers[0].subRef === "celshade", JSON.stringify(t.p.errors));
 t = parseOk("alias mirror pixelate size ?\nmirror 12\n");
 check("shadowing: definition wins + warning", t.ok && t.p.warnings.length === 1 && /definition wins/.test(t.p.warnings[0]) && t.p.layers[0].aliasName === "mirror", JSON.stringify(t.p.errors) + " " + JSON.stringify(t.p.warnings));
 t = parseOk("alias mirror pixelate size ?\nlayer mirror vertical\n");
@@ -1724,3 +1772,4 @@ check("arg click after a paren value separates with a comma", stubEl.value === "
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+

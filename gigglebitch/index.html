@@ -1338,8 +1338,8 @@ function parseUseLine(toks, li, rng, ctx) {
   if (!lname) return { error: at + "use needs a layer name" };
   const ref = lookupName(lname, ctx);
   if (!ref) return { error: at + "unknown layer name “" + lname + "” — a name must be defined before it is used" };
-  if (ref.kind === "sub") return { error: at + lname + " is a sub — write '" + lname + " ...' not 'use '" + lname + "'" };
-  if (ref.kind === "alias") return { error: at + lname + " is an alias — write '" + lname + " ...' not 'use '" + lname + "'" };
+  if (ref.kind === "sub") return { error: at + lname + " is a sub — write '" + lname + " ...' not 'use " + lname + "'" };
+  if (ref.kind === "alias") return { error: at + lname + " is an alias — write '" + lname + " ...' not 'use " + lname + "'" };
   if (!ctx.inBody) {
     ctx.count.n += 1;
     if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
