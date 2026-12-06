@@ -353,6 +353,12 @@ check("classify name-first", roles("layer grain as ascii palette dense cell 10")
 check("classify use preset", roles("use preset vhs_ghost") === "keyword:use keyword:preset preset:vhs_ghost", roles("use preset vhs_ghost"));
 check("classify mode word", roles("layer ascii palette dense mode density") === "keyword:layer effect:ascii param:palette value:dense keyword:mode mode-value:density", roles("layer ascii palette dense mode density"));
 check("classify channel_smear mode param (not keyword)", roles("layer channel_smear window 40 mode max") === "keyword:layer effect:channel_smear param:window value:40 param:mode value:max", roles("layer channel_smear window 40 mode max"));
+check("classify paren filter", roles("blur(radius: 8)") === "effect:blur paren:( param:radius punct:: value:8 paren:)", roles("blur(radius: 8)"));
+check("classify paren + keyword-less blend", roles("blur(radius: 8) normal 50%") === "effect:blur paren:( param:radius punct:: value:8 paren:) blend:normal opacity:50%", roles("blur(radius: 8) normal 50%"));
+check("classify paren + as", roles("blur(radius: 8) as soft") === "effect:blur paren:( param:radius punct:: value:8 paren:) keyword:as name:soft", roles("blur(radius: 8) as soft"));
+check("classify name-first paren", roles("soft as blur(radius: 8)") === "name:soft keyword:as effect:blur paren:( param:radius punct:: value:8 paren:)", roles("soft as blur(radius: 8)"));
+check("classify bare value", roles("mirror vertical") === "effect:mirror value:vertical", roles("mirror vertical"));
+check("classify paren mode word", roles("layer ascii(palette: dense, mode: density)") === "keyword:layer effect:ascii paren:( param:palette punct:: value:dense punct:, keyword:mode punct:: mode-value:density paren:)", roles("layer ascii(palette: dense, mode: density)"));
 
 // 6. nudging (drives the stub textarea; caret = index into the text)
 function nudge(text, caret, dir, shift) {
@@ -1608,6 +1614,50 @@ check("delete: duplicate paren rows — deleting the second keeps one",
   stubEl.value === "blur(radius: 8)\n" && state.layers.length === 1, JSON.stringify(stubEl.value));
 check("topLevelLineIndexes counts a multi-line paren as one line",
   (() => { const idx = topLevelLineIndexes(["blur(", "  radius: 8", ")", "layer scanline bands 12"]); return idx.size === 2 && idx.has(0) && idx.has(3); })(), "");
+
+
+// 30. paren IDE: docs strip, completion slots, arg insertion
+// (Dec 5, 2026) — the docs strip shows the parens entry on the
+// delimiters; autocomplete is slot-aware inside parens; the arg
+// dropdown inserts `name: <default>` on a paren filter.
+const parenLine = "blur(radius: 8)";
+d = docAt(parenLine, parenLine.indexOf("(") + 1);
+check("docs strip shows the parens entry on (", !!d && d.label === "parens" && /parenthesised filter/.test(d.desc), JSON.stringify(d));
+d = docAt(parenLine, parenLine.indexOf(")") + 1);
+check("docs strip shows the parens entry on )", !!d && d.label === "parens", JSON.stringify(d));
+d = docAt(parenLine, parenLine.indexOf(":") + 1);
+check("docs strip shows the parens entry on :", !!d && d.label === "parens", JSON.stringify(d));
+function slotAt(text) {
+  stubEl.value = text;
+  stubEl.selectionStart = stubEl.selectionEnd = text.length;
+  return slotItems();
+}
+slot = slotAt("blur(");
+check("completion after ( offers paren params", slot.items.some((i) => i.text === "radius: 8") && slot.items.some((i) => i.text === "mode: "), JSON.stringify(slot.items.map((i) => i.text)));
+check("completion after ( selects the inserted value", (() => { const it = slot.items.find((i) => i.text === "radius: 8"); return it && it.select && it.select[0] === 8 && it.select[1] === 9; })(), "");
+slot = slotAt("blur(radius: 8, ");
+check("completion after , offers the unused params", slot.items.some((i) => i.text === "mode: ") && !slot.items.some((i) => i.text.indexOf("radius:") === 0), JSON.stringify(slot.items.map((i) => i.text)));
+slot = slotAt("blur(radius ");
+check("completion after a param name offers :", slot.items.some((i) => i.text === ": "), JSON.stringify(slot.items.map((i) => i.text)));
+slot = slotAt("blur(radius: ");
+check("completion after : offers the param's values", slot.items.some((i) => i.text === "8 "), JSON.stringify(slot.items.map((i) => i.text)));
+slot = slotAt("blur(radius: 8) ");
+check("completion after ) offers blends and as", slot.items.some((i) => i.text === "normal ") && slot.items.some((i) => i.text === "as "), JSON.stringify(slot.items.map((i) => i.text)));
+slot = slotAt("blur(\n  radius: 8,\n  ");
+check("completion on a multi-line paren's new line offers params", slot.items.some((i) => i.text === "mode: ") && !slot.items.some((i) => i.text.indexOf("radius:") === 0), JSON.stringify(slot.items.map((i) => i.text)));
+slot = slotAt("blur(rad");
+check("completion mid-word inside parens offers the pair", slot.items.some((i) => i.text === "radius: 8"), JSON.stringify(slot.items.map((i) => i.text)));
+stubEl.value = "blur(";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+docStub.calls.length = 0;
+insertArgAtCaret("radius", "blur");
+check("arg click on a paren inserts name: value", stubEl.value === "blur(radius: 8" && stubEl.selectionStart === "blur(radius: ".length && stubEl.selectionEnd === "blur(radius: ".length + 1, JSON.stringify(stubEl.value) + " sel=" + stubEl.selectionStart + "-" + stubEl.selectionEnd);
+check("arg click on a paren goes through execCommand", docStub.calls.length === 1 && docStub.calls[0][2] === "radius: 8", JSON.stringify(docStub.calls));
+stubEl.value = "blur(radius: 8)";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length - 1;
+docStub.calls.length = 0;
+insertArgAtCaret("angle", "blur");
+check("arg click after a paren value separates with a comma", stubEl.value === "blur(radius: 8, angle: 0)" && stubEl.selectionStart === "blur(radius: 8, angle: ".length && stubEl.selectionEnd === "blur(radius: 8, angle: ".length + 1, JSON.stringify(stubEl.value));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

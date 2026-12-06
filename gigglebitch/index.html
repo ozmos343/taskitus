@@ -2507,7 +2507,10 @@ function isNumToken(tok) {
 }
 function classifyLine(line) {
   const words = [];
-  const re = /\S+/g;
+  /* the paren delimiters are words of their own, so `blur(radius:
+     8)` classifies as blur ( radius : 8 ) — the docs strip, the
+     highlighter and the completion slots all see the parens. */
+  const re = /\(|\)|,|:|[^\s(),:]+/g;
   let m;
   while ((m = re.exec(line))) words.push({ text: m[0], start: m.index, end: m.index + m[0].length, cls: "", role: "plain", effect: null, param: null });
   let effect = null;
@@ -2523,6 +2526,11 @@ function classifyLine(line) {
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     const prev = words[i - 1], next = words[i + 1];
+    if (w.text === "(" || w.text === ")") { w.cls = "tok-kw"; w.role = "paren"; continue; }
+    if (w.text === ":" || w.text === ",") { w.role = "punct"; continue; }
+    /* name-first, keyword-less: `soft as blur(...)` — the name
+       before `as` is a layer name. */
+    if (i === 0 && words[1] && words[1].text === "as" && words[2] && (isEffect(words[2].text) || refDefinition(words[2].text))) { w.cls = "tok-str"; w.role = "name"; continue; }
     if (i === 0 && w.text === "layer") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (i === 0 && w.text === "use") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (i === 0 && w.text === "block") { w.cls = "tok-kw"; w.role = "keyword"; continue; }
@@ -2556,6 +2564,11 @@ function classifyLine(line) {
       /* an argument on a bare reference line: a `name value` pair's
          name, or a positional value for the next placeholder. */
       if (refByName[w.text]) { w.cls = "tok-param"; w.role = "param"; w.param = refByName[w.text].param; w.effect = refByName[w.text].effect; continue; }
+      if (prev && prev.text === ":" && words[i - 2] && words[i - 2].role === "param") {
+        w.role = "value"; w.param = words[i - 2].param; w.effect = words[i - 2].effect;
+        w.cls = isNumToken(w.text) ? "tok-num" : "tok-str";
+        continue;
+      }
       if (prev && prev.role === "param") {
         w.role = "value"; w.param = prev.param; w.effect = prev.effect;
         w.cls = isNumToken(w.text) ? "tok-num" : "tok-str";
@@ -2569,13 +2582,35 @@ function classifyLine(line) {
     }
     if (w.text === "mode" && !isParamOf(effect, "mode")) { w.cls = "tok-kw"; w.role = "keyword"; continue; }
     if (prev && prev.text === "mode" && prev.role === "keyword") { w.cls = "tok-str"; w.role = "mode-value"; continue; }
+    if (prev && prev.text === ":" && words[i - 2] && words[i - 2].text === "mode" && words[i - 2].role === "keyword") { w.cls = "tok-str"; w.role = "mode-value"; continue; }
     if (effect && isParamOf(effect, w.text)) { w.cls = "tok-param"; w.role = "param"; w.param = w.text; continue; }
+    /* a value after `name:` inside parens — the word before the
+       colon is the param. */
+    if (prev && prev.text === ":" && words[i - 2] && words[i - 2].role === "param") {
+      const p = words[i - 2].param;
+      w.role = "value"; w.param = p;
+      w.cls = p === "palette" ? "tok-pal" : /^(true|false)$/.test(w.text) ? "tok-bool" : isNumToken(w.text) ? "tok-num" : "tok-str";
+      continue;
+    }
     if (prev && prev.role === "param") {
       const p = prev.param;
       w.role = "value"; w.param = p;
       w.cls = p === "palette" ? "tok-pal" : /^(true|false)$/.test(w.text) ? "tok-bool" : isNumToken(w.text) ? "tok-num" : "tok-str";
       continue;
     }
+    /* a bare value on a single-parameter effect: `mirror vertical`
+       — the token after the effect is the value when it plausibly
+       fills the effect's only parameter. */
+    if (effect && prev && prev.role === "effect") {
+      const single = singleParam(effect);
+      if (single) {
+        const spec = fxSpec(effect);
+        const sp = spec && spec.params.find((x) => x.k === single);
+        if (sp && bareValuePlausible(w.text, sp)) { w.role = "value"; w.param = single; w.cls = /^(true|false)$/.test(w.text) ? "tok-bool" : isNumToken(w.text) ? "tok-num" : "tok-str"; continue; }
+      }
+    }
+    /* a keyword-less blend after a closing paren: `blur(...) normal 50%`. */
+    if (prev && prev.text === ")" && BLENDS.indexOf(w.text) >= 0) { w.cls = "tok-blend"; w.role = "blend"; continue; }
     if (isEffect(w.text)) { w.cls = "tok-fx"; w.role = "effect"; effect = w.text; continue; }
   }
   for (const w of words) if (!w.effect) w.effect = effect;
@@ -2697,6 +2732,12 @@ function describeAtCaret() {
     s.label = "blend " + tok.text;
     return s;
   }
+  /* on a paren delimiter — `(`, `)` or `:` — the strip shows
+     the parens entry, the syntax those delimiters belong to. */
+  if (tok.role === "paren" || (tok.role === "punct" && tok.text === ":")) {
+    const k = regKeywords().find((x) => x.name === "parens");
+    return { label: "parens", desc: k ? k.description + (k.usage ? " — e.g. " + k.usage : "") : "a parenthesised filter: <effect>(<param>: <value>, ...) — pairs are `name: value`, separated by a comma, a newline, or both." };
+  }
   if (tok.role === "keyword") {
     if (tok.text === "fade" || tok.text === "blend") {
       const s = blendSection(null);
@@ -2799,9 +2840,21 @@ function insertArgAtCaret(paramName, fxName) {
   // glues it to the name ("blurradius"). keep a space between
   // the preceding text and the inserted param.
   const before = pos > 0 ? el.value[pos - 1] : "";
-  const lead = (before !== "" && !/\s/.test(before) ? " " : "");
+  // inside a parenthesised filter the pair is `name: value`, not
+  // `name value` — the paren depth up to the caret decides. the
+  // lead separates the new pair from the previous one: a comma
+  // after a value, nothing after `(` or `,`, a space otherwise.
+  let depth = 0;
+  for (let k = 0; k < pos; k++) { const ch = el.value[k]; if (ch === "(") depth++; else if (ch === ")") depth--; }
+  const inParens = depth > 0;
+  const sep = inParens ? ": " : " ";
+  let lead = "";
+  if (before !== "" && !/\s/.test(before)) {
+    if (before === "(" || before === ",") lead = "";
+    else lead = inParens ? ", " : " ";
+  }
   const ex = exampleValue(regParam(fxName, paramName));
-  const text = lead + paramName + (ex === "" ? " " : " " + ex);
+  const text = lead + paramName + sep + (ex === "" ? "" : ex);
   let ok = false;
   try { ok = !!(typeof document !== "undefined" && document.execCommand && document.execCommand("insertText", false, text)); } catch (e) { ok = false; }
   if (!ok) {
@@ -2811,7 +2864,7 @@ function insertArgAtCaret(paramName, fxName) {
   if (ex === "") {
     el.setSelectionRange(pos + text.length, pos + text.length);
   } else {
-    const vStart = pos + lead.length + paramName.length + 1;
+    const vStart = pos + lead.length + paramName.length + sep.length;
     el.setSelectionRange(vStart, vStart + ex.length);
   }
 }
@@ -2869,12 +2922,42 @@ function slotItems() {
   const before = info.before;
   const words = classifyLine(before);
   const endsSpace = before === "" || /\s$/.test(before);
-  const curWord = endsSpace ? null : words[words.length - 1];
+  /* a caret right after a delimiter is not mid-word — the
+     delimiter is complete, and the slot after it is what the
+     completion is for. */
+  const lastWord = words[words.length - 1];
+  const curWord = endsSpace || !lastWord || ["(", ")", ",", ":"].indexOf(lastWord.text) >= 0 ? null : lastWord;
   const prevWords = curWord ? words.slice(0, -1) : words;
   const partial = curWord ? curWord.text : "";
   const replaceStart = info.lineStart + (curWord ? curWord.start : info.pos - info.lineStart);
   const replaceEnd = info.lineStart + (curWord ? curWord.end : info.pos - info.lineStart);
   const last = prevWords[prevWords.length - 1] || null;
+  /* the parenthesised filter the caret sits in, if any — for a
+     multi-line paren the `(` is on an earlier line, so the depth
+     and the effect come from the whole text before the caret, not
+     just this line. parenUsed is the pair names already written
+     in this paren, so a used param is never offered twice. */
+  const uptoCaret = dslTextEl.value.slice(0, info.pos);
+  let parenDepth = 0, parenEffect = null, parenOpen = -1;
+  for (let k = 0; k < uptoCaret.length; k++) {
+    const ch = uptoCaret[k];
+    if (ch === "(") {
+      if (parenDepth === 0) {
+        parenOpen = k;
+        const m = uptoCaret.slice(0, k).match(/([a-zA-Z_][a-zA-Z0-9_-]*)\s*$/);
+        parenEffect = m ? m[1] : null;
+      }
+      parenDepth++;
+    } else if (ch === ")") {
+      parenDepth--;
+      if (parenDepth === 0) { parenEffect = null; parenOpen = -1; }
+    }
+  }
+  const inParens = parenDepth > 0;
+  const parenUsed = new Set();
+  if (inParens) {
+    for (const m of uptoCaret.slice(parenOpen + 1).matchAll(/([a-zA-Z_][a-zA-Z0-9_-]*)\s*:/g)) parenUsed.add(m[1]);
+  }
   const items = [];
   const push = (text, kind, label, desc, select, reopen) => items.push({ text, kind, label: label || text, desc: desc || "", select: select || null, reopen: !!reopen });
   const match = (s) => s.toLowerCase().startsWith(partial.toLowerCase());
@@ -2907,6 +2990,19 @@ function slotItems() {
     if (match("as")) push("as ", "keyword", "as", "name this layer so a later use line can copy it");
     if (match("blend")) push("blend ", "keyword", "blend", "the blend — blend <blend> [<opacity>]", null, true);
     if (match("fade")) push("fade ", "keyword", "fade", "fade means the same thing as blend", null, true);
+  };
+  /* the params of a parenthesised filter, as `name: <default>`
+     pairs with the value selected — the form the paren slot
+     takes. */
+  const offerParenParams = (fxName) => {
+    const fx = fxName && regEffect(fxName);
+    if (!fx) return;
+    for (const p of fx.params || []) {
+      if (usedParams.has(p.name) || parenUsed.has(p.name) || !match(p.name)) continue;
+      const ex = exampleValue(p);
+      const text = ex ? p.name + ": " + ex : p.name + ": ";
+      push(text, "param", p.name, p.description || "", ex ? [p.name.length + 2, text.length] : null);
+    }
   };
   const offerValues = (fxName, paramName) => {
     const rp = regParam(fxName, paramName);
@@ -2968,8 +3064,28 @@ function slotItems() {
   };
 
   if (!last) {
-    for (const k of regKeywords()) if (match(k.name)) push(k.name + " ", "keyword", k.name, k.description + (k.usage ? " — e.g. " + k.usage : ""), null, k.name === "layer" || k.name === "use");
-    offerDefinedNames();
+    if (inParens) offerParenParams(parenEffect);
+    else {
+      for (const k of regKeywords()) if (match(k.name)) push(k.name + " ", "keyword", k.name, k.description + (k.usage ? " — e.g. " + k.usage : ""), null, k.name === "layer" || k.name === "use");
+      offerDefinedNames();
+    }
+  } else if (inParens && last.role === "paren" && last.text === "(") {
+    offerParenParams(effectOf || parenEffect);
+  } else if (last.role === "paren" && last.text === ")") {
+    /* after the closing paren: the blend (keyword optional) and `as`. */
+    for (const b of regBlends()) if (match(b.name)) push(b.name + " ", "blend", b.name, b.description || "");
+    if (match("fade")) push("fade ", "keyword", "fade", "fade means the same thing as blend", null, true);
+    if (match("blend")) push("blend ", "keyword", "blend", "the blend — blend <blend> [<opacity>]", null, true);
+    if (match("as")) push("as ", "keyword", "as", "name this layer so a later use line can copy it");
+  } else if (inParens && last.role === "param") {
+    if (match(":")) push(": ", "punct", ":", "a colon separates the parameter name from its value — `radius: 8`");
+  } else if (inParens && last.text === ":") {
+    const pw = prevWords[prevWords.length - 2];
+    if (pw && pw.role === "param") offerValues(pw.effect, pw.param);
+  } else if (inParens && last.text === ",") {
+    offerParenParams(effectOf || parenEffect);
+  } else if (inParens && (last.role === "value" || last.role === "mode-value")) {
+    offerParenParams(effectOf || parenEffect);
   } else if (last.role === "keyword" && last.text === "layer") {
     offerEffects();
     offerAliasNames();
