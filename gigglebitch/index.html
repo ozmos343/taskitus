@@ -1161,6 +1161,7 @@ function parseSubDefinition(headerToks, headerLi, headerRawText, groups, gi, rng
   const errors = [];
   const bodyCtx = { names: localNames, fileNames: ctx.names, subs: ctx.subs, aliases: ctx.aliases, sink: null, inBody: true, count: ctx.count, definingName: sig.name, definingStack: (ctx.definingStack || []).concat([sig.name]), subArgs: argNames, warnings: ctx.warnings };
   let bi = 0;
+  const defSpans = [];
   while (bi < collected.body.length) {
     const g = collected.body[bi];
     const btoks = [], btokLines = [], btokCols = [];
@@ -1174,13 +1175,22 @@ function parseSubDefinition(headerToks, headerLi, headerRawText, groups, gi, rng
       // a nested definition: it registers into the one global
       // namespace at its file position, like a top-level one —
       // but its defining stack includes the enclosing sub, so a
-      // reference back to the enclosing sub is a cycle.
+      // reference back to the enclosing sub is a cycle. it is NOT
+      // part of this sub's stored text: the definitions list
+      // already carries it verbatim, and emitting it here too
+      // would make the serialised document define it twice (and
+      // fail to re-parse).
+      const defStart = bi;
       const r = parseSubDefinition(btoks, g.start, brawText, collected.body, bi + 1, rng, Object.assign({}, ctx, { definingStack: bodyCtx.definingStack }));
+      defSpans.push([defStart, r.nextGi]);
       bi = r.nextGi;
       if (r.errors.length) { errors.push(...r.errors); bodyOk = false; }
       continue;
     }
     if (btoks[0] === "alias") {
+      // same: a nested alias registers globally, so its line
+      // stays out of this sub's stored text.
+      defSpans.push([bi, bi + 1]);
       const r = parseAliasDef(btoks, g.start, rng, Object.assign({ names: ctx.names, subs: ctx.subs, aliases: ctx.aliases }, bodyCtx, { tokLines: btokLines, tokCols: btokCols, raws: braws, rawText: brawText }));
       if (r.error) { errors.push(r.error); bodyOk = false; }
       else if (r.def) {
@@ -1209,7 +1219,8 @@ function parseSubDefinition(headerToks, headerLi, headerRawText, groups, gi, rng
   }
   const expanded = template.reduce((n, l) => n + (l.expanded || 1), 0);
   ctx.subs[sig.name] = { name: sig.name, args: sig.args, slots, template, expanded };
-  ctx.definitions.push({ kind: "sub", name: sig.name, line: headerLi + 1, text: [headerRawText, ...collected.body.map((g) => g.raws.map((gr) => gr.raw).join("\n")), "}"].join("\n"), args: sig.args, slots, expanded, template });
+  const bodyText = collected.body.filter((_, idx) => !defSpans.some(([a, b]) => idx >= a && idx < b)).map((g) => g.raws.map((gr) => gr.raw).join("\n"));
+  ctx.definitions.push({ kind: "sub", name: sig.name, line: headerLi + 1, text: [headerRawText, ...bodyText, "}"].join("\n"), args: sig.args, slots, expanded, template });
   return { nextGi: gi, errors: [] };
 }
 

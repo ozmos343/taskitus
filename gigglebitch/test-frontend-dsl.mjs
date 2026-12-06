@@ -399,6 +399,20 @@ for (const [name, text] of Object.entries(PRESETS)) {
 }
 check("all 77 bundled presets parse + round-trip", rtFail.length === 0, rtFail.slice(0, 3).join("\n") || "");
 
+// nested sub: the serialiser must emit the nested definition once.
+// (regression: stackToDSL used to emit it twice — once hoisted into
+// the definitions list, once inside the parent's text — so the
+// round-tripped text failed to re-parse with "already defined", and
+// the ide render of it failed the same way.)
+const NESTED = "sub outer {\n  sub inner {\n    layer invert\n  }\n  inner\n}\nouter\n";
+const np = parseDSL(NESTED, 343);
+state.layers = np.layers; state.definitions = np.definitions;
+const nestedBack = stackToDSL();
+check("nested sub serialises its inner definition once", (nestedBack.match(/sub inner \{/g) || []).length === 1, JSON.stringify(nestedBack));
+const np2 = parseDSL(nestedBack, 343);
+check("nested sub round-trips through serialise + reparse", np2.errors.length === 0, JSON.stringify(np2.errors));
+state.layers = []; state.definitions = [];
+
 // 2. v2 features
 function parseOk(text) {
   const p = parseDSL(text, 343);
