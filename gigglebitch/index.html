@@ -2258,8 +2258,13 @@ function refreshDslDoc() {
    is needed; the fallback splice calls it directly. */
 function insertArgAtCaret(paramName) {
   const el = dslTextEl;
-  const text = paramName + " ";
   const pos = el.selectionStart;
+  // the caret can sit directly after the effect name with no
+  // separating space ("layer blur|") — inserting "radius " there
+  // glues it to the name ("blurradius"). keep a space between
+  // the preceding text and the inserted param.
+  const before = pos > 0 ? el.value[pos - 1] : "";
+  const text = (before !== "" && !/\s/.test(before) ? " " : "") + paramName + " ";
   let ok = false;
   try { ok = !!(typeof document !== "undefined" && document.execCommand && document.execCommand("insertText", false, text)); } catch (e) { ok = false; }
   if (!ok) {
@@ -2922,6 +2927,28 @@ document.addEventListener("click", (e) => { if (!dslEditorWrap.contains(e.target
 /* ---------------- layer list UI ---------------- */
 function layerIndex(id) { return state.layers.findIndex((l) => l.id === id); }
 
+/* what the numeric controls show for a param: the set value, the
+   concrete default, or null when the param is unset and has no
+   default — the engine decides (font_size derives from cell), so
+   there is no number to show. feeding null into the controls
+   invented values: a range input falls back to its midpoint
+   ((min+max)/2 = 34 for font_size) and Math.round(null) is 0. */
+function paramDisplayValue(sp, st) {
+  if (st.v !== null && st.v !== undefined) return st.v;
+  return sp.def === undefined ? null : sp.def;
+}
+/* the number a raw slider/number input string becomes: parsed,
+   clamped to the documented range, rounded for ints — or null
+   when it is not a number at all. the slider and the number box
+   both write through this, so the value they set can never
+   disagree with the range. */
+function paramValueFromRaw(sp, raw) {
+  const v0 = parseFloat(raw);
+  if (isNaN(v0)) return null;
+  let v = clamp(v0, sp.min, sp.max);
+  if (sp.type === "int") v = Math.round(v);
+  return v;
+}
 function buildParamControl(layer, sp) {
   const st = layer.params[sp.k];
   const wrap = document.createElement("div");
@@ -2977,17 +3004,27 @@ function buildParamControl(layer, sp) {
   num.type = "number";
   num.className = "num";
   num.min = sp.min; num.max = sp.max; num.step = sp.step || (sp.type === "int" ? 1 : 0.01);
+  // the placeholder only ever shows when the box is empty, which
+  // is exactly the unset state — so it reads as intentional.
+  num.placeholder = "—";
   num.setAttribute("aria-label", layer.fx + " " + sp.label + " value");
   const showVal = () => {
-    const v = st.v === null ? sp.def : st.v;
-    slider.value = v; num.value = sp.type === "int" ? Math.round(v) : parseFloat(Number(v).toFixed(4));
+    const disp = paramDisplayValue(sp, st);
+    if (disp === null) {
+      // unset, no default: the engine decides. an empty number
+      // box (valid — no invented 0, no out-of-range) and the
+      // slider parked at the range start, visibly unset.
+      num.value = "";
+      slider.value = sp.min !== undefined ? sp.min : 0;
+    } else {
+      slider.value = disp; num.value = sp.type === "int" ? Math.round(disp) : parseFloat(Number(disp).toFixed(4));
+    }
+    wrap.classList.toggle("unset", disp === null);
   };
   showVal();
   const apply = (raw) => {
-    let v = parseFloat(raw);
-    if (isNaN(v)) return;
-    v = clamp(v, sp.min, sp.max);
-    if (sp.type === "int") v = Math.round(v);
+    const v = paramValueFromRaw(sp, raw);
+    if (v === null) return;
     st.v = v; st.range = null; st.set = true; st.raw = null; touchParam(layer, sp.k);
     showVal();
     scheduleRender(); syncDsl();
@@ -3009,15 +3046,20 @@ function buildParamControl(layer, sp) {
     chip.textContent = st.raw || (fmtNum(st.range[0]) + ".." + fmtNum(st.range[1]));
     chip.title = "This value came from a range in the preset — the seed picks within it. Dragging the slider pins it.";
     valWrap.appendChild(chip);
-  } else if (sp.auto || sp.autoFrac) {
+  } else if (sp.auto || sp.autoFrac || sp.def === null || sp.def === undefined) {
+    // no concrete default is the same shape as an auto roll: the
+    // engine decides (font_size derives from cell), so the param
+    // gets the auto chip instead of an invented number.
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "auto-chip";
     chip.textContent = st.v === null ? "auto ✦" : "set auto";
-    chip.title = st.v === null ? "The engine picks this at render time, per seed." : "Hand this parameter back to the engine.";
+    chip.title = st.v === null ? ((sp.auto || sp.autoFrac) ? "The engine picks this at render time, per seed." : "The engine decides this value — it is not in the DSL.") : "Hand this parameter back to the engine.";
     chip.setAttribute("aria-pressed", st.v === null ? "true" : "false");
     chip.addEventListener("click", () => {
-      if (st.v === null) { st.v = sp.def; } else { st.v = null; }
+      // back to manual: the concrete default, or the range start
+      // when there is no default to fall back to (font_size).
+      if (st.v === null) { st.v = (sp.def !== null && sp.def !== undefined) ? sp.def : (sp.min !== undefined ? sp.min : 0); } else { st.v = null; }
       st.range = null; st.set = true; st.raw = null; touchParam(layer, sp.k);
       renderLayers(); scheduleRender(); syncDsl();
     });

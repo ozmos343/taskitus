@@ -129,6 +129,8 @@ const pieces = [
   extractFn(mainJs, "regDefault"),
   extractFn(mainJs, "randomRange"),
   extractFn(mainJs, "fxSpec"),
+  extractFn(mainJs, "paramDisplayValue"),
+  extractFn(mainJs, "paramValueFromRaw"),
   extractFn(mainJs, "exampleValue"),
   extractFn(mainJs, "numericHint"),
   extractFn(mainJs, "definedLayerNames"),
@@ -199,8 +201,8 @@ let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -1288,6 +1290,45 @@ clearInterval(ticker);
 await sleep(400);
 const tickRenders = renderCalls() - beforeTicks;
 check("continuous ticks: periodic renders, far fewer than the tick count", tickRenders >= 2 && tickRenders <= 4 && tickRenders < tickCount, "ticks=" + tickCount + " renders=" + tickRenders);
+
+// 26. arg click-to-insert spacing + unset no-default params (Dec 5, 2026).
+// (a) the caret can sit directly after the effect name with no
+// trailing space — clicking "radius" inserted "radius " there and
+// glued it to the name ("layer blurradius", unknown effect).
+stubEl.value = "layer blur";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+docStub.calls.length = 0;
+insertArgAtCaret("radius");
+check("click-to-insert after an effect name keeps a separating space", stubEl.value === "layer blur radius " && stubEl.selectionStart === "layer blur radius ".length, JSON.stringify(stubEl.value) + " caret=" + stubEl.selectionStart);
+check("click-to-insert with no preceding space inserts a leading space", docStub.calls.length === 1 && docStub.calls[0][0] === "insertText" && docStub.calls[0][2] === " radius ", JSON.stringify(docStub.calls));
+stubEl.value = "layer blur";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+noDoc.insertArgAtCaret("radius");
+check("click-to-insert fallback also keeps the separating space", stubEl.value === "layer blur radius ", JSON.stringify(stubEl.value));
+// (b) font_size: registry range 4-64, default None — the panel
+// showed the slider at 34 (a range input's midpoint fallback
+// for a null value) and the number box at 0 (Math.round(null)),
+// out of range. an unset no-default param must display no
+// value in either control, and a slider move must write a real
+// value into the DSL.
+const fsSp = fxSpec("ascii").params.find((p) => p.k === "font_size");
+check("font_size has no concrete default, range 4-64", !!fsSp && fsSp.def === null && fsSp.min === 4 && fsSp.max === 64 && fsSp.type === "int", JSON.stringify(fsSp));
+check("ghost_ascii font_size is the same unset case", (() => { const g = fxSpec("ghost_ascii").params.find((p) => p.k === "font_size"); return !!g && g.def === null && g.min === 4 && g.max === 64; })(), "");
+const fsLayer = newLayer("ascii");
+check("a fresh ascii layer leaves font_size unset", fsLayer.params.font_size.v === null, JSON.stringify(fsLayer.params.font_size));
+check("unset no-default param displays no value", paramDisplayValue(fsSp, fsLayer.params.font_size) === null, "");
+check("set param displays its value", paramDisplayValue(fsSp, { v: 20 }) === 20, "");
+check("unset param with a default displays the default", paramDisplayValue(fxSpec("ascii").params.find((p) => p.k === "cell"), { v: null }) === 10, "");
+check("slider raw value parses to a valid number", paramValueFromRaw(fsSp, "34") === 34, "");
+check("slider raw value clamps to the range", paramValueFromRaw(fsSp, "100") === 64 && paramValueFromRaw(fsSp, "1") === 4, "");
+check("slider raw value rounds for ints", paramValueFromRaw(fsSp, "20.6") === 21, "");
+check("slider raw value rejects non-numbers", paramValueFromRaw(fsSp, "abc") === null, "");
+check("unset font_size is omitted from the DSL", layerToLine(fsLayer) === "layer ascii", JSON.stringify(layerToLine(fsLayer)));
+fsLayer.params.font_size.v = 20; fsLayer.params.font_size.set = true;
+check("set font_size is written to the DSL", layerToLine(fsLayer) === "layer ascii font_size 20", JSON.stringify(layerToLine(fsLayer)));
+check("panel controls read the display value, not null", html.includes("paramDisplayValue(sp, st)") && html.includes("paramValueFromRaw(sp, raw)"), "");
+const siteCss = readFileSync(`${HOME}/workspace/vercel-apps/gigglebitch/assets/site.css`, "utf8");
+check("unset slider reads as inactive", siteCss.includes('.param.unset input[type="range"]'), "");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
