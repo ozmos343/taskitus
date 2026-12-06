@@ -2617,7 +2617,7 @@ function mintRenderSessionId() {
   return digits;
 }
 const RENDER_SESSION_ID = mintRenderSessionId();
-let renderTimer = null, renderFirstAt = 0;
+let renderTimer = null, renderFirstAt = 0, lastEditAt = 0;
 const RENDER_DEBOUNCE_MS = 250, RENDER_MAX_WAIT_MS = 600;
 /* the current render's controller — a newer render aborts it, so a
    stale fetch cannot linger; the client-side render timeout,
@@ -2634,17 +2634,23 @@ let RENDER_TIMEOUT_MS = 60000;
    still renders promptly, 250ms after it. without the max wait,
    ticks landing more than 90ms apart each fired their own render
    (the old 90ms trailing debounce only coalesced rapid-fire
-   events, not discrete ticks). */
+   events, not discrete ticks). lastEditAt is the clock the
+   "first in Xms" readout measures from: every scheduleRender
+   call stamps the most recent edit feeding the pending render,
+   and renderNow threads it through to the stream, so the
+   readout is wall-clock edit -> first painted frame, not
+   response-headers -> first drawn frame. */
 function scheduleRender() {
   const now = Date.now();
+  lastEditAt = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
   if (!renderFirstAt) renderFirstAt = now;
   clearTimeout(renderTimer);
   if (now - renderFirstAt >= RENDER_MAX_WAIT_MS) {
     renderFirstAt = 0;
-    renderNow();
+    renderNow(lastEditAt);
     return;
   }
-  renderTimer = setTimeout(() => { renderFirstAt = 0; renderNow(); }, RENDER_DEBOUNCE_MS);
+  renderTimer = setTimeout(() => { renderFirstAt = 0; renderNow(lastEditAt); }, RENDER_DEBOUNCE_MS);
 }
 function drawBitmap(bmp) {
   if (stage.width !== bmp.width || stage.height !== bmp.height) { stage.width = bmp.width; stage.height = bmp.height; }
@@ -2665,8 +2671,36 @@ function drawOriginal() {
    boundary, and a stream that dies or ends before the final png
    part. a plain image/* body is the api's sidecar-down fallback —
    one frame, done, no /render retry. parts draw in arrival order;
-   a stale token cancels the reader and returns null. */
-async function renderStreamed(fd, token, signal) {
+   a stale token cancels the reader and returns null. firstFrameMs
+   is wall-clock from the triggering edit to the first frame
+   actually painted on the canvas: the trigger time rides in from
+   scheduleRender (the last edit feeding this render), and the
+   first frame is timed after the animation frame that paints
+   it — not at the drawImage call, and not from the response
+   headers, which is what it used to measure (a "first in 2ms"
+   for a render the user waited 400ms for: the 250ms debounce,
+   the request, the server queue and the paint were all outside
+   the timer). a direct call with no trigger starts the clock at
+   the fetch, which still includes the request and the paint. */
+async function renderStreamed(fd, token, signal, triggeredAt) {
+  const perfNow = () => ((typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now());
+  if (triggeredAt === undefined || triggeredAt === null) triggeredAt = perfNow();
+  /* the paint that presents a drawn frame happens on the next
+     animation frame after drawImage — so the first frame is
+     timed after one rAF, not at the draw call. the race with a
+     100ms timer is for a backgrounded tab, where rAF never
+     fires: the drain must not stall behind a paint the browser
+     has deferred (the 60s render timeout would otherwise abort
+     a render that was only waiting on a frame). without rAF at
+     all (node harness) this resolves immediately. */
+  async function awaitPaint() {
+    if (typeof requestAnimationFrame === "function") {
+      await Promise.race([
+        new Promise((r) => requestAnimationFrame(r)),
+        new Promise((r) => setTimeout(r, 100)),
+      ]);
+    }
+  }
   let res;
   try {
     res = await fetch(API_BASE + "/preview/stream", { method: "POST", body: fd, signal,
@@ -2675,8 +2709,6 @@ async function renderStreamed(fd, token, signal) {
   if (token !== renderToken) { try { if (res.body) res.body.cancel(); } catch (e) {} return null; }
   if (!res.ok) return null;
   const ct = (res.headers.get("content-type") || "").toLowerCase();
-  const startedAt = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  const now = () => ((typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now()) - startedAt;
   if (ct.indexOf("image/") === 0) {
     try {
       const bmp = await createImageBitmap(await res.blob());
@@ -2684,7 +2716,9 @@ async function renderStreamed(fd, token, signal) {
       if (state.resultBitmap) state.resultBitmap.close();
       state.resultBitmap = bmp;
       drawBitmap(bmp);
-      return { frames: 1, sawFinal: true, firstFrameMs: Math.round(now()) };
+      await awaitPaint();
+      if (token !== renderToken) { return null; }
+      return { frames: 1, sawFinal: true, firstFrameMs: Math.round(perfNow() - triggeredAt) };
     } catch (e) { return null; }
   }
   if (ct.indexOf("multipart/") !== 0 || !res.body) return null;
@@ -2700,12 +2734,17 @@ async function renderStreamed(fd, token, signal) {
       try { bmp = await createImageBitmap(new Blob([part.bytes], { type: part.contentType || "image/jpeg" })); }
       catch (e) { continue; }
       if (token !== renderToken) { bmp.close(); return false; }
-      if (frames === 0) firstFrameMs = Math.round(now());
+      const isFirst = frames === 0;
       frames++;
       if (part.contentType === "image/png") sawFinal = true;
       if (state.resultBitmap) state.resultBitmap.close();
       state.resultBitmap = bmp;
       drawBitmap(bmp);
+      if (isFirst) {
+        await awaitPaint();
+        if (token !== renderToken) { return false; }
+        firstFrameMs = Math.round(perfNow() - triggeredAt);
+      }
     }
     return true;
   }
@@ -2724,7 +2763,7 @@ async function renderStreamed(fd, token, signal) {
   }
   return sawFinal ? { frames, sawFinal, firstFrameMs } : null;
 }
-async function renderNow() {
+async function renderNow(triggeredAt) {
   if (!state.srcBlob || !state.previewBlob) return;
   const token = ++renderToken;
   /* a newer render aborts the one it supersedes, and the timeout
@@ -2752,7 +2791,7 @@ async function renderNow() {
     fd.append("image", state.previewBlob, "preview.jpg");
     fd.append("dsl", stackToDSL());
     fd.append("seed", String(state.seed));
-    const streamed = await renderStreamed(fd, token, ctrl.signal);
+    const streamed = await renderStreamed(fd, token, ctrl.signal, triggeredAt);
     if (token !== renderToken) return;
     if (streamed) {
       const bmp = state.resultBitmap;
