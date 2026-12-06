@@ -106,6 +106,8 @@ const pieces = [
   extractFn(mainJs, "refDefinition"),
   extractFn(mainJs, "syncAliasArgs"),
   extractFn(mainJs, "aliasParamToken"),
+  extractFn(mainJs, "subArgToken"),
+  extractFn(mainJs, "syncSubArgs"),
   extractFn(mainJs, "fadeParts"),
   extractFn(mainJs, "paramValueText"),
   extractFn(mainJs, "parenSetValue"),
@@ -317,6 +319,72 @@ check("isNameUse: token after layer that is an effect is not a name", isNameUse(
 check("isNameUse: token after layer that is an alias is a name", isNameUse(["layer", "softblur", "radius"], 1) === true, "");
 check("isNameUse: token after as in a trailing as is a name", isNameUse(["blur", "(", ")", "as", "soft"], 4) === true, "");
 check("isNameUse: token after as in a name-first line that is an effect is not", isNameUse(["soft", "as", "blur"], 2) === false, "");
+
+// §32 — sub/alias panel write-back materialises a default arg
+// (Dec 6, 2026): a panel edit to an argument that is not explicit
+// in the call must land in the DSL text. the fill/param state
+// alone is not the source of truth — the next mirror re-parses
+// the text and drops an edit that never reached it. the Dec 6
+// browser check caught a panel edit to 0.5 on a bare `celshade`
+// vanishing exactly this way. the alias row had the same hole,
+// plus a crash: an unfilled `?` leaves no param state, and
+// buildParamControl read st.v unguarded.
+const CEL_BARE = "sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n  layer invert\n  layer blur mode gaussian radius 8\n}\ncelshade\n";
+function subPanelEdit(text, arg, v) {
+  const p = parseDSL(text, 343);
+  if (p.errors.length) throw new Error("setup parse failed: " + p.errors.join("; "));
+  const layer = p.layers[0];
+  const st = layer.params[arg];
+  st.v = v; st.range = null; st.set = true; st.raw = null;
+  touchParam(layer, arg);
+  state.layers = p.layers; state.definitions = p.definitions;
+  return layer;
+}
+let sl = subPanelEdit(CEL_BARE, "edge", 0.5);
+check("sub panel edit on a bare call materialises the arg", layerToLine(sl) === "celshade edge 0.5", layerToLine(sl));
+check("sub panel edit on a bare call lands in the DSL text", stackToDSL().trimEnd().endsWith("celshade edge 0.5"), JSON.stringify(stackToDSL()));
+sl = subPanelEdit(CEL_BARE.replace("celshade\n", "celshade blend soft_light 60%\n"), "edge", 0.5);
+check("sub panel edit on a blend-only call materialises before the blend", layerToLine(sl) === "celshade edge 0.5 blend soft_light 60%", layerToLine(sl));
+sl = subPanelEdit(CEL_BARE.replace("celshade\n", "celshade edge 30%\n"), "edge", 0.5);
+check("sub panel edit on an explicit named pair rewrites in place", layerToLine(sl) === "celshade edge 0.5", layerToLine(sl));
+sl = subPanelEdit(CEL_BARE.replace("celshade\n", "celshade 30%\n"), "edge", 0.5);
+check("sub panel edit on a positional value rewrites in place", layerToLine(sl) === "celshade 0.5", layerToLine(sl));
+sl = subPanelEdit(CEL_BARE.replace("celshade\n", "celshade()\n"), "edge", 0.5);
+check("sub panel edit on an empty paren call appends the pair", layerToLine(sl) === "celshade(edge: 0.5)", layerToLine(sl));
+sl = subPanelEdit(CEL_BARE.replace("celshade\n", "celshade(edge: 30%)\n"), "edge", 0.5);
+check("sub panel edit on an explicit paren pair rewrites in place", layerToLine(sl) === "celshade(edge: 0.5)", layerToLine(sl));
+const DUO = "sub duo(first: 10%, second: 20%) {\n  layer edges mode sobel threshold $first\n  layer invert\n}\nduo(\n  first: 30%\n)\n";
+sl = subPanelEdit(DUO, "second", 0.5);
+check("sub panel edit appends a line in a multi-line paren call", layerToLine(sl) === "duo(\n  first: 30%,\n  second: 0.5\n)", JSON.stringify(layerToLine(sl)));
+// §32 leaves the shared state clean: the tests after it serialise
+// from state and assume no stale definitions.
+state.layers = []; state.definitions = [];
+// the alias row: an unfilled hole must not crash the control,
+// and a panel edit to it must materialise the hole.
+let ap = parseDSL("alias softblur blur radius ?\nsoftblur\n", 343);
+check("alias with an unfilled hole parses", ap.errors.length === 0 && ap.layers[0].aliasName === "softblur", JSON.stringify(ap.errors));
+let aliasCtl = null, aliasCtlErr = null;
+try { aliasCtl = buildParamControl(ap.layers[0], fxSpec("blur").params.find((x) => x.k === "radius")); } catch (e) { aliasCtlErr = e; }
+check("alias row builds a control for an unfilled hole", aliasCtl !== null && aliasCtlErr === null, aliasCtlErr ? aliasCtlErr.message : "");
+const aliasLayer = ap.layers[0];
+aliasLayer.params.radius.v = 12; aliasLayer.params.radius.range = null; aliasLayer.params.radius.set = true; aliasLayer.params.radius.raw = null;
+touchParam(aliasLayer, "radius");
+check("alias panel edit on an unfilled hole materialises it", layerToLine(aliasLayer) === "softblur radius 12", layerToLine(aliasLayer));
+ap = parseDSL("alias softblur blur radius ?\nsoftblur()\n", 343);
+const aliasParen = ap.layers[0];
+aliasParen.params.radius = { v: 12, range: null, set: true, raw: null };
+touchParam(aliasParen, "radius");
+check("alias panel edit on an empty paren call appends the pair", layerToLine(aliasParen) === "softblur(radius: 12)", layerToLine(aliasParen));
+// rename through the direct path: validation still rejects.
+// (state holds the parsed definitions, as the live mirror does —
+// renameName reads its taken-set from there.)
+dslSet("alias softblur blur(radius: ?)\nsoftblur(radius: 8)\nblur(radius: 8) as soft\n");
+const rp = parseDSL(stubEl.value, 343);
+state.definitions = rp.definitions; state.layers = rp.layers;
+check("rename to an already-defined name errors and leaves the text alone", renameName("soft", "softblur") === "name 'softblur' is already defined." && stubEl.value === "alias softblur blur(radius: ?)\nsoftblur(radius: 8)\nblur(radius: 8) as soft\n", JSON.stringify(stubEl.value));
+check("rename to an invalid name errors and leaves the text alone", renameName("soft", "Soft Blur") === "a name is lowercase letters, digits, _ and -." && stubEl.value === "alias softblur blur(radius: ?)\nsoftblur(radius: 8)\nblur(radius: 8) as soft\n", JSON.stringify(stubEl.value));
+check("rename to the same name is a silent no-op", renameName("soft", "soft") === null && stubEl.value === "alias softblur blur(radius: ?)\nsoftblur(radius: 8)\nblur(radius: 8) as soft\n", JSON.stringify(stubEl.value));
+state.layers = []; state.definitions = [];
 
 // 1. every bundled preset parses clean and round-trips
 let rtFail = [];

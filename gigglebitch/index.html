@@ -724,6 +724,11 @@ function syncAliasArgs(layer, k) {
     if (pos < ph.length && ph[pos].param === k) { a.value = tok; return; }
     pos++;
   }
+  // no pair for this hole yet — the call leaves it out.
+  // materialise it as a named pair (the parameter name always
+  // names the hole), so the panel edit lands in the text instead
+  // of living only in the param state.
+  layer.aliasArgs.push({ name: k, value: tok });
 }
 
 /* the current value of one sub argument, as a written token — the
@@ -767,6 +772,12 @@ function syncSubArgs(layer, argName) {
     if (pos < args.length && args[pos].name === argName) { a.value = tok; return; }
     pos++;
   }
+  // no pair for this argument yet — the call uses the default.
+  // materialise it as a named pair, so the panel edit lands in
+  // the text instead of living only in the fill state (the next
+  // mirror would drop it — the Dec 6 browser check caught a
+  // panel edit to 0.5 on a bare `celshade` vanishing this way).
+  (layer.subArgs || (layer.subArgs = [])).push({ name: argName, value: tok });
 }
 
 /* one editable argument control for a sub reference row: the
@@ -4287,7 +4298,20 @@ function paramValueFromRaw(sp, raw) {
   return v;
 }
 function buildParamControl(layer, sp) {
-  const st = layer.params[sp.k];
+  let st = layer.params[sp.k];
+  if (!st) {
+    /* an alias row with an unfilled `?` hole has no state for
+       that parameter — the hole is optional, so the parameter is
+       omitted — but the row still builds a control for every
+       parameter of the aliased effect, and the control reads
+       st.v. synthesise the unset state (the spec default, or
+       nothing) so the row renders; an edit to it materialises
+       the hole through syncAliasArgs. normal layers always carry
+       a state for every spec parameter, so this only ever fires
+       for alias rows. */
+    st = { v: sp.def !== undefined && sp.def !== null ? sp.def : null, range: null, set: false, raw: null };
+    layer.params[sp.k] = st;
+  }
   const wrap = document.createElement("div");
   wrap.className = "param" + ((sp.type === "enum" || sp.type === "bool") ? " wide" : "");
   const lab = document.createElement("label");
