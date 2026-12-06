@@ -125,9 +125,18 @@ const pieces = [
   extractFn(mainJs, "regEffect"),
   extractFn(mainJs, "isEffect"),
   extractLine(mainJs, /const SLIDER_MAX = /),
+  extractLine(mainJs, /const PX_PARAMS = /),
   extractFn(mainJs, "regDefault"),
   extractFn(mainJs, "randomRange"),
   extractFn(mainJs, "fxSpec"),
+  extractFn(mainJs, "exampleValue"),
+  extractFn(mainJs, "numericHint"),
+  extractFn(mainJs, "definedLayerNames"),
+  extractFn(mainJs, "slotItems"),
+  extractFn(mainJs, "completionAnchorValid"),
+  extractFn(mainJs, "acceptCompletion"),
+  extractFn(mainJs, "hideCompletion"),
+  extractLine(mainJs, /let compState = /),
   extractFn(mainJs, "fxPickerEntries"),
   extractFn(mainJs, "regParam"),
   extractFn(mainJs, "isParamOf"),
@@ -176,9 +185,9 @@ const docStub = { calls: [],
     return true;
   } };
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document",
-  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub);
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -1047,6 +1056,66 @@ docStub.calls.length = 0;
 insertArgAtCaret("radius");
 check("click-to-insert inserts the param name at the caret", stubEl.value === "layer blur radius " && stubEl.selectionStart === "layer blur radius ".length, JSON.stringify(stubEl.value) + " caret=" + stubEl.selectionStart);
 check("click-to-insert goes through execCommand (undoable)", docStub.calls.length === 1 && docStub.calls[0][0] === "insertText" && docStub.calls[0][2] === "radius ", JSON.stringify(docStub.calls));
+
+// 23. undoable autocomplete + anchor dismissal (Dec 5, 2026).
+// (a) accepting a completion goes through the editing engine, so
+// ctrl+z undoes it — a direct value splice creates no undo entry.
+// (b) the dropdown only lives while the caret stays inside the
+// token it opened for — oz's threshold repro.
+function openCompletionAtCaret() {
+  const slot = slotItems();
+  setCompState({ items: slot.items, sel: 0, replaceStart: slot.replaceStart, replaceEnd: slot.replaceEnd });
+  return slot;
+}
+stubEl.value = "layer scanline bands 1";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+let slot = openCompletionAtCaret();
+const valueItem = slot.items.find((i) => i.text === "12 ");
+check("completion opens for the partial value", !!valueItem && slot.partial === "1" && slot.replaceStart === stubEl.value.length - 1, JSON.stringify(slot));
+docStub.calls.length = 0;
+acceptCompletion(valueItem);
+check("accept splices the completion in", stubEl.value === "layer scanline bands 12 " && stubEl.selectionStart === stubEl.value.length, JSON.stringify(stubEl.value));
+check("accept goes through execCommand (undoable)", docStub.calls.length === 1 && docStub.calls[0][0] === "insertText" && docStub.calls[0][2] === "12 ", JSON.stringify(docStub.calls));
+check("accept clears the dropdown state", compStateValue() === null, "");
+// the fallback: no editing engine, a direct splice instead.
+const noDoc = factory(PRESETS, REGISTRY, state, stubEl, undefined);
+stubEl.value = "layer scanline bands 1";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+const slot2 = noDoc.slotItems();
+noDoc.setCompState({ items: slot2.items, sel: 0, replaceStart: slot2.replaceStart, replaceEnd: slot2.replaceEnd });
+noDoc.acceptCompletion(slot2.items.find((i) => i.text === "12 "));
+check("accept falls back to a direct splice without execCommand", stubEl.value === "layer scanline bands 12 ", JSON.stringify(stubEl.value));
+// oz's repro: text has "threshold 1"; arrow inside "threshold",
+// delete "e", retype "e", arrow outside "threshold" — the
+// dropdown must keep completing while the caret is inside the
+// token and dismiss the moment it leaves it.
+stubEl.value = "layer edges threshold 1";
+stubEl.selectionStart = stubEl.selectionEnd = 16; // inside "threshold"
+slot = openCompletionAtCaret();
+check("dropdown stays while the caret is inside the token", completionAnchorValid() === true, JSON.stringify(slot));
+stubEl.value = "layer edges thrshold 1"; // delete the "e"
+stubEl.selectionStart = stubEl.selectionEnd = 15;
+slot = openCompletionAtCaret(); // the input event refreshes the anchor
+check("delete inside the token keeps the dropdown", completionAnchorValid() === true, JSON.stringify(slot));
+stubEl.value = "layer edges threshold 1"; // retype the "e"
+stubEl.selectionStart = stubEl.selectionEnd = 16;
+slot = openCompletionAtCaret();
+check("retype inside the token keeps the dropdown", completionAnchorValid() === true, JSON.stringify(slot));
+stubEl.selectionStart = stubEl.selectionEnd = 22; // past the space after the token
+check("arrowing out of the token dismisses the dropdown", completionAnchorValid() === false, "");
+stubEl.selectionStart = stubEl.selectionEnd = 11; // the space before the token
+check("arrowing before the token dismisses the dropdown", completionAnchorValid() === false, "");
+stubEl.selectionStart = stubEl.selectionEnd = 23; // after the next token "1"
+check("arrowing into the next token dismisses the dropdown", completionAnchorValid() === false, "");
+stubEl.selectionStart = stubEl.selectionEnd = 12; // the token's start boundary
+check("caret at the token's start boundary is still inside it", completionAnchorValid() === true, "");
+stubEl.selectionStart = 12; stubEl.selectionEnd = 16; // a selection, not a caret
+check("a selection dismisses the dropdown", completionAnchorValid() === false, "");
+// Enter after arrowing out must not accept: the anchor is invalid,
+// so the keydown guard hides the dropdown and Enter inserts a
+// plain newline instead of the completion.
+stubEl.selectionStart = stubEl.selectionEnd = 22;
+check("Enter after arrowing out does not accept (anchor invalid)", completionAnchorValid() === false, "");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

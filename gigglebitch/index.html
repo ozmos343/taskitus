@@ -2509,16 +2509,46 @@ function showCompletion(explicit) {
   if (dslSpinnerEl) dslSpinnerEl.hidden = true; // only one popup at a time — the completion wins
   return true;
 }
-function acceptCompletion(item) {
-  if (!compState) return;
+/* the completion's anchor: the token it was opened for. the
+   dropdown only lives while the caret stays inside that token —
+   typing inside it refreshes the anchor on every input event
+   (showCompletion re-derives it), but a caret move without
+   typing (arrows, click) leaves the old anchor behind, and
+   Enter must not accept a completion for a token the caret has
+   left. slotItems re-derives the token under the caret fresh;
+   the anchor holds when it is the same token the dropdown
+   opened for and the caret is still inside its span. */
+function completionAnchorValid() {
+  if (!compState) return false;
   const el = dslTextEl;
-  el.value = el.value.slice(0, compState.replaceStart) + item.text + el.value.slice(compState.replaceEnd);
-  const base = compState.replaceStart;
-  if (item.select) el.setSelectionRange(base + item.select[0], base + item.select[1]);
-  else el.setSelectionRange(base + item.text.length, base + item.text.length);
-  const reopen = item.reopen;
+  if (el.selectionStart !== el.selectionEnd) return false;
+  const caret = el.selectionStart;
+  const slot = slotItems();
+  return slot.replaceStart === compState.replaceStart && caret >= slot.replaceStart && caret <= slot.replaceEnd;
+}
+function acceptCompletion(item) {
+  if (!compState || !completionAnchorValid()) return;
+  const el = dslTextEl;
+  const start = compState.replaceStart, end = compState.replaceEnd;
+  const reopen = item.reopen, select = item.select, text = item.text;
   hideCompletion();
-  onDslInput();
+  el.setSelectionRange(start, end);
+  /* through the editing engine (execCommand insertText) so the
+     insertion lands on the native undo stack — a direct value
+     assignment creates no undo entry and ctrl+z could not take
+     it back. execCommand fires an input event, so onDslInput
+     runs from that event and is not called explicitly (it would
+     double-fire); the fallback splice calls it directly.
+     hideCompletion runs first so the input event cannot re-show
+     the popup for the just-accepted token. */
+  let ok = false;
+  try { ok = !!(typeof document !== "undefined" && document.execCommand && document.execCommand("insertText", false, text)); } catch (e) { ok = false; }
+  if (!ok) {
+    el.value = el.value.slice(0, start) + text + el.value.slice(end);
+    el.setSelectionRange(start + text.length, start + text.length);
+    onDslInput();
+  }
+  if (select) el.setSelectionRange(start + select[0], start + select[1]);
   if (reopen) showCompletion(true);
 }
 
@@ -2808,7 +2838,7 @@ dslTextEl.addEventListener("scroll", () => {
   dslHighlightEl.scrollLeft = dslTextEl.scrollLeft;
   refreshSpinner();
 });
-dslTextEl.addEventListener("keyup", () => { refreshDslDoc(); refreshSpinner(); });
+dslTextEl.addEventListener("keyup", () => { if (compState && !completionAnchorValid()) hideCompletion(); refreshDslDoc(); refreshSpinner(); });
 dslTextEl.addEventListener("click", () => { refreshDslDoc(); hideCompletion(); refreshSpinner(); });
 dslTextEl.addEventListener("focus", refreshSpinner);
 dslTextEl.addEventListener("blur", () => { dslSpinnerEl.hidden = true; });
@@ -2820,6 +2850,11 @@ dslTextEl.addEventListener("blur", () => { dslSpinnerEl.hidden = true; });
 dslSpinUpEl.addEventListener("mousedown", (e) => { e.preventDefault(); nudgeAtCaret(1, e.shiftKey); });
 dslSpinDownEl.addEventListener("mousedown", (e) => { e.preventDefault(); nudgeAtCaret(-1, e.shiftKey); });
 dslTextEl.addEventListener("keydown", (e) => {
+  /* a caret move without typing leaves the completion's anchor
+     stale — if the caret has left the token the dropdown opened
+     for, dismiss it and let the key behave normally instead of
+     navigating or accepting a completion for the wrong token. */
+  if (compState && !completionAnchorValid()) hideCompletion();
   if (compState) {
     if (e.key === "ArrowDown") { e.preventDefault(); compState.sel = moveCompletionSel(compState.sel, 1, compState.items.length); renderCompletion(); return; }
     if (e.key === "ArrowUp") { e.preventDefault(); compState.sel = moveCompletionSel(compState.sel, -1, compState.items.length); renderCompletion(); return; }
