@@ -1864,10 +1864,24 @@ async function renderNow() {
    edit writes the stack back into the text. dslDirty only guards
    that slider direction — it must not fire on whitespace the
    serialiser normalises away, or a slider edit would stop writing
-   the text after a merely re-spaced line. */
+   the text after a merely re-spaced line. a blank line is that
+   whitespace: the parser skips it and the serialiser never emits
+   it, so canonDsl drops blank lines before comparing — a blank
+   line left in the text (typing a new line after the preset's
+   trailing newline leaves one) used to keep dslDirty true
+   forever, which silently disabled every panel write (slider,
+   number box, auto chip, picker add) and let the next mirror
+   discard the panel change. the blank line itself stays in the
+   text until the next panel write, which rewrites the text from
+   the stack and normalises it away. two same-shape mismatches
+   remain, deliberately: a `#` comment line (content, not
+   whitespace — dropping it from the comparison would let a
+   panel write delete the comment, so it needs the stack to
+   carry comments first) and definitions written after layers
+   (the serialiser hoists definitions above layers). */
 let dslDirty = false;
 function canonDsl(s) {
-  return String(s).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).join("\n").replace(/\s+$/, "");
+  return String(s).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l) => l !== "").join("\n");
 }
 function syncDsl() {
   if (!dslDirty) dslTextEl.value = stackToDSL();
@@ -2234,7 +2248,7 @@ function docStripHtml(d, blendsOpen, argsOpen) {
     if (d.listKind === "args") {
       html += '<button type="button" class="doc-args-toggle" aria-expanded="' + (argsOpen ? "true" : "false") + '">all ' + d.list.length + " args " + (argsOpen ? "▾" : "▸") + "</button>";
       if (argsOpen) {
-        html += '<ul class="doc-args">' + d.list.map((a) => '<li class="doc-arg" data-param="' + escHtml(a.name) + '"><b>' + escHtml(a.name) + "</b> — " + escHtml(a.desc) + "</li>").join("") + "</ul>";
+        html += '<ul class="doc-args">' + d.list.map((a) => '<li class="doc-arg" data-param="' + escHtml(a.name) + '" data-fx="' + escHtml(d.label) + '"><b>' + escHtml(a.name) + "</b> — " + escHtml(a.desc) + "</li>").join("") + "</ul>";
       }
     } else {
       const cur = d.list.find((b) => b.sel);
@@ -2250,27 +2264,42 @@ function docStripHtml(d, blendsOpen, argsOpen) {
 function refreshDslDoc() {
   dslDocEl.innerHTML = docStripHtml(describeAtCaret(), docBlendsOpen, docArgsOpen);
 }
-/* insert an argument name at the caret, from the guide strip's
-   arg list. through the editing engine (execCommand insertText)
-   so the insertion lands on the native undo stack — a direct
-   value splice would not be undoable with ctrl+z. execCommand
-   fires an input event, so onDslInput runs and no explicit call
-   is needed; the fallback splice calls it directly. */
-function insertArgAtCaret(paramName) {
+/* insert an argument at the caret, from the guide strip's arg
+   list. the autocomplete precedent: a param is inserted with
+   its default/example value, the value selected so typing
+   replaces it at once — clicking "radius" on a fresh "layer
+   blur" line gives "layer blur radius 8" with the 8 selected,
+   not a bare "radius " that fails validation until a value is
+   typed. a param with no numeric default (palette,
+   palette_mode) gets the name alone, as before. through the
+   editing engine (execCommand insertText) so the insertion
+   lands on the native undo stack — a direct value splice would
+   not be undoable with ctrl+z. execCommand fires an input
+   event, so onDslInput runs and no explicit call is needed;
+   the fallback splice calls it directly. the selection is set
+   after either path, so both select the value. */
+function insertArgAtCaret(paramName, fxName) {
   const el = dslTextEl;
   const pos = el.selectionStart;
   // the caret can sit directly after the effect name with no
-  // separating space ("layer blur|") — inserting "radius " there
+  // separating space ("layer blur|") — inserting "radius 8" there
   // glues it to the name ("blurradius"). keep a space between
   // the preceding text and the inserted param.
   const before = pos > 0 ? el.value[pos - 1] : "";
-  const text = (before !== "" && !/\s/.test(before) ? " " : "") + paramName + " ";
+  const lead = (before !== "" && !/\s/.test(before) ? " " : "");
+  const ex = exampleValue(regParam(fxName, paramName));
+  const text = lead + paramName + (ex === "" ? " " : " " + ex);
   let ok = false;
   try { ok = !!(typeof document !== "undefined" && document.execCommand && document.execCommand("insertText", false, text)); } catch (e) { ok = false; }
   if (!ok) {
     el.value = el.value.slice(0, pos) + text + el.value.slice(el.selectionEnd);
-    el.setSelectionRange(pos + text.length, pos + text.length);
     onDslInput();
+  }
+  if (ex === "") {
+    el.setSelectionRange(pos + text.length, pos + text.length);
+  } else {
+    const vStart = pos + lead.length + paramName.length + 1;
+    el.setSelectionRange(vStart, vStart + ex.length);
   }
 }
 /* the expander toggles live on the strip element itself, so they
@@ -2293,7 +2322,7 @@ dslDocEl.addEventListener("click", (e) => {
     refreshDslDoc();
   }
   const arg = e.target.closest && e.target.closest(".doc-arg");
-  if (arg && arg.dataset && arg.dataset.param) insertArgAtCaret(arg.dataset.param);
+  if (arg && arg.dataset && arg.dataset.param) insertArgAtCaret(arg.dataset.param, arg.dataset.fx);
 });
 
 /* ----- autocomplete: only tokens valid at the caret ----- */

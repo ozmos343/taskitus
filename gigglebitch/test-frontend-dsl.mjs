@@ -71,6 +71,7 @@ const pieces = [
   extractFn(mainJs, "defaultStored"),
   extractFn(mainJs, "newLayer"),
   extractFn(mainJs, "cloneLayer"),
+  extractFn(mainJs, "touchParam"),
   extractFn(mainJs, "parseNumToken"),
   extractFn(mainJs, "parseValueToken"),
   extractFn(mainJs, "parseDSL"),
@@ -157,6 +158,8 @@ const pieces = [
   extractFn(mainJs, "builderPreviewUrl"),
   extractFn(mainJs, "mixedReplaceBoundary"),
   extractFn(mainJs, "createMixedReplaceParser"),
+  extractFn(mainJs, "buildParamControl"),
+  extractFn(mainJs, "buildFxPicker"),
   extractFn(mainJs, "drawBitmap"),
   extractFn(mainJs, "drawOriginal"),
   extractFn(mainJs, "renderStreamed"),
@@ -182,10 +185,43 @@ const state = { seed: 343, layers: [], definitions: [] };
 // textarea; onDslInput/scheduleRender are no-ops there.
 const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
+// a minimal DOM element for the panel-control tests (§27): the
+// real buildParamControl / buildFxPicker run against it, so a
+// slider drag, a number-box change, a chip click and a picker
+// tile click drive the same handlers the live page does, and the
+// test asserts on the DSL text — not on the serialiser alone.
+function stubElement(tag) {
+  const el = { tagName: (tag || "div").toUpperCase(), children: [], _handlers: {},
+    className: "", textContent: "", value: "", type: "", min: "", max: "", step: "",
+    placeholder: "", title: "", style: {}, _innerHTML: "",
+    set innerHTML(v) { this._innerHTML = v; if (v === "") this.children.length = 0; },
+    get innerHTML() { return this._innerHTML; },
+    classList: { _set: new Set(),
+      add(c) { this._set.add(c); }, remove(c) { this._set.delete(c); },
+      toggle(c, f) { if (f === undefined) { if (this._set.has(c)) this._set.delete(c); else this._set.add(c); } else if (f) this._set.add(c); else this._set.delete(c); },
+      contains(c) { return this._set.has(c); } },
+    setAttribute(k, v) { this["attr:" + k] = v; },
+    getAttribute(k) { return this["attr:" + k]; },
+    addEventListener(t, fn) { (this._handlers[t] = this._handlers[t] || []).push(fn); },
+    removeEventListener() {},
+    appendChild(c) { this.children.push(c); return c; },
+    append(...cs) { for (const c of cs) this.children.push(c); return this; },
+    fire(t, ev) { for (const fn of (this._handlers[t] || [])) fn(ev || {}); },
+  };
+  return el;
+}
+function descendants(el) {
+  const out = [];
+  for (const c of (el.children || [])) { out.push(c); out.push(...descendants(c)); }
+  return out;
+}
+const idElements = {};
 // the browser's document, stubbed: execCommand("insertText")
 // splices at the stub textarea's selection, the way the editing
 // engine does, so the undoable-insert tests can assert on it.
 const docStub = { calls: [],
+  createElement(tag) { return stubElement(tag); },
+  getElementById(id) { if (!idElements[id]) idElements[id] = stubElement("div"); return idElements[id]; },
   execCommand(cmd, ui, text) {
     this.calls.push([cmd, ui, text]);
     if (cmd !== "insertText") return false;
@@ -200,9 +236,9 @@ const docStub = { calls: [],
 let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
-  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -1329,6 +1365,95 @@ check("set font_size is written to the DSL", layerToLine(fsLayer) === "layer asc
 check("panel controls read the display value, not null", html.includes("paramDisplayValue(sp, st)") && html.includes("paramValueFromRaw(sp, raw)"), "");
 const siteCss = readFileSync(`${HOME}/workspace/vercel-apps/gigglebitch/assets/site.css`, "utf8");
 check("unset slider reads as inactive", siteCss.includes('.param.unset input[type="range"]'), "");
+
+// 27. blank line poisons dslDirty + arg click inserts a value (Dec 5, 2026).
+// the browser check of 27e65e5 typed a new line after the preset's
+// trailing newline, leaving a blank line in the text — and from then
+// on every panel write (slider, number box, auto chip, picker add)
+// was silently dropped: canonDsl kept the blank line, the stack
+// never has one, so dslDirty stayed true forever, syncDsl never
+// wrote, and the next mirror discarded the panel change. the
+// picker add is the same root cause, not a 27e65e5 regression —
+// 27e65e5 never touched the picker or syncDsl, and the earlier
+// browser runs (no blank line in the text) added layers fine.
+// these tests drive the real panel controls against the stub DOM
+// and assert on the DSL text — the §26 serialiser-only checks
+// passed last time while live failed, so they are not proof here.
+const BLANK_TEXT = "layer channel_shift amount 0.01..0.05 fade screen 0.8\nlayer scanline bands 8..24 fade normal\nlayer block_displace blocks 3..6 fade hard_light 0.35\n\nlayer blur radius 8\nlayer ascii\n";
+check("canonDsl ignores blank lines", canonDsl(BLANK_TEXT) === canonDsl("layer channel_shift amount 0.01..0.05 fade screen 0.8\nlayer scanline bands 8..24 fade normal\nlayer block_displace blocks 3..6 fade hard_light 0.35\nlayer blur radius 8\nlayer ascii"), "");
+check("canonDsl still fires on a real un-applied edit", canonDsl("layer scanline bands 12\nlayer dither levels 3\n") !== canonDsl("layer scanline bands 12\n"), "");
+const blankParsed = parseDSL(BLANK_TEXT, 343);
+check("blank line parses clean", blankParsed.errors.length === 0 && blankParsed.layers.length === 5, JSON.stringify(blankParsed.errors));
+state.layers = parseDSL(PRESETS.vhs_ghost, 343).layers; state.definitions = [];
+stubEl.value = BLANK_TEXT;
+mirrorStackFromText();
+check("mirror with a blank line in the text rebuilds the stack", state.layers.length === 5, "layers=" + state.layers.length);
+check("dslDirty clears after a mirror with a blank line in the text", dslDirtyValue() === false, "dslDirty=" + dslDirtyValue());
+// (a) slider drag on a fresh ascii layer, blank line in the text.
+let asciiLayer = state.layers.find((l) => l.fx === "ascii");
+const fsSp27 = fxSpec("ascii").params.find((p) => p.k === "font_size");
+let wrap27 = buildParamControl(asciiLayer, fsSp27);
+let slider27 = descendants(wrap27).find((e) => e.type === "range");
+slider27.value = "22";
+slider27.fire("pointerdown");
+slider27.fire("input");
+slider27.fire("pointerup");
+check("slider drag writes font_size into the DSL text", stubEl.value.includes("layer ascii font_size 22"), JSON.stringify(stubEl.value));
+mirrorStackFromText();
+check("slider-written font_size survives the mirror", state.layers.find((l) => l.fx === "ascii").params.font_size.v === 22, JSON.stringify(state.layers.find((l) => l.fx === "ascii").params.font_size));
+// the mirror rebuilds the stack, and live renderLayers rebuilds
+// the panel with it — so the harness rebuilds the control too,
+// the way the live page does, instead of driving a stale one.
+asciiLayer = state.layers.find((l) => l.fx === "ascii");
+wrap27 = buildParamControl(asciiLayer, fsSp27);
+const num27 = descendants(wrap27).find((e) => e.type === "number");
+num27.value = "30";
+num27.fire("change");
+check("number-box entry writes font_size into the DSL text", stubEl.value.includes("layer ascii font_size 30"), JSON.stringify(stubEl.value));
+asciiLayer = state.layers.find((l) => l.fx === "ascii");
+wrap27 = buildParamControl(asciiLayer, fsSp27);
+const chip27 = descendants(wrap27).find((e) => e.className === "auto-chip");
+check("set-value font_size shows a set-auto chip", !!chip27 && chip27.textContent === "set auto", chip27 ? chip27.textContent : "no chip");
+chip27.fire("click");
+check("set-auto click removes font_size from the DSL text", !stubEl.value.includes("font_size"), JSON.stringify(stubEl.value));
+check("set-auto click leaves font_size unset in the stack", state.layers.find((l) => l.fx === "ascii").params.font_size.v === null, "");
+// (b) "+ add effect" with the blank line in the text — the
+// browser's exact item-2 setup: 4 layers, blank line, add ascii.
+const PICKER_TEXT = "layer channel_shift amount 0.01..0.05 fade screen 0.8\nlayer scanline bands 8..24 fade normal\nlayer block_displace blocks 3..6 fade hard_light 0.35\n\nlayer blur radius 8\n";
+state.layers = parseDSL(PICKER_TEXT, 343).layers; state.definitions = [];
+stubEl.value = PICKER_TEXT;
+mirrorStackFromText();
+check("dslDirty clears on the picker setup text", dslDirtyValue() === false, "dslDirty=" + dslDirtyValue());
+const grid27 = docStub.getElementById("fxGrid");
+const picker27 = docStub.getElementById("fxPicker");
+picker27.classList.add("on");
+buildFxPicker();
+const asciiTile27 = grid27.children.find((b) => b.children.some((c) => c.textContent === "ascii"));
+check("picker lists ascii", !!asciiTile27, "tiles=" + grid27.children.length);
+asciiTile27.fire("click");
+check("picker add writes the layer into the DSL text with a blank line present", stubEl.value.includes("layer ascii") && state.layers.length === 5, JSON.stringify(stubEl.value));
+check("picker closes after adding", !picker27.classList.contains("on"), "");
+check("picker resets the add button label", docStub.getElementById("btnAddFx").textContent === "+ add effect", JSON.stringify(docStub.getElementById("btnAddFx").textContent));
+// (c) arg-dropdown click inserts name + value, value selected.
+stubEl.value = "layer blur";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+insertArgAtCaret("radius", "blur");
+check("arg click inserts the param with its default value", stubEl.value === "layer blur radius 8", JSON.stringify(stubEl.value));
+check("arg click selects the inserted value", stubEl.value.slice(stubEl.selectionStart, stubEl.selectionEnd) === "8" && stubEl.selectionStart === "layer blur radius ".length, "sel=" + stubEl.selectionStart + "-" + stubEl.selectionEnd);
+const argParsed = parseDSL(stubEl.value, 343);
+check("arg-clicked line validates", argParsed.errors.length === 0 && argParsed.layers.length === 1, JSON.stringify(argParsed.errors));
+stubEl.value = "layer blur";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+noDoc.insertArgAtCaret("radius", "blur");
+check("arg click fallback also inserts name + value, value selected", stubEl.value === "layer blur radius 8" && stubEl.value.slice(stubEl.selectionStart, stubEl.selectionEnd) === "8", JSON.stringify(stubEl.value) + " sel=" + stubEl.selectionStart + "-" + stubEl.selectionEnd);
+stubEl.value = "layer ascii";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+insertArgAtCaret("palette", "ascii");
+check("arg click on a no-default param inserts the name alone", stubEl.value === "layer ascii palette ", JSON.stringify(stubEl.value));
+stubEl.value = "layer blur";
+stubEl.selectionStart = stubEl.selectionEnd = stubEl.value.length;
+const strip27 = docStripHtml(describeAtCaret(), false, true);
+check("arg rows carry their effect in data-fx", strip27.includes('data-fx="blur"') && strip27.includes('data-param="radius"'), strip27.slice(0, 200));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
