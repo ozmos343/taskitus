@@ -1823,6 +1823,13 @@ function syncDsl() {
   if (!dslDirty) dslTextEl.value = stackToDSL();
   refreshDslState();
   highlightDSL();
+  /* the validity line counts the text as written — a stack edit
+     (picker add, duplicate, drop, blend change) writes the text
+     through here, not through a keystroke, so without this the
+     count stays stale until the next keypress (it read "2 layers"
+     for a 3-line stack after adding parameter-less pixelate). the
+     350ms debounce coalesces rapid stack edits into one check. */
+  scheduleValidate();
 }
 
 /* ---------------- DSL studio ----------------

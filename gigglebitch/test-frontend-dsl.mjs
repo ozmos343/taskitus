@@ -161,9 +161,9 @@ const state = { seed: 343, layers: [], definitions: [] };
 const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl",
-  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nfunction scheduleValidate(){}\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange } = factory(PRESETS, REGISTRY, state, stubEl);
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -995,6 +995,22 @@ check("fallback: ascii cell max is 20", (() => { const c = fb.fxSpec("ascii").pa
 check("fallback: block_displace blocks uncapped with slider cap 100", (() => { const b = fb.fxSpec("block_displace").params.find((p) => p.k === "blocks"); return b && b.max === Infinity && b.sliderMax === 100; })());
 check("fallback: moire angle is 0-360 degrees", (() => { const a = fb.fxSpec("moire").params.find((p) => p.k === "angle"); return a && a.unit === "deg" && a.min === 0 && Math.abs(a.max - 360) < 1e-9; })());
 check("fallback: channel_smear channel is int 0-2", (() => { const c = fb.fxSpec("channel_smear").params.find((p) => p.k === "channel"); return c && c.type === "int" && c.min === 0 && c.max === 2 && !c.options; })());
+
+// 21. validity count (Dec 5, 2026) — the picker-add undercount.
+// adding parameter-less pixelate left the validity line reading
+// "2 layers" for a 3-line stack: the picker path writes the text
+// through syncDsl, and only a keystroke (onDslInput) scheduled
+// validation. syncDsl schedules it now, so the count refreshes
+// with the stack edit.
+setStack("layer scanline bands 12\nlayer block_displace blocks 8\n");
+stubEl.value = "layer scanline bands 12\nlayer block_displace blocks 8\n";
+const vBefore = validateCalls();
+state.layers = parseDSL("layer scanline bands 12\nlayer block_displace blocks 8\nlayer pixelate\n", 343).layers;
+syncDsl();
+check("syncDsl schedules validation after a stack edit", validateCalls() === vBefore + 1 && stubEl.value.indexOf("layer pixelate") >= 0, "calls=" + validateCalls() + " before=" + vBefore);
+const vBefore2 = validateCalls();
+syncDsl(); syncDsl(); syncDsl();
+check("each stack edit schedules its own validation check", validateCalls() === vBefore2 + 3, "calls=" + validateCalls() + " before=" + vBefore2);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
