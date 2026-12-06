@@ -391,69 +391,69 @@ const BLENDS = ["normal", "multiply", "screen", "overlay", "difference", "add", 
    time (autoFrac is a fraction of the image height). unit "deg" stores radians. */
 const FX = {
   channel_shift: { blurb: "Roll each RGB channel by a random offset — the classic chromatic split.",
-    params: [ { k: "amount", label: "amount", type: "float", min: 0, max: 0.15, step: 0.001, def: 0.02 } ] },
+    params: [ { k: "amount", label: "amount", type: "float", min: 0, max: 1, step: 0.001, def: 0.02 } ] },
   scanline: { blurb: "Pick random horizontal bands and shove them sideways, like bad reception.",
-    params: [ { k: "bands", label: "bands", type: "int", min: 1, max: 60, def: 12 } ] },
+    params: [ { k: "bands", label: "bands", type: "int", min: 1, max: 100, def: 12 } ] },
   pixel_sort: { blurb: "Sort runs of bright pixels along columns or rows so highlights melt and streak.",
     params: [ { k: "thresh", label: "thresh", type: "int", min: 0, max: 255, def: 130, auto: [80, 180], autoInt: true },
               { k: "axis", label: "axis", type: "enum", options: ["col", "row"], def: "col" } ] },
   block_displace: { blurb: "Cut random rectangles out of the image and paste them somewhere wrong.",
-    params: [ { k: "blocks", label: "blocks", type: "int", min: 1, max: 40, def: 8 } ] },
+    params: [ { k: "blocks", label: "blocks", type: "int", min: 1, def: 8, sliderMax: 100 } ] },
   jpeg_corrupt: { blurb: "Re-encode as JPEG, flip random bytes in the file, and decode whatever survives.",
-    params: [ { k: "hits", label: "hits", type: "int", min: 1, max: 40, def: 12 } ] },
+    params: [ { k: "hits", label: "hits", type: "int", min: 1, max: 100, def: 12 } ] },
   channel_smear: { blurb: "Drag one channel sideways with a max or mean window — light trails and ghosting.",
-    params: [ { k: "window", label: "window", type: "int", min: 2, max: 120, def: 40 },
+    params: [ { k: "window", label: "window", type: "int", min: 1, max: 200, def: 40 },
               { k: "mode", label: "mode", type: "enum", options: ["max", "mean"], def: "max" },
-              { k: "channel", label: "channel", type: "enum", options: ["auto", "0", "1", "2"], def: "auto" },
+              { k: "channel", label: "channel", type: "int", min: 0, max: 2, def: null, auto: [0, 2], autoInt: true },
               { k: "axis", label: "axis", type: "enum", options: ["row", "col"], def: "row" } ] },
   dither: { blurb: "Quantize to a few levels through a Bayer ordered-dither matrix.",
-    params: [ { k: "levels", label: "levels", type: "int", min: 2, max: 8, def: 4 },
+    params: [ { k: "levels", label: "levels", type: "int", min: 2, max: 16, def: 4 },
               { k: "per_channel", label: "per_channel", type: "bool", def: true } ] },
   row_echo: { blurb: "Copy single rows downward at random gaps — a stuttering vertical repeat.",
-    params: [ { k: "echoes", label: "echoes", type: "int", min: 1, max: 40, def: 6 },
-              { k: "max_gap", label: "max_gap", type: "int", min: 1, max: 160, def: 60 } ] },
+    params: [ { k: "echoes", label: "echoes", type: "int", min: 1, max: 30, def: 6 },
+              { k: "max_gap", label: "max_gap", type: "int", min: 1, max: 200, def: 60 } ] },
   voronoi_shatter: { blurb: "Scatter seed points and shift each Voronoi cell by its own random offset.",
-    params: [ { k: "cells", label: "cells", type: "int", min: 2, max: 40, def: 12 },
-              { k: "max_shift", label: "max_shift", type: "float", min: 0, max: 0.2, step: 0.005, def: 0.06 } ] },
+    params: [ { k: "cells", label: "cells", type: "int", min: 4, max: 20, def: 12 },
+              { k: "max_shift", label: "max_shift", type: "float", min: 0, max: 1, step: 0.005, def: 0.06 } ] },
   moire: { blurb: "Weave a sine grating into the image, weighted by luminance — interference patterns.",
-    params: [ { k: "freq", label: "freq", type: "float", min: 0.05, max: 1, step: 0.01, def: 0.5, auto: [0.35, 0.75] },
-              { k: "amp", label: "amp", type: "float", min: 0, max: 0.8, step: 0.01, def: 0.25 },
-              { k: "angle", label: "angle°", type: "float", min: 0, max: 180, step: 1, def: 35, auto: [0, 180], unit: "deg" } ] },
+    params: [ { k: "freq", label: "freq", type: "float", min: 0, max: 1, step: 0.01, def: 0.5, auto: [0.35, 0.75] },
+              { k: "amp", label: "amp", type: "float", min: 0, max: 1, step: 0.01, def: 0.25 },
+              { k: "angle", label: "angle°", type: "float", min: 0, max: 360, step: 1, def: 35, auto: [0, 180], unit: "deg" } ] },
   bit_plane: { blurb: "Keep a single bit plane of every channel — the image reduced to one strata of its bits.",
     params: [ { k: "plane", label: "plane", type: "int", min: 0, max: 7, def: 3, auto: [1, 6], autoInt: true } ] },
   chroma_drift: { blurb: "Bucket hues and rotate each bucket by its own random amount — colors slide off their objects.",
-    params: [ { k: "buckets", label: "buckets", type: "int", min: 2, max: 12, def: 6 },
+    params: [ { k: "buckets", label: "buckets", type: "int", min: 1, max: 16, def: 6 },
               { k: "drift", label: "drift", type: "float", min: 0, max: 1, step: 0.01, def: 0.5 } ] },
   feedback: { blurb: "Feed the previous step's image back in, shifted and decaying — trails of the pipeline itself.",
-    params: [ { k: "gens", label: "gens", type: "int", min: 1, max: 8, def: 3 },
-              { k: "decay", label: "decay", type: "float", min: 0, max: 0.95, step: 0.01, def: 0.6 },
-              { k: "shift", label: "shift", type: "int", min: 0, max: 16, def: 4 } ] },
+    params: [ { k: "gens", label: "gens", type: "int", min: 1, max: 12, def: 3 },
+              { k: "decay", label: "decay", type: "float", min: 0, max: 1, step: 0.01, def: 0.6 },
+              { k: "shift", label: "shift", type: "int", min: 0, max: 32, def: 4 } ] },
   sine_warp: { blurb: "Shift each row by a sine of its height — the image goes liquid.",
-    params: [ { k: "amp", label: "amp", type: "float", min: 0, max: 0.2, step: 0.002, def: 0.02 },
-              { k: "wavelength", label: "wavelength", type: "int", min: 10, max: 300, def: 80, autoFrac: [0.05, 0.3] } ] },
+    params: [ { k: "amp", label: "amp", type: "float", min: 0, max: 1, step: 0.002, def: 0.02 },
+              { k: "wavelength", label: "wavelength", type: "int", min: 5, max: 2000, def: 80, autoFrac: [0.05, 0.3] } ] },
   hist_kidnap: { blurb: "Kidnap the histogram: force luminance onto a ramp, a flat spread, or two separated humps.",
     params: [ { k: "target", label: "target", type: "enum", options: ["ramp", "flat", "bimodal"], def: "ramp" } ] },
   automata: { blurb: "Threshold the image into a Game-of-Life grid and let it erode or grow for a few generations.",
-    params: [ { k: "iterations", label: "iterations", type: "int", min: 1, max: 20, def: 6 },
+    params: [ { k: "iterations", label: "iterations", type: "int", min: 1, max: 30, def: 6 },
               { k: "thresh", label: "thresh", type: "float", min: 0, max: 1, step: 0.01, def: 0.5 },
-              { k: "density", label: "density", type: "float", min: 0, max: 1, step: 0.01, def: 0.5 },
+              { k: "density", label: "density", type: "float", min: 0, max: 1, step: 0.01, def: 0.05 },
               { k: "mode", label: "mode", type: "enum", options: ["erode", "grow"], def: "erode" } ] },
   ascii: { blurb: "Rebuild the image out of glyphs, sampled through a detector field. Replaces the image wholesale.",
     params: [ { k: "palette", label: "palette", type: "enum", options: PALETTE_KEYS, def: "dense" },
               { k: "detector", label: "detector", type: "enum", options: DETECTORS, def: "lightness" },
-              { k: "cell", label: "cell", type: "int", min: 4, max: 32, def: 10 },
+              { k: "cell", label: "cell", type: "int", min: 4, max: 20, def: 10 },
               { k: "color", label: "color", type: "bool", def: true },
               { k: "stochastic", label: "stochastic", type: "bool", def: false } ] },
   ghost_ascii: { blurb: "Ascii glyphs laid over a dimmed copy of the image — text haunting the picture.",
     params: [ { k: "palette", label: "palette", type: "enum", options: PALETTE_KEYS, def: "random" },
               { k: "detector", label: "detector", type: "enum", options: DETECTORS, def: "lightness" },
-              { k: "cell", label: "cell", type: "int", min: 4, max: 32, def: 10 },
+              { k: "cell", label: "cell", type: "int", min: 4, max: 20, def: 10 },
               { k: "dim", label: "dim", type: "float", min: 0, max: 1, step: 0.01, def: 0.35 },
               { k: "glyph_opacity", label: "glyph_opacity", type: "float", min: 0, max: 1, step: 0.01, def: 1 },
               { k: "stochastic", label: "stochastic", type: "bool", def: false } ] },
   blur: { blurb: "Parametric blur — gaussian soft focus, flat box average, motion smear along an angle, or a radial zoom out from the centre.",
     params: [ { k: "mode", label: "mode", type: "enum", options: ["gaussian", "box", "motion", "radial"], def: "gaussian" },
-              { k: "radius", label: "radius", type: "float", min: 0, max: 100, step: 1, def: 8 },
+              { k: "radius", label: "radius", type: "float", min: 0, step: 1, def: 8, sliderMax: 100 },
               { k: "angle", label: "angle", type: "float", min: 0, max: 360, step: 1, def: 0 } ] },
   edges: { blurb: "Edge detection as a layer — a grayscale edge map that blends like anything else. First half of cel shading.",
     params: [ { k: "mode", label: "mode", type: "enum", options: ["sobel", "scharr", "prewitt", "roberts", "laplacian"], def: "sobel" },
@@ -464,30 +464,90 @@ const FX = {
 };
 const FX_ORDER = Object.keys(FX);
 
-/* one spec for an effect, from the bundled table when it has the
-   effect, else converted from the live registry. the bundled table
-   wins where it exists: it carries auto ranges, units and slider
-   steps the registry does not. the registry fills the gaps — the
-   eight parity effects live only there. returns null for an
-   unknown name. the converted shape is the bundled shape
-   ({blurb, params:[{k, label, type, min, max, step, def,
-   options}]}), so every consumer below works off fxSpec and never
-   has to know which table the effect came from. */
+/* one spec for an effect, built from the live registry first:
+   the param list, types, ranges, defaults, options and percent
+   flag all come from the registry — the registry is the source
+   of truth, and the bundled table's ranges were stale in 25
+   places (ascii cell 4-32 vs the registry's 4-20 was the one oz
+   hit live: the slider let him past 20 and the render 400'd).
+   the bundled table only fills display hints the registry does
+   not carry — step, unit (deg), label, blurb, and the auto /
+   autoFrac roll bounds. when the registry is unreachable the
+   fabricated fallback (built from the bundled table by
+   regEffects) stands in, so offline the specs are exactly the
+   old bundled ones. returns null for an unknown name. the
+   converted shape is the bundled shape ({blurb, params:[{k,
+   label, type, min, max, step, def, options, percent, unit,
+   auto, autoFrac, autoInt, sliderMax}]}), so every consumer
+   below works off fxSpec and never has to know which table the
+   effect came from. */
+const SLIDER_MAX = { blocks: 100, radius: 100, jitter: 10, rotation: 360 };
+/* a registry default that is a number, a bool, or an enum value
+   stays; a "random ... if omitted" description means the engine
+   decides, so there is no concrete default (null) — the panel
+   shows the auto chip instead. */
+function regDefault(p) {
+  const d = p.default;
+  if (typeof d === "number" || typeof d === "boolean" || d === null || d === undefined) return d === undefined ? null : d;
+  if (Array.isArray(p.values) && p.values.indexOf(d) >= 0) return d;
+  return null;
+}
+/* the "random lo-hi" inside a registry default string, e.g.
+   "random 80-180 if omitted" — the engine's roll bounds for a
+   param with no concrete default. null when the string carries
+   no numbers ("random if omitted"). */
+function randomRange(defStr) {
+  if (typeof defStr !== "string") return null;
+  const m = defStr.match(/random\s+(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/);
+  return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+}
 function fxSpec(name) {
-  if (FX[name]) return FX[name];
   const reg = regEffect(name);
   if (!reg) return null;
+  const bundled = FX[name];
+  const hints = {};
+  if (bundled) for (const bp of bundled.params) hints[bp.k] = bp;
   const params = (reg.params || []).map((p) => {
     const range = parseRange(p.range);
-    const sp = { k: p.name, label: p.name, type: p.type, def: p.default };
+    const bp = hints[p.name];
+    const sp = { k: p.name, label: bp && bp.label ? bp.label : p.name, type: p.type, def: regDefault(p) };
     if (range) { sp.min = range[0]; sp.max = range[1]; }
-    if (p.type === "int") sp.step = 1;
-    else if (p.type === "float") sp.step = 0.01;
+    if (p.type === "int") sp.step = bp && bp.step !== undefined ? bp.step : 1;
+    else if (p.type === "float") sp.step = bp && bp.step !== undefined ? bp.step : 0.01;
     if (Array.isArray(p.values)) sp.options = p.values.slice();
     if (p.percent) sp.percent = true;
+    if (bp) {
+      if (bp.unit) sp.unit = bp.unit;
+      if (bp.auto) sp.auto = bp.auto.slice();
+      if (bp.autoFrac) sp.autoFrac = bp.autoFrac.slice();
+      if (bp.autoInt) sp.autoInt = true;
+      if (bp.sliderMax !== undefined) sp.sliderMax = bp.sliderMax;
+    }
+    /* a "random lo-hi" registry default is an auto roll the
+       bundled table never recorded — the panel shows the auto
+       chip for it (voronoi cells, dither levels, feedback gens
+       and a dozen more). the bundled auto wins where it exists. */
+    if (!sp.auto && !sp.autoFrac) {
+      const rr = randomRange(p.default);
+      if (rr) { sp.auto = rr; if (p.type === "int") sp.autoInt = true; }
+    }
+    /* palette "random" is a real engine value (resolve_palette
+       picks a random palette) even though the registry omits it
+       for ascii — verified live against the api. keep it offered
+       on both ascii effects, ghost_ascii's registry already has
+       it. */
+    if (p.name === "palette" && sp.options && sp.options.indexOf("random") < 0) sp.options = sp.options.concat(["random"]);
+    /* a registry range in radians for a degree-displayed param:
+       the slider works in degrees, the stored value too (the
+       write path converts back to radians). */
+    if (sp.unit === "deg" && range) { sp.min = range[0] * 180 / Math.PI; sp.max = range[1] * 180 / Math.PI; }
+    /* an uncapped param has no slider end — the slider gets a
+       display cap only, the number input and the clamp stay
+       uncapped (the value itself is never clamped to this). */
+    if (range && !isFinite(range[1])) sp.sliderMax = sp.sliderMax !== undefined ? sp.sliderMax : (SLIDER_MAX[p.name] || 100);
     return sp;
   });
-  return { blurb: reg.description || "", params };
+  return { blurb: (bundled && bundled.blurb) || reg.description || "", params };
 }
 
 /* ---------------- layers & the .glitch DSL (dsl.py) ---------------- */
@@ -1457,11 +1517,8 @@ async function loadApiData() {
       DETECTORS.length = 0; DETECTORS.push(...reg.detectors);
     }
     if (Array.isArray(reg.palettes) && reg.palettes.length) {
-      const pals = reg.palettes.slice();
-      for (const fx of ["ascii", "ghost_ascii"]) {
-        const sp = FX[fx].params.find((p) => p.k === "palette");
-        if (sp) sp.options = fx === "ghost_ascii" ? pals.concat(["random"]) : pals;
-      }
+      /* the palette options come from the registry through
+         fxSpec now — the bundled table is no longer mutated. */
       renderLayers();
     }
     renderBlendCount();
@@ -1795,7 +1852,16 @@ function refreshDslState() {
 /* ----- the registry, with local fallbacks ----- */
 function regEffects() {
   if (REGISTRY && Array.isArray(REGISTRY.effects)) return REGISTRY.effects;
-  return Object.keys(FX).map((n) => ({ name: n, description: FX[n].blurb || "", params: FX[n].params.map((p) => ({ name: p.k, type: p.type, range: (p.min !== undefined && p.max !== undefined) ? p.min + " to " + p.max : undefined, default: p.def, values: p.options, description: "" })) }));
+  /* offline fallback, fabricated from the bundled table. the
+     range speaks the registry's units: radians for a degree
+     param (the bundled table speaks degrees, fxSpec converts
+     back), and "x and up" for an uncapped one, so the fabricated
+     entry behaves exactly like the real registry entry. */
+  return Object.keys(FX).map((n) => ({ name: n, description: FX[n].blurb || "", params: FX[n].params.map((p) => {
+    let lo = p.min, hi = p.max;
+    if (p.unit === "deg") { if (lo !== undefined) lo = lo * Math.PI / 180; if (hi !== undefined) hi = hi * Math.PI / 180; }
+    return { name: p.k, type: p.type, range: (lo !== undefined && hi !== undefined) ? lo + " to " + hi : (lo !== undefined ? lo + " and up" : undefined), default: p.def, values: p.options, description: "" };
+  }) }));
 }
 function regEffect(name) {
   return regEffects().find((e) => e.name === name) || null;
@@ -2509,8 +2575,9 @@ function nudgeAtCaret(dir, times10) {
       const r = parseRange(rp.range);
       if (r) return isPercent ? [r[0] * 100, r[1] * 100] : r;
     }
-    if (effect && FX[effect]) {
-      const sp = FX[effect].params.find((p) => p.k === prevTok);
+    if (effect) {
+      const spec = fxSpec(effect);
+      const sp = spec && spec.params.find((p) => p.k === prevTok);
       if (sp && sp.min !== undefined && sp.max !== undefined) return isPercent ? [sp.min * 100, sp.max * 100] : [sp.min, sp.max];
     }
     return null;
@@ -2753,10 +2820,13 @@ function buildParamControl(layer, sp) {
     wrap.appendChild(btn);
     return wrap;
   }
-  // numeric: slider + number + chips
+  // numeric: slider + number + chips. the slider's end is the
+  // display cap (sp.sliderMax) for an uncapped param — the
+  // number input and the clamp stay uncapped, so a value past
+  // the slider's end is still typeable and kept.
   const slider = document.createElement("input");
   slider.type = "range";
-  slider.min = sp.min; slider.max = sp.max; slider.step = sp.step || (sp.type === "int" ? 1 : 0.01);
+  slider.min = sp.min; slider.max = sp.sliderMax !== undefined ? sp.sliderMax : sp.max; slider.step = sp.step || (sp.type === "int" ? 1 : 0.01);
   slider.setAttribute("aria-label", layer.fx + " " + sp.label);
   const num = document.createElement("input");
   num.type = "number";

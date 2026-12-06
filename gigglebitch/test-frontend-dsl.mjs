@@ -122,6 +122,9 @@ const pieces = [
   extractFn(mainJs, "regEffects"),
   extractFn(mainJs, "regEffect"),
   extractFn(mainJs, "isEffect"),
+  extractLine(mainJs, /const SLIDER_MAX = /),
+  extractFn(mainJs, "regDefault"),
+  extractFn(mainJs, "randomRange"),
   extractFn(mainJs, "fxSpec"),
   extractFn(mainJs, "fxPickerEntries"),
   extractFn(mainJs, "regParam"),
@@ -159,8 +162,8 @@ const stubEl = { value: "", selectionStart: 0, selectionEnd: 0,
   setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; } };
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nfunction scheduleValidate(){}\nfunction renderLayers(){}\nfunction toast(){}\nfunction highlightDSL(){}\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
-const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser } = factory(PRESETS, REGISTRY, state, stubEl);
+  "\nreturn { parseDSL, layerToLine, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser };");
+const { parseDSL, layerToLine, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange } = factory(PRESETS, REGISTRY, state, stubEl);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -860,9 +863,10 @@ check("mirror: a slider edit writes the text after a mirror", stubEl.value.trim(
 // effects, registry descriptions) and falls back to the bundled
 // table (21) when the api is unreachable. the bundled table is
 // NOT extended with the parity effects. fxSpec is the single
-// spec lookup every consumer uses: bundled first (it carries auto
-// ranges, units and slider steps), registry-converted only for
-// effects the bundle does not have.
+// spec lookup every consumer uses: the registry is the source
+// of truth for params and ranges, the bundled table only fills
+// display hints (step, unit, label, blurb, auto bounds) — see
+// section 20 for the flip and its audit.
 const PARITY = ["grayscale", "pixelate", "rotate", "mirror", "lcd", "polygon", "noise", "scan"];
 const entries = fxPickerEntries();
 check("picker: registry loaded lists all 29 effects", entries.length === 29, "got " + entries.length);
@@ -881,7 +885,7 @@ check("fxSpec: mirror axis is an enum with registry options", JSON.stringify(fxS
 check("fxSpec: grayscale has no params", fxSpec("grayscale").params.length === 0, "");
 check("fxSpec: scan converts all three params", fxSpec("scan").params.length === 3 && fxSpec("scan").params[0].min === 8 && fxSpec("scan").params[0].max === 512 && fxSpec("scan").params[2].max === 360, JSON.stringify(fxSpec("scan").params));
 check("fxSpec: noise amount keeps its percent flag", fxSpec("noise").params[0].percent === true && fxSpec("noise").params[0].def === 0.2, "");
-check("fxSpec: bundled table wins — pixel_sort keeps its auto range", JSON.stringify(fxSpec("pixel_sort").params[0].auto) === JSON.stringify([80, 180]), JSON.stringify(fxSpec("pixel_sort").params[0]));
+check("fxSpec: pixel_sort thresh keeps its auto range", JSON.stringify(fxSpec("pixel_sort").params.find((p) => p.k === "thresh").auto) === JSON.stringify([80, 180]), JSON.stringify(fxSpec("pixel_sort").params.find((p) => p.k === "thresh")));
 check("fxSpec: bundled table wins — moire angle keeps unit and step", fxSpec("moire").params[2].unit === "deg" && fxSpec("moire").params[2].step === 1, JSON.stringify(fxSpec("moire").params[2]));
 check("fxSpec: unknown effect is null", fxSpec("nope") === null, "");
 check("fxSpec: offline, a parity effect is null", fxSpecOffline("pixelate") === null, "");
@@ -902,6 +906,95 @@ setStack("layer pixelate size 12\n");
 stubEl.value = "layer pixelate size 24\n";
 mirrorStackFromText();
 check("mirror: a parity layer survives the mirror", state.layers.length === 1 && state.layers[0].fx === "pixelate" && state.layers[0].params.size.v === 24, "layers=" + state.layers.length);
+
+// 20. registry-first fxSpec (Dec 5, 2026) — the slider range fix.
+// oz hit it live on ascii: the bundled table said cell 4-32, the
+// registry says 4-20, the slider let him past 20 and the render
+// 400'd. the flip: params and ranges come from the registry, the
+// bundled table only fills display hints (step, unit, label,
+// blurb, auto bounds). the audit below proves the flip against
+// every registry effect, and the fallback factory proves the
+// offline path (bundled table, fabricated registry) agrees.
+function specParam(name, k) {
+  const s = fxSpec(name);
+  return s ? s.params.find((p) => p.k === k) : null;
+}
+function specNames(name) { const s = fxSpec(name); return s ? s.params.map((p) => p.k) : null; }
+check("ascii cell slider max is 20 from the registry", (() => { const c = specParam("ascii", "cell"); return c && c.min === 4 && c.max === 20; })());
+check("ascii panel offers the registry's full param list", JSON.stringify(specNames("ascii")) === JSON.stringify(["palette", "palette_mode", "second_detector", "detector", "cell", "color", "stochastic", "jitter", "jitter_dist", "rotation", "font_size"]));
+check("ghost_ascii cell slider max is 20 from the registry", (() => { const c = specParam("ghost_ascii", "cell"); return c && c.min === 4 && c.max === 20; })());
+check("ghost_ascii panel offers the registry's full param list", JSON.stringify(specNames("ghost_ascii")) === JSON.stringify(["palette", "palette_mode", "second_detector", "detector", "cell", "dim", "glyph_opacity", "stochastic", "jitter", "jitter_dist", "rotation", "font_size"]));
+check("channel_smear channel is int 0-2, no auto option", (() => { const c = specParam("channel_smear", "channel"); return c && c.type === "int" && c.min === 0 && c.max === 2 && !c.options && JSON.stringify(c.auto) === "[0,2]" && c.autoInt === true; })());
+check("moire angle is 0-360 degrees (registry radians converted)", (() => { const a = specParam("moire", "angle"); return a && a.unit === "deg" && a.min === 0 && Math.abs(a.max - 6.28 * 180 / Math.PI) < 1e-9; })());
+check("uncapped params get a slider display cap, not a value cap", (() => {
+  const b = specParam("block_displace", "blocks");
+  const r = specParam("blur", "radius");
+  const j = specParam("ascii", "jitter");
+  const rot = specParam("ascii", "rotation");
+  return b && b.max === Infinity && b.sliderMax === 100 && r && r.max === Infinity && r.sliderMax === 100 && j && j.max === Infinity && j.sliderMax === 10 && rot && rot.max === Infinity && rot.sliderMax === 360;
+})());
+check("ascii and ghost_ascii offer palette random", (() => {
+  const a = specParam("ascii", "palette"), g = specParam("ghost_ascii", "palette");
+  return a && a.options.indexOf("random") >= 0 && g && g.options.indexOf("random") >= 0;
+})());
+// precedence: the registry wins over the bundled table even when
+// they disagree — mutate the registry and the spec follows it.
+const regAscii = REGISTRY.effects.find((e) => e.name === "ascii");
+const savedCellRange = regAscii.params.find((p) => p.name === "cell").range;
+regAscii.params.find((p) => p.name === "cell").range = "4 to 99";
+const mutatedMax = specParam("ascii", "cell").max;
+regAscii.params.find((p) => p.name === "cell").range = savedCellRange;
+check("fxSpec follows the registry, not the bundled table", mutatedMax === 99 && specParam("ascii", "cell").max === 20);
+// audit: every registry effect's params come through fxSpec with
+// the registry's names, ranges, defaults, options and percent.
+let auditFail = [];
+for (const eff of REGISTRY.effects) {
+  const spec = fxSpec(eff.name);
+  if (!spec) { auditFail.push(eff.name + ": no spec"); continue; }
+  const regNames = (eff.params || []).map((p) => p.name);
+  const gotNames = spec.params.map((p) => p.k);
+  if (JSON.stringify(regNames) !== JSON.stringify(gotNames)) { auditFail.push(eff.name + ": param names " + JSON.stringify(gotNames) + " != " + JSON.stringify(regNames)); continue; }
+  for (const p of eff.params || []) {
+    const sp = spec.params.find((q) => q.k === p.name);
+    if (!sp) { auditFail.push(eff.name + "." + p.name + ": missing"); continue; }
+    const r = parseRange(p.range);
+    if (r) {
+      const deg = sp.unit === "deg";
+      const expMin = deg ? r[0] * 180 / Math.PI : r[0];
+      const expMax = deg ? r[1] * 180 / Math.PI : r[1];
+      const close = (a, b) => (a === b) || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-9);
+      if (!close(sp.min, expMin) || !close(sp.max, expMax)) auditFail.push(eff.name + "." + p.name + ": range [" + sp.min + "," + sp.max + "] != [" + expMin + "," + expMax + "]");
+    }
+    if (typeof p.default === "number" || typeof p.default === "boolean") {
+      if (sp.def !== p.default) auditFail.push(eff.name + "." + p.name + ": def " + sp.def + " != " + p.default);
+    } else if (typeof p.default === "string") {
+      if (Array.isArray(p.values) && p.values.indexOf(p.default) >= 0) {
+        if (sp.def !== p.default) auditFail.push(eff.name + "." + p.name + ": def " + sp.def + " != " + p.default);
+      } else if (sp.def !== null) {
+        auditFail.push(eff.name + "." + p.name + ": def " + sp.def + " should be null for '" + p.default + "'");
+      }
+      const rr = p.default.match(/random\s+(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/);
+      if (rr) {
+        const lo = parseFloat(rr[1]), hi = parseFloat(rr[2]);
+        const got = sp.auto || sp.autoFrac;
+        if (!got || got[0] !== lo || got[1] !== hi) auditFail.push(eff.name + "." + p.name + ": auto " + JSON.stringify(got) + " != [" + lo + "," + hi + "]");
+      }
+    }
+    if (Array.isArray(p.values)) {
+      const exp = (p.name === "palette" && p.values.indexOf("random") < 0) ? p.values.concat(["random"]) : p.values;
+      if (JSON.stringify(sp.options) !== JSON.stringify(exp)) auditFail.push(eff.name + "." + p.name + ": options " + JSON.stringify(sp.options) + " != " + JSON.stringify(exp));
+    }
+    if (p.percent && !sp.percent) auditFail.push(eff.name + "." + p.name + ": percent missing");
+    if (!p.percent && sp.percent) auditFail.push(eff.name + "." + p.name + ": percent should not be set");
+  }
+}
+check("fxSpec audit: every registry param matches the registry", auditFail.length === 0, auditFail.slice(0, 5).join("; "));
+// the offline fallback (bundled table, fabricated registry) agrees
+// with the live registry on the disagreements the flip fixed.
+check("fallback: ascii cell max is 20", (() => { const c = fb.fxSpec("ascii").params.find((p) => p.k === "cell"); return c && c.min === 4 && c.max === 20; })());
+check("fallback: block_displace blocks uncapped with slider cap 100", (() => { const b = fb.fxSpec("block_displace").params.find((p) => p.k === "blocks"); return b && b.max === Infinity && b.sliderMax === 100; })());
+check("fallback: moire angle is 0-360 degrees", (() => { const a = fb.fxSpec("moire").params.find((p) => p.k === "angle"); return a && a.unit === "deg" && a.min === 0 && Math.abs(a.max - 360) < 1e-9; })());
+check("fallback: channel_smear channel is int 0-2", (() => { const c = fb.fxSpec("channel_smear").params.find((p) => p.k === "channel"); return c && c.type === "int" && c.min === 0 && c.max === 2 && !c.options; })());
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
