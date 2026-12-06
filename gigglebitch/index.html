@@ -1679,6 +1679,28 @@ function createMixedReplaceParser(boundary, onPart) {
 }
 
 let renderToken = 0;
+/* per-tab render session token (spec: render-session-token §1):
+   minted fresh on every page load, so a reload is a new session;
+   two tabs mint independently, so one tab's renders never cancel
+   the other's. 18 random digits, same shape as builderWebUserId
+   (leading digit non-zero). it is identity, not a credential —
+   an ownership key, never authenticated — and it travels as the
+   X-Giggle-Session header on the /preview/stream and /render
+   fetches, so the sidecar can abandon this tab's stale renders
+   when a newer one arrives. kept in sessionStorage (per-tab) for
+   inspection; the live value is the const below — nothing reads
+   the stored copy back, so a reload always mints fresh. this is
+   NOT the render token above: that one is per render (stale
+   display), this one is per tab (stale work). */
+const RENDER_SESSION_KEY = "gigglebitch-render-session";
+function mintRenderSessionId() {
+  let digits = "";
+  for (let i = 0; i < 18; i++) digits += String(Math.floor(Math.random() * 10));
+  if (digits[0] === "0") digits = "1" + digits.slice(1);
+  try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(RENDER_SESSION_KEY, digits); } catch (e) {}
+  return digits;
+}
+const RENDER_SESSION_ID = mintRenderSessionId();
 let renderTimer = null, renderFirstAt = 0;
 const RENDER_DEBOUNCE_MS = 250, RENDER_MAX_WAIT_MS = 600;
 /* the current render's controller — a newer render aborts it, so a
@@ -1731,7 +1753,8 @@ function drawOriginal() {
 async function renderStreamed(fd, token, signal) {
   let res;
   try {
-    res = await fetch(API_BASE + "/preview/stream", { method: "POST", body: fd, signal });
+    res = await fetch(API_BASE + "/preview/stream", { method: "POST", body: fd, signal,
+      headers: { "X-Giggle-Session": RENDER_SESSION_ID } });
   } catch (e) { return null; }
   if (token !== renderToken) { try { if (res.body) res.body.cancel(); } catch (e) {} return null; }
   if (!res.ok) return null;
@@ -1823,7 +1846,8 @@ async function renderNow() {
         (streamed.firstFrameMs === null ? "" : ", first in " + streamed.firstFrameMs + "ms");
       return;
     }
-    const res = await fetch(API_BASE + "/render", { method: "POST", body: fd, signal: ctrl.signal });
+    const res = await fetch(API_BASE + "/render", { method: "POST", body: fd, signal: ctrl.signal,
+      headers: { "X-Giggle-Session": RENDER_SESSION_ID } });
     if (token !== renderToken) return;
     if (!res.ok) {
       let detail = "http " + res.status;

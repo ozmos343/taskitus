@@ -165,6 +165,8 @@ const pieces = [
   extractFn(mainJs, "renderStreamed"),
   extractFn(mainJs, "renderNow"),
   extractLine(mainJs, /let renderToken = /),
+  extractFn(mainJs, "mintRenderSessionId"),
+  extractLine(mainJs, /const RENDER_SESSION_ID = /),
   extractLine(mainJs, /let renderTimer = /),
   extractLine(mainJs, /const RENDER_DEBOUNCE_MS = /),
   extractLine(mainJs, /let renderAbort = /),
@@ -237,8 +239,8 @@ let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -1284,6 +1286,40 @@ await renderNow();
 check("stalled fetch: pill clears after the timeout", busyOn() === false, "");
 check("stalled fetch: timeout surfaces", /timed out/.test(readoutEl.textContent), readoutEl.textContent);
 setRenderTimeout(60000);
+
+// 24b. render session token (Dec 5, 2026, spec: render-session-token
+// §1, §6 step 5) — the tab mints one 18-digit session id on load
+// and sends it as X-Giggle-Session on both render fetches, so the
+// sidecar can abandon this tab's stale renders. a reload mints a
+// fresh one: the mint runs once per page load and never repeats.
+const mintedA = mintRenderSessionId();
+const mintedB = mintRenderSessionId();
+check("session token: 18 digits, leading digit non-zero",
+  /^\d{18}$/.test(mintedA) && mintedA[0] !== "0", mintedA);
+check("session token: a fresh mint differs (reload is a new session)",
+  mintedB !== mintedA, mintedA + " vs " + mintedB);
+check("session token: the tab's id is the minted shape",
+  /^\d{18}$/.test(renderSessionId()) && renderSessionId()[0] !== "0",
+  renderSessionId());
+// the header rides on both fetches, same value: the stream returns
+// no final part, so renderNow falls back to buffered /render and
+// both calls are observed.
+renderSetup();
+const seenSessions = [];
+fetchImpl = async (url, opts) => {
+  seenSessions.push([url, opts.headers && opts.headers["X-Giggle-Session"]]);
+  if (url.endsWith("/preview/stream")) return streamResponse([["image/jpeg", [0xff, 0xd8]]], "b1");
+  return imageResponse();
+};
+await renderNow();
+const streamSession = (seenSessions.find(([u]) => u.endsWith("/preview/stream")) || [])[1];
+const renderSession = (seenSessions.find(([u]) => u.endsWith("/render")) || [])[1];
+check("session token: /preview/stream sends X-Giggle-Session",
+  typeof streamSession === "string" && /^\d{18}$/.test(streamSession), String(streamSession));
+check("session token: /render fallback sends the same X-Giggle-Session",
+  renderSession === streamSession, String(renderSession) + " vs " + String(streamSession));
+check("session token: the sent value is this tab's id",
+  streamSession === renderSessionId(), String(streamSession) + " vs " + renderSessionId());
 
 // 25. debounce render submissions (Dec 5, 2026) — tick-by-tick
 // must not resubmit a job per tick. the old 90ms trailing
