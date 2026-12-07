@@ -9,7 +9,22 @@
    it with the taskbar toggle, and that choice persists. */
 (function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
 <link rel="icon" href="data:," />
-<title>Projects Hub — oz</title>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<title>Projects Hub — hi, i'm oz</title>
+<meta name="description" content="Everything I'm building, in one place. Music, writing, and software directed by oz — 26 projects and works in progress." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://casuconsulto.click/" />
+<meta property="og:site_name" content="casuconsulto.click" />
+<meta property="og:title" content="hi, i'm oz." />
+<meta property="og:description" content="Everything I'm building, in one place. Music, writing, and software directed by oz — 26 projects and works in progress." />
+<meta property="og:image" content="https://casuconsulto.click/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="hi, i'm oz. — Everything I'm building, in one place." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="hi, i'm oz." />
+<meta name="twitter:description" content="Everything I'm building, in one place. Music, writing, and software directed by oz — 26 projects and works in progress." />
+<meta name="twitter:image" content="https://casuconsulto.click/assets/og-image.png" />
 <link rel="stylesheet" href="/assets/shared/css/living-background.css">
 <link rel="stylesheet" href="/assets/site.css">
 </head>
@@ -32,7 +47,8 @@
     <div>
       <p class="hero-kicker">oz · Austin, TX · projects &amp; ideas</p>
       <span class="glyphs" style="top:-6px; right:0" aria-hidden="true">Æ <span class="m">&amp;&amp;</span> ? <span class="c">{ }</span> 0 1 <span class="g">Ø</span></span>
-      <h1>Everything I&rsquo;m building, in one place.</h1>
+      <h1>hi, i&rsquo;m oz.</h1>
+      <p class="hero-sub">Everything I&rsquo;m building, in one place.</p>
       <div class="mirror" role="group" aria-label="The intro, read two ways"><div class="mirror-panel"><p class="mirror-label">Thesis — as written</p><p class="lede">I&rsquo;m <strong>oz</strong>. I make music, I write, and I direct AI assistants to build software for me. This site collects my main projects in one place: a system for running work across my computers, an archive of my lyrics and recordings, a game I&rsquo;m designing, and a collection of a friend&rsquo;s music that I&rsquo;m preserving. Several of them are finished, live web apps — <strong>Barback, the IPA Playground, the Lyrics Database, the Living Wiki Explorer, the Suno Explorer, Ozmos-343, and gigglebitch</strong> — and each one below links straight to the working app, so you can open it and use it.</p></div><div class="mirror-sigil" aria-hidden="true">◐</div><div class="mirror-panel anti"><p class="mirror-label">Antithesis — as read back</p><p class="lede">I&rsquo;m <strong>oz</strong>. The music and the writing are mine; the software is built by AI assistants, at my direction. Read from the other side, this site is still one place collecting the same main projects: a collection of a friend&rsquo;s music that I&rsquo;m preserving, a game I&rsquo;m designing, an archive of my lyrics and recordings, and a system for running work across my computers. The same seven are finished, live web apps — <strong>gigglebitch, Ozmos-343, the Suno Explorer, the Living Wiki Explorer, the Lyrics Database, the IPA Playground, and Barback</strong> — and each one below still links straight to the working app, so you can open it and use it.</p></div></div><p class="mirror-cap">One intro, two readings. Nothing changes between them but the direction you read from — <b>paradoxy is a matter of perspective.</b></p>
       <div class="hero-cta">
         <a class="btn primary" href="#projects">Browse the projects</a>
@@ -40,7 +56,7 @@
         <a class="btn" href="how-i-use-ai/">How I use AI</a>
       </div>
       <div class="stats" id="statsMount" aria-label="Collection at a glance">
-        <div class="stat"><b>24</b><span>projects and works in progress collected here</span></div>
+        <div class="stat"><b>25</b><span>projects and works in progress collected here</span></div>
         <div class="stat"><b>252</b><span>lyrics catalogued in the database</span></div>
         <div class="stat"><b>193</b><span>tracks in the music collection being preserved</span></div>
         <div class="stat"><b>$0</b><span>spent on hosting — this site runs on a free plan</span></div>
@@ -75,7 +91,7 @@
         <h2>Projects</h2>
         <p class="sec-note">Filter by kind, or search. Each entry says what the project is, what it is for, and where it currently stands.</p>
       </div>
-      <span class="sec-tag" id="updatedTag">updated Dec 4, 2026</span>
+      <span class="sec-tag" id="updatedTag">updated Dec 6, 2026</span>
     </div>
 
     <div class="toolbar">
@@ -99,7 +115,7 @@
       </div>
     </div>
 
-    <p class="count-line" id="countLine" aria-live="polite">Showing all 24 projects</p>
+    <p class="count-line" id="countLine" aria-live="polite">Showing all 26 projects</p>
 
     <div id="featuredMount">
       <article class="featured" data-card="" data-cat="systems" data-search="the orchestration system active — my main project a system that lets me give instructions to one computer and have that computer pass tasks on to my other computers and to ai assistants, so work gets done even when i am not sitting at the machine. i have wanted to talk to a computer and have it act on what i say since i was about five years old. this is that idea, working: i decide what needs doing and direct the assistants — i do not write the code myself. ai assistants multiple computers automation systems">
@@ -178,19 +194,19 @@
           </div>
         </div>
       </article>
-      <article class="card" data-card="" data-cat="music" data-search="suno explorer live — open it and use it a way to explore my whole suno library — 2,892 songs made with suno, an ai music tool — cross-linked to the lyrics i wrote for them and to the videos i posted on youtube. search every song, read the original lyric sheet alongside it, and jump straight to the youtube video where one exists. 248 of my 252 lyric sheets are matched to songs in the library. it is built from a snapshot of my library taken in november 2026, covering songs made from february to november 2026. it is public now — open it from the link below. 2,892 songs suno lyrics cross-linked youtube music open the suno explorer">
+      <article class="card" data-card="" data-cat="music" data-search="suno explorer live — open it and use it a way to explore my whole suno library — 2,462 songs made with suno, an ai music tool — cross-linked to the lyrics i wrote for them and to the videos i posted on youtube. search every song, read the original lyric sheet alongside it, and jump straight to the youtube video where one exists. 248 of my 252 lyric sheets are matched to songs in the library. it is built from a snapshot of my library taken in november 2026, covering songs made from february to november 2026. it is public now — open it from the link below. 2,462 songs suno lyrics cross-linked youtube music open the suno explorer">
         <div class="card-top">
           <span class="badge">● Live — open it and use it</span>
           <span class="num">05</span>
         </div>
         <h3>Suno Explorer</h3>
-        <p>A way to explore my whole Suno library — 2,892 songs made with Suno, an AI music tool — cross-linked to the lyrics I wrote for them and to the videos I posted on YouTube.</p>
+        <p>A way to explore my whole Suno library — 2,462 songs made with Suno, an AI music tool — cross-linked to the lyrics I wrote for them and to the videos I posted on YouTube.</p>
         <div class="detail">
           <p>Search every song, read the original lyric sheet alongside it, and jump straight to the YouTube video where one exists. 248 of my 252 lyric sheets are matched to songs in the library.</p>
           <p>It is built from a snapshot of my library taken in November 2026, covering songs made from February to November 2026. It is public now — open it from the link below.</p>
           <a class="proj-link" href="https://suno.casuconsulto.click" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>Open the Suno Explorer</a>
           <div class="tags">
-            <span class="tag">2,892 songs</span>
+            <span class="tag">2,462 songs</span>
             <span class="tag">Suno</span>
             <span class="tag">lyrics cross-linked</span>
             <span class="tag">YouTube</span>
@@ -543,6 +559,42 @@
           </div>
         </div>
       </article>
+      <article class="card" data-card="" data-cat="service" data-search="socials live — open it and use it everywhere i am, in one place — email, telegram, discord, youtube, bandcamp, soundcloud, instagram, threads, facebook, snapchat, quora, and steam. email is the best way to reach me. email first — oz@fbi.systems is the preferred contact. the rest is every account i actually use, with the two youtube channels split out: @ozmos343 where i post, @casuconsultant where i watch. live app links contact social open socials">
+        <div class="card-top">
+          <span class="badge">&#9679; Live &mdash; open it and use it</span>
+          <span class="num">25</span>
+        </div>
+        <h3>Socials</h3>
+        <p>Everywhere I am, in one place — email, telegram, discord, youtube, bandcamp, soundcloud, instagram, threads, facebook, snapchat, quora, and steam. Email is the best way to reach me.</p>
+        <div class="detail">
+          <p>Email first — oz@fbi.systems is the preferred contact. The rest is every account I actually use, with the two YouTube channels split out: @ozmos343 where I post, @casuconsultant where I watch.</p>
+          <a class="proj-link" href="https://casuconsulto.click/socials" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>Open Socials</a>
+          <div class="tags">
+            <span class="tag">live app</span>
+            <span class="tag">links</span>
+            <span class="tag">contact</span>
+            <span class="tag">social</span>
+          </div>
+        </div>
+      </article>
+      <article class="card" data-card="" data-cat="systems" data-search="muse dash live — passcode oz's muse dash — everything your muse is doing for you today — a passcode-gated dashboard of everything being tracked, with what needs you, what's working, and what's waiting, all in one place. passcode-gated — enter the passcode to load the dash. it gathers everything muse is tracking into one view, so the day's work is visible at a glance. live app dashboard tracking passcode open muse dash">
+        <div class="card-top">
+          <span class="badge">&#9679; Live &mdash; passcode</span>
+          <span class="num">26</span>
+        </div>
+        <h3>Muse Dash</h3>
+        <p>Oz&rsquo;s Muse Dash &mdash; everything your Muse is doing for you today: a passcode-gated dashboard of everything being tracked, with what needs you, what&rsquo;s working, and what&rsquo;s waiting, all in one place.</p>
+        <div class="detail">
+          <p>Passcode-gated &mdash; enter the passcode to load the dash. It gathers everything Muse is tracking into one view, so the day&rsquo;s work is visible at a glance.</p>
+          <a class="proj-link" href="https://dashboard.casuconsulto.click/" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>Open Muse Dash</a>
+          <div class="tags">
+            <span class="tag">live app</span>
+            <span class="tag">dashboard</span>
+            <span class="tag">tracking</span>
+            <span class="tag">passcode</span>
+          </div>
+        </div>
+      </article>
     </div>
 
     <div class="empty" id="emptyState">
@@ -617,7 +669,7 @@
         <h2>Right now</h2>
         <p class="sec-note">What is actually moving this week, rather than someday.</p>
       </div>
-      <span class="sec-tag" id="nowTag">as of Dec 4, 2026</span>
+      <span class="sec-tag" id="nowTag">as of Dec 6, 2026</span>
     </div>
     <div class="rows" id="nowMount">
       <div class="row">
@@ -677,7 +729,7 @@
      featured   true for the one large card at the top; false otherwise
    ===================================================================== */
 var HUB_DATA = {
-  updated: "Dec 4, 2026",
+  updated: "Dec 6, 2026",
   stats: [
     { value: "__PROJECTS__", label: "projects and works in progress collected here" },
     { value: "252", label: "lyrics catalogued in the database" },
@@ -756,12 +808,12 @@ var HUB_DATA = {
       categories: ["music"],
       status: "Live — open it and use it",
       tone: "green",
-      summary: "A way to explore my whole Suno library — 2,892 songs made with Suno, an AI music tool — cross-linked to the lyrics I wrote for them and to the videos I posted on YouTube.",
+      summary: "A way to explore my whole Suno library — 2,462 songs made with Suno, an AI music tool — cross-linked to the lyrics I wrote for them and to the videos I posted on YouTube.",
       details: [
         "Search every song, read the original lyric sheet alongside it, and jump straight to the YouTube video where one exists. 248 of my 252 lyric sheets are matched to songs in the library.",
         "It is built from a snapshot of my library taken in November 2026, covering songs made from February to November 2026. It is public now — open it from the link below."
       ],
-      tags: ["2,892 songs", "Suno", "lyrics cross-linked", "YouTube"],
+      tags: ["2,462 songs", "Suno", "lyrics cross-linked", "YouTube"],
       link: { label: "Open the Suno Explorer", url: "https://suno.casuconsulto.click" },
       featured: false
     },
@@ -1039,6 +1091,34 @@ var HUB_DATA = {
       ],
       tags: ["live app", "lyric videos", "kinetic typography", "11 prims"],
       link: { label: "Open Kinesys", url: "https://kinesys.casuconsulto.click" },
+      featured: false
+    },
+    {
+      id: "socials",
+      title: "Socials",
+      categories: ["service"],
+      status: "Live — open it and use it",
+      tone: "green",
+      summary: "Everywhere I am, in one place — email, telegram, discord, youtube, bandcamp, soundcloud, instagram, threads, facebook, snapchat, quora, and steam. Email is the best way to reach me.",
+      details: [
+        "Email first — oz@fbi.systems is the preferred contact. The rest is every account I actually use, with the two YouTube channels split out: @ozmos343 where I post, @casuconsultant where I watch."
+      ],
+      tags: ["live app", "links", "contact", "social"],
+      link: { label: "Open Socials", url: "https://casuconsulto.click/socials" },
+      featured: false
+    },
+    {
+      id: "muse-dash",
+      title: "Muse Dash",
+      categories: ["systems"],
+      status: "Live — passcode",
+      tone: "green",
+      summary: "Oz's Muse Dash — everything your Muse is doing for you today: a passcode-gated dashboard of everything being tracked, with what needs you, what's working, and what's waiting, all in one place.",
+      details: [
+        "Passcode-gated — enter the passcode to load the dash. It gathers everything Muse is tracking into one view, so the day's work is visible at a glance."
+      ],
+      tags: ["live app", "dashboard", "tracking", "passcode"],
+      link: { label: "Open Muse Dash", url: "https://dashboard.casuconsulto.click/" },
       featured: false
     }
   ],
