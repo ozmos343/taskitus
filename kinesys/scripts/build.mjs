@@ -13,7 +13,7 @@
 
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,7 +52,22 @@ writeFileSync(
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
+    <link rel="apple-touch-icon" href="/playground/assets/apple-touch-icon.png" />
     <title>Prims Playground</title>
+    <meta name="description" content="kinesys — a kinetic typography lyric-video system. the prims playground: build motion strategies for lyrics, prim by prim, word by word." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kinesys.casuconsulto.click/" />
+    <meta property="og:site_name" content="kinesys" />
+    <meta property="og:title" content="prims playground — kinesys" />
+    <meta property="og:description" content="kinesys — a kinetic typography lyric-video system. the prims playground: build motion strategies for lyrics, prim by prim, word by word." />
+    <meta property="og:image" content="https://kinesys.casuconsulto.click/playground/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="kinesys — kinetic typography in neon green, pink and cyan on black" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="prims playground — kinesys" />
+    <meta name="twitter:description" content="kinesys — a kinetic typography lyric-video system. the prims playground: build motion strategies for lyrics, prim by prim, word by word." />
+    <meta name="twitter:image" content="https://kinesys.casuconsulto.click/playground/assets/og-image.png" />
     <link rel="stylesheet" href="/playground/assets/${cssFile}" />
   </head>
   <body>
@@ -64,3 +79,11 @@ writeFileSync(
 );
 
 console.log(`built playground: /playground/assets/${jsFile}, /playground/assets/${cssFile}`);
+
+// og-image.png lives at the project root (source asset); copy it into the
+// built assets so link previews resolve. playground/ is wiped each build,
+// so the file must be copied here, not placed in playground/ by hand.
+copyFileSync(join(root, "og-image.png"), join(outDir, "og-image.png"));
+// apple-touch-icon.png lives at the project root (source asset); copy it
+// into the built assets the same way — playground/ is wiped each build.
+copyFileSync(join(root, "apple-touch-icon.png"), join(outDir, "apple-touch-icon.png"));
