@@ -152,6 +152,7 @@ def build_plates():
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <title>{esc(title)}</title>
     <link rel="stylesheet" href="/assets/shared/css/living-background.css" />
     <link rel="stylesheet" href="/assets/site.css" />
