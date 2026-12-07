@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>qtf — oztex | music</title>
+<meta name="description" content="qtf — by oztex on SoundCloud. 2:23. Listen and read oz&#x27;s notes." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://music.casuconsulto.click/track/304268438/" />
+<meta property="og:site_name" content="music — oz's real music" />
+<meta property="og:title" content="qtf — oztex | music" />
+<meta property="og:description" content="qtf — by oztex on SoundCloud. 2:23. Listen and read oz&#x27;s notes." />
+<meta property="og:image" content="https://music.casuconsulto.click/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="qtf by oztex" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="qtf — oztex | music" />
+<meta name="twitter:description" content="qtf — by oztex on SoundCloud. 2:23. Listen and read oz&#x27;s notes." />
+<meta name="twitter:image" content="https://music.casuconsulto.click/assets/og-image.png" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="icon" href="data:," />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+</head>
+<body data-sc-id="304268438">
+<a class="back" href="/">&larr; all tracks</a>
+<h1>qtf</h1>
+<p class="meta">account <b>oztex</b> &middot; duration <b>2:23</b> &middot; <a href="https://soundcloud.com/oztex/qtf">soundcloud permalink</a></p>
+<audio controls preload="none" src="https://audio.casuconsulto.click/oztex/qtf_304268438.mp3"></audio>
+<p class="meta"><a href="https://audio.casuconsulto.click/oztex/qtf_304268438.mp3">download / open the mp3 directly</a></p>
+<h2>description</h2>
+<div id="saved-desc" style="display:none"></div>
+<h2>working notes</h2>
+<div id="saved-notes" style="display:none"></div>
+<h2>write notes</h2>
+<p class="sub">notes are working notes; description is the finished handwritten one. both start empty.</p>
+<label for="desc">description</label>
+<textarea id="desc" placeholder="finished description&hellip;"></textarea>
+<label for="notes">working notes</label>
+<textarea id="notes" placeholder="working notes&hellip;"></textarea>
+<p><button id="save" type="button">save notes</button></p>
+<p id="status" aria-live="polite"></p>
+
+<script>
+(function(){
+  var scId = document.body.getAttribute('data-sc-id');
+  var descEl = document.getElementById('saved-desc');
+  var notesEl = document.getElementById('saved-notes');
+  var descBox = document.getElementById('desc');
+  var notesBox = document.getElementById('notes');
+  var statusEl = document.getElementById('status');
+  function load(){
+    fetch('/api/music/notes?sc_id='+encodeURIComponent(scId)).then(function(r){return r.json();}).then(function(d){
+      if(d.description){ descEl.textContent=d.description; descEl.style.display=''; }
+      if(d.notes){ notesEl.textContent=d.notes; notesEl.style.display=''; }
+      if(descBox && !descBox.value) descBox.value=d.description||'';
+      if(notesBox && !notesBox.value) notesBox.value=d.notes||'';
+    }).catch(function(){});
+  }
+  load();
+  var saveBtn=document.getElementById('save');
+  if(saveBtn) saveBtn.addEventListener('click',function(){
+    statusEl.textContent='saving…';
+    fetch('/api/music/notes',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sc_id:scId,notes:notesBox.value,description:descBox.value})})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d) return;
+      if(d.ok){ statusEl.textContent='saved.'; load(); }
+      else statusEl.textContent='save failed: '+(d.error||'unknown');
+    }).catch(function(){ statusEl.textContent='save failed (network).'; });
+  });
+})();
+</script>
+
+</body>
+</html>
