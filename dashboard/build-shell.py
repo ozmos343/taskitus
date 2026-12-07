@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Rebuild the reconciled dashboard shell from a fresh Muse Dash export.
+
+Usage: python3 build-shell.py [export-html-path]
+Default export path: ~/workspace/your_files/your-muse-dash/your-muse-dash.html
+Writes: ~/workspace/vercel-apps/dashboard/index.html
+
+The shell is a faithful copy of the in-app muse dash artifact
+(slug your-muse-dash): its HTML, CSS and rendering JS are copied verbatim
+from the export, except:
+- DATA comes from GET /api/dashboard/data after auth, not from the
+  embedded #dash-data script tag (which is stripped, never shipped).
+- The passcode gate is kept (shown first; app hidden until auth).
+- The CAD/PEMS section comes from the artifact (ported Dec 7, 2026, first
+  in <main>): the shell takes its card, CSS and JS from the export as-is.
+  A missing section fails loudly — the artifact port is the source of
+  truth, never a silent last-place insert or a duplicated copy.
+- The GitHub subtitle's snapshot date is derived from DATA.updatedAt
+  instead of the export's hard-coded date.
+"""
+import re, sys
+
+WS = '/home/hatch/workspace/'
+EXPORT = sys.argv[1] if len(sys.argv) > 1 else WS + 'your_files/your-muse-dash/your-muse-dash.html'
+SHELL = WS + 'vercel-apps/dashboard/index.html'
+
+export = open(EXPORT, encoding='utf-8').read()
+
+# ---------- export CSS + JS (verbatim) ----------
+m = re.search(r'<style>(.*?)</style>', export, re.S)
+assert m, 'no <style> in export'
+export_css = m.group(1)
+scripts = re.findall(r'<script>(.*?)</script>', export, re.S)
+assert len(scripts) == 1, f'expected 1 main script, got {len(scripts)}'
+export_js = scripts[0]
+
+# ---------- CAD/PEMS fragments ----------
+# Dec 7, 2026: the artifact now HAS the CAD/PEMS section (ported Dec 7, first in
+# <main>), so the export already carries its card, CSS, JS and :root vars. the
+# shell takes them from the export as-is. fail loudly if the export lacks them
+# instead of silently placing the card last or duplicating the code — the
+# artifact port is the source of truth.
+assert 'renderCadpems' in export_js, 'CAD/PEMS JS missing from export — the artifact port is the source of truth'
+assert '--ok:' in export_css, 'CAD/PEMS :root vars missing from export CSS'
+cad_css = ''
+cad_js = ''
+extra_vars = ''
+
+# ---------- adapt export JS ----------
+js = export_js
+old_data = "var DATA = JSON.parse(document.getElementById('dash-data').textContent);"
+assert old_data in js
+js = js.replace(old_data, "var DATA = null; /* set by loadData() from GET /api/dashboard/data after auth */")
+
+old_index = """var allItems=[]; DATA.groups.forEach(function(g){g.items.forEach(function(it){allItems.push({g:g,it:it});});});
+var counts={all:allItems.length}; allItems.forEach(function(x){counts[x.it.status]=(counts[x.it.status]||0)+1;});"""
+assert old_index in js
+js = js.replace(old_index, """var allItems=[]; var counts={all:0};
+function buildIndex(){
+  allItems=[]; DATA.groups.forEach(function(g){g.items.forEach(function(it){allItems.push({g:g,it:it});});});
+  counts={all:allItems.length}; allItems.forEach(function(x){counts[x.it.status]=(counts[x.it.status]||0)+1;});
+}""")
+
+old_xw = """  var pv=document.getElementById('xwPreview'); var cells='';
+  DATA.crossword.grid.join('').split('').forEach(function(){ cells += '<div></div>'; });
+  pv.innerHTML=cells;"""
+assert old_xw in js
+js = js.replace(old_xw, """  var pv=document.getElementById('xwPreview'); var cells='';
+  if(DATA.crossword && DATA.crossword.grid){ DATA.crossword.grid.join('').split('').forEach(function(){ cells += '<div></div>'; }); }
+  pv.innerHTML=cells;""")
+
+old_gh = """  var list=DATA.github;
+  document.getElementById('githubCount').textContent = list.length+' repos';"""
+assert old_gh in js
+js = js.replace(old_gh, """  var list=DATA.github;
+  document.getElementById('githubCount').textContent = list.length+' repos';
+  var snap=snapshotDate();
+  document.getElementById('githubSub').textContent = 'Latest commit on each repo \\u00B7 snapshot from GitHub' + (snap ? ', '+snap : '');""")
+
+# Dec 7, 2026: the artifact now HAS the CAD/PEMS section (ported Dec 7), with the
+# SECTIONS entry first. only append it for older exports that lack it.
+old_sec = """var SECTIONS=[{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'}];"""
+if old_sec in js:
+    js = js.replace(old_sec, """var SECTIONS=[{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'},{key:'cadpems',label:'CAD / PEMS',id:'cadpemsSec'}];""")
+elif "key:'cadpems'" not in js:
+    raise AssertionError('SECTIONS array not found in export js')
+
+# Dec 7, 2026: the artifact's render line now includes renderCadpems (ported Dec 7).
+# accept either sequence; the renderAll replacement below calls renderCadpems once.
+old_final_old = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); wireStaticCollapse(); applyPrefs();"
+old_final_new = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();"
+old_final = old_final_new if old_final_new in js else old_final_old
+assert old_final in js, 'final render line not found in export js'
+js = js.replace(old_final, """function snapshotDate(){
+  var m = /([A-Za-z]+) (\\d{1,2}), (\\d{4})/.exec(DATA.updatedAt||'');
+  if(!m) return '';
+  var months={January:'Jan',February:'Feb',March:'Mar',April:'Apr',May:'May',June:'Jun',July:'Jul',August:'Aug',September:'Sep',October:'Oct',November:'Nov',December:'Dec'};
+  return (months[m[1]]||m[1])+' '+Number(m[2])+', '+m[3];
+}
+function renderAll(){
+  buildIndex();
+  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
+}""")
+
+# Dec 7, 2026: the export sets the header labels in five top-level statements
+# that dereference DATA. in the shell DATA is null until loadData() fetches it,
+# so they throw on load and kill the whole script — the gate submit listener
+# and the ?passcode= handler never attach, and the gate falls back to a native
+# GET submit that goes nowhere. move them into renderAll(), which runs after
+# DATA is set. (the Dec 6 gated-shell lesson, re-learned: data-dependent
+# statements belong in the render path, never at the top level of the shell.)
+old_header = """document.getElementById('dateLabel').textContent = DATA.profile.dateLabel;
+document.getElementById('pageTitle').textContent = DATA.profile.name ? DATA.profile.name + "\\u2019s Muse Dash" : "Your Muse Dash";
+document.getElementById('updatedAt').textContent = 'Updated ' + DATA.updatedAt;
+document.getElementById('trackCount').textContent = allItems.length + " things I\\u2019m keeping track of for you.";
+document.getElementById('builtFor').textContent = 'Built for ' + (DATA.profile.name || 'you');"""
+assert old_header in js, 'header lines not found in export js'
+js = js.replace(old_header, "")
+old_renderall_head = """function renderAll(){
+  buildIndex();"""
+assert old_renderall_head in js, 'renderAll head not found'
+js = js.replace(old_renderall_head, """function renderAll(){
+  buildIndex();
+  document.getElementById('dateLabel').textContent = DATA.profile.dateLabel;
+  document.getElementById('pageTitle').textContent = DATA.profile.name ? DATA.profile.name + "\\u2019s Muse Dash" : "Your Muse Dash";
+  document.getElementById('updatedAt').textContent = 'Updated ' + DATA.updatedAt;
+  document.getElementById('trackCount').textContent = allItems.length + " things I\\u2019m keeping track of for you.";
+  document.getElementById('builtFor').textContent = 'Built for ' + (DATA.profile.name || 'you');""")
+
+# ---------- export body HTML, with the CAD/PEMS wide-sec added ----------
+m = re.search(r'<body>(.*?)<script[\s>]', export, re.S)
+assert m, 'no body in export'
+body = m.group(1)
+old_sub_raw = 'Latest commit on each repo &middot; snapshot from GitHub, Dec 5, 2026'
+assert old_sub_raw in body
+body = body.replace(
+    '<p class="wsub">Latest commit on each repo &middot; snapshot from GitHub, Dec 5, 2026</p>',
+    '<p class="wsub" id="githubSub">Latest commit on each repo</p>')
+
+# Dec 7, 2026: the artifact now HAS the CAD/PEMS card, first in <main> (ported Dec 7).
+# the shell uses the export's card as-is — no insert. a missing card means the
+# artifact regressed: fail loudly instead of silently placing it last.
+assert 'id="cadpemsSec"' in body, 'CAD/PEMS card missing from export — the artifact port is the source of truth'
+
+# ---------- gate (shell addition; shown first, app hidden until auth) ----------
+gate_css = """
+/* ---- passcode gate (shell addition; shown first, app hidden until auth) ---- */
+#gate{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--paper)}
+.gate-card{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px 24px}
+.gate-card .kicker{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.7px;color:var(--muted);margin:0 0 8px}
+.gate-card h1{margin-bottom:8px}
+.gate-card p{color:var(--muted);margin:0 0 18px;font-size:14px}
+.gate-card label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.gate-card input{width:100%;height:42px;border:1px solid var(--btn-line);border-radius:10px;background:var(--paper);color:var(--ink);padding:0 14px;font-size:14px;font-family:inherit;outline:none}
+.gate-card input:focus{border-color:var(--blue)}
+.gate-card button{width:100%;margin-top:12px;height:40px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-size:13px;font-weight:600}
+.gate-card button:active{transform:translateY(1px)}
+.gate-err{color:#c0392b;min-height:1.4em;margin:10px 0 0;font-size:13px}
+.gate-shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.hidden{display:none!important}
+"""
+
+gate_html = """
+<!-- passcode gate: shown first, and again on any 401 from the data endpoint -->
+<div id="gate">
+  <div class="gate-card" id="gateCard">
+    <p class="kicker">casuconsulto &middot; dashboard</p>
+    <h1>your muse dash</h1>
+    <p>this page is passcode-gated. enter the passcode to load the dash.</p>
+    <form id="gateForm">
+      <label for="passcode">passcode</label>
+      <input id="passcode" name="passcode" type="password" autocomplete="current-password" required />
+      <button type="submit">unlock</button>
+    </form>
+    <p class="gate-err" id="gateErr" role="alert"></p>
+  </div>
+</div>
+
+"""
+
+body = body.replace('<div class="wrap">', '<div class="wrap hidden" id="app">', 1)
+
+auth_js = """
+/* ---------- auth + data (shell wiring; the dash itself renders from DATA) ---------- */
+function showGate(msg) {
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('gate').classList.remove('hidden');
+  if (msg) document.getElementById('gateErr').textContent = msg;
+  setTimeout(function () { document.getElementById('passcode').focus(); }, 50);
+}
+function showApp() {
+  document.getElementById('gate').classList.add('hidden');
+  document.getElementById('gateErr').textContent = '';
+  document.getElementById('app').classList.remove('hidden');
+}
+/* lowerOz (Dec 6 fix, re-applied durably Dec 7): the dash writes "Oz" in a
+   few names; oz writes lowercase. lowercase standalone Oz / Oz's in fetched
+   data before rendering. "ozmos343" and "Ozmos" are untouched: the regex is
+   case-sensitive and needs a word boundary after Oz. */
+function lowerOz(v) {
+  if (typeof v === 'string') return v.replace(/\\bOz('s)?\\b/g, function (m) { return m.toLowerCase(); });
+  if (Array.isArray(v)) return v.map(lowerOz);
+  if (v && typeof v === 'object') { var o = {}; for (var k in v) o[k] = lowerOz(v[k]); return o; }
+  return v;
+}
+async function loadData() {
+  var res = await fetch('/api/dashboard/data', { credentials: 'same-origin' });
+  if (res.status === 401) { showGate('session expired \\u2014 enter the passcode again.'); return false; }
+  if (!res.ok) { showGate("couldn't load the dash \\u2014 try again."); return false; }
+  var j = await res.json();
+  DATA = lowerOz((j && j.data) || j);
+  renderAll();
+  showApp();
+  return true;
+}
+document.getElementById('gateForm').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var code = document.getElementById('passcode').value;
+  document.getElementById('gateErr').textContent = '';
+  var res;
+  try {
+    res = await fetch('/api/dashboard/auth', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: code })
+    });
+  } catch (e) {
+    document.getElementById('gateErr').textContent = "couldn't reach the server \\u2014 try again.";
+    return;
+  }
+  if (!res.ok) {
+    document.getElementById('gateErr').textContent = 'wrong passcode \\u2014 try again.';
+    var card = document.getElementById('gateCard');
+    card.classList.remove('gate-shake');
+    void card.offsetWidth;
+    card.classList.add('gate-shake');
+    return;
+  }
+  document.getElementById('passcode').value = '';
+  await loadData();
+});
+/* on load: an existing session may already be authed \\u2014 try data first.
+   a ?passcode= link is the fallback: the param is stripped from the address
+   bar right away so the password doesn't sit in the visible URL, then the
+   gate form submits it exactly as if it had been typed. */
+(function () {
+  var q = null;
+  try { q = new URLSearchParams(location.search).get('passcode'); } catch (e) {}
+  if (q) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  loadData().catch(function () { return false; }).then(function (ok) {
+    if (ok) return;
+    if (!q) { showGate(''); return; }
+    document.getElementById('passcode').value = q;
+    var f = document.getElementById('gateForm');
+    if (f.requestSubmit) f.requestSubmit();
+    else f.dispatchEvent(new Event('submit', { cancelable: true }));
+  });
+})();
+"""
+
+html = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="your muse dash \\u2014 oz's personal dashboard. passcode-gated." />
+<link rel="icon" href="data:," />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<title>Your Muse Dash</title>
+<style>
+""" + export_css + extra_vars + gate_css + cad_css + """</style>
+</head>
+<body>
+""" + gate_html + body + """<script>
+"use strict";
+/* shell only \\u2014 no dashboard data lives in this file. everything below
+   renders from the JSON returned by GET /api/dashboard/data after auth.
+   layout, colours, copy and rendering logic are a faithful copy of the
+   in-app muse dash artifact (slug your-muse-dash),
+   plus the passcode gate and the CAD/PEMS section (shell additions). */
+""" + js + cad_js + auth_js + """</script>
+</body>
+</html>
+"""
+
+open(SHELL, 'w', encoding='utf-8').write(html)
+print('wrote', SHELL, len(html), 'chars')
