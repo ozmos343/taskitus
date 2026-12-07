@@ -3,7 +3,7 @@
 
 Reads ~/workspace/vercel-apps/suno-explorer/assets/data.json (read-only) and
 writes:
-  tracks/<suno-id>.html   one page per track (2,881)
+  tracks/<suno-id>.html   one page per track
   tracks/index.html       plain-link index of all tracks, A-Z
   static.css              direction-04 tokens lifted from index.html + static rules
 Also inserts a plain-HTML link to /tracks/ into index.html (nothing else changed).
@@ -122,7 +122,7 @@ def shell(title, body_html, kicker='ozmos \u00b7 suno catalog'):
     return ('<!doctype html>\n<html lang="en">\n<head>\n'
         '<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>\n'
         '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        f'<title>{esc(title)} \u2014 suno explorer</title>\n<link rel="stylesheet" href="/static.css">\n</head>\n<body>\n'
+        f'<title>{esc(title)} \u2014 suno explorer</title>\n<link rel="stylesheet" href="/static.css">\n<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">\n</head>\n<body>\n'
         '<div class="pulse" aria-hidden="true"></div>\n<div class="scanlines" aria-hidden="true"></div>\n'
         + GLYPH_STRIP +
         '\n<div class="wrap">\n<header>\n'
@@ -278,10 +278,19 @@ def main():
         f.write(shell('all tracks', '\n'.join(h)))
 
     # minimal index.html edit: plain link to /tracks/ (nothing else touched)
-    # idempotent: skip if the link is already there (a re-run must not
-    # duplicate the paragraph)
+    # idempotent: insert once, then UPDATE the count on re-runs (a re-run
+    # must not duplicate the paragraph, but must not leave a stale count)
+    link_text = f'browse all {len(songs):,} tracks'
     if 'no javascript?' in idx:
-        print("index.html: /tracks/ link already present, not re-inserted")
+        idx2, n = re.subn(r'browse all [\d,]+ tracks', link_text, idx, count=1)
+        if n == 0:
+            print("index.html: /tracks/ link present but count pattern not found, left alone")
+        elif idx2 != idx:
+            with open(INDEX, 'w') as f:
+                f.write(idx2)
+            print(f"index.html: /tracks/ link count updated to {len(songs):,}")
+        else:
+            print(f"index.html: /tracks/ link already at {len(songs):,}, no change")
     else:
         anchor = '    <div class="kpis" aria-label="Catalog totals">'
         assert idx.count(anchor) == 1, 'kpis anchor not unique'
