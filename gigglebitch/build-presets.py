@@ -39,6 +39,7 @@ def page(title, style, body_html):
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n"
             "<meta name=\"color-scheme\" content=\"light dark\" />\n"
             "<link rel=\"icon\" href=\"data:,\" />\n"
+            "<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png\" />\n"
             f"<title>{html.escape(title)} — gigglebitch presets</title>\n"
             "<link rel=\"stylesheet\" href=\"/assets/shared/css/living-background.css\" />\n"
             "<link rel=\"stylesheet\" href=\"/assets/site.css\" />\n"

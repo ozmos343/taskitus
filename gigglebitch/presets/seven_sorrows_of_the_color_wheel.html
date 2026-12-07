@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <title>seven_sorrows_of_the_color_wheel — gigglebitch presets</title>
 <link rel="stylesheet" href="/assets/shared/css/living-background.css" />
 <link rel="stylesheet" href="/assets/site.css" />
@@ -58,15 +59,46 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 .panel.drag-over{ outline:3px dashed var(--cyan); outline-offset:-3px; }
 .panel.drag-over .drop-overlay{ opacity:.92; }
 @media (prefers-reduced-motion: reduce){ .drop-overlay{ transition:none; } }
+/* GohuFont (WTFPL, Hugo Chargois; TTF conversion by Guilherme
+   Maeda), self-hosted — the lenovo google-fonts rule forbids
+   external font loads. the TTF is an outline conversion of the
+   bitmap font, so at 14px it renders GohuFont's shapes with
+   smoothing, not raw pixels. the uni-14 build has the broadest
+   coverage (838 glyphs), so pasted unicode does not turn to tofu.
+   woff2 first (20KB), TTF fallback. */
+@font-face{
+  font-family:"GohuFont"; font-style:normal; font-weight:400; font-display:swap;
+  src:url("assets/fonts/gohufont-uni-14.woff2") format("woff2"),
+      url("assets/fonts/gohufont-uni-14.ttf") format("truetype");
+}
 /* DSL studio: the text box is an editor, not a plain textarea. the
    highlight layer sits under a transparent textarea with identical
    font metrics, so the colours line up with the caret. */
 .dsl-editor{ position:relative; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
 .dsl-editor:focus-within{ outline:2px solid var(--focus); outline-offset:-1px; }
+/* the editor runs in GohuFont at exactly 14px — the size the font
+   is drawn for. a bitmap font at any other size blurs, so the
+   editor, its highlight layer and its gutter all use 14px, not the
+   .85rem the rest of the page uses, and all three share the same
+   line-height so the rows line up. the text's left padding clears
+   the gutter. */
 #dslText, #dslHighlight{
-  font-family:var(--font-mono); font-size:.85rem; line-height:1.55;
-  padding:.7rem .8rem; margin:0; border:0; width:100%; box-sizing:border-box;
+  font-family:"GohuFont", var(--font-mono); font-size:14px; line-height:1.55;
+  padding:.7rem .8rem .7rem 3rem; margin:0; border:0; width:100%; box-sizing:border-box;
   white-space:pre-wrap; overflow-wrap:break-word; tab-size:2;
+}
+/* the line-number gutter: one number per logical line, right
+   aligned, scrolled in step with the textarea (see highlightDSL
+   and the scroll listener). a logical line that wraps takes two
+   visual rows but gets one number — the numbers below it sit one
+   row high until the wrap ends. dsl lines are short, so a wrap is
+   rare, and the numbers stay in order either way. */
+#dslGutter{
+  position:absolute; left:0; top:0; bottom:0; width:2.6rem; z-index:1;
+  overflow:hidden; pointer-events:none; text-align:right;
+  font-family:"GohuFont", var(--font-mono); font-size:14px; line-height:1.55;
+  color:var(--ink-dim); padding:.7rem .45rem .7rem 0; box-sizing:border-box;
+  white-space:pre;
 }
 #dslText{
   display:block; position:relative; z-index:2; min-height:11.5rem; resize:vertical;
@@ -130,12 +162,51 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 .dsl-doc .doc-fades li{ padding:.1rem .35rem; border-radius:4px; }
 .dsl-doc .doc-fades li.sel{ background:var(--panel2); }
 .dsl-doc .doc-fades li.sel b{ color:var(--cyan); }
+.dsl-doc .doc-args-toggle{ display:block; margin:.3rem 0 0; padding:.1rem .35rem; border:0; border-radius:4px; background:transparent; color:var(--cyan); font:inherit; cursor:pointer; text-align:left; }
+.dsl-doc .doc-args-toggle:hover{ background:var(--panel2); }
+.dsl-doc .doc-args{ margin:.3rem 0 0; padding:0; list-style:none; }
+.dsl-doc .doc-args li{ padding:.1rem .35rem; border-radius:4px; cursor:pointer; }
+.dsl-doc .doc-args li:hover{ background:var(--panel2); }
 #dslError{ white-space:pre-wrap; color:var(--red); font-size:.8rem; font-family:var(--font-mono); margin-top:.4rem; }
 #dslError:empty{ display:none; }
 #dslStatus{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); margin-top:.4rem; }
 #dslStatus:empty{ display:none; }
 .layer.use-row .lname{ font-style:italic; }
 .layer.use-row .layer-body .blurb{ font-style:italic; }
+/* the inline rename input in the definitions list: same mono
+   face as the name button it replaces, visibly an edit field. */
+.def-row .rename-input{
+  font-family:var(--font-mono); font-size:.85rem; color:var(--ink);
+  background:var(--panel2); border:1px solid var(--cyan); border-radius:4px;
+  padding:.15rem .35rem; width:10rem;
+}
+/* preset builder chat panel: the same backend as the discord
+   threads, second frontend. the log is the conversation; each
+   assistant turn shows its dsl + preview + an apply button. the
+   panel never holds a token — sessions are public on the api. */
+#builderPanel .builder-image{ display:flex; gap:.5rem; align-items:center; margin:0 0 .6rem; }
+#builderPanel .builder-image img{ width:64px; height:64px; object-fit:cover; border:1px solid var(--line); border-radius:4px; background:var(--panel2); }
+#builderPanel .builder-image img[hidden]{ display:none; }
+#builderPanel .builder-image .bimg-name{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); overflow-wrap:anywhere; }
+#builderPanel #btnBuilderImage{ margin-left:auto; }
+#builderPanel .builder-image.drag-over{ outline:3px dashed var(--cyan); outline-offset:-3px; }
+#builderLog{ display:flex; flex-direction:column; gap:.6rem; max-height:26rem; overflow:auto; margin:0 0 .6rem; }
+#builderLog:empty{ display:none; }
+.builder-msg{ border:1px solid var(--line); border-radius:6px; padding:.5rem .6rem; font-size:.85rem; }
+.builder-msg.user{ background:var(--panel2); }
+.builder-msg.assistant{ background:var(--panel); }
+.builder-msg .who{ font-size:.72rem; color:var(--ink-dim); font-family:var(--font-mono); margin-bottom:.3rem; }
+.builder-msg pre{ white-space:pre-wrap; overflow-wrap:break-word; font-family:var(--font-mono); font-size:.8rem; margin:.3rem 0; }
+.builder-msg img{ display:block; max-width:100%; border:1px solid var(--line); border-radius:4px; margin:.3rem 0; }
+.builder-msg .builder-err{ color:var(--red); }
+.builder-msg .builder-note{ font-size:.78rem; color:var(--ink-dim); margin-top:.3rem; }
+.builder-input{ display:flex; gap:.5rem; }
+.builder-input input{ flex:1; min-width:0; }
+.builder-controls{ display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
+#builderDsl pre{ white-space:pre-wrap; overflow-wrap:break-word; font-family:var(--font-mono); font-size:.8rem; background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:.5rem .6rem; max-height:16rem; overflow:auto; margin:0 0 .6rem; }
+#builderStatus{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); margin-top:.4rem; }
+#builderStatus:empty{ display:none; }
+#builderTurns{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); }
 </style>
 <style>
 .static-wrap{max-width:1100px;margin:0 auto;padding:1rem}
