@@ -185,6 +185,17 @@ const pieces = [
   extractFn(mainJs, "builderSessionExpired"),
   extractFn(mainJs, "builderTurnPayload"),
   extractFn(mainJs, "builderPreviewUrl"),
+  extractLine(mainJs, /const AUTH_LS_SESSION = /),
+  extractFn(mainJs, "authB64urlEncode"),
+  extractFn(mainJs, "authB64urlDecode"),
+  extractFn(mainJs, "authSessionGet"),
+  extractFn(mainJs, "authSessionSet"),
+  extractFn(mainJs, "authSessionClear"),
+  extractFn(mainJs, "authConfiguredProviders"),
+  extractFn(mainJs, "authHandleValid"),
+  extractFn(mainJs, "authProviderName"),
+  extractFn(mainJs, "authWebAuthnOptions"),
+  extractFn(mainJs, "authCredentialToJson"),
   extractFn(mainJs, "mixedReplaceBoundary"),
   extractFn(mainJs, "createMixedReplaceParser"),
   extractFn(mainJs, "buildParamControl"),
@@ -286,8 +297,8 @@ let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authProviderName, authWebAuthnOptions, authCredentialToJson };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authProviderName, authWebAuthnOptions, authCredentialToJson } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -832,8 +843,8 @@ check("builder: topbar button toggles the panel",
   html.includes('id="btnBuilder"') && html.includes('builderOpen()') && html.includes('builderPanelEl.hidden = true'), "");
 check("builder: panel starts hidden, in the side column",
   html.includes('<section class="panel" id="builderPanel" hidden'), "");
-check("builder: no token anywhere in the shipped page (no api token, no bearer)",
-  !html.includes("GIGGLE_API_TOKEN") && !html.includes("Bearer "), "");
+check("builder: no shared api token anywhere in the shipped page; bearer only for the per-user auth session (authFetch + authLink)",
+  !html.includes("GIGGLE_API_TOKEN") && (html.match(/Bearer /g) || []).length === 2, "");
 check("builder: create posts the session with the web user id, always uploading the 800px ide preview (demo included), demo source only when nothing is loaded",
   html.includes('builderApi("/builder/sessions", { method: "POST", body: fd })')
   && html.includes('fd.append("user_id", builder.userId)')
@@ -2116,6 +2127,74 @@ check("line numbers: two lines", dslLineNumbers("layer scanline bands 12\nlayer 
 check("line numbers: a trailing newline adds the empty last line", dslLineNumbers("layer invert\n") === "1\n2", "");
 check("line numbers: blank lines in the middle count", dslLineNumbers("layer invert\n\nlayer scanline bands 12") === "1\n2\n3", "");
 check("line numbers: 152 lines number 1..152", dslLineNumbers("x\n".repeat(151) + "x") === Array.from({ length: 152 }, (_, i) => i + 1).join("\n"), "");
+
+// 37. auth helpers (community step 1): base64url, session storage,
+// provider filtering, handle validation, webauthn json conversion.
+check("auth b64url: encode hello", authB64urlEncode(new TextEncoder().encode("hello")) === "aGVsbG8");
+check("auth b64url: encode drops padding and swaps +/", authB64urlEncode(new Uint8Array([0xff, 0xfe, 0xfb])) === "__77", authB64urlEncode(new Uint8Array([0xff, 0xfe, 0xfb])));
+check("auth b64url: decode round-trips every byte", (() => {
+  const bytes = new Uint8Array(256); for (let i = 0; i < 256; i++) bytes[i] = i;
+  const back = authB64urlDecode(authB64urlEncode(bytes));
+  return back.length === 256 && back.every((b, i) => b === i);
+})(), "");
+check("auth b64url: decode accepts unpadded input", authB64urlDecode("aGVsbG8").length === 5 && authB64urlDecode("aGVsbG8")[0] === 104);
+check("auth b64url: decode handles - and _", (() => {
+  const back = authB64urlDecode("__77");
+  return back.length === 3 && back[0] === 0xff && back[1] === 0xfe && back[2] === 0xfb;
+})(), "");
+function fakeStorage() {
+  const m = new Map();
+  return { getItem(k) { return m.has(k) ? m.get(k) : null; }, setItem(k, v) { m.set(k, String(v)); }, removeItem(k) { m.delete(k); } };
+}
+check("auth session: empty storage reads null", authSessionGet(fakeStorage()) === null);
+check("auth session: set then get round-trips", (() => {
+  const st = fakeStorage(); authSessionSet(st, "tok-123"); return authSessionGet(st) === "tok-123";
+})(), "");
+check("auth session: clear removes it", (() => {
+  const st = fakeStorage(); authSessionSet(st, "tok-123"); authSessionClear(st); return authSessionGet(st) === null;
+})(), "");
+check("auth session: get tolerates a throwing store", authSessionGet({ getItem() { throw new Error("no"); } }) === null);
+check("auth providers: keeps only configured", JSON.stringify(authConfiguredProviders([
+  { provider: "discord", configured: true }, { provider: "github", configured: false }, { provider: "google", configured: true },
+])) === JSON.stringify(["discord", "google"]));
+check("auth providers: non-array is empty", authConfiguredProviders(null).length === 0 && authConfiguredProviders({}).length === 0);
+check("auth providers: all unconfigured is empty", authConfiguredProviders([{ provider: "discord", configured: false }]).length === 0);
+check("auth handle: plain handle ok", authHandleValid("oz") === true && authHandleValid("a-b_c9") === true);
+check("auth handle: empty / spaces / too long rejected",
+  authHandleValid("") === false && authHandleValid("  ") === false && authHandleValid("a b") === false &&
+  authHandleValid("x".repeat(65)) === false && authHandleValid("x".repeat(64)) === true);
+check("auth provider name: string, object, junk", authProviderName("github") === "github" && authProviderName({ provider: "discord" }) === "discord" && authProviderName({}) === "" && authProviderName(null) === "");
+check("auth webauthn options: challenge + user.id + allowCredentials decode", (() => {
+  const o = authWebAuthnOptions({ challenge: "aGVsbG8", rp: { id: "casuconsulto.click" },
+    user: { id: "d29ybGQ", name: "oz" }, allowCredentials: [{ id: "AAEC", type: "public-key" }] });
+  return o.challenge instanceof Uint8Array && o.challenge[0] === 104 &&
+    o.user.id instanceof Uint8Array && o.user.id[0] === 119 &&
+    o.allowCredentials[0].id instanceof Uint8Array && o.allowCredentials[0].id[2] === 2 &&
+    o.rp.id === "casuconsulto.click";
+})(), "");
+check("auth webauthn options: nested publicKey unwrapped", (() => {
+  const o = authWebAuthnOptions({ publicKey: { challenge: "aGVsbG8" } });
+  return o.challenge instanceof Uint8Array && o.challenge[0] === 104 && !o.publicKey;
+})(), "");
+check("auth webauthn options: excludeCredentials decode, rest passes through", (() => {
+  const o = authWebAuthnOptions({ challenge: "AA", excludeCredentials: [{ id: "AQID" }], timeout: 60000 });
+  return o.excludeCredentials[0].id[1] === 2 && o.timeout === 60000;
+})(), "");
+check("auth credential to json: attestation fields base64url", (() => {
+  const cred = { id: "abc", rawId: new Uint8Array([1, 2, 3]).buffer, type: "public-key",
+    response: { clientDataJSON: new Uint8Array([104, 105]).buffer, attestationObject: new Uint8Array([9, 8]).buffer, userHandle: null } };
+  const j = authCredentialToJson(cred);
+  return j.id === "abc" && j.rawId === "AQID" && j.type === "public-key" &&
+    j.response.clientDataJSON === "aGk" && j.response.attestationObject === "CQg" &&
+    j.response.userHandle === null && !("signature" in j.response);
+})(), "");
+check("auth credential to json: assertion fields base64url", (() => {
+  const cred = { id: "xyz", rawId: new Uint8Array([255]).buffer, type: "public-key",
+    response: { clientDataJSON: new Uint8Array([1]).buffer, authenticatorData: new Uint8Array([2]).buffer,
+      signature: new Uint8Array([3]).buffer, userHandle: new Uint8Array([4]).buffer } };
+  const j = authCredentialToJson(cred);
+  return j.rawId === "_w" && j.response.authenticatorData === "Ag" && j.response.signature === "Aw" && j.response.userHandle === "BA";
+})(), "");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

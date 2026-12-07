@@ -242,10 +242,61 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
         <button id="btnDemo" type="button">Demo image</button>
         <button id="btnExport" type="button" class="primary">Export PNG</button>
         <button id="btnBuilder" type="button" title="Preset builder — tell it what you want and it builds the preset with you, one preview at a time">Preset builder</button>
+        <button id="btnAccount" type="button" title="sign in — optional; the engine works logged out">sign in</button>
         <input id="fileImage" type="file" accept="image/*" hidden />
         <input id="filePreset" type="file" accept=".glitch,.txt,text/plain" hidden />
       </div>
     </header>
+
+    <section id="authPanel" class="auth-panel" hidden aria-label="account">
+      <div class="auth-head">
+        <h2>account</h2>
+        <span class="spacer"></span>
+        <button id="btnAuthClose" type="button" title="close the account panel">× close</button>
+      </div>
+      <div id="authMerge" hidden>
+        <p class="auth-note">this provider is already linked to another account — merge them into this one?</p>
+        <div class="auth-row">
+          <button id="btnAuthMergeYes" type="button" class="primary">merge accounts</button>
+          <button id="btnAuthMergeNo" type="button">no, keep them separate</button>
+        </div>
+        <p class="auth-note" id="authMergeHint">sign in first (passkey or a provider) to the account you want to keep, then confirm the merge here.</p>
+      </div>
+      <div id="authSignin">
+        <p class="auth-note">optional — the engine, the demo and your local restore all work signed out. signing in is only for the extras: your own library, publishing, commenting.</p>
+        <div class="auth-row">
+          <label for="authHandle">handle</label>
+          <input id="authHandle" type="text" placeholder="your handle" autocomplete="off" maxlength="64" />
+        </div>
+        <div class="auth-row">
+          <button id="btnAuthPasskeyLogin" type="button">sign in with passkey</button>
+          <button id="btnAuthPasskeyRegister" type="button">create account with a passkey</button>
+        </div>
+        <div class="auth-row" id="authOauth"></div>
+        <p class="auth-note" id="authOauthNote" hidden></p>
+        <p class="auth-note" id="authWebauthnNote" hidden></p>
+      </div>
+      <div id="authAccount" hidden>
+        <p class="auth-note">signed in as <b id="authHandleNow"></b></p>
+        <div class="auth-row">
+          <label for="authNewHandle">new handle</label>
+          <input id="authNewHandle" type="text" placeholder="new handle" autocomplete="off" maxlength="64" />
+          <button id="btnAuthHandle" type="button">change handle</button>
+        </div>
+        <h3>ways in</h3>
+        <ul class="auth-list" id="authProviders"></ul>
+        <h3>passkeys</h3>
+        <ul class="auth-list" id="authPasskeys"></ul>
+        <div class="auth-row">
+          <button id="btnAuthPasskeyAdd" type="button">add a passkey</button>
+        </div>
+        <p class="auth-note" id="authAdopted" hidden></p>
+        <div class="auth-row">
+          <button id="btnAuthLogout" type="button">log out</button>
+        </div>
+      </div>
+      <p id="authStatus" class="auth-status" role="status"></p>
+    </section>
 
     <main class="layout">
       <div class="stage-col">
@@ -2495,6 +2546,453 @@ async function loadApiData() {
     renderBlendCount();
     buildFxPicker(); // the picker rebuilds from the registry now that it has landed
   } catch (e) { /* local tables already in place */ }
+}
+
+/* ---------------- account / identity (community step 1) ----------------
+   one account, many ways in: passkeys (WebAuthn, provider-less) plus
+   OAuth (discord / github / google). login is optional — the engine,
+   the demo and the anonymous IDE restore work exactly as before, and
+   nothing here touches them. session token lives in localStorage
+   under gigglebitch.auth.session and goes out as an Authorization
+   header on /auth/* calls only. a 401 means re-login: the token is cleared and
+   the panel falls back to signed-out. */
+const AUTH_LS_SESSION = "gigglebitch.auth.session";
+const AUTH_PROVIDERS = ["discord", "github", "google"];
+function authB64urlEncode(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function authB64urlDecode(str) {
+  const b64 = String(str).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function authSessionGet(storage) {
+  try {
+    const t = storage && storage.getItem(AUTH_LS_SESSION);
+    return (typeof t === "string" && t) ? t : null;
+  } catch (e) { return null; }
+}
+function authSessionSet(storage, token) {
+  try { if (storage) storage.setItem(AUTH_LS_SESSION, token); } catch (e) {}
+}
+function authSessionClear(storage) {
+  try { if (storage) storage.removeItem(AUTH_LS_SESSION); } catch (e) {}
+}
+function authConfiguredProviders(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const p of list) {
+    if (p && p.configured && typeof p.provider === "string") out.push(p.provider);
+  }
+  return out;
+}
+function authHandleValid(handle) {
+  if (typeof handle !== "string") return false;
+  const h = handle.trim();
+  return h.length >= 1 && h.length <= 64 && !/\s/.test(h);
+}
+function authProviderName(p) {
+  if (p && typeof p === "object") return p.provider || p.name || "";
+  return typeof p === "string" ? p : "";
+}
+/* server options speak base64url strings; the browser ceremony wants
+   ArrayBuffers. converts challenge / user.id / credential ids, and
+   accepts the options either bare or nested under .publicKey. */
+function authWebAuthnOptions(opts) {
+  const src = (opts && typeof opts === "object" && opts.publicKey) ? opts.publicKey : opts;
+  if (!src || typeof src !== "object") return src;
+  const o = Object.assign({}, src);
+  if (typeof o.challenge === "string") o.challenge = authB64urlDecode(o.challenge);
+  if (o.user && typeof o.user.id === "string") {
+    o.user = Object.assign({}, o.user, { id: authB64urlDecode(o.user.id) });
+  }
+  if (Array.isArray(o.allowCredentials)) {
+    o.allowCredentials = o.allowCredentials.map(function (c) {
+      if (!c || typeof c !== "object") return c;
+      return Object.assign({}, c, { id: (typeof c.id === "string") ? authB64urlDecode(c.id) : c.id });
+    });
+  }
+  if (Array.isArray(o.excludeCredentials)) {
+    o.excludeCredentials = o.excludeCredentials.map(function (c) {
+      if (!c || typeof c !== "object") return c;
+      return Object.assign({}, c, { id: (typeof c.id === "string") ? authB64urlDecode(c.id) : c.id });
+    });
+  }
+  return o;
+}
+/* a finished ceremony back to base64url JSON, the shape the api's
+   register/finish and login/finish endpoints take as {credential}. */
+function authCredentialToJson(cred) {
+  const r = (cred && cred.response) || {};
+  const out = { id: cred.id, rawId: authB64urlEncode(cred.rawId), type: cred.type, response: {} };
+  if (r.clientDataJSON) out.response.clientDataJSON = authB64urlEncode(r.clientDataJSON);
+  if (r.attestationObject) out.response.attestationObject = authB64urlEncode(r.attestationObject);
+  if (r.authenticatorData) out.response.authenticatorData = authB64urlEncode(r.authenticatorData);
+  if (r.signature) out.response.signature = authB64urlEncode(r.signature);
+  if (r.userHandle) out.response.userHandle = authB64urlEncode(r.userHandle);
+  else if ("userHandle" in r) out.response.userHandle = null;
+  return out;
+}
+function authWebAuthnAvailable() {
+  try {
+    return !!(typeof window !== "undefined" && window.PublicKeyCredential &&
+      navigator.credentials && typeof navigator.credentials.create === "function" &&
+      typeof navigator.credentials.get === "function");
+  } catch (e) { return false; }
+}
+const auth = {
+  token: null,        // session token, mirrored in localStorage
+  account: null,      // {id, handle, created_at} from /auth/me or a sign-in
+  me: null,           // full /auth/me body: {account, providers, passkeys}
+  providers: [],      // configured provider names, from /auth/providers
+  providersLoaded: false,
+  pendingMerge: null, // merge_token from the oauth callback, if any
+  adoptedNote: "",
+};
+function authErrorText(data, status) {
+  if (data && typeof data.detail === "string") return data.detail;
+  if (data && typeof data.error === "string") return data.error;
+  if (data && typeof data.message === "string") return data.message;
+  return "http " + status;
+}
+async function authFetch(path, opts) {
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({}, o.headers || {});
+  if (auth.token) o.headers["Authorization"] = "Bearer " + auth.token;
+  if (o.body && typeof o.body === "object") {
+    o.headers["Content-Type"] = "application/json";
+    o.body = JSON.stringify(o.body);
+  }
+  let res;
+  try { res = await fetch(API_BASE + path, o); }
+  catch (e) { return { ok: false, status: 0, data: null, error: "could not reach the api (" + API_BASE + ")" }; }
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (res.status === 401) authSignOutLocal(true);
+  return { ok: res.ok, status: res.status, data: data, error: authErrorText(data, res.status) };
+}
+function authStatus(msg) { const el = $("authStatus"); if (el) el.textContent = msg || ""; }
+function authSignOutLocal(quiet) {
+  auth.token = null; auth.account = null; auth.me = null;
+  authSessionClear(localStorage);
+  renderAuth();
+  if (!quiet) toast("signed out");
+}
+function authSignedIn(account, token, fresh) {
+  if (token) { auth.token = token; authSessionSet(localStorage, token); }
+  if (account) auth.account = account;
+  renderAuth();
+  if (fresh) authAdopt();
+}
+async function authRefreshMe() {
+  const r = await authFetch("/auth/me");
+  if (r.ok && r.data && r.data.account) {
+    auth.account = r.data.account; auth.me = r.data; renderAuth(); return true;
+  }
+  return false;
+}
+/* library rows saved under the anonymous browser id before the account
+   existed are adopted into it, once per fresh sign-in. quiet unless
+   something actually moved. */
+async function authAdopt() {
+  let browserId = null;
+  try { browserId = builderWebUserId(); } catch (e) {}
+  if (!browserId) return;
+  const r = await authFetch("/auth/adopt", { method: "POST", body: { browser_id: browserId } });
+  if (r.ok && r.data && typeof r.data.adopted === "number") {
+    if (r.data.adopted > 0) {
+      auth.adoptedNote = "adopted " + r.data.adopted + " item" + (r.data.adopted === 1 ? "" : "s") + " saved in this browser before you signed in.";
+      toast(auth.adoptedNote);
+    }
+    renderAuth();
+  }
+}
+function authPasskeyError(e) {
+  if (!e) return "passkey failed";
+  if (e.name === "NotAllowedError") return "passkey cancelled — no account was created or signed in.";
+  if (e.name === "InvalidStateError") return "that passkey is already registered on this account.";
+  if (e.name === "NotSupportedError") return "this browser can't do passkeys here.";
+  return "passkey failed: " + (e.message || e.name || e);
+}
+async function authPasskeyRegister() {
+  const handle = ($("authHandle").value || "").trim();
+  if (!authHandleValid(handle)) { authStatus("pick a handle first — letters, numbers, _ and -, no spaces."); return; }
+  if (!authWebAuthnAvailable()) { authStatus("passkeys need a secure context with an authenticator — this browser can't do them here."); return; }
+  authStatus("talking to the api…");
+  const begin = await authFetch("/auth/passkey/register/begin", { method: "POST", body: { handle: handle } });
+  if (!begin.ok) { authStatus("couldn't start registration: " + begin.error); return; }
+  let cred;
+  try {
+    cred = await navigator.credentials.create({ publicKey: authWebAuthnOptions(begin.data) });
+  } catch (e) { authStatus(authPasskeyError(e)); return; }
+  if (!cred) { authStatus("no credential came back — nothing was registered."); return; }
+  authStatus("finishing registration…");
+  const fin = await authFetch("/auth/passkey/register/finish", { method: "POST", body: { credential: authCredentialToJson(cred) } });
+  if (!fin.ok) { authStatus("couldn't finish registration: " + fin.error); return; }
+  const account = (fin.data && fin.data.account) || { handle: handle };
+  authSignedIn(account, fin.data && fin.data.session_token, true);
+  authStatus("");
+  toast("signed in as " + account.handle);
+}
+async function authPasskeyLogin() {
+  if (!authWebAuthnAvailable()) { authStatus("passkeys need a secure context with an authenticator — this browser can't do them here."); return; }
+  const handle = ($("authHandle").value || "").trim();
+  authStatus("talking to the api…");
+  const body = handle ? { handle: handle } : {};
+  const begin = await authFetch("/auth/passkey/login/begin", { method: "POST", body: body });
+  if (!begin.ok) { authStatus("couldn't start sign-in: " + begin.error); return; }
+  let cred;
+  try {
+    cred = await navigator.credentials.get({ publicKey: authWebAuthnOptions(begin.data) });
+  } catch (e) { authStatus(authPasskeyError(e)); return; }
+  if (!cred) { authStatus("no credential came back — still signed out."); return; }
+  authStatus("finishing sign-in…");
+  const fin = await authFetch("/auth/passkey/login/finish", { method: "POST", body: { credential: authCredentialToJson(cred) } });
+  if (!fin.ok) { authStatus("couldn't finish sign-in: " + fin.error); return; }
+  const account = (fin.data && fin.data.account) || null;
+  authSignedIn(account, fin.data && fin.data.session_token, true);
+  authStatus("");
+  toast("signed in as " + (account ? account.handle : "you"));
+}
+async function authPasskeyAdd() {
+  if (!auth.account) return;
+  if (!authWebAuthnAvailable()) { authStatus("passkeys need a secure context with an authenticator — this browser can't do them here."); return; }
+  authStatus("talking to the api…");
+  const begin = await authFetch("/auth/passkey/register/begin", { method: "POST", body: { handle: auth.account.handle } });
+  if (!begin.ok) { authStatus("couldn't start: " + begin.error); return; }
+  let cred;
+  try {
+    cred = await navigator.credentials.create({ publicKey: authWebAuthnOptions(begin.data) });
+  } catch (e) { authStatus(authPasskeyError(e)); return; }
+  if (!cred) { authStatus("no credential came back — nothing was added."); return; }
+  const fin = await authFetch("/auth/passkey/register/finish", { method: "POST", body: { credential: authCredentialToJson(cred) } });
+  if (!fin.ok) { authStatus("couldn't add the passkey: " + fin.error); return; }
+  authStatus("");
+  toast("passkey added");
+  authRefreshMe();
+}
+async function authExchangeCode(code) {
+  const r = await authFetch("/auth/session/exchange", { method: "POST", body: { code: code } });
+  if (!r.ok) { authStatus("sign-in failed: " + r.error); return false; }
+  const account = (r.data && r.data.account) || null;
+  authSignedIn(account, r.data && r.data.session_token, true);
+  if (account) toast("signed in as " + account.handle);
+  return true;
+}
+async function authMergeConfirm() {
+  if (!auth.pendingMerge) return;
+  if (!auth.token) { authStatus("sign in first to the account you want to keep, then confirm the merge here."); return; }
+  const r = await authFetch("/auth/merge", { method: "POST", body: { merge_token: auth.pendingMerge } });
+  if (!r.ok) { authStatus("merge failed: " + r.error); return; }
+  auth.pendingMerge = null;
+  authStatus("");
+  toast("accounts merged");
+  authRefreshMe();
+  renderAuth();
+}
+async function authChangeHandle() {
+  const handle = ($("authNewHandle").value || "").trim();
+  if (!authHandleValid(handle)) { authStatus("pick a handle first — letters, numbers, _ and -, no spaces."); return; }
+  const r = await authFetch("/auth/handle", { method: "POST", body: { handle: handle } });
+  if (!r.ok) { authStatus("couldn't change handle: " + r.error); return; }
+  if (auth.account) auth.account.handle = handle;
+  $("authNewHandle").value = "";
+  authStatus("");
+  toast("handle is now " + handle);
+  renderAuth();
+}
+async function authLink(provider) {
+  /* POST, bearer on it; the api answers with the provider authorize
+     url (json) or a redirect to it — either way the browser leaves
+     for the provider and comes back through the ?auth_code= exchange. */
+  let res;
+  try {
+    res = await fetch(API_BASE + "/auth/link/" + encodeURIComponent(provider), {
+      method: "POST", headers: { "Authorization": "Bearer " + auth.token, "Content-Type": "application/json" },
+    });
+  } catch (e) { authStatus("couldn't reach the api."); return; }
+  let url = null;
+  if (res.redirected && res.url) url = res.url;
+  else {
+    try {
+      const data = await res.json();
+      if (data) url = data.authorize_url || data.url || data.redirect || null;
+    } catch (e) {}
+  }
+  if (url) location.href = url;
+  else authStatus("the api didn't give a provider url to go to (http " + res.status + ").");
+}
+async function authUnlink(provider) {
+  const r = await authFetch("/auth/unlink/" + encodeURIComponent(provider), { method: "POST" });
+  if (!r.ok) { authStatus("couldn't unlink " + provider + ": " + r.error); return; }
+  authStatus("");
+  toast("unlinked " + provider);
+  authRefreshMe();
+}
+async function authLogout() {
+  try { await authFetch("/auth/logout", { method: "POST" }); } catch (e) {}
+  authSignOutLocal(false);
+}
+function authOAuthButtons() {
+  const box = $("authOauth");
+  box.innerHTML = "";
+  if (!auth.providersLoaded) return;
+  for (const p of AUTH_PROVIDERS) {
+    if (!auth.providers.includes(p)) continue;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "sign in with " + p;
+    b.addEventListener("click", () => { location.href = API_BASE + "/auth/" + p + "/login"; });
+    box.appendChild(b);
+  }
+  const note = $("authOauthNote");
+  if (auth.providers.length === 0) {
+    note.hidden = false;
+    note.textContent = "oauth isn't set up yet — passkeys work now, discord / github / google arrive once their credentials exist.";
+  } else note.hidden = true;
+}
+function renderAuthProviders() {
+  const list = $("authProviders");
+  list.innerHTML = "";
+  const linked = (auth.me && Array.isArray(auth.me.providers)) ? auth.me.providers.map(authProviderName) : [];
+  for (const p of AUTH_PROVIDERS) {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = p;
+    li.appendChild(name);
+    if (linked.includes(p)) {
+      const st = document.createElement("span");
+      st.className = "auth-dim";
+      st.textContent = "linked";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "unlink";
+      b.addEventListener("click", () => authUnlink(p));
+      li.append(st, b);
+    } else if (auth.providers.includes(p)) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "link";
+      b.addEventListener("click", () => authLink(p));
+      li.appendChild(b);
+    } else {
+      const st = document.createElement("span");
+      st.className = "auth-dim";
+      st.textContent = auth.providersLoaded ? "not set up yet" : "…";
+      li.appendChild(st);
+    }
+    list.appendChild(li);
+  }
+  const keys = $("authPasskeys");
+  keys.innerHTML = "";
+  const passkeys = (auth.me && Array.isArray(auth.me.passkeys)) ? auth.me.passkeys : [];
+  if (!passkeys.length) {
+    const li = document.createElement("li");
+    const st = document.createElement("span");
+    st.className = "auth-dim";
+    st.textContent = "no passkeys yet";
+    li.appendChild(st);
+    keys.appendChild(li);
+  }
+  for (const k of passkeys) {
+    const li = document.createElement("li");
+    const id = document.createElement("span");
+    id.textContent = "passkey " + String(k.id || "?").slice(0, 12) + "…";
+    const st = document.createElement("span");
+    st.className = "auth-dim";
+    const when = k.last_used_at || k.created_at || "";
+    st.textContent = when ? ("last used " + String(when).slice(0, 10)) : "";
+    li.append(id, st);
+    keys.appendChild(li);
+  }
+  const adopted = $("authAdopted");
+  if (auth.adoptedNote) { adopted.hidden = false; adopted.textContent = auth.adoptedNote; }
+  else adopted.hidden = true;
+}
+function renderAuth() {
+  const btn = $("btnAccount");
+  const signedIn = !!(auth.account && auth.token);
+  btn.textContent = signedIn ? auth.account.handle : "sign in";
+  btn.setAttribute("aria-pressed", signedIn ? "true" : "false");
+  $("authSignin").hidden = signedIn;
+  $("authAccount").hidden = !signedIn;
+  if (signedIn) $("authHandleNow").textContent = auth.account.handle;
+  $("authMerge").hidden = !auth.pendingMerge;
+  if (!signedIn && !authWebAuthnAvailable()) {
+    const note = $("authWebauthnNote");
+    note.hidden = false;
+    note.textContent = "passkeys need a secure context with an authenticator — this browser can't do them here.";
+  } else {
+    $("authWebauthnNote").hidden = true;
+  }
+  authOAuthButtons();
+  if (signedIn) renderAuthProviders();
+}
+function authTogglePanel(force) {
+  const panel = $("authPanel");
+  const open = (typeof force === "boolean") ? force : panel.hidden;
+  panel.hidden = !open;
+  if (open) renderAuth();
+}
+async function initAuth() {
+  let params = null;
+  try { params = new URLSearchParams(location.search); } catch (e) {}
+  const code = params ? params.get("auth_code") : null;
+  const merge = params ? params.get("merge_token") : null;
+  if (code || merge) {
+    /* strip the one-time codes from the url, keeping the rest (?api= …). */
+    try {
+      const q = new URLSearchParams(location.search);
+      q.delete("auth_code"); q.delete("merge_token");
+      const qs = q.toString();
+      history.replaceState(null, "", location.pathname + (qs ? ("?" + qs) : "") + location.hash);
+    } catch (e) {}
+  }
+  if (merge) {
+    auth.pendingMerge = merge;
+    authTogglePanel(true);
+  }
+  if (code) {
+    if (await authExchangeCode(code)) authTogglePanel(false);
+    else authTogglePanel(true);
+  }
+  try {
+    const r = await authFetch("/auth/providers");
+    if (r.ok && r.data) auth.providers = authConfiguredProviders(r.data.providers);
+  } catch (e) { /* no provider list: oauth buttons stay hidden, passkeys still work */ }
+  auth.providersLoaded = true;
+  const stored = authSessionGet(localStorage);
+  if (stored && !auth.token) {
+    auth.token = stored;
+    const r = await authFetch("/auth/me");
+    if (r.ok && r.data && r.data.account) {
+      auth.account = r.data.account; auth.me = r.data;
+    } else if (r.status === 401) {
+      /* stale token: already cleared by authFetch; stay signed out. */
+      auth.token = null;
+    } else {
+      /* api unreachable: keep the stored token for next load, stay signed out now. */
+      auth.token = null;
+    }
+  } else if (auth.token) {
+    authRefreshMe();
+  }
+  renderAuth();
+  $("btnAccount").addEventListener("click", () => authTogglePanel());
+  $("btnAuthClose").addEventListener("click", () => authTogglePanel(false));
+  $("btnAuthPasskeyLogin").addEventListener("click", authPasskeyLogin);
+  $("btnAuthPasskeyRegister").addEventListener("click", authPasskeyRegister);
+  $("btnAuthPasskeyAdd").addEventListener("click", authPasskeyAdd);
+  $("btnAuthHandle").addEventListener("click", authChangeHandle);
+  $("btnAuthLogout").addEventListener("click", authLogout);
+  $("btnAuthMergeYes").addEventListener("click", authMergeConfirm);
+  $("btnAuthMergeNo").addEventListener("click", () => { auth.pendingMerge = null; authStatus(""); renderAuth(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") authTogglePanel(false); });
 }
 
 /* ---------------- app state ---------------- */
@@ -6067,6 +6565,7 @@ buildFxPicker();
 renderPresetGrid();
 renderBlendCount(); // blend count from the local table until the registry lands
 loadApiData();
+initAuth(); // optional sign-in; the engine and the restore don't wait on it
 restoreIdeState().then((restored) => {
   if (restored) return;
   loadDemo();
