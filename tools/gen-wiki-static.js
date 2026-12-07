@@ -146,7 +146,7 @@ function shell(title, bodyHtml) {
   return '<!doctype html>\n<html lang="en">\n<head>\n'
     + '<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>\n'
     + '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-    + `<title>${esc(title)} \u2014 living wiki explorer</title>\n<link rel="stylesheet" href="/static.css">\n</head>\n<body>\n`
+    + `<title>${esc(title)} \u2014 living wiki explorer</title>\n<link rel="stylesheet" href="/static.css">\n<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">\n</head>\n<body>\n`
     + '<div class="pulse" aria-hidden="true"></div>\n<div class="scanlines" aria-hidden="true"></div>\n'
     + GLYPH_STRIP
     + '\n<div class="wrap">\n<header>\n<p class="kicker">the living wiki, browsable</p>\n'
