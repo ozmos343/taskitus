@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>/* theme: dark-first. Dark is the default no matter the system
+   preference; the light paper variant applies only when a visitor picks
+   it with the taskbar toggle, and that choice persists. */
+(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<link rel="apple-touch-icon" href="/socials/assets/apple-touch-icon.png" />
+<title>Socials · oz</title>
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  /* page-specific styles on top of the hub direction-04 tokens */
+  .wrap{max-width:880px}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  .toggle-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:26px 0 14px}
+  .kicker::before{content:"\25B8 "}
+  .lede{font-size:1rem;color:var(--ink-dim);margin:0 0 8px;max-width:44rem;line-height:1.6}
+  .lede strong{color:var(--ink)}
+  .dateline{font-size:.82rem;color:var(--muted);margin:0 0 8px}
+  .socials{margin:18px 0 0;border:var(--border);background:var(--surface);box-shadow:var(--shadow)}
+  .socials .row{display:grid;grid-template-columns:170px 1fr;gap:18px;padding:16px 22px;border-top:1px solid var(--line)}
+  .socials .row:first-child{border-top:0}
+  .socials .row h3{margin:0;font-size:1rem;font-weight:700;color:var(--green)}
+  .socials .row p{margin:0;color:var(--muted);font-size:.92rem}
+  .socials .row a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line-strong)}
+  .socials .row a:hover{color:var(--pink)}
+  .socials .row .handle{color:var(--ink);font-weight:700}
+  .note{margin:18px 0 0;border:var(--border);background:var(--surface);box-shadow:var(--shadow);padding:16px 22px;font-size:.92rem;color:var(--ink-dim)}
+  .note p{margin:0}
+  .note a{color:var(--amber);font-weight:700;text-decoration:none}
+  .note a:hover{color:var(--pink)}
+  .backlink{color:var(--amber);text-decoration:none;font-weight:700}
+  .backlink:hover{color:var(--pink)}
+  .sig{margin-top:22px;font-size:.95rem;color:var(--ink)}
+  @media (max-width:820px){ .socials .row{grid-template-columns:1fr;gap:4px} }
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="sysmark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9 L9 5 L13 10 L21 7" stroke="#FF00C8" stroke-width="2"/><path d="M3 12 L9 8 L13 13 L21 10" stroke="#00E5D0" stroke-width="2"/><path d="M3 15 L9 11 L13 16 L21 13" stroke="#00FF66" stroke-width="2"/></svg></div>
+<div class="wrap">
+  <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/socials$ <a href="../">cd .. — back to the hub</a></p>
+  <div class="toggle-row">
+    <button class="chip-btn theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+    <button class="chip-btn" id="bgToggle" type="button" aria-pressed="true" aria-label="Living background: animated glyph field, scan sweeps and rare VHS flashes">Living background · on</button>
+  </div>
+
+  <p class="kicker">Find me</p>
+  <h1>Socials</h1>
+  <p class="lede">Everywhere I am, in one place. <strong>Email is the best way to reach me.</strong></p>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>Talk to me</h2>
+      </div>
+    </div>
+    <div class="socials">
+      <div class="row"><h3>email</h3><p><a href="mailto:oz@fbi.systems">oz@fbi.systems</a> — preferred, this is the one to use</p></div>
+      <div class="row"><h3>telegram</h3><p><a href="https://t.me/ozmos343">@ozmos343</a></p></div>
+      <div class="row"><h3>discord</h3><p><span class="handle">ozmos.343</span> — add me, no public link for this one</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>Watch &amp; listen</h2>
+      </div>
+    </div>
+    <div class="socials">
+      <div class="row"><h3>youtube</h3><p><a href="https://youtube.com/@ozmos343">@ozmos343</a> — where I post</p></div>
+      <div class="row"><h3>youtube</h3><p><a href="https://www.youtube.com/@casuconsultant">@casuconsultant</a> — the account I watch from</p></div>
+      <div class="row"><h3>bandcamp</h3><p><a href="https://ozmodic.bandcamp.com/music">ozmodic.bandcamp.com</a></p></div>
+      <div class="row"><h3>soundcloud</h3><p><a href="https://soundcloud.com/our-lady-of-beats">our-lady-of-beats</a> — 27 accounts total, 892 tracks, 2011–2023. full list on <a href="https://github.com/ozmos343">my github profile</a></p></div>
+      <div class="row"><h3>suno</h3><p><a href="https://suno.casuconsulto.click">suno.casuconsulto.click</a> — ~2,900 songs, 600+ public</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>Elsewhere</h2>
+      </div>
+    </div>
+    <div class="socials">
+      <div class="row"><h3>instagram</h3><p><a href="https://www.instagram.com/ozmos.343">@ozmos.343</a></p></div>
+      <div class="row"><h3>threads</h3><p><a href="https://www.threads.net/@ozmos.343">ozmos.343</a></p></div>
+      <div class="row"><h3>facebook</h3><p><a href="https://facebook.com/ozmos.343">ozmos.343</a></p></div>
+      <div class="row"><h3>snapchat</h3><p><a href="https://www.snapchat.com/add/ozmodic">ozmodic</a></p></div>
+      <div class="row"><h3>quora</h3><p><a href="https://www.quora.com/profile/Gary-Warman">Gary-Warman</a></p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>Play</h2>
+      </div>
+    </div>
+    <div class="socials">
+      <div class="row"><h3>steam</h3><p><a href="https://steamcommunity.com/id/ozmodic">ozmodic</a></p></div>
+    </div>
+  </section>
+
+  <div class="note"><p>Everything I build lives at <a href="https://casuconsulto.click">casuconsulto.click</a>.</p></div>
+
+  <footer>
+    <p class="sig">— oz 🫡🖤🖤</p>
+    <p class="motto">Per aspera ad astra — through hardship to the stars</p>
+  </footer>
+
+</div>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel=".window, .area, .tools, .dontuse, .footnotes, .lede, .backline, .toggle-row, .ascii-div, footer"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+<script>
+/* DIRECTION 04 — page decoration. Mirrors the h1 text into data-text for
+   the displacement-band treatment, and redraws the glyph field when the
+   paper/dark theme flips (the field's pale glyphs run dark on paper). */
+(function(){
+  var h = document.querySelector("h1");
+  if(h){ if(!h.getAttribute("data-text")) h.setAttribute("data-text", h.textContent); h.classList.add("banded"); }
+  if(window.__glyph){
+    var mo = new MutationObserver(function(muts){
+      for(var m = 0; m < muts.length; m++){
+        if(muts[m].attributeName === "data-theme"){ window.__glyph.redraw(); break; }
+      }
+    });
+    mo.observe(document.documentElement, { attributes:true, attributeFilter:["data-theme"] });
+  }
+})();
+</script>
+</body>
+</html>
