@@ -94,7 +94,53 @@
       "timestamp": "2026-12-04T15:34:19-06:00",
       "type": "idea",
       "embed_link": "https://daily.casuconsulto.click/toys/gigglebitch-embed/",
-      "embed_example": "https://daily.casuconsulto.click/toys/gigglebitch-embed/?img=https%3A%2F%2Fdaily.casuconsulto.click%2Ftoys%2Fgigglebitch-embed%2Fdemo-tower.webp&preset=vhs_ghost"
+      "embed_example": "https://daily.casuconsulto.click/toys/gigglebitch-embed/?img=https%3A%2F%2Fdaily.casuconsulto.click%2Ftoys%2Fgigglebitch-embed%2Fdemo-tower.webp&preset=vhs_ghost",
+      "toy_link": "https://daily.casuconsulto.click/toys/gigglebitch-embed/",
+      "toy_status": "live"
+    },
+    {
+      "body": "i have api.casuconsulto.click for serving the gigglebitch api but i think i want to have it server it specifically at /glitch so in theory going forward i could develop multiple apis and serve them all from that host. i have the inference api running at cloud.casuconsulto.click, sorta. i think it would be cool if i could also access that via api.cc.c. just some thoughts. i don't know if i intend to do that any time soon though,",
+      "date": "2026-12-05",
+      "summary": "thought: serve the gigglebitch api at api.casuconsulto.click/glitch so multiple apis can live on that host, inference api reachable there too",
+      "time": "15:13 CST",
+      "timestamp": "2026-12-05T15:13:59-06:00",
+      "type": "text"
+    },
+    {
+      "body": "i still need to work on the letter thing for my friend in jail. idk why i haven't started on it. i get distracted and side tracked a lot by things that are arguably never as important as the things they distract me from.",
+      "date": "2026-12-05",
+      "summary": "still need to start the letter for my friend in jail, keep getting distracted by less important things",
+      "time": "15:13 CST",
+      "timestamp": "2026-12-05T15:13:59-06:00",
+      "type": "text"
+    },
+    {
+      "body": "i used to have this idea for a website where instead of clicking around, you explore it in a manner akin to interactive fiction. you use standard IF primitives to interact with the website, moving around it conceptuall,y lookign at things, interacting with them and seeing how they respond. i feel like this would be an interesting experiment in accessibility for, eg, blind people to have a mechanism to interact with a website that is text first, and not just a screen reader interface. i kinda want to try prototyping something like this with my website as it exists now",
+      "date": "2026-12-05",
+      "summary": "idea: website explored like interactive fiction with standard IF primitives, text-first accessibility, prototype with current site",
+      "idea_status": "live",
+      "time": "15:13 CST",
+      "timestamp": "2026-12-05T15:13:59-06:00",
+      "type": "idea",
+      "toy_link": "https://daily.casuconsulto.click/toys/if-site/",
+      "toy_status": "live"
+    },
+    {
+      "body": "dogs go bark.",
+      "date": "2026-12-07",
+      "summary": "new suno track dogs go bark., 174 seconds, v6, kinetic video on youtube",
+      "suno_link": "https://suno.com/song/3346a068-cb32-4fbd-b3e9-52b8de4e0975",
+      "suno_status": "live",
+      "time": "02:14 CST",
+      "timestamp": "2026-12-07T02:14:56-06:00",
+      "type": "audio",
+      "title": "dogs go bark.",
+      "duration_s": 174.24,
+      "version": "v6",
+      "style": "experimental alternative hip-hop, sadboy rap and black-metal tremolo guitar over heavy 808s",
+      "youtube_id": "7Z2bUuHQ55o",
+      "youtube_url": "https://youtu.be/7Z2bUuHQ55o",
+      "youtube_embed": "https://www.youtube.com/embed/7Z2bUuHQ55o"
     }
   ]
 }
