@@ -648,10 +648,11 @@ class WebTrackerApp {
   // A postMessage listener so a presentation page can drive this tracker
   // from a phone remote. Allow-list only: named commands, no eval, no
   // generic code. Origin-checked: the presentation page on
-  // casuconsulto.click, plus localhost (your own machine, for local
-  // testing only). The projector page is the middleman — the phone never
-  // talks to this demo directly, and demo commands travel on their own
-  // channel, never mixed into the slide-state channel.
+  // casuconsulto.click and its iop subdomain, plus localhost (your own
+  // machine, for local testing only). The projector page is the
+  // middleman — the phone never talks to this demo directly, and demo
+  // commands travel on their own channel, never mixed into the
+  // slide-state channel.
   // Commands (message: {type:'demo-command', cmd, arg}):
   //   load <arg> — load a song from the chiptune library. arg is, in
   //     order: a library id (e.g. 'xm-138'), an exact file name
@@ -672,7 +673,7 @@ class WebTrackerApp {
   // state:'stopped' with a suspended context). Once playback has started
   // once, remote play/pause/stop work.
   setupRemoteControl() {
-    const REMOTE_ORIGINS = ['https://casuconsulto.click'];
+    const REMOTE_ORIGINS = ['https://casuconsulto.click', 'https://iop.casuconsulto.click'];
     const REMOTE_LOCALHOST = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
     const remoteAllowed = (origin) => {
       if (REMOTE_ORIGINS.indexOf(origin) > -1) return true;
