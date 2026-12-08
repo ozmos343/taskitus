@@ -2646,6 +2646,38 @@ function authWebAuthnAvailable() {
       typeof navigator.credentials.get === "function");
   } catch (e) { return false; }
 }
+
+/* ---------------- layout: mobile / desktop (Dec 7, 2026) ----------------
+   the kinesys pattern, vanilla: a layout kind, mobile or desktop. a
+   fresh session starts mobile on a phone-sized viewport (<= 820px,
+   the kinesys threshold — the gigglebitch grid already collapses to
+   one column below 62rem, so 820px picks out actual phones for the
+   drawer treatment rather than merely narrow desktops), desktop
+   otherwise. the toggle choice is stored in localStorage and wins
+   over the auto-detect forever: a desktop request on a phone is
+   honoured, never forced back to mobile. these helpers are pure —
+   storage in, a kind out — so the harness can test them; the DOM
+   wiring (applyLayout / initLayout) lives with the init code.
+   nothing here touches the DSL, the render path or the restore. */
+const LAYOUT_LS_KEY = "gigglebitch.layout.v1";
+const LAYOUT_MOBILE_MAX = 820;
+function layoutStored(storage) {
+  try {
+    const v = storage && storage.getItem(LAYOUT_LS_KEY);
+    return (v === "mobile" || v === "desktop") ? v : null;
+  } catch (e) { return null; }
+}
+function layoutStore(storage, kind) {
+  try { if (storage && (kind === "mobile" || kind === "desktop")) storage.setItem(LAYOUT_LS_KEY, kind); } catch (e) {}
+}
+function layoutInitial(storage, width) {
+  const stored = layoutStored(storage);
+  if (stored) return stored;
+  return (typeof width === "number" && width <= LAYOUT_MOBILE_MAX) ? "mobile" : "desktop";
+}
+function layoutOther(kind) {
+  return kind === "mobile" ? "desktop" : "mobile";
+}
 const auth = {
   token: null,        // session token, mirrored in localStorage
   account: null,      // {id, handle, created_at} from /auth/me or a sign-in
