@@ -129,8 +129,9 @@ interface BuilderChatMsg {
 }
 
 // The latest draft the builder returned: the DSL text, its
-// validation verdict, and whether it has been applied to the
-// playbook yet.
+// validation verdict, how it applies (the model's own replace-vs-
+// merge decision, carried in the response), and whether it has
+// been applied to the playbook yet.
 interface BuilderDraft {
   dsl: string;
   valid: boolean;
@@ -138,6 +139,7 @@ interface BuilderDraft {
   warnings: string[];
   model: string;
   attempts: number;
+  applyMode: "replace" | "merge" | "ask";
   applied: boolean;
 }
 
@@ -989,15 +991,71 @@ export function App() {
   // The conversational builder (POST /builder/chat on the service):
   // the user describes a vibe, the service drafts a full playbook
   // for the song on stage, and Apply loads it onto the stage. The
-  // client keeps the history; the endpoint stays stateless. Applying
-  // replaces the current sections — same as pressing Load on a DSL
-  // file — so the panel says so.
+  // client keeps the history; the endpoint stays stateless.
+  //
+  // Apply mode (0.8.6): the model decides replace vs merge itself,
+  // from the conversation, via the set_apply_mode tool, and the
+  // response carries apply_mode; the draft card says which it is
+  // before the user applies. Merge means the draft's sections
+  // replace the sections they overlap and the rest of the playbook
+  // stays untouched; replace means the draft is the whole playbook.
+  //
+  // Builder session + playbook lock (0.8.6): a session starts on the
+  // first send and ends when the user applies the draft, discards it,
+  // ends the session, switches to another tab, or loads a different
+  // song. While a session runs, the playbook is NOT editable by the
+  // user — the section controls below are disabled and say so —
+  // because the builder is drafting against the playbook as it
+  // stands. The lock covers user edits only: the builder's own draft
+  // application is what ends the session, not something the lock
+  // blocks. Ending the session lifts the lock; the chat history and
+  // any unapplied draft stay on screen, and a new send starts a
+  // fresh session.
   const [builderMsgs, setBuilderMsgs] = useState<BuilderChatMsg[]>([]);
   const [builderInput, setBuilderInput] = useState("");
   const [builderBusy, setBuilderBusy] = useState(false);
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [builderDraft, setBuilderDraft] = useState<BuilderDraft | null>(null);
   const [builderDraftOpen, setBuilderDraftOpen] = useState(false);
+  const [builderSessionActive, setBuilderSessionActive] = useState(false);
+  const playbookLocked = builderSessionActive;
+
+  // Leaving the Song playbook tab ends the builder session (the
+  // lock lifts; the chat history and any unapplied draft stay on
+  // screen). Every tab switch goes through `tab`, so one effect
+  // covers every path — the pills, the drawer, and the direct
+  // setTab calls elsewhere.
+  const prevBuilderTabRef = useRef(tab);
+  useEffect(() => {
+    if (prevBuilderTabRef.current === "playbook" && tab !== "playbook") {
+      setBuilderSessionActive(false);
+    }
+    prevBuilderTabRef.current = tab;
+  }, [tab]);
+
+  // Ends a builder session: lifts the playbook lock. The history
+  // and any unapplied draft stay — a new send starts a fresh
+  // session, and Apply ends the session itself.
+  const endBuilderSession = () => setBuilderSessionActive(false);
+
+  // Discards the draft and ends the session (the history stays, so
+  // the user can still see what was asked and answer a clarifying
+  // question with a new send).
+  const discardBuilderDraft = () => {
+    setBuilderDraft(null);
+    setBuilderDraftOpen(false);
+    setBuilderSessionActive(false);
+  };
+
+  // Ends the session outright: clears the chat and the draft and
+  // lifts the lock.
+  const endBuilderSessionAndClear = () => {
+    setBuilderMsgs([]);
+    setBuilderDraft(null);
+    setBuilderDraftOpen(false);
+    setBuilderError(null);
+    setBuilderSessionActive(false);
+  };
   const [pbError, setPbError] = useState<string | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [phraseIdx, setPhraseIdx] = useState(-1);
@@ -3453,6 +3511,9 @@ export function App() {
 
   // -- playbook editing ------------------------------------------------------
   const addEntry = () => {
+    // Locked while a builder session runs: the builder is drafting
+    // against the playbook as it stands.
+    if (playbookLocked) return;
     const src = resolveSource(sourceKey);
     if (!src) {
       setPbError("That strategy source couldn't be loaded.");
@@ -3476,6 +3537,7 @@ export function App() {
   };
 
   const addEntryFromSelection = () => {
+    if (playbookLocked) return;
     if (!selection) return;
     const src = resolveSource(sourceKey);
     if (!src) {
@@ -3598,6 +3660,7 @@ export function App() {
   };
 
   const fillUnassignedPhrases = () => {
+    if (playbookLocked) return;
     const src = resolveSource(sourceKey);
     if (!src) {
       setPbError("That strategy source couldn't be loaded.");
@@ -3639,6 +3702,7 @@ export function App() {
       >
     >,
   ) => {
+    if (playbookLocked) return;
     setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
     setLoadedPlaybookId(null);
   };
@@ -3648,6 +3712,7 @@ export function App() {
   // saved). If the section is open in the strategy builder, the
   // builder follows, so its write-back can't resurrect the old spec.
   const changeEntryStrategy = (entry: PlaybookEntry, key: string) => {
+    if (playbookLocked) return;
     if (key === "__current__") return;
     const src = resolveSource(key);
     if (!src) {
@@ -3677,6 +3742,7 @@ export function App() {
   };
 
   const removeEntry = (id: string) => {
+    if (playbookLocked) return;
     setEntries((es) => es.filter((e) => e.id !== id));
     setExpandedEntryIds((ids) => ids.filter((x) => x !== id));
     if (editingEntryId === id) setEditingEntryId(null);
@@ -3689,6 +3755,7 @@ export function App() {
   };
 
   const editEntry = (entry: PlaybookEntry) => {
+    if (playbookLocked) return;
     setSpec(structuredClone(entry.spec));
     setStrategyName(entry.strategyName);
     setLoadedId(null);
@@ -3721,6 +3788,9 @@ export function App() {
     setPreviewSel(false);
     setFromLine(0);
     setToLine(0);
+    // A different song ends any builder session outright — the chat
+    // was about the old song, and its draft doesn't apply here.
+    endBuilderSessionAndClear();
     clearStageViewport();
     timeRef.current = 0;
     phraseRef.current = -1;
@@ -4243,6 +4313,81 @@ export function App() {
     return null;
   }, [ideSource, dslSource]);
 
+  // Turns a parsed playbook's sections into stage entries: each
+  // section's `use`s resolve against the workspace (then the saved
+  // store, then the system library) and its inline prims layer on
+  // top. A section that reuses a line an earlier section in the
+  // same file already claimed is skipped with a warning, not
+  // stacked. Shared by Load (replace) and by the builder's merge
+  // apply, which then drops the current entries the draft overlaps.
+  const entriesFromParsedSections = (
+    parsed: Extract<ParsedDsl, { kind: "playbook" }>,
+    target: Song,
+    workspaceSpecs: { name: string; spec: StrategySpec }[],
+    warnings: string[],
+  ): PlaybookEntry[] => {
+    const newEntries: PlaybookEntry[] = [];
+    for (const sec of parsed.sections) {
+      let baseSpec: StrategySpec | null = null;
+      let baseName = sec.name;
+      for (const u of sec.uses) {
+        const resolved = resolveSourceByName(u.name, workspaceSpecs);
+        if (!resolved) {
+          warnings.push(
+            `section ${sec.name}: ${unresolvedUseNote(u.name)}`,
+          );
+          continue;
+        }
+        if (u.version !== null) {
+          warnings.push(
+            `section ${sec.name}: “${u.name}” is pinned @ v${u.version} — the playground keeps one version of each strategy, so the current one was used.`,
+          );
+        }
+        const cloned = structuredClone(resolved.spec);
+        if (!baseSpec) {
+          baseSpec = cloned;
+          baseName = resolved.name;
+        } else {
+          baseSpec.moves.push(...cloned.moves);
+          baseSpec.directives.push(...cloned.directives);
+          baseSpec.links.push(...cloned.links);
+          baseSpec.groups.push(...cloned.groups);
+        }
+      }
+      const hasInline =
+        sec.spec.moves.length > 0 || sec.spec.directives.length > 0;
+      if (!baseSpec && !hasInline) continue;
+      const finalSpec = baseSpec ?? emptySpec();
+      if (hasInline) {
+        finalSpec.moves.push(...sec.spec.moves);
+        finalSpec.directives.push(...sec.spec.directives);
+        finalSpec.groups.push(...sec.spec.groups);
+      }
+      const secStart = Math.min(sec.startLine, target.lines.length - 1);
+      const secEnd = Math.min(sec.endLine, target.lines.length - 1);
+      // Sections partition the lines: a DSL section that reuses a
+      // line an earlier section in the same file already claimed is
+      // skipped with a warning, not stacked on top of it.
+      const dslConflict = findLineOverlap(newEntries, secStart, secEnd);
+      if (dslConflict) {
+        warnings.push(
+          `section ${sec.name}: lines ${secStart + 1}–${secEnd + 1} overlap ${describeEntry(newEntries, dslConflict.entry)} — a line can only belong to one section, so this section was skipped.`,
+        );
+        continue;
+      }
+      newEntries.push(
+        newEntry(
+          baseSpec ? baseName : sec.name,
+          finalSpec,
+          target,
+          secStart,
+          secEnd,
+        ),
+      );
+    }
+    return newEntries;
+  };
+
   // Compiles one open file onto the stage: the main file, or the
   // strategy file in a tab. `use`s resolve against the whole
   // workspace — the file's own blocks plus every other open file —
@@ -4311,65 +4456,12 @@ export function App() {
         ]);
         return;
       }
-      const newEntries: PlaybookEntry[] = [];
-      for (const sec of parsed.sections) {
-        let baseSpec: StrategySpec | null = null;
-        let baseName = sec.name;
-        for (const u of sec.uses) {
-          const resolved = resolveSourceByName(u.name, workspaceSpecs);
-          if (!resolved) {
-            warnings.push(
-              `section ${sec.name}: ${unresolvedUseNote(u.name)}`,
-            );
-            continue;
-          }
-          if (u.version !== null) {
-            warnings.push(
-              `section ${sec.name}: “${u.name}” is pinned @ v${u.version} — the playground keeps one version of each strategy, so the current one was used.`,
-            );
-          }
-          const cloned = structuredClone(resolved.spec);
-          if (!baseSpec) {
-            baseSpec = cloned;
-            baseName = resolved.name;
-          } else {
-            baseSpec.moves.push(...cloned.moves);
-            baseSpec.directives.push(...cloned.directives);
-            baseSpec.links.push(...cloned.links);
-            baseSpec.groups.push(...cloned.groups);
-          }
-        }
-        const hasInline =
-          sec.spec.moves.length > 0 || sec.spec.directives.length > 0;
-        if (!baseSpec && !hasInline) continue;
-        const finalSpec = baseSpec ?? emptySpec();
-        if (hasInline) {
-          finalSpec.moves.push(...sec.spec.moves);
-          finalSpec.directives.push(...sec.spec.directives);
-          finalSpec.groups.push(...sec.spec.groups);
-        }
-        const secStart = Math.min(sec.startLine, target.lines.length - 1);
-        const secEnd = Math.min(sec.endLine, target.lines.length - 1);
-        // Sections partition the lines: a DSL section that reuses a
-        // line an earlier section in the same file already claimed is
-        // skipped with a warning, not stacked on top of it.
-        const dslConflict = findLineOverlap(newEntries, secStart, secEnd);
-        if (dslConflict) {
-          warnings.push(
-            `section ${sec.name}: lines ${secStart + 1}–${secEnd + 1} overlap ${describeEntry(newEntries, dslConflict.entry)} — a line can only belong to one section, so this section was skipped.`,
-          );
-          continue;
-        }
-        newEntries.push(
-          newEntry(
-            baseSpec ? baseName : sec.name,
-            finalSpec,
-            target,
-            secStart,
-            secEnd,
-          ),
-        );
-      }
+      const newEntries = entriesFromParsedSections(
+        parsed,
+        target,
+        workspaceSpecs,
+        warnings,
+      );
       if (newEntries.length === 0) {
         setDslNotice(null);
         setDslWarnings(
@@ -4421,7 +4513,11 @@ export function App() {
   // pace up from its own job data); a catalog song goes inline
   // (lyrics + per-line pace, computed here from the timed lines —
   // never raw word timestamps). The history rides along every time;
-  // the endpoint stays stateless.
+  // the endpoint stays stateless. The user's current playbook rides
+  // along too — 1-based line ranges plus the strategy per section —
+  // as initial context, so the model drafts against what's already
+  // there instead of blindly overwriting it. Sending starts a
+  // builder session, which locks the playbook until it ends.
   const sendBuilderMessage = async () => {
     const text = builderInput.trim();
     if (!text || builderBusy) return;
@@ -4433,9 +4529,15 @@ export function App() {
     setBuilderInput("");
     setBuilderBusy(true);
     setBuilderError(null);
+    setBuilderSessionActive(true);
     try {
       const body: Record<string, unknown> = {
         messages: nextMsgs.slice(-20),
+        playbook: entries.map((e) => ({
+          strategy: e.strategyName,
+          start_line: e.startLine + 1,
+          end_line: e.endLine + 1,
+        })),
       };
       if (song.serviceJobId) {
         body.job_id = song.serviceJobId;
@@ -4473,6 +4575,7 @@ export function App() {
         warnings?: string[];
         model?: string;
         attempts?: number;
+        apply_mode?: string;
         detail?: string;
       };
       try {
@@ -4492,6 +4595,10 @@ export function App() {
         { role: "assistant", content: data.reply ?? "here's a draft." },
       ]);
       if (data.draft_dsl) {
+        const mode =
+          data.apply_mode === "merge" || data.apply_mode === "ask"
+            ? data.apply_mode
+            : "replace";
         setBuilderDraft({
           dsl: data.draft_dsl,
           valid: !!data.valid,
@@ -4499,6 +4606,7 @@ export function App() {
           warnings: data.warnings ?? [],
           model: data.model ?? "",
           attempts: data.attempts ?? 0,
+          applyMode: mode,
           applied: false,
         });
         setBuilderDraftOpen(false);
@@ -4516,13 +4624,94 @@ export function App() {
     }
   };
 
-  // Loads the latest draft onto the stage through the exact path
-  // pressing Load would take — same parse, same use resolution,
-  // same section conflicts. Replaces the current sections.
+  // Applies the latest builder draft onto the stage. Replace loads
+  // it through the exact path pressing Load would take — same parse,
+  // same use resolution, same section conflicts — and replaces the
+  // current sections. Merge (0.8.6) builds the draft's sections the
+  // same way, then keeps every current section the draft doesn't
+  // overlap and swaps in the draft's sections for the ranges it
+  // does overlap: a draft that adds to what's there without
+  // destroying unrelated sections. Either way the draft application
+  // ends the builder session — the lock exists to keep the user from
+  // editing under the builder, not to block the builder's own apply.
   const applyBuilderDraft = () => {
     if (!builderDraft || !builderDraft.valid) return;
+    if (builderDraft.applyMode === "merge") {
+      applyBuilderDraftMerge();
+      return;
+    }
     loadDslFrom("main", builderDraft.dsl, song);
     setBuilderDraft({ ...builderDraft, applied: true });
+    endBuilderSession();
+  };
+
+  const applyBuilderDraftMerge = () => {
+    if (!builderDraft) return;
+    const warnings: string[] = [];
+    const check = checkTabText(
+      builderDraft.dsl,
+      ideFiles.map((f) => ({
+        label: fileLabel(f.text, "a strategy file"),
+        text: f.text,
+      })),
+    );
+    if (!check.ok || check.parsed.kind !== "playbook") {
+      setDslNotice(null);
+      setDslWarnings([
+        check.ok
+          ? "That draft isn't a playbook, so it couldn't be merged."
+          : check.error,
+      ]);
+      return;
+    }
+    const draftEntries = entriesFromParsedSections(
+      check.parsed,
+      song,
+      check.workspace,
+      warnings,
+    );
+    if (draftEntries.length === 0) {
+      setDslNotice(null);
+      setDslWarnings(
+        warnings.length > 0
+          ? warnings
+          : ["No sections could be merged from that draft."],
+      );
+      return;
+    }
+    // Keep the current sections the draft doesn't touch; a draft
+    // section replaces every current section it overlaps.
+    const kept = entries.filter(
+      (e) =>
+        !draftEntries.some(
+          (d) => d.startLine <= e.endLine && e.startLine <= d.endLine,
+        ),
+    );
+    const replaced = entries.length - kept.length;
+    const merged = [...kept, ...draftEntries].sort(
+      (a, b) => a.start - b.start,
+    );
+    setEntries(merged);
+    setExpandedEntryIds([]);
+    setLoadedPlaybookId(null);
+    setEditingEntryId(null);
+    setLoopRange(null);
+    setPreviewSel(false);
+    setPbError(null);
+    setMode("playbook");
+    phraseRef.current = -1;
+    setPhraseIdx(-1);
+    activeEntryRef.current = null;
+    setActiveEntryId(null);
+    setDslNotice(
+      `Merged draft “${check.parsed.name}” into the playbook — ${draftEntries.length} section${draftEntries.length === 1 ? "" : "s"} in, ${replaced} replaced, ${kept.length} untouched.`,
+    );
+    setDslWarnings(warnings);
+    setBuilderDraft({ ...builderDraft, applied: true });
+    endBuilderSession();
+    timeRef.current = 0;
+    clearStageViewport();
+    setPlaying(true);
   };
 
   // Every strategy name the workspace already registers: strategy
@@ -5589,6 +5778,14 @@ export function App() {
               ) : null}
 
               {/* sections list */}
+              {playbookLocked ? (
+                <p className="rounded-[var(--radius)] border border-[var(--accent)] px-3 py-2 font-mono text-xs text-[var(--accent)]">
+                  Builder session running — the playbook is locked while
+                  the builder works, so its draft stays true to what you
+                  have. Apply or discard the draft, or end the session,
+                  to edit the sections again.
+                </p>
+              ) : null}
               <div className="mt-4 flex flex-col gap-2">
                 {entries.length === 0 ? (
                   <p className="rounded-[var(--radius)] border border-dashed border-[var(--border)] px-4 py-6 text-sm text-[var(--dim)]">
@@ -5732,8 +5929,9 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => editEntry(entry)}
+                        disabled={playbookLocked}
                         aria-label={`Edit strategy of section ${i + 1}`}
-                        className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-1.5 font-mono text-sm"
+                        className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-1.5 font-mono text-sm disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Edit strategy
                       </button>
@@ -5753,8 +5951,9 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => removeEntry(entry.id)}
+                        disabled={playbookLocked}
                         aria-label={`Remove section ${i + 1}`}
-                        className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-1.5 font-mono text-sm text-red-500"
+                        className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-1.5 font-mono text-sm text-red-500 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         ✕
                       </button>
@@ -5775,10 +5974,11 @@ export function App() {
                             id={`entry-strategy-${i}`}
                             aria-label={`Strategy for section ${i + 1}`}
                             value="__current__"
+                            disabled={playbookLocked}
                             onChange={(e) =>
                               changeEntryStrategy(entry, e.target.value)
                             }
-                            className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm"
+                            className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                           >
                             <option value="__current__">
                               {entry.strategyName} (current)
@@ -5850,6 +6050,7 @@ export function App() {
                               aria-label={`Max lines per scene for section ${i + 1}`}
                               min={1}
                               max={12}
+                              disabled={playbookLocked}
                               value={entry.maxLinesPerScene ?? ""}
                               placeholder={String(displayLines)}
                               onChange={(e) => {
@@ -5864,18 +6065,19 @@ export function App() {
                                         ),
                                 });
                               }}
-                              className="w-20 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm"
+                              className="w-20 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                             />
                             {entry.maxLinesPerScene !== undefined ? (
                               <button
                                 type="button"
+                                disabled={playbookLocked}
                                 onClick={() =>
                                   updateEntrySettings(entry.id, {
                                     maxLinesPerScene: undefined,
                                   })
                                 }
                                 aria-label={`Reset max lines per scene for section ${i + 1} to the default`}
-                                className="rounded-[var(--radius)] border border-[var(--border)] px-2 py-1.5 font-mono text-xs"
+                                className="rounded-[var(--radius)] border border-[var(--border)] px-2 py-1.5 font-mono text-xs disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 use default
                               </button>
@@ -5901,6 +6103,7 @@ export function App() {
                               aria-label={`Word budget for section ${i + 1}`}
                               min={1}
                               max={999}
+                              disabled={playbookLocked}
                               value={entry.wordBudget ?? ""}
                               placeholder="no cap"
                               onChange={(e) => {
@@ -5915,18 +6118,19 @@ export function App() {
                                         ),
                                 });
                               }}
-                              className="w-20 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm"
+                              className="w-20 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                             />
                             {entry.wordBudget !== undefined ? (
                               <button
                                 type="button"
+                                disabled={playbookLocked}
                                 onClick={() =>
                                   updateEntrySettings(entry.id, {
                                     wordBudget: undefined,
                                   })
                                 }
                                 aria-label={`Clear the word budget for section ${i + 1}`}
-                                className="rounded-[var(--radius)] border border-[var(--border)] px-2 py-1.5 font-mono text-xs"
+                                className="rounded-[var(--radius)] border border-[var(--border)] px-2 py-1.5 font-mono text-xs disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 no cap
                               </button>
@@ -5949,6 +6153,7 @@ export function App() {
                             id={`entry-duration-${i}`}
                             aria-label={`Duration mode override for section ${i + 1}`}
                             value={entry.durationModeOverride ?? ""}
+                            disabled={playbookLocked}
                             onChange={(e) =>
                               updateEntrySettings(entry.id, {
                                 durationModeOverride:
@@ -5957,7 +6162,7 @@ export function App() {
                                     : (e.target.value as "stretch" | "fixed"),
                               })
                             }
-                            className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm"
+                            className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                           >
                             <option value="">inherit from strategy</option>
                             <option value="stretch">
@@ -5984,6 +6189,7 @@ export function App() {
                             id={`entry-layout-${i}`}
                             aria-label={`Layout for section ${i + 1}`}
                             value={entry.layout ?? ""}
+                            disabled={playbookLocked}
                             onChange={(e) =>
                               updateEntrySettings(entry.id, {
                                 layout:
@@ -5992,7 +6198,7 @@ export function App() {
                                     : (e.target.value as SectionLayout),
                               })
                             }
-                            className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm"
+                            className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                           >
                             <option value="">inherit (line)</option>
                             <option value="line">
@@ -6025,7 +6231,7 @@ export function App() {
                   <select
                     id="pb-from"
                     value={fromLine}
-                    disabled={freeLineCount === 0}
+                    disabled={freeLineCount === 0 || playbookLocked}
                     onChange={(e) => setFromLine(Number(e.target.value))}
                     className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                   >
@@ -6045,7 +6251,7 @@ export function App() {
                   <select
                     id="pb-to"
                     value={toLine}
-                    disabled={freeLineCount === 0}
+                    disabled={freeLineCount === 0 || playbookLocked}
                     onChange={(e) => setToLine(Number(e.target.value))}
                     className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                   >
@@ -6065,8 +6271,9 @@ export function App() {
                   <select
                     id="pb-source"
                     value={sourceKey}
+                    disabled={playbookLocked}
                     onChange={(e) => setSourceKey(e.target.value)}
-                    className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm"
+                    className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-sm disabled:opacity-40"
                   >
                     <option value="builder">current builder strategy</option>
                     <optgroup label="Starter presets">
@@ -6091,7 +6298,11 @@ export function App() {
                   <button
                     type="button"
                     onClick={addEntry}
-                    disabled={formConflict !== null || freeLineCount === 0}
+                    disabled={
+                      formConflict !== null ||
+                      freeLineCount === 0 ||
+                      playbookLocked
+                    }
                     className="rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 font-mono text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Add section
@@ -6099,7 +6310,8 @@ export function App() {
                   <button
                     type="button"
                     onClick={fillUnassignedPhrases}
-                    className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-2 font-mono text-sm"
+                    disabled={playbookLocked}
+                    className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-2 font-mono text-sm disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Fill unassigned phrases
                   </button>
@@ -6131,9 +6343,26 @@ export function App() {
               </h2>
               <p className="mt-1 text-sm text-[var(--dim)]">
                 Talk through the playbook for {song.title} — the builder
-                drafts it, you apply it. Applying replaces the current
-                sections.
+                drafts it, you apply it. The builder decides whether a
+                draft replaces the whole playbook or merges into it, and
+                says which before you apply. While a session is running
+                the playbook above is locked — apply or discard the
+                draft, or end the session, to edit it again.
               </p>
+              {builderSessionActive ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <p className="font-mono text-xs text-[var(--accent)]">
+                    builder session running — playbook locked
+                  </p>
+                  <button
+                    type="button"
+                    onClick={endBuilderSessionAndClear}
+                    className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-1.5 font-mono text-xs"
+                  >
+                    End session
+                  </button>
+                </div>
+              ) : null}
               {builderMsgs.length > 0 ? (
                 <div className="mt-2 max-h-64 space-y-2 overflow-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
                   {builderMsgs.map((m, i) => (
@@ -6187,6 +6416,13 @@ export function App() {
                       ? `Draft ready — valid, from ${builderDraft.model}, ${builderDraft.attempts} attempt${builderDraft.attempts === 1 ? "" : "s"}.`
                       : `Draft not valid: ${builderDraft.errors.join("; ")}`}
                   </p>
+                  {builderDraft.valid ? (
+                    <p className="mt-1 font-mono text-xs text-[var(--dim)]">
+                      {builderDraft.applyMode === "merge"
+                        ? "Applying merges: the draft's sections replace the sections they overlap, and the rest of your playbook stays."
+                        : "Applying replaces all current sections."}
+                    </p>
+                  ) : null}
                   {builderDraft.warnings.length > 0 ? (
                     <p className="mt-1 font-mono text-xs text-[var(--dim)]">
                       warnings: {builderDraft.warnings.join("; ")}
@@ -6200,6 +6436,14 @@ export function App() {
                       className="rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 font-mono text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {builderDraft.applied ? "Applied" : "Apply to playbook"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={discardBuilderDraft}
+                      disabled={builderDraft.applied}
+                      className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-2 font-mono text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Discard draft
                     </button>
                     <button
                       type="button"
@@ -6354,7 +6598,9 @@ export function App() {
                             <button
                               type="button"
                               onClick={addEntryFromSelection}
-                              disabled={selectionConflict !== null}
+                              disabled={
+                                selectionConflict !== null || playbookLocked
+                              }
                               className="rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 font-mono text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               Add section from selection
