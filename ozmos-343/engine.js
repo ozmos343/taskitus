@@ -2147,6 +2147,114 @@ mosh_smear 0.40
       }
     }
 
+    // ---- remote control (phone -> projector -> this demo) --------------
+    // a postMessage listener so a presentation page can drive this engine
+    // from a phone remote. allow-list only: named commands, no eval, no
+    // generic code. origin-checked: the presentation page on
+    // casuconsulto.click, plus localhost (your own machine, for local
+    // testing only). the projector page is the middleman — the phone never
+    // talks to this demo directly, and demo commands travel on their own
+    // channel, never mixed into the slide-state channel.
+    // commands: wallpaper [on|off|toggle], autovj [on|off|toggle],
+    //   bar [keep|hide|toggle], next (next specimen in the 271-piece
+    //   library, cycled into the stem matching its orientation),
+    //   shuffle (new random specimen in all three stems),
+    //   burst (one glitch burst), status (no action, just the state reply).
+    // every accepted command gets a best-effort reply to the sender:
+    //   {type:'demo-state', demo:'343', ok, cmd, id, wallpaper, autovj,
+    //    vjMode, bar, specimen, stems, specimenCount}
+    // the reply echoes msg.id back, so the parent can match replies to
+    // commands: a specimen swap uploads a (possibly large) texture to
+    // the GPU, which can stall the main thread for seconds, so a reply
+    // can legitimately arrive late — the parent must not mistake it for
+    // the reply to a later command.
+    var REMOTE_ORIGINS_343 = ['https://casuconsulto.click'];
+    var REMOTE_LOCALHOST_343 = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+    function remoteAllowed343(origin) {
+      if (REMOTE_ORIGINS_343.indexOf(origin) > -1) return true;
+      return REMOTE_LOCALHOST_343.test(origin || '');
+    }
+    var remoteSpecimenIdx = -1;
+    var lastRemoteSpecimen = null;
+    function remoteState343() {
+      var stems = director.stems.map(function (s) {
+        return s.current ? { filename: s.current.filename, orientation: s.current.orientation } : null;
+      });
+      return {
+        type: 'demo-state',
+        demo: '343',
+        wallpaper: document.body.classList.contains('wallpaper-mode'),
+        autovj: playlistVJ.mode === 'generative',
+        vjMode: playlistVJ.mode,
+        bar: document.body.classList.contains('keep-topbar'),
+        specimen: lastRemoteSpecimen,
+        stems: stems,
+        specimenCount: library.images ? library.images.length : 0
+      };
+    }
+    function handleRemoteCommand343(cmd, arg) {
+      switch (cmd) {
+        case 'wallpaper': {
+          var want = arg === 'on' ? true : arg === 'off' ? false : null;
+          var now = document.body.classList.contains('wallpaper-mode');
+          if (want === null) { toggleWallpaperMode(); return true; }
+          if (want !== now) toggleWallpaperMode();
+          return true;
+        }
+        case 'autovj': {
+          var nextMode = arg === 'on' ? 'generative' : arg === 'off' ? 'loop'
+            : (playlistVJ.mode === 'generative' ? 'loop' : 'generative');
+          playlistVJ.setMode(nextMode);
+          return true;
+        }
+        case 'bar': {
+          var keep = arg === 'hide' ? false : arg === 'keep' ? true : null;
+          if (keep === null) { document.body.classList.toggle('keep-topbar'); return true; }
+          document.body.classList.toggle('keep-topbar', keep);
+          return true;
+        }
+        case 'next': {
+          if (!library.images || !library.images.length) return false;
+          remoteSpecimenIdx = (remoteSpecimenIdx + 1) % library.images.length;
+          var item = library.images[remoteSpecimenIdx];
+          lastRemoteSpecimen = { filename: item.filename, orientation: item.orientation, index: remoteSpecimenIdx };
+          var stemTarget = item.orientation === 'landscape' ? 0 : (item.orientation === 'square' ? 1 : 2);
+          director.swapStem(stemTarget, null, item);
+          return true;
+        }
+        case 'shuffle':
+          director.swapStem(0, 'landscape');
+          director.swapStem(1, 'square');
+          director.swapStem(2, 'portrait');
+          return true;
+        case 'burst':
+          renderer.triggerGlitchBurst();
+          return true;
+        case 'status':
+          return true;
+        default:
+          return false;
+      }
+    }
+    window.addEventListener('message', function (ev) {
+      if (!remoteAllowed343(ev.origin)) return;
+      var msg = ev.data || {};
+      if (msg.type !== 'demo-command') return;
+      var ok = handleRemoteCommand343(msg.cmd, msg.arg);
+      // let async work (specimen image load) settle before reporting state.
+      var src = ev.source;
+      var origin = ev.origin;
+      var id = msg.id !== undefined ? msg.id : null;
+      setTimeout(function () {
+        if (!src || !src.postMessage) return;
+        var st = remoteState343();
+        st.ok = ok;
+        st.cmd = msg.cmd;
+        st.id = id;
+        try { src.postMessage(st, origin); } catch (e) { /* gone */ }
+      }, 300);
+    });
+
     // Desktop Clock in Top Bar
     const clockEl = document.getElementById('desktop-clock');
     if (clockEl) {
