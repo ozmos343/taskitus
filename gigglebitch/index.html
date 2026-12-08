@@ -6524,8 +6524,13 @@ async function builderNewImage(f) {
   await builderCreateSession();
 }
 $("btnBuilder").addEventListener("click", () => {
-  if (builderPanelEl.hidden) builderOpen();
-  else builderPanelEl.hidden = true;
+  if (builderPanelEl.hidden) {
+    builderOpen();
+    /* the builder lives in the side column: in the mobile layout
+       that column is hidden in the preview view, so opening it
+       switches to the layers view where it is visible. */
+    if (layoutKind === "mobile") applyMobileView("layers");
+  } else builderPanelEl.hidden = true;
 });
 $("btnBuilderClose").addEventListener("click", () => { builderPanelEl.hidden = true; });
 $("btnBuilderSend").addEventListener("click", builderSend);
@@ -6647,11 +6652,68 @@ function buildFxPicker() {
   }
 }
 
+/* ---------------- layout wiring (mobile / desktop) ----------------
+   applyLayout is the only writer of data-layout / data-mobile-view;
+   the CSS keys off them. the toggle persists the choice, so a
+   desktop request on a phone sticks across reloads. the menu
+   drawer closes after any action inside it, and Escape closes it. */
+let layoutKind = "desktop";
+let mobileView = "preview";
+function applyLayout(kind) {
+  layoutKind = (kind === "mobile" || kind === "desktop") ? kind : "desktop";
+  document.documentElement.dataset.layout = layoutKind;
+  const btn = $("btnLayout");
+  if (btn) {
+    btn.textContent = layoutKind === "mobile" ? "desktop" : "mobile";
+    btn.title = layoutKind === "mobile" ? "Switch to the full desktop layout" : "Switch to the phone-first mobile layout";
+    btn.setAttribute("aria-pressed", String(layoutKind === "mobile"));
+  }
+  applyMobileView(mobileView);
+}
+function applyMobileView(view) {
+  if (view !== "preview" && view !== "layers" && view !== "presets") view = "preview";
+  mobileView = view;
+  document.documentElement.dataset.mobileView = view;
+  const tabs = document.querySelectorAll("#mobileTabs button");
+  tabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mobileView === view)));
+}
+function setLayout(kind) {
+  layoutStore(localStorage, kind);
+  applyLayout(kind);
+  closeMenu();
+}
+function closeMenu() {
+  const ta = document.querySelector(".top-actions");
+  if (ta) ta.classList.remove("open");
+  const m = $("btnMenu");
+  if (m) m.setAttribute("aria-expanded", "false");
+}
+function toggleMenu() {
+  const ta = document.querySelector(".top-actions");
+  if (!ta) return;
+  const open = !ta.classList.contains("open");
+  ta.classList.toggle("open", open);
+  const m = $("btnMenu");
+  if (m) m.setAttribute("aria-expanded", String(open));
+}
+function initLayout() {
+  applyLayout(layoutInitial(localStorage, window.innerWidth));
+  $("btnLayout").addEventListener("click", () => setLayout(layoutOther(layoutKind)));
+  $("btnMenu").addEventListener("click", toggleMenu);
+  const ta = document.querySelector(".top-actions");
+  if (ta) ta.addEventListener("click", (e) => { if (e.target.closest("button")) closeMenu(); });
+  document.querySelectorAll("#mobileTabs button").forEach((b) => {
+    b.addEventListener("click", () => applyMobileView(b.dataset.mobileView));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+}
+
 /* ---------------- init ---------------- */
 buildFxPicker();
 renderPresetGrid();
 renderBlendCount(); // blend count from the local table until the registry lands
 loadApiData();
+initLayout(); // mobile / desktop kind: stored choice, else auto-detect
 initAuth(); // optional sign-in; the engine and the restore don't wait on it
 restoreIdeState().then((restored) => {
   if (restored) return;
