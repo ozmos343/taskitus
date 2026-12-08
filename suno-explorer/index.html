@@ -239,7 +239,7 @@ header{position:relative}
     <span class="glyphs" aria-hidden="true">0 1 Æ &amp; { } ? Ø ß £ <span class="g">0 1</span> <span class="m">Æ &amp;</span> <span class="c">{ ? }</span></span>
     <h1><span class="banded" data-text="SUNO">SUNO</span> <span class="ht-fade">EXPLORER</span></h1>
     <p class="lede">Every track in <strong>ozmos</strong>’s Suno library — the AI music platform where he writes the lyrics and style prompts and directs the takes — cross-linked to the lyric sheets he wrote in Drive and the videos he posted to YouTube. That means the 590 tracks he published <em>and</em> the 2,291 he never posted: “unpublished” on Suno only means unlisted, and every one of them still opens and plays from its link here. Deathcore collides with big-band jazz, phonk, plunderphonics and chopped-and-screwed hip-hop; almost nothing here sits in one genre for long. Search the whole catalog, compare alternate takes, read the original lyric sheets and style prompts, and listen on Suno or YouTube.</p>
-    <p class="small" style="margin-top:12px">no javascript? <a href="/tracks/">browse all 2,464 tracks — plain index</a> · every track also has its own static page.</p>
+    <p class="small" style="margin-top:12px">no javascript? <a href="/tracks/">browse all 2,465 tracks — plain index</a> · every track also has its own static page.</p>
     <div class="kpis" aria-label="Catalog totals">
       <div class="kpi"><b>2,881</b><span>tracks in the full catalog</span></div>
       <div class="kpi"><b>194.2 hrs</b><span>of audio, published + unpublished</span></div>
@@ -362,7 +362,7 @@ header{position:relative}
 
   <footer>
     <p>Most-duplicated titles: <span id="dupLine">—</span></p>
-    <p style="margin-top:6px">Snapshot taken November 22, 2026, from ozmos's Suno library (tracks created February 24 – November 16, 2026); lyric-sheet links and YouTube matches cross-checked against the full library database built November 17–19, 2026. This page lists the whole library — published and unpublished alike. Unpublished tracks were never posted to his public profile, but Suno still serves them to anyone holding the link, and every entry here links to the live track, where it can be played in full. Direct audio/video files follow Suno’s predictable CDN pattern (<code>cdn1.suno.ai/{id}.mp3</code> / <code>.mp4</code>) from each track’s detail view. Published tracks also carry a local copy on Drive, which plays right in the track’s detail view with no Suno app needed.</p>
+    <p style="margin-top:6px">Snapshot taken November 22, 2026, from ozmos's Suno library (tracks created February 24 – November 16, 2026); lyric-sheet links and YouTube matches cross-checked against the full library database built November 17–19, 2026. This page lists the whole library — published and unpublished alike. Unpublished tracks were never posted to his public profile, but Suno still serves them to anyone holding the link, and every entry here links to the live track, where it can be played in full. Direct audio/video files follow Suno’s predictable CDN pattern (<code>cdn1.suno.ai/{id}.mp3</code> / <code>.mp4</code>) from each track’s detail view. Published tracks also carry a local audio copy, which plays right in the track’s detail view with no Suno app needed.</p>
   </footer>
 </div>
 
@@ -381,9 +381,7 @@ function initials(t){var w=String(t||'?').replace(/[^a-zA-Z0-9 ]/g,' ').trim().s
 function originLabel(o){return {'cover':'Cover','remaster':'Remaster','extension':'Extension','upload':'Upload'}[o]||'Plain generation'}
 function ytUrl(id){return 'https://www.youtube.com/watch?v='+id}
 function ytFor(id){return ytBySuno[id]||[]}
-function drivePreviewUrl(fid){return 'https://drive.google.com/file/d/'+fid+'/preview'}
-function driveFileUrl(fid){return 'https://drive.google.com/file/d/'+fid+'/view'}
-function driveLink(t){return t.drive_audio?'<a href="'+esc(driveFileUrl(t.drive_audio))+'" target="_blank" rel="noopener">Drive ↗</a>':''}
+function audioLink(t){return t.audio_url?'<a href="'+esc(t.audio_url)+'" target="_blank" rel="noopener">Audio ↗</a>':''}
 
 /* month chart for the full catalog (Feb–Nov 2026) */
 (function(){
@@ -486,7 +484,7 @@ function dateRange(g){
 function takeRow(t,i){
   var ytLinks=ytFor(t.id).map(function(v){return '<a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener" style="color:var(--yt)">▶ YouTube</a>'}).join('');
   return '<div class="take"><div><strong>Take '+(i+1)+'</strong>'+(t.liked?' ♥ liked':'')+(t.visibility!=='public'?' · unpublished':'')+' · '+esc(fmtDate(t.created_at))+' · '+esc(t.model||'no model')+' · '+fmtDur(t.duration)+'<br><span class="tid">Clip ID <code>'+esc(t.id)+'</code></span></div>'
-    +'<div class="take-links"><a href="'+esc(t.song_url)+'" target="_blank" rel="noopener">Suno ↗</a>'+ytLinks+'<a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp3" target="_blank" rel="noopener">MP3</a><a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp4" target="_blank" rel="noopener">MP4</a>'+driveLink(t)+'<button data-song="'+esc(t.id)+'">Details</button></div></div>';
+    +'<div class="take-links"><a href="'+esc(t.song_url)+'" target="_blank" rel="noopener">Suno ↗</a>'+ytLinks+'<a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp3" target="_blank" rel="noopener">MP3</a><a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp4" target="_blank" rel="noopener">MP4</a>'+audioLink(t)+'<button data-song="'+esc(t.id)+'">Details</button></div></div>';
 }
 function renderSongs(){
   var flat=filteredSongs();
@@ -567,7 +565,7 @@ function openSong(id){
   var takesHtml='';
   if(sibs.length>1){
     takesHtml='<h3 style="margin-top:16px">All takes with this title ('+sibs.length+')</h3><div class="takes" style="border:1px solid var(--line);border-radius:8px;margin-top:6px">'+sibs.map(function(t,i){
-      return '<div class="take"><div><strong>Take '+(i+1)+'</strong>'+(t.id===s.id?' · <em>viewing</em>':'')+(t.liked?' ♥ liked':'')+(t.visibility!=='public'?' · unpublished':'')+' · '+esc(fmtDate(t.created_at))+' · '+esc(t.model||'no model')+' · '+fmtDur(t.duration)+'<br><span class="tid">Clip ID <code>'+esc(t.id)+'</code></span></div><div class="take-links"><a href="'+esc(t.song_url)+'" target="_blank" rel="noopener">Suno ↗</a>'+ytFor(t.id).map(function(v){return '<a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener" style="color:var(--yt)">▶ YouTube</a>'}).join('')+'<a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp3" target="_blank" rel="noopener">MP3</a><a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp4" target="_blank" rel="noopener">MP4</a>'+driveLink(t)+(t.id===s.id?'':'<button data-song="'+esc(t.id)+'">Details</button>')+'</div></div>';
+      return '<div class="take"><div><strong>Take '+(i+1)+'</strong>'+(t.id===s.id?' · <em>viewing</em>':'')+(t.liked?' ♥ liked':'')+(t.visibility!=='public'?' · unpublished':'')+' · '+esc(fmtDate(t.created_at))+' · '+esc(t.model||'no model')+' · '+fmtDur(t.duration)+'<br><span class="tid">Clip ID <code>'+esc(t.id)+'</code></span></div><div class="take-links"><a href="'+esc(t.song_url)+'" target="_blank" rel="noopener">Suno ↗</a>'+ytFor(t.id).map(function(v){return '<a href="'+esc(ytUrl(v.yt_id))+'" target="_blank" rel="noopener" style="color:var(--yt)">▶ YouTube</a>'}).join('')+'<a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp3" target="_blank" rel="noopener">MP3</a><a href="https://cdn1.suno.ai/'+esc(t.id)+'.mp4" target="_blank" rel="noopener">MP4</a>'+audioLink(t)+(t.id===s.id?'':'<button data-song="'+esc(t.id)+'">Details</button>')+'</div></div>';
     }).join('')+'</div>';
   }
   $('dlgBody').innerHTML='<button class="closebtn" onclick="document.getElementById(\'dlg\').close()">Close ✕</button>'
@@ -575,7 +573,7 @@ function openSong(id){
     +'<h2 style="padding-right:90px">'+esc(s.title||'(untitled)')+(s.liked?' ♥':'')+'</h2>'
     +'<p class="small muted">'+esc(fmtDate(s.created_at))+' · '+fmtDur(s.duration)+(s.visibility==='public'?' · published':' · unpublished — never posted publicly; this link is the way in')+'</p>'
     +'<dl class="kv"><dt>Model</dt><dd>'+esc(s.model||'—')+'</dd><dt>Origin</dt><dd>'+esc(originLabel(s.origin))+'</dd><dt>Visibility</dt><dd>'+(s.visibility==='public'?'Published on Suno':'Unpublished — opens with the direct link')+'</dd><dt>Status</dt><dd>'+esc(s.status||'—')+'</dd><dt>Clip ID</dt><dd><code>'+esc(s.id)+'</code></dd><dt>Same title</dt><dd>'+sibs.length+' clip'+(sibs.length>1?'s':'')+' share this title</dd></dl>'
-    +(s.drive_audio?'<h3 style="margin-top:16px">Listen</h3><iframe src="'+esc(drivePreviewUrl(s.drive_audio))+'" style="width:100%;height:90px;border:0" allow="autoplay" title="Listen: '+esc(s.title||'track')+'"></iframe><p class="small muted" style="margin-top:4px">Local copy — plays here with no Suno app. <a href="'+esc(driveFileUrl(s.drive_audio))+'" target="_blank" rel="noopener">Open the file on Drive ↗</a>'+(s.drive_video?' · <a href="'+esc(driveFileUrl(s.drive_video))+'" target="_blank" rel="noopener">Video copy on Drive ↗</a>':'')+'</p>':'')
+    +(s.audio_url?'<h3 style="margin-top:16px">Listen</h3><audio controls preload="metadata" src="'+esc(s.audio_url)+'" style="width:100%">Your browser does not support the audio element.</audio><p class="small muted" style="margin-top:4px">Local copy — plays here with no Suno app. <a href="'+esc(s.audio_url)+'" download>Download the mp3 ↗</a></p>':'')
     +(s.origin==='cover'?'<p class="small muted" style="margin-top:12px">Suno tags this clip as a cover but never returns which source clip it was made from — no source clip id or reference audio id exists anywhere in the retrieved metadata.</p>':'')
     +(s.style?'<h3 style="margin-top:16px">Style prompt</h3><pre>'+esc(s.style)+'</pre>':'')
     +(s.lyrics?'<h3 style="margin-top:16px">Lyrics</h3><pre>'+esc(s.lyrics)+'</pre>':'')
@@ -583,7 +581,7 @@ function openSong(id){
     +matchHtml
     +ytHtml
     +'<div class="actions"><a href="'+esc(s.song_url)+'" target="_blank" rel="noopener">Open on Suno ↗</a>'
-    +(s.drive_audio?'<a class="secondary" href="'+esc(driveFileUrl(s.drive_audio))+'" target="_blank" rel="noopener">Listen copy on Drive ↗</a>':'')
+    +(s.audio_url?'<a class="secondary" href="'+esc(s.audio_url)+'" target="_blank" rel="noopener">Listen (mp3) ↗</a>':'')
     +(yts.length?'<a href="'+esc(ytUrl(yts[0].yt_id))+'" target="_blank" rel="noopener" style="background:var(--yt);color:#fff">▶ Watch on YouTube ↗</a>':'')
     +'<a class="secondary" href="https://cdn1.suno.ai/'+esc(s.id)+'.mp4" target="_blank" rel="noopener">Lyric video (.mp4) ↗</a>'
     +'<a class="secondary" href="https://cdn1.suno.ai/'+esc(s.id)+'.mp3" target="_blank" rel="noopener">Audio (.mp3) ↗</a></div>';

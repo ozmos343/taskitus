@@ -281,6 +281,19 @@
         color: var(--ink-2);
         font-size: 14.5px;
       }
+      /* search results: excerpt under the item meta (server-side search) */
+      .item .x {
+        display: block;
+        font-size: 13px;
+        color: var(--ink-2);
+        line-height: 1.45;
+        margin-top: 4px;
+      }
+      .search-note {
+        padding: 14px 20px 4px;
+        font-size: 13px;
+        color: var(--ink-3);
+      }
 
       /* ---------- reader ---------- */
       main.reader { padding: 28px 32px 64px; min-width: 0; }

@@ -10,7 +10,8 @@ Also inserts a plain-HTML link to /tracks/ into index.html (nothing else changed
 
 Track pages mirror the JS detail view (openSong in index.html) field for field:
 title, cover, date/duration/visibility, model/origin/status/clip-id/same-title,
-Drive preview iframe + Drive file/video links, cover note, style prompt, lyrics,
+native audio player + download link (EC2 audio.casuconsulto.click, oz Dec 8
+2026 — Drive links removed), cover note, style prompt, lyrics,
 all same-title takes (oldest first, each linking to its own static page),
 linked Drive lyric sheet summary, YouTube matches, Suno/MP3/MP4 action links.
 No content is altered: all text is copied verbatim from data.json, HTML-escaped.
@@ -41,12 +42,6 @@ def fmt_date(iso):
 ORIGIN = {'cover': 'Cover', 'remaster': 'Remaster', 'extension': 'Extension', 'upload': 'Upload'}
 def origin_label(o):
     return ORIGIN.get(o, 'Plain generation')
-
-def drive_preview(fid):
-    return f'https://drive.google.com/file/d/{fid}/preview'
-
-def drive_file(fid):
-    return f'https://drive.google.com/file/d/{fid}/view'
 
 def yt_url(yid):
     return f'https://www.youtube.com/watch?v={yid}'
@@ -146,15 +141,11 @@ def track_page(s, sibs, matches, lyrics_by_id, yt_by_suno):
         f"<dt>Status</dt><dd>{esc(s.get('status') or '\u2014')}</dd>"
         f"<dt>Clip ID</dt><dd><code>{esc(s['id'])}</code></dd>"
         f"<dt>Same title</dt><dd>{len(sibs)} clip{'s' if len(sibs) != 1 else ''} share this title</dd></dl>")
-    if s.get('drive_audio'):
+    if s.get('audio_url'):
         h.append('<h3>Listen</h3>')
-        h.append(f"<iframe src=\"{esc(drive_preview(s['drive_audio']))}\" style=\"width:100%;height:90px;border:0\" allow=\"autoplay\" title=\"Listen: {esc(t)}\"></iframe>")
-        p = (f"<p class=\"small muted\" style=\"margin-top:4px\">Local copy \u2014 plays here with no Suno app. "
-             f"<a href=\"{esc(drive_file(s['drive_audio']))}\" target=\"_blank\" rel=\"noopener\">Open the file on Drive \u2197</a>")
-        if s.get('drive_video'):
-            p += f" \u00b7 <a href=\"{esc(drive_file(s['drive_video']))}\" target=\"_blank\" rel=\"noopener\">Video copy on Drive \u2197</a>"
-        p += '</p>'
-        h.append(p)
+        h.append(f"<audio controls preload=\"metadata\" src=\"{esc(s['audio_url'])}\" style=\"width:100%\">Your browser does not support the audio element.</audio>")
+        h.append(f"<p class=\"small muted\" style=\"margin-top:4px\">Local copy \u2014 plays here with no Suno app. "
+                 f"<a href=\"{esc(s['audio_url'])}\" download>Download the mp3 \u2197</a></p>")
     if s.get('origin') == 'cover':
         h.append('<p class="small muted" style="margin-top:12px">Suno tags this clip as a cover but never returns which source clip it was made from \u2014 no source clip id or reference audio id exists anywhere in the retrieved metadata.</p>')
     if s.get('style'):
@@ -169,8 +160,8 @@ def track_page(s, sibs, matches, lyrics_by_id, yt_by_suno):
             links += [f"<a href=\"{esc(yt_url(v['yt_id']))}\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--pink)\">\u25b6 YouTube</a>" for v in yts]
             links.append(f"<a href=\"https://cdn1.suno.ai/{esc(sib['id'])}.mp3\" target=\"_blank\" rel=\"noopener\">MP3</a>")
             links.append(f"<a href=\"https://cdn1.suno.ai/{esc(sib['id'])}.mp4\" target=\"_blank\" rel=\"noopener\">MP4</a>")
-            if sib.get('drive_audio'):
-                links.append(f"<a href=\"{esc(drive_file(sib['drive_audio']))}\" target=\"_blank\" rel=\"noopener\">Drive \u2197</a>")
+            if sib.get('audio_url'):
+                links.append(f"<a href=\"{esc(sib['audio_url'])}\" target=\"_blank\" rel=\"noopener\">Audio \u2197</a>")
             if sib['id'] != s['id']:
                 links.append(f"<a href=\"/tracks/{esc(sib['id'])}.html\">Details \u2192</a>")
             h.append('<div class="take"><div><strong>Take %d</strong>%s%s%s \u00b7 %s \u00b7 %s \u00b7 %s<br>'
@@ -205,8 +196,8 @@ def track_page(s, sibs, matches, lyrics_by_id, yt_by_suno):
         for v in yts:
             h.append(f"<p class=\"small\"><span style=\"color:var(--pink)\">\u25b6</span> <a href=\"{esc(yt_url(v['yt_id']))}\" target=\"_blank\" rel=\"noopener\">{esc(v['yt_title'])} \u2197</a> <span class=\"muted\">({fmt_dur(v['yt_duration'])} video)</span></p>")
     actions = [f"<a href=\"{esc(s['song_url'])}\" target=\"_blank\" rel=\"noopener\">Open on Suno \u2197</a>"]
-    if s.get('drive_audio'):
-        actions.append(f"<a href=\"{esc(drive_file(s['drive_audio']))}\" target=\"_blank\" rel=\"noopener\">Listen copy on Drive \u2197</a>")
+    if s.get('audio_url'):
+        actions.append(f"<a href=\"{esc(s['audio_url'])}\" target=\"_blank\" rel=\"noopener\">Listen (mp3) \u2197</a>")
     if yts:
         actions.append(f"<a href=\"{esc(yt_url(yts[0]['yt_id']))}\" target=\"_blank\" rel=\"noopener\" style=\"background:var(--pink);color:#fff\">\u25b6 Watch on YouTube \u2197</a>")
     actions.append(f"<a href=\"https://cdn1.suno.ai/{esc(s['id'])}.mp4\" target=\"_blank\" rel=\"noopener\">Lyric video (.mp4) \u2197</a>")
@@ -242,12 +233,12 @@ def main():
 
     outdir = os.path.join(SRC, 'tracks')
     os.makedirs(outdir, exist_ok=True)
-    n_drive = n_lyr = 0
+    n_audio = n_lyr = 0
     for s in songs:
         with open(os.path.join(outdir, s['id'] + '.html'), 'w') as f:
             f.write(track_page(s, by_title[(s.get('title') or '').lower()], matches, lyrics_by_id, yt_by_suno))
-        if s.get('drive_audio'):
-            n_drive += 1
+        if s.get('audio_url'):
+            n_audio += 1
         if s.get('lyrics'):
             n_lyr += 1
 
@@ -260,15 +251,15 @@ def main():
     letters = sorted(groups, key=lambda c: (c == '#', c))
     h = ['<h1>All tracks</h1>',
          f"<p class=\"lede\">{len(songs):,} tracks in the full catalog \u2014 {sum(1 for s in songs if s.get('visibility') == 'public')} published, "
-         f"{n_drive} with a Drive listen copy, {len(yt_by_suno)} on YouTube. Every row is a plain link to that track\u2019s own static page.</p>",
+         f"{n_audio} with an audio copy, {len(yt_by_suno)} on YouTube. Every row is a plain link to that track\u2019s own static page.</p>",
          '<p class="alpha">' + ' '.join(f"<a href=\"#{esc(ch.lower())}\">{esc(ch)}</a>" for ch in letters) + '</p>']
     for ch in letters:
         h.append(f"<h2 id=\"{esc(ch.lower())}\">{esc(ch)} \u2014 {len(groups[ch])}</h2><ul class=\"tracks\">")
         for s in groups[ch]:
             meta = [fmt_date(s.get('created_at')), fmt_dur(s.get('duration')), s.get('model') or 'no model',
                     'published' if s.get('visibility') == 'public' else 'unpublished']
-            if s.get('drive_audio'):
-                meta.append('\u25b6 drive')
+            if s.get('audio_url'):
+                meta.append('\u25b6 audio')
             if s['id'] in yt_by_suno:
                 meta.append('\u25b6 youtube')
             h.append(f"<li><a href=\"/tracks/{esc(s['id'])}.html\">{esc(s.get('title') or '(untitled)')}</a> "
@@ -300,7 +291,7 @@ def main():
         with open(INDEX, 'w') as f:
             f.write(idx2)
 
-    print(f"tracks: {len(songs)} pages, {n_drive} with drive audio, {n_lyr} with lyrics")
+    print(f"tracks: {len(songs)} pages, {n_audio} with audio, {n_lyr} with lyrics")
     print(f"index groups: {len(letters)} letters, total links {sum(len(v) for v in groups.values())}")
 
 if __name__ == '__main__':

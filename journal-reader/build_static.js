@@ -1,16 +1,25 @@
 // build_static.js — journal-reader
 // Static (no-JS) build for https://journal.casuconsulto.click
 //
-// The reader is a single self-contained index.html: the 47 merged entries
+// The reader is a single self-contained index.html: the 46 merged entries
 // (from 54 corpus files — see the dedup plan below)
-// live embedded as JS data (ENTRIES) and are rendered client-side into an
+// live embedded as JS data and are rendered client-side into an
 // empty nav + an empty reader pane. Dumb clients (links/w3m, JS off)
 // therefore saw nothing. This script regenerates the site as real pages:
 //
-//   index.html              — list of all 47 entries, plain <a href> links,
-//                             first entry rendered in the reader pane
+//   index.html              — list of all 46 entries, plain <a href> links,
+//                             first entry rendered in the reader pane.
+//                             METADATA ONLY: the ENTRIES literal holds
+//                             slug/title/source/dates/words/mins/scans —
+//                             no bodies, no telemetry, no meta (oz, Dec 5,
+//                             2026: no-replication rule). Full-text search
+//                             is server-side (/api/search, KV index).
 //   entries/<slug>.html     — one real page per entry, full redacted text in
-//                             static HTML (redaction bars as <span class>)
+//                             static HTML (redaction bars as <span class>),
+//                             plus a metadata-only list for prev/next and a
+//                             single ENTRY payload carrying ONLY that entry's
+//                             text/meta/telemetry (for the JS re-render).
+//                             No other entry's body appears anywhere.
 
 // Sources of truth, in order:
 //  1. ~/workspace/journal-public/ — the redacted corpus. Every entry's text,
@@ -22,15 +31,27 @@
 //     google-doc / scan-transcription source type. Multi-file entries are
 //     merged per DEDUP below; the merged text is verified against the
 //     corpus parts, not against any single file.
-//  2. The template index.html's ENTRIES literal — the reader-authored fields
-//     the corpus does not carry: display titles, date/day labels, scan
-//     lists, and two hand-written one-line telemetry notes (see
-//     TELEMETRY_OVERRIDES). The literal is left byte-identical when nothing
-//     changed; it is only re-serialized when entries are added/changed.
+//  2. The template index.html's ENTRIES literal — METADATA ONLY since the
+//     Dec 5, 2026 no-replication rebuild: slug, title, source, dateISO,
+//     dateLabel, dayLabel, words, mins (reading time), scans, showScans.
+//     The reader-authored fields the corpus does not carry are the display
+//     titles, date/day labels, scan lists, and two hand-written one-line
+//     telemetry notes (see TELEMETRY_OVERRIDES). The literal is left
+//     byte-identical when nothing changed; it is only re-serialized when
+//     entries are added/changed. Each entry page additionally carries a
+//     single ENTRY payload (that entry only: text/meta/telemetry), injected
+//     by this build; the index carries ENTRY = null.
 //  3. New entries (in the corpus but not yet in ENTRIES) are built from the
 //     corpus with a derived title and an empty scan list, and LOUDLY listed
 //     for human review — titles especially are editorial (the header line in
-//     a .txt is often not the display title).
+//     a .txt is often not the display title). Their metadata must also be
+//     appended to the ENTRIES literal in index.html by hand (the build
+//     warns, it does not write the literal).
+//  4. search-source.json — written by this build next to index.html
+//     (NOT deployed: it is build-only input for populate-search.js):
+//     [{slug, title, text}] for every merged entry, corpus-verified.
+//     Regenerated on every build; populate-search.js tokenizes it into
+//     the KV inverted index under journal:search:<term>.
 //
 // Rules:
 //  - Content byte-identical: the static reader HTML is assembled exactly as
@@ -305,6 +326,9 @@ const SCANS_BY_FILE = {
 const NAME_LIST = ['Steve', 'Derrick', 'Derek', 'Tracy', 'Donna', 'Sabrina', 'Sab', 'Nik', 'Kayos', 'Pamela', 'Arza', 'Taylor', 'Gerald', 'Emily', 'Hannah', 'Trisha', 'Breyana', 'Matthew', 'Dan', 'Megan', 'Sky', 'Joe', 'Jordan', 'EJ', 'Samuel'];
 const BAR = '██████';
 function wordCount(text) { return text.split(/\s+/).filter(Boolean).length; }
+// reading time, minutes: 200 wpm, minimum 1. Shown in the list and the
+// reader meta, and carried in the metadata literal as `mins`.
+function readMins(words) { return Math.max(1, Math.ceil(words / 200)); }
 function stripContinuationHeader(text, slug, file) {
   const lines = text.split('\n');
   // continuation files usually repeat their header with "(continued)" or
@@ -514,6 +538,7 @@ function buildExpected() {
         dateLabel: labels.dateLabel,
         dayLabel: labels.dayLabel,
         words: wordCount(parsed.text),
+        mins: readMins(wordCount(parsed.text)),
         scans: SCANS_BY_FILE[slug] === undefined ? fail('no scans listed for ' + slug) : SCANS_BY_FILE[slug].slice(),
         ...(parsed.telemetry ? { telemetry: parsed.telemetry } : TELEMETRY_OVERRIDES[slug] ? { telemetry: TELEMETRY_OVERRIDES[slug] } : {}),
         ...(parsed.meta ? { meta: parsed.meta } : {}),
@@ -533,6 +558,7 @@ function buildExpected() {
         dateLabel: labels.dateLabel,
         dayLabel: labels.dayLabel,
         words: wordCount(parsed.text),
+        mins: readMins(wordCount(parsed.text)),
         scans: [],
         ...(parsed.telemetry ? { telemetry: parsed.telemetry } : TELEMETRY_OVERRIDES[slug] ? { telemetry: TELEMETRY_OVERRIDES[slug] } : {}),
         ...(parsed.meta ? { meta: parsed.meta } : {}),
@@ -542,7 +568,8 @@ function buildExpected() {
       });
       newSlugs.push(slug);
       warn('new entry ' + slug + ': title derived as ' + JSON.stringify(deriveTitle(header)) +
-        ' — check it; scans empty, telemetry ' + (parsed.telemetry ? 'parsed' : 'absent'));
+        ' — check it; scans empty, telemetry ' + (parsed.telemetry ? 'parsed' : 'absent') +
+        ' — append its metadata to the ENTRIES literal in index.html');
     }
   }
   JOIN_SPECS.forEach((spec, specIdx) => {
@@ -593,6 +620,7 @@ function buildExpected() {
       dateLabel: labels.dateLabel,
       dayLabel: labels.dayLabel,
       words: wordCount(text),
+      mins: readMins(wordCount(text)),
       scans,
       ...(telemetry ? { telemetry } : TELEMETRY_OVERRIDES[spec.slug] ? { telemetry: TELEMETRY_OVERRIDES[spec.slug] } : {}),
       ...(meta ? { meta } : {}),
@@ -612,22 +640,23 @@ function rawHeader(file) {
   return raw.split('\n').find((l) => l.trim() !== '') || '';
 }
 const merged = buildExpected();
-// verify the deployed literal against the corpus-built entries
+// verify the deployed literal against the corpus-built entries. The
+// template literal is METADATA ONLY (no-replication rule, Dec 5 2026):
+// entry bodies, telemetry and meta live in the corpus-built ENTRY payload
+// each page gets, and in the static HTML — both verified against the corpus
+// by checkPage() below, which round-trips the rendered text. Here the
+// literal's metadata fields are checked, and any body key in the literal
+// fails the build outright.
+for (const e of ENTRIES) {
+  if ('text' in e || 'telemetry' in e || 'meta' in e) {
+    fail(e.slug + ': ENTRIES literal carries a body key (text/telemetry/meta) — metadata only');
+  }
+}
 for (const e of merged) {
   const existing = bySlug[e.slug];
   if (!existing) continue; // new entry: already warned above
-  if (existing.text !== e.text) fail(e.slug + ': corpus text != deployed entry text');
-  if (JSON.stringify(existing.meta || null) !== JSON.stringify(e.meta || null)) {
-    fail(e.slug + ': corpus meta != deployed meta\n  corpus: ' + JSON.stringify(e.meta) + '\n  deployed: ' + JSON.stringify(existing.meta));
-  }
-  const wantTele = e.telemetry !== undefined ? e.telemetry : (TELEMETRY_OVERRIDES[e.slug] || null);
-  if (wantTele !== (existing.telemetry || null)) {
-    fail(e.slug + ': corpus telemetry != deployed telemetry\n  corpus: ' + JSON.stringify(wantTele) + '\n  deployed: ' + JSON.stringify(existing.telemetry));
-  }
-  if (e.telemetry === undefined && existing.telemetry && !TELEMETRY_OVERRIDES[e.slug]) {
-    fail(e.slug + ': deployed telemetry has no corpus source and no override');
-  }
   if (existing.words !== e.words) fail(e.slug + ': deployed words ' + existing.words + ' != body words ' + e.words);
+  if (existing.mins !== e.mins) fail(e.slug + ': deployed mins ' + existing.mins + ' != reading time ' + e.mins);
   if (existing.source !== e.source) fail(e.slug + ': deployed source != corpus source');
   if (JSON.stringify(existing.scans) !== JSON.stringify(e.scans)) {
     fail(e.slug + ': deployed scans != corpus scans\n  corpus: ' + JSON.stringify(e.scans) + '\n  deployed: ' + JSON.stringify(existing.scans));
@@ -710,6 +739,14 @@ if (newSlugs.length === 0) {
   for (const s of gridChecks) if (!template.includes(s)) fail('stats grid is stale: missing ' + JSON.stringify(s));
 }
 
+// search-source.json: build-only input for populate-search.js (NOT
+// deployed — the deploy set is index.html + assets/ + entries/ + scans/ +
+// api/ + .vercel/ only). Corpus-verified {slug, title, text} per entry;
+// regenerated on every build, so the KV index can be re-populated after
+// any rebuild with: node populate-search.js (KV env vars required).
+fs.writeFileSync(path.join(DIR, 'search-source.json'),
+  JSON.stringify(merged.map((e) => ({ slug: e.slug, title: e.title, text: e.text }))));
+
 // ================= static HTML, replicating renderList()/renderReader() =================
 function listHtml(currentSlug, base) {
   let html = '';
@@ -728,7 +765,7 @@ function listHtml(currentSlug, base) {
     html += '<a class="item' + (currentSlug === e.slug ? ' active' : '') + '" data-slug="' + esc(e.slug) +
       '" href="' + base + 'entries/' + e.slug + '.html">' +
       '<span class="t">' + esc(e.title) + '</span>' +
-      '<span class="m">' + srcBadge + scanBadge + '<span>' + e.words + ' words</span></span>' +
+      '<span class="m">' + srcBadge + scanBadge + '<span>' + e.words + ' words</span><span>' + e.mins + ' min read</span></span>' +
       '</a>';
   }
   return html;
@@ -747,6 +784,7 @@ function readerHtml(e, base) {
     '<span class="badge' + (e.source === 'scan' ? ' scan-src' : '') + '">' + (e.source === 'scan' ? 'scan transcription' : 'google doc') + '</span>' +
     '<span>Entry ' + (i + 1) + ' of ' + merged.length + '</span>' +
     '<span>' + e.words + ' words</span>' +
+    '<span>' + e.mins + ' min read</span>' +
     (hasScans ? '<span>' + e.scans.length + (e.scans.length === 1 ? ' scan page' : ' scan pages') + '</span>' : '<span>no scan for this entry</span>') +
     '</div>';
   html += '</div>';
@@ -844,6 +882,19 @@ for (const e of merged) {
     '<title>' + esc(e.title) + ' — Journal Reader</title>', 'title ' + e.slug);
   page = replaceOnce(page, '<body data-view="list">',
     '<body data-view="entry">', 'body ' + e.slug);
+  // ENTRY payload: this entry ONLY (text/meta/telemetry for the JS
+  // re-render). No other entry's body may appear on this page — the
+  // verification section below counts "text": occurrences per page.
+  const payload = {
+    slug: e.slug, title: e.title, source: e.source,
+    dateISO: e.dateISO, dateLabel: e.dateLabel, dayLabel: e.dayLabel,
+    words: e.words, mins: e.mins, scans: e.scans, showScans: e.showScans,
+  };
+  if (e.telemetry !== undefined) payload.telemetry = e.telemetry;
+  if (e.meta !== undefined) payload.meta = e.meta;
+  payload.text = e.text;
+  page = replaceOnce(page, 'var ENTRY = null;',
+    'var ENTRY = ' + JSON.stringify(payload) + ';', 'ENTRY ' + e.slug);
   // JS-on load: open this entry in place instead of the default first entry.
   const origInit = template.slice(initStart, initEnd);
   const newInit = '/* ---------- init ---------- */\n' +
@@ -957,6 +1008,20 @@ function checkPage(file, entry, base) {
 }
 checkPage(path.join(DIR, 'index.html'), merged[0], '');
 for (const e of merged) checkPage(path.join(DIR, 'entries', e.slug + '.html'), e, '../');
+// no-replication guards (oz, Dec 5 2026): the index must carry no body at
+// all; each entry page must carry exactly one body — its own ENTRY payload.
+// ("text": appears only as the ENTRY payload's key; the static HTML holds
+// the entry text as markup, never as a JSON key.)
+const countTextKeys = (file) => (fs.readFileSync(file, 'utf8').match(/"text":/g) || []).length;
+if (countTextKeys(path.join(DIR, 'index.html')) !== 0) fail('index.html carries an entry body ("text": key present)');
+for (const e of merged) {
+  const f = path.join(DIR, 'entries', e.slug + '.html');
+  if (countTextKeys(f) !== 1) fail(f + ': expected exactly 1 entry body, found ' + countTextKeys(f));
+  const html = fs.readFileSync(f, 'utf8');
+  if (!html.includes('var ENTRY = {"slug":' + JSON.stringify(e.slug))) {
+    fail(f + ': ENTRY payload is not this entry');
+  }
+}
 // index links every entry
 const idxHtml = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
 for (const e of merged) {
