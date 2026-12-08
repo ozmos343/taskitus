@@ -2,6 +2,11 @@
 <html lang="en">
   <head>
 <script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<!-- layout bootstrap: mirrors layoutInitial() in the main script so
+     the first paint is already the right layout (mobile on a phone,
+     desktop otherwise) — the main script re-applies the same value
+     on init. the stored choice in gigglebitch.layout.v1 wins. -->
+<script>(function(){var l=null;try{l=window.localStorage.getItem("gigglebitch.layout.v1");}catch(e){}if(l!=="mobile"&&l!=="desktop")l=window.innerWidth<=820?"mobile":"desktop";document.documentElement.setAttribute("data-layout",l);document.documentElement.setAttribute("data-mobile-view","preview");})();</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -222,6 +227,45 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
 #builderStatus{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); margin-top:.4rem; }
 #builderStatus:empty{ display:none; }
 #builderTurns{ font-size:.78rem; color:var(--ink-dim); font-family:var(--font-mono); }
+/* ---- mobile layout (Dec 7, 2026): the kinesys pattern, vanilla ----
+   data-layout="mobile" is a phone-first interface: a compact top
+   bar, the preview first, and one view at a time — the header
+   actions behind the ☰ drawer, layers and presets behind the tabs
+   in the header's second row. data-layout="desktop" is the full
+   interface exactly as before: the menu button and the tabs are
+   display:none there, so nothing about the desktop page changes.
+   the kind is set before first paint by the head bootstrap
+   (mirroring layoutInitial) and by applyLayout afterwards; the
+   choice persists in localStorage under gigglebitch.layout.v1. */
+#btnMenu, #mobileTabs{ display:none; }
+html[data-layout="mobile"] .layout{ grid-template-columns:minmax(0, 1fr); padding:.7rem; }
+html[data-layout="mobile"] .topbar{ gap:.45rem .6rem; padding:.55rem .7rem; }
+html[data-layout="mobile"] .topbar button{ white-space:nowrap; }
+html[data-layout="mobile"] .brand{ font-size:1.15rem; }
+html[data-layout="mobile"] #btnMenu{ display:inline-block; order:2; }
+html[data-layout="mobile"] #btnLayout{ order:3; }
+html[data-layout="mobile"] #btnAccount{ order:4; }
+html[data-layout="mobile"] #mobileTabs{ display:flex; order:5; flex-basis:100%; gap:.45rem; }
+html[data-layout="mobile"] #mobileTabs button{ flex:1; }
+html[data-layout="mobile"] .top-actions{ display:none; order:6; flex-basis:100%; flex-direction:column; align-items:stretch; }
+html[data-layout="mobile"] .top-actions.open{ display:flex; }
+html[data-layout="mobile"] .top-actions button{ text-align:left; }
+/* one view at a time. preview shows the stage column (stage +
+   transport + the .glitch text); layers shows the layer stack and
+   the builder; presets shows the example + session preset lists. */
+html[data-layout="mobile"][data-mobile-view="preview"] .side-col{ display:none; }
+html[data-layout="mobile"][data-mobile-view="layers"] .stage-col,
+html[data-layout="mobile"][data-mobile-view="layers"] #presetsPanel,
+html[data-layout="mobile"][data-mobile-view="layers"] #sessionPanel{ display:none; }
+html[data-layout="mobile"][data-mobile-view="presets"] .stage-col,
+html[data-layout="mobile"][data-mobile-view="presets"] #layersPanel,
+html[data-layout="mobile"][data-mobile-view="presets"] #builderPanel{ display:none; }
+/* the account panel sits outside the main columns, so it stays
+   reachable in every view — full-width on a phone. */
+html[data-layout="mobile"] .auth-panel{ margin:.5rem; max-width:none; }
+/* the layer param grid is tight at 390px: narrower label and
+   value columns leave room for the slider. */
+html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-template-columns:5.2rem 1fr 4rem; }
 </style>
   </head>
   <body>
@@ -243,10 +287,20 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
         <button id="btnDemo" type="button">Demo image</button>
         <button id="btnExport" type="button" class="primary">Export PNG</button>
         <button id="btnBuilder" type="button" title="Preset builder — tell it what you want and it builds the preset with you, one preview at a time">Preset builder</button>
-        <button id="btnAccount" type="button" title="sign in — optional; the engine works logged out">sign in</button>
         <input id="fileImage" type="file" accept="image/*" hidden />
         <input id="filePreset" type="file" accept=".glitch,.txt,text/plain" hidden />
       </div>
+      <!-- layout toggle + sign in sit outside .top-actions so they
+           stay in the compact top bar in the mobile layout, where
+           .top-actions hides behind the ☰ drawer. -->
+      <button id="btnLayout" type="button" aria-pressed="false" title="Switch to the phone-first mobile layout">mobile</button>
+      <button id="btnAccount" type="button" title="sign in — optional; the engine works logged out">sign in</button>
+      <button id="btnMenu" type="button" aria-label="Open the actions menu" aria-expanded="false">☰</button>
+      <nav id="mobileTabs" aria-label="Mobile views">
+        <button type="button" data-mobile-view="preview" aria-pressed="true">preview</button>
+        <button type="button" data-mobile-view="layers" aria-pressed="false">layers</button>
+        <button type="button" data-mobile-view="presets" aria-pressed="false">presets</button>
+      </nav>
     </header>
 
     <section id="authPanel" class="auth-panel" hidden aria-label="account">
@@ -382,7 +436,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
           </div>
         </section>
 
-        <section class="panel" style="margin-top:0" aria-label="Layer stack">
+        <section class="panel" id="layersPanel" style="margin-top:0" aria-label="Layer stack">
           <div class="panel-head">
             <h2>Layers</h2>
             <span class="spacer"></span>
@@ -404,7 +458,7 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
           </div>
         </section>
 
-        <section class="panel" aria-label="Example presets">
+        <section class="panel" id="presetsPanel" aria-label="Example presets">
           <div class="panel-head"><h2>Example presets</h2><span class="spacer"></span><a href="/presets/">plain pages</a></div>
           <div class="panel-body">
             <p class="hint">Every preset here is just a stack of the layers above. Load one and it unpacks into the stack — pull it apart, steal the steps you like, make it yours.</p>
