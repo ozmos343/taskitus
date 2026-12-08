@@ -933,6 +933,30 @@ export function App() {
 
   // -- playbook state --------------------------------------------------------
   const [songId, setSongId] = useState<string>(SONGS[0]!.id);
+  // My songs (the build-time catalog) are hidden by default: the
+  // playground is public, and the catalog is oz's own songs. One
+  // reveal control shows them; the choice persists in localStorage so
+  // it only needs one tap. ?job= uploads are never hidden — they arrive
+  // by direct link and sit ahead of the catalog either way.
+  const [mySongsRevealed, setMySongsRevealed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem("kinesys:show-my-songs") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleMySongs = (next: boolean) => {
+    setMySongsRevealed(next);
+    try {
+      window.localStorage.setItem(
+        "kinesys:show-my-songs",
+        next ? "1" : "0",
+      );
+    } catch {
+      // Private mode and the like: the reveal just doesn't persist.
+    }
+  };
   // Songs loaded at runtime from the kinesys service (?job=<id>): a
   // fresh upload's timings, not part of the build-time catalog. They
   // sit ahead of the catalog in lookup and in the picker.
@@ -1036,6 +1060,23 @@ export function App() {
     () => allSongs.find((s) => s.id === songId) ?? allSongs[0]!,
     [songId, allSongs],
   );
+
+  // What the song picker lists: ?job= uploads always, plus the catalog
+  // only once my songs are revealed. The song on stage is always listed
+  // too, so hiding the catalog mid-compose never strands it with no
+  // matching picker option.
+  const pickerSongs = useMemo<Song[]>(() => {
+    const list = [...extraSongs];
+    if (mySongsRevealed) {
+      list.push(...SONGS);
+    } else if (
+      song &&
+      !extraSongs.some((s) => s.id === song.id)
+    ) {
+      list.push(song);
+    }
+    return list;
+  }, [extraSongs, mySongsRevealed, song]);
 
   // A window of the current phrase (up to 6 lines around the sung line),
   // used only when the display amount is set to "phrase" — a whole verse
@@ -5219,13 +5260,21 @@ export function App() {
                   onChange={(e) => changeSong(e.target.value)}
                   className="min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-sm"
                 >
-                  {allSongs.map((s) => (
+                  {pickerSongs.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.title} — {fmtClock(s.duration)} · {s.lines.length} lines
                       {s.serviceJobId ? " · upload" : ""}
                     </option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  onClick={() => toggleMySongs(!mySongsRevealed)}
+                  aria-pressed={mySongsRevealed}
+                  className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-2 font-mono text-sm"
+                >
+                  {mySongsRevealed ? "hide my songs" : "show my songs"}
+                </button>
                 {song.youtubeId ? (
                   <a
                     href={`https://www.youtube.com/watch?v=${song.youtubeId}`}
@@ -5237,6 +5286,12 @@ export function App() {
                   </a>
                 ) : null}
               </div>
+              {!mySongsRevealed ? (
+                <p className="mt-1 text-xs text-[var(--dim)]">
+                  my songs are hidden from the default view — reveal them
+                  to pick one of oz&apos;s songs to compose for.
+                </p>
+              ) : null}
               {jobSongState === "loading" ? (
                 <p className="mt-2 font-mono text-xs text-[var(--accent)]">
                   loading your upload — lining up the lyrics…
