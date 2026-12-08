@@ -1,0 +1,65 @@
+/* iop open mic deck — casuconsulto.click/iop. system fonts only, no google fonts. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: #050505; color: #f2f2f2;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+body { overflow: hidden; }
+a { color: #2ee6ff; }
+
+/* ---------- display mode ---------- */
+#stage { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.slide { flex: 1; min-height: 0; display: none; flex-direction: column; justify-content: center;
+  padding: 4vh 5vw; overflow: auto; }
+.slide.active { display: flex; }
+.slide h1 { font-size: clamp(2rem, 6vw, 4.5rem); line-height: 1.05; margin: 0 0 2vh; font-weight: 800; }
+.slide h2 { font-size: clamp(1.6rem, 4vw, 3rem); line-height: 1.1; margin: 0 0 2vh; font-weight: 800; }
+.slide p, .slide li { font-size: clamp(1.1rem, 2.2vw, 1.7rem); line-height: 1.45; }
+.slide ul { margin: 0; padding-left: 1.2em; }
+.slide li { margin-bottom: 0.6em; }
+.kicker { color: #39ff6a; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  font-size: clamp(.8rem, 1.4vw, 1.05rem); margin-bottom: 1.5vh; }
+.accent-pink { color: #ff4fd8; }
+.accent-cyan { color: #2ee6ff; }
+.accent-green { color: #39ff6a; }
+.say { margin-top: 3vh; padding-top: 2vh; border-top: 1px solid #333; color: #aaa;
+  font-size: clamp(.95rem, 1.6vw, 1.25rem); }
+.say b { color: #39ff6a; }
+.big { font-size: clamp(1.4rem, 3vw, 2.4rem); line-height: 1.4; }
+.map { columns: 2; column-gap: 3vw; font-size: clamp(1rem, 1.9vw, 1.5rem); line-height: 1.5; }
+.map span { display: block; break-inside: avoid; }
+.demo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.demo iframe { flex: 1; width: 100%; min-height: 0; border: 2px solid #222; background: #111; }
+.demo-title { font-size: clamp(1.4rem, 3vw, 2.4rem); font-weight: 800; margin-bottom: 1vh; }
+.fallback { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2vh; text-align: center; border: 2px dashed #333; padding: 3vh; }
+.fallback.show { display: flex; }
+.open-live { display: inline-block; padding: 1.2vh 2.5vw; background: #39ff6a; color: #050505;
+  font-weight: 800; text-decoration: none; border-radius: 6px; font-size: clamp(1rem, 2vw, 1.4rem); }
+
+#bar { display: flex; align-items: center; gap: 1vw; padding: 1.2vh 2vw; background: #0d0d0d;
+  border-top: 1px solid #222; font-size: 1rem; }
+#bar button { background: #1c1c1c; color: #f2f2f2; border: 1px solid #444; border-radius: 6px;
+  padding: .7em 1.2em; font-size: 1rem; cursor: pointer; }
+#bar button:hover { border-color: #39ff6a; }
+#counter { margin-left: auto; color: #aaa; white-space: nowrap; }
+#modeToggle { color: #2ee6ff; border-color: #2ee6ff; }
+body.remote-mode #stage { display: none; }
+
+/* ---------- remote mode ---------- */
+#remote { display: none; min-height: 100vh; padding: 3vh 4vw 5vh; background: #050505; }
+body.remote-mode #remote { display: block; }
+body.remote-mode { overflow: auto; }
+#remote h1 { font-size: 1.4rem; margin: 0 0 .5vh; }
+#remote .now { font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 800; line-height: 1.2; margin: 1vh 0; }
+#remote .say { font-size: 1.1rem; }
+#remote .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; margin: 2.5vh 0; }
+#remote .pad button { min-height: 18vh; font-size: clamp(1.6rem, 7vw, 2.6rem); font-weight: 800;
+  border-radius: 12px; border: none; cursor: pointer; }
+#prevBtn { background: #1c1c1c; color: #f2f2f2; }
+#nextBtn { background: #39ff6a; color: #050505; }
+#remote .jump { display: grid; gap: .8vh; margin-top: 2vh; }
+#remote .jump button { text-align: left; background: #141414; color: #f2f2f2; border: 1px solid #333;
+  border-radius: 8px; padding: 1.2em 1em; font-size: 1.05rem; cursor: pointer; }
+#remote .jump button.current { border-color: #39ff6a; color: #39ff6a; }
+#remote .mode-link { display: inline-block; margin-top: 2vh; color: #2ee6ff; background: none;
+  border: 1px solid #2ee6ff; border-radius: 6px; padding: .8em 1.2em; font-size: 1rem; cursor: pointer; }
+#remote .status { color: #888; font-size: .95rem; margin-top: 1.5vh; }
