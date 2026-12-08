@@ -28,6 +28,16 @@ export interface Song {
   playlist: string | null;
   duration: number;
   lines: SongLine[];
+  // Runtime songs from the kinesys service (a job loaded with
+  // ?job=<id>): the audio lives on the service, not YouTube, and
+  // the timings may be the originals or the WhisperX-refined ones.
+  // Catalog songs (the build-time snapshot) carry none of these.
+  audioUrl?: string | null;
+  serviceJobId?: string | null;
+  timingsKind?: "original" | "aligned";
+  refinedAvailable?: boolean;
+  // WhisperX guard count, when the timings are the refined ones.
+  guardedWords?: number | null;
 }
 
 export const SONGS: Song[] = [
