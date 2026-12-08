@@ -640,6 +640,186 @@ class WebTrackerApp {
     window.addEventListener('beforeunload', () => {
       this.saveToStorage();
     });
+
+    this.setupRemoteControl();
+  }
+
+  // ---- remote control (phone -> projector -> this demo) --------------
+  // A postMessage listener so a presentation page can drive this tracker
+  // from a phone remote. Allow-list only: named commands, no eval, no
+  // generic code. Origin-checked: the presentation page on
+  // casuconsulto.click, plus localhost (your own machine, for local
+  // testing only). The projector page is the middleman — the phone never
+  // talks to this demo directly, and demo commands travel on their own
+  // channel, never mixed into the slide-state channel.
+  // Commands (message: {type:'demo-command', cmd, arg}):
+  //   load <arg> — load a song from the chiptune library. arg is, in
+  //     order: a library id (e.g. 'xm-138'), an exact file name
+  //     (e.g. 'CORE - Power ISO 3.1kg.xm'), an exact title
+  //     (case-insensitive, e.g. 'dead feelings'), or 'demo' for the
+  //     bundled demo song. The id is the reliable one.
+  //   play — start playback of the loaded song (resumes if paused).
+  //   stop — true stop: halts playback and returns to line 0.
+  //   pause — halt playback, keeping the current position.
+  //   status — no action, just the state reply.
+  // Every accepted command gets a best-effort reply to the sender:
+  //   {type:'demo-state', demo:'trackist', ok, cmd, state, track,
+  //    position} — state is 'playing' | 'paused' | 'stopped' | 'idle'.
+  // Note: AudioContext.resume() needs a user gesture somewhere on the
+  // projector page first (browser autoplay rules) — a remote play before
+  // anyone has interacted with the page may leave the context suspended
+  // and the song silent, and the reply will honestly say so (ok:false,
+  // state:'stopped' with a suspended context). Once playback has started
+  // once, remote play/pause/stop work.
+  setupRemoteControl() {
+    const REMOTE_ORIGINS = ['https://casuconsulto.click'];
+    const REMOTE_LOCALHOST = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+    const remoteAllowed = (origin) => {
+      if (REMOTE_ORIGINS.indexOf(origin) > -1) return true;
+      return REMOTE_LOCALHOST.test(origin || '');
+    };
+
+    const remoteState = () => {
+      const g = this.song && this.song.global;
+      const track = this._remoteTrack || (g ? {
+        title: g.songName || 'Untitled',
+        artist: g.artist || 'Unknown',
+        name: null,
+        id: null
+      } : null);
+      let state = 'idle';
+      if (this.song) {
+        if (this.audio.isPlaying) state = 'playing';
+        else if (this.audio.currentLineIndex > 0) state = 'paused';
+        else state = 'stopped';
+      }
+      return {
+        type: 'demo-state',
+        demo: 'trackist',
+        state,
+        track,
+        position: {
+          sequenceIndex: this.audio.currentSeqIndex,
+          lineIndex: this.audio.currentLineIndex,
+          contextState: this.audio.ctx ? this.audio.ctx.state : 'no-context'
+        }
+      };
+    };
+
+    const resolveLibraryItem = (arg) => {
+      const lib = Array.isArray(this.vfsLibrary) ? this.vfsLibrary : [];
+      const needle = String(arg).trim();
+      // 1. exact library id, e.g. 'xm-138'
+      let item = lib.find(f => f.id === needle);
+      if (item) return item;
+      // 2. exact file name, e.g. 'CORE - Power ISO 3.1kg.xm'
+      item = lib.find(f => f.name === needle);
+      if (item) return item;
+      // 3. exact title, case-insensitive, e.g. 'dead feelings'
+      const lower = needle.toLowerCase();
+      item = lib.find(f => (f.title || '').toLowerCase() === lower);
+      if (item) return item;
+      // 4. first title containing the text, case-insensitive
+      item = lib.find(f => (f.title || '').toLowerCase().includes(lower));
+      if (item) return item;
+      return null;
+    };
+
+    const remoteLoad = async (arg) => {
+      if (!arg) return false;
+      if (String(arg).trim().toLowerCase() === 'demo') {
+        try {
+          const res = await fetch('./demo.xrns');
+          if (!res.ok) return false;
+          const buf = await res.arrayBuffer();
+          this.audio.stop();
+          await this.loadXrnsData(new Uint8Array(buf), 'DemoSong - Sunjammer - I Understand Now.xrns');
+          this._remoteTrack = { id: 'demo', title: 'I Understand Now', artist: 'Sunjammer', name: 'DemoSong - Sunjammer - I Understand Now.xrns' };
+          return true;
+        } catch (e) {
+          console.warn('Remote load demo song failed:', e);
+          return false;
+        }
+      }
+      try {
+        if (!this.vfsLibrary) await this.loadVfsTree(false);
+        const item = resolveLibraryItem(arg);
+        if (!item) return false;
+        const fetchUrl = item.url || ('chiptunes/' + (item.subpath || item.name));
+        const resp = await fetch(fetchUrl);
+        if (!resp.ok) return false;
+        const buf = await resp.arrayBuffer();
+        // Select it in the UI first, exactly as a user clicking the
+        // library entry would, then load it the same way the UI does.
+        this.selectVfsItem({ ...item, source: 'library' });
+        this.audio.stop();
+        await this.loadXrnsData(new Uint8Array(buf), item.name);
+        this._remoteTrack = {
+          id: item.id || null,
+          title: item.title || item.name,
+          artist: item.artist || 'Unknown',
+          name: item.name
+        };
+        return true;
+      } catch (e) {
+        console.warn('Remote load failed:', e);
+        return false;
+      }
+    };
+
+    const handleRemoteCommand = async (cmd, arg) => {
+      switch (cmd) {
+        case 'load':
+          return await remoteLoad(arg);
+        case 'play': {
+          if (!this.song) return false;
+          if (this.audio.isPlaying) return true;
+          // play() awaits ctx.resume(), which never resolves while the
+          // context is suspended waiting for a user gesture — so race it
+          // against a timeout, or a remote play before anyone has touched
+          // the projector page would hang the command (and its reply)
+          // forever instead of reporting the block honestly.
+          await Promise.race([
+            this.audio.play(),
+            new Promise(r => setTimeout(r, 3000))
+          ]);
+          // Honest check: if the context is still suspended (no user
+          // gesture yet on the projector page), nothing is actually
+          // sounding even though play() ran.
+          if (this.audio.ctx && this.audio.ctx.state === 'suspended') return false;
+          return this.audio.isPlaying;
+        }
+        case 'stop':
+          this.audio.stop();
+          this.highlightPlayingLine(this.cursor.lineIdx);
+          this.updatePosIndicator(this.currentSeqIdx, this.currentPatIdx, this.cursor.lineIdx);
+          return true;
+        case 'pause':
+          this.audio.pause();
+          return true;
+        case 'status':
+          return true;
+        default:
+          return false;
+      }
+    };
+
+    window.addEventListener('message', async (ev) => {
+      if (!remoteAllowed(ev.origin)) return;
+      const msg = ev.data || {};
+      if (msg.type !== 'demo-command') return;
+      const ok = await handleRemoteCommand(msg.cmd, msg.arg);
+      // Let play()/stop() settle before reporting state.
+      const src = ev.source;
+      const origin = ev.origin;
+      setTimeout(() => {
+        if (!src || !src.postMessage) return;
+        const st = remoteState();
+        st.ok = ok;
+        st.cmd = msg.cmd;
+        try { src.postMessage(st, origin); } catch (e) { /* gone */ }
+      }, 250);
+    });
   }
 
   toggleEditMode() {
