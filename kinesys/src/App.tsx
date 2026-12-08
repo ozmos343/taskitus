@@ -120,6 +120,27 @@ interface PlaybookEntry {
   layout?: SectionLayout;
 }
 
+// One message in the builder chat (POST /builder/chat on the
+// service). The client keeps the history; the endpoint stays
+// stateless, so the full history goes out on every turn.
+interface BuilderChatMsg {
+  role: "user" | "assistant";
+  content: string;
+}
+
+// The latest draft the builder returned: the DSL text, its
+// validation verdict, and whether it has been applied to the
+// playbook yet.
+interface BuilderDraft {
+  dsl: string;
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  model: string;
+  attempts: number;
+  applied: boolean;
+}
+
 // One strategy file open in the DSL studio beside the main file. The
 // main file itself isn't an IdeFile: it stays bound to whatever is
 // loaded on the stage (its text is the dslDraft / currentDsl pair).
@@ -964,6 +985,19 @@ export function App() {
   const [entries, setEntries] = useState<PlaybookEntry[]>([]);
   const [playbookName, setPlaybookName] = useState("Untitled playbook");
   const [loadedPlaybookId, setLoadedPlaybookId] = useState<number | null>(null);
+  // -- builder chat ----------------------------------------------------------
+  // The conversational builder (POST /builder/chat on the service):
+  // the user describes a vibe, the service drafts a full playbook
+  // for the song on stage, and Apply loads it onto the stage. The
+  // client keeps the history; the endpoint stays stateless. Applying
+  // replaces the current sections — same as pressing Load on a DSL
+  // file — so the panel says so.
+  const [builderMsgs, setBuilderMsgs] = useState<BuilderChatMsg[]>([]);
+  const [builderInput, setBuilderInput] = useState("");
+  const [builderBusy, setBuilderBusy] = useState(false);
+  const [builderError, setBuilderError] = useState<string | null>(null);
+  const [builderDraft, setBuilderDraft] = useState<BuilderDraft | null>(null);
+  const [builderDraftOpen, setBuilderDraftOpen] = useState(false);
   const [pbError, setPbError] = useState<string | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [phraseIdx, setPhraseIdx] = useState(-1);
@@ -4213,10 +4247,27 @@ export function App() {
   // strategy file in a tab. `use`s resolve against the whole
   // workspace — the file's own blocks plus every other open file —
   // before the saved store and the system library.
-  const loadDslFrom = (tabId: string) => {
+  const loadDslFrom = (
+    tabId: string,
+    textOverride?: string,
+    songOverride?: Song | null,
+  ) => {
     let check: DslCheck;
     if (tabId === "main") {
-      check = dslCheck;
+      // A builder draft (or any explicit text) compiles from the
+      // given text instead of the editor's draft — same check, same
+      // load, so a draft goes through the exact path pressing Load
+      // would take.
+      check =
+        textOverride !== undefined
+          ? checkTabText(
+              textOverride,
+              ideFiles.map((f) => ({
+                label: fileLabel(f.text, "a strategy file"),
+                text: f.text,
+              })),
+            )
+          : dslCheck;
     } else {
       const file = ideFiles.find((f) => f.id === tabId);
       if (!file) return;
@@ -4249,7 +4300,10 @@ export function App() {
         `Loaded strategy “${parsed.name}” onto the stage — ${parsed.spec.moves.length} moves, ${parsed.spec.directives.length} directives, ${parsed.spec.groups.length} groups.`,
       );
     } else {
-      const target = findSongForDsl(parsed.songName);
+      // A builder draft applies to the song it was written for, which
+      // may be a ?job= upload the catalog lookup can't see — the
+      // caller passes it in, and the lookup is the fallback.
+      const target = songOverride ?? findSongForDsl(parsed.songName);
       if (!target) {
         setDslNotice(null);
         setDslWarnings([
@@ -4360,6 +4414,116 @@ export function App() {
 
   /** Compiles the file in the active IDE tab. */
   const loadDsl = () => loadDslFrom(activeIdeTab);
+
+  // -- builder chat: send + apply ------------------------------------------
+  // Sends the message plus the song context to POST /builder/chat.
+  // A ?job= upload goes by job id (the service looks the lyrics and
+  // pace up from its own job data); a catalog song goes inline
+  // (lyrics + per-line pace, computed here from the timed lines —
+  // never raw word timestamps). The history rides along every time;
+  // the endpoint stays stateless.
+  const sendBuilderMessage = async () => {
+    const text = builderInput.trim();
+    if (!text || builderBusy) return;
+    const nextMsgs: BuilderChatMsg[] = [
+      ...builderMsgs,
+      { role: "user", content: text },
+    ];
+    setBuilderMsgs(nextMsgs);
+    setBuilderInput("");
+    setBuilderBusy(true);
+    setBuilderError(null);
+    try {
+      const body: Record<string, unknown> = {
+        messages: nextMsgs.slice(-20),
+      };
+      if (song.serviceJobId) {
+        body.job_id = song.serviceJobId;
+      } else {
+        body.song = {
+          id: song.id,
+          title: song.title,
+          lines: song.lines.map((l, i) => {
+            const duration = Math.max(l.end - l.start, 0.05);
+            const words =
+              l.words?.length ??
+              l.text.split(/\s+/).filter(Boolean).length;
+            return {
+              n: i + 1,
+              text: l.text,
+              start: l.start,
+              end: l.end,
+              duration_s: Math.round(duration * 100) / 100,
+              words,
+              wps: Math.round((words / duration) * 100) / 100,
+            };
+          }),
+        };
+      }
+      const res = await fetch(`${serviceBase()}/builder/chat`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      let data: {
+        reply?: string;
+        draft_dsl?: string;
+        valid?: boolean;
+        errors?: string[];
+        warnings?: string[];
+        model?: string;
+        attempts?: number;
+        detail?: string;
+      };
+      try {
+        data = (await res.json()) as typeof data;
+      } catch {
+        throw new Error(`builder error: ${res.status} ${res.statusText}`);
+      }
+      if (!res.ok) {
+        throw new Error(
+          typeof data.detail === "string"
+            ? data.detail
+            : `builder error: ${res.status}`,
+        );
+      }
+      setBuilderMsgs([
+        ...nextMsgs,
+        { role: "assistant", content: data.reply ?? "here's a draft." },
+      ]);
+      if (data.draft_dsl) {
+        setBuilderDraft({
+          dsl: data.draft_dsl,
+          valid: !!data.valid,
+          errors: data.errors ?? [],
+          warnings: data.warnings ?? [],
+          model: data.model ?? "",
+          attempts: data.attempts ?? 0,
+          applied: false,
+        });
+        setBuilderDraftOpen(false);
+      } else {
+        setBuilderDraft(null);
+      }
+    } catch (e) {
+      setBuilderError(
+        e instanceof Error
+          ? e.message
+          : "the builder couldn't be reached — try again in a bit.",
+      );
+    } finally {
+      setBuilderBusy(false);
+    }
+  };
+
+  // Loads the latest draft onto the stage through the exact path
+  // pressing Load would take — same parse, same use resolution,
+  // same section conflicts. Replaces the current sections.
+  const applyBuilderDraft = () => {
+    if (!builderDraft || !builderDraft.valid) return;
+    loadDslFrom("main", builderDraft.dsl, song);
+    setBuilderDraft({ ...builderDraft, applied: true });
+  };
 
   // Every strategy name the workspace already registers: strategy
   // blocks defined in any open file plus every name a `use`
@@ -5958,6 +6122,99 @@ export function App() {
                 <p role="alert" className="mt-2 text-sm text-red-500">
                   {pbError}
                 </p>
+              ) : null}
+            </section>
+
+            <section aria-label="Builder chat" className="mt-6">
+              <h2 className="font-mono text-xs tracking-widest text-[var(--dim)] uppercase">
+                Builder — describe the vibe, get a playbook
+              </h2>
+              <p className="mt-1 text-sm text-[var(--dim)]">
+                Talk through the playbook for {song.title} — the builder
+                drafts it, you apply it. Applying replaces the current
+                sections.
+              </p>
+              {builderMsgs.length > 0 ? (
+                <div className="mt-2 max-h-64 space-y-2 overflow-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+                  {builderMsgs.map((m, i) => (
+                    <div key={i} className="font-mono text-sm">
+                      <span className="text-[var(--dim)]">
+                        {m.role === "user" ? "you" : "builder"}:{" "}
+                      </span>
+                      <span className="whitespace-pre-wrap break-words">
+                        {m.content}
+                      </span>
+                    </div>
+                  ))}
+                  {builderBusy ? (
+                    <div className="font-mono text-sm text-[var(--dim)]">
+                      builder: thinking…
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="text"
+                  value={builderInput}
+                  onChange={(e) => setBuilderInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") sendBuilderMessage();
+                  }}
+                  placeholder="e.g. slow fade for the opening, slam the last line"
+                  aria-label="Message the builder"
+                  disabled={builderBusy}
+                  className="min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm disabled:opacity-40"
+                />
+                <button
+                  type="button"
+                  onClick={sendBuilderMessage}
+                  disabled={builderBusy || builderInput.trim() === ""}
+                  className="rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 font-mono text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {builderBusy ? "Thinking…" : "Send"}
+                </button>
+              </div>
+              {builderError ? (
+                <p role="alert" className="mt-2 text-sm text-red-500">
+                  {builderError}
+                </p>
+              ) : null}
+              {builderDraft ? (
+                <div className="mt-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+                  <p className="font-mono text-sm">
+                    {builderDraft.valid
+                      ? `Draft ready — valid, from ${builderDraft.model}, ${builderDraft.attempts} attempt${builderDraft.attempts === 1 ? "" : "s"}.`
+                      : `Draft not valid: ${builderDraft.errors.join("; ")}`}
+                  </p>
+                  {builderDraft.warnings.length > 0 ? (
+                    <p className="mt-1 font-mono text-xs text-[var(--dim)]">
+                      warnings: {builderDraft.warnings.join("; ")}
+                    </p>
+                  ) : null}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={applyBuilderDraft}
+                      disabled={!builderDraft.valid || builderDraft.applied}
+                      className="rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 font-mono text-sm font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {builderDraft.applied ? "Applied" : "Apply to playbook"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBuilderDraftOpen((o) => !o)}
+                      className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-2 font-mono text-sm"
+                    >
+                      {builderDraftOpen ? "Hide the DSL" : "Show the DSL"}
+                    </button>
+                  </div>
+                  {builderDraftOpen ? (
+                    <pre className="mt-2 max-h-64 overflow-auto rounded-[var(--radius)] bg-[var(--bg)] px-3 py-2 font-mono text-xs whitespace-pre-wrap break-words">
+                      {builderDraft.dsl}
+                    </pre>
+                  ) : null}
+                </div>
               ) : null}
             </section>
 
