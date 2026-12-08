@@ -330,9 +330,28 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
         <div class="auth-row" id="authOauth"></div>
         <p class="auth-note" id="authOauthNote" hidden></p>
         <p class="auth-note" id="authWebauthnNote" hidden></p>
+        <div class="auth-row">
+          <label for="authEmail">email</label>
+          <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="auth-row">
+          <label for="authPassword">password</label>
+          <input id="authPassword" type="password" placeholder="at least 8 characters" autocomplete="current-password" />
+        </div>
+        <div class="auth-row">
+          <button id="btnAuthEmailRegister" type="button">create account with email</button>
+          <button id="btnAuthEmailLogin" type="button">sign in with email</button>
+        </div>
+        <div id="authEmailVerify" hidden>
+          <p class="auth-note">check your email — a verification link is on its way. it expires in about a day, and the account stays unusable until you click it.</p>
+          <div class="auth-row">
+            <button id="btnAuthEmailResend" type="button">resend the verification email</button>
+          </div>
+        </div>
       </div>
       <div id="authAccount" hidden>
         <p class="auth-note">signed in as <b id="authHandleNow"></b></p>
+        <p class="auth-note" id="authEmailNow" hidden></p>
         <div class="auth-row">
           <label for="authNewHandle">new handle</label>
           <input id="authNewHandle" type="text" placeholder="new handle" autocomplete="off" maxlength="64" />
@@ -2651,6 +2670,13 @@ function authHandleValid(handle) {
   const h = handle.trim();
   return h.length >= 1 && h.length <= 64 && !/\s/.test(h);
 }
+function authEmailValid(email) {
+  if (typeof email !== "string") return false;
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim().toLowerCase());
+}
+function authPasswordValid(password) {
+  return typeof password === "string" && password.length >= 8;
+}
 function authProviderName(p) {
   if (p && typeof p === "object") return p.provider || p.name || "";
   return typeof p === "string" ? p : "";
@@ -2846,6 +2872,51 @@ async function authPasskeyLogin() {
   authStatus("");
   toast("signed in as " + (account ? account.handle : "you"));
 }
+async function authEmailRegister() {
+  const handle = ($("authHandle").value || "").trim();
+  const email = ($("authEmail").value || "").trim();
+  const password = $("authPassword").value || "";
+  if (!authHandleValid(handle)) { authStatus("pick a handle first — letters, numbers, _ and -, no spaces."); return; }
+  if (!authEmailValid(email)) { authStatus("that doesn't look like an email address."); return; }
+  if (!authPasswordValid(password)) { authStatus("password needs at least 8 characters."); return; }
+  authStatus("creating your account…");
+  const r = await authFetch("/auth/register", { method: "POST", body: { handle: handle, email: email, password: password } });
+  if (!r.ok) { authStatus("couldn't create the account: " + r.error); return; }
+  $("authEmailVerify").hidden = false;
+  authStatus("account created — check your email for the verification link.");
+}
+async function authEmailLogin() {
+  const email = ($("authEmail").value || "").trim();
+  const password = $("authPassword").value || "";
+  if (!authEmailValid(email)) { authStatus("that doesn't look like an email address."); return; }
+  if (!password) { authStatus("enter your password."); return; }
+  authStatus("signing in…");
+  const r = await authFetch("/auth/login/email", { method: "POST", body: { email: email, password: password } });
+  if (!r.ok) {
+    if (r.status === 403) $("authEmailVerify").hidden = false;
+    authStatus("couldn't sign in: " + r.error); return;
+  }
+  authSignedIn(r.data && r.data.account, r.data && r.data.session_token, true);
+  authStatus("");
+  toast("signed in as " + (r.data && r.data.account ? r.data.account.handle : "you"));
+}
+async function authEmailVerify(token) {
+  authStatus("verifying…");
+  const r = await authFetch("/auth/verify", { method: "POST", body: { token: token } });
+  if (!r.ok) { authStatus("couldn't verify: " + r.error); return false; }
+  authSignedIn(r.data && r.data.account, r.data && r.data.session_token, true);
+  authStatus("");
+  toast("email verified — signed in as " + (r.data && r.data.account ? r.data.account.handle : "you"));
+  return true;
+}
+async function authEmailResend() {
+  const email = ($("authEmail").value || "").trim();
+  if (!authEmailValid(email)) { authStatus("enter the email you signed up with first."); return; }
+  authStatus("sending a fresh link…");
+  const r = await authFetch("/auth/verify/resend", { method: "POST", body: { email: email } });
+  if (!r.ok) { authStatus("couldn't resend: " + r.error); return; }
+  authStatus("fresh link sent — check your email.");
+}
 async function authPasskeyAdd() {
   if (!auth.account) return;
   if (!authWebAuthnAvailable()) { authStatus("passkeys need a secure context with an authenticator — this browser can't do them here."); return; }
@@ -3009,6 +3080,11 @@ function renderAuth() {
   $("authSignin").hidden = signedIn;
   $("authAccount").hidden = !signedIn;
   if (signedIn) $("authHandleNow").textContent = auth.account.handle;
+  const emailNow = $("authEmailNow");
+  if (signedIn && auth.me && auth.me.email) {
+    emailNow.hidden = false;
+    emailNow.textContent = "email: " + auth.me.email;
+  } else emailNow.hidden = true;
   $("authMerge").hidden = !auth.pendingMerge;
   if (!signedIn && !authWebAuthnAvailable()) {
     const note = $("authWebauthnNote");
@@ -3031,11 +3107,12 @@ async function initAuth() {
   try { params = new URLSearchParams(location.search); } catch (e) {}
   const code = params ? params.get("auth_code") : null;
   const merge = params ? params.get("merge_token") : null;
-  if (code || merge) {
+  const verify = params ? params.get("verify") : null;
+  if (code || merge || verify) {
     /* strip the one-time codes from the url, keeping the rest (?api= …). */
     try {
       const q = new URLSearchParams(location.search);
-      q.delete("auth_code"); q.delete("merge_token");
+      q.delete("auth_code"); q.delete("merge_token"); q.delete("verify");
       const qs = q.toString();
       history.replaceState(null, "", location.pathname + (qs ? ("?" + qs) : "") + location.hash);
     } catch (e) {}
@@ -3046,6 +3123,10 @@ async function initAuth() {
   }
   if (code) {
     if (await authExchangeCode(code)) authTogglePanel(false);
+    else authTogglePanel(true);
+  }
+  if (verify) {
+    if (await authEmailVerify(verify)) authTogglePanel(false);
     else authTogglePanel(true);
   }
   try {
@@ -3074,6 +3155,9 @@ async function initAuth() {
   $("btnAuthClose").addEventListener("click", () => authTogglePanel(false));
   $("btnAuthPasskeyLogin").addEventListener("click", authPasskeyLogin);
   $("btnAuthPasskeyRegister").addEventListener("click", authPasskeyRegister);
+  $("btnAuthEmailRegister").addEventListener("click", authEmailRegister);
+  $("btnAuthEmailLogin").addEventListener("click", authEmailLogin);
+  $("btnAuthEmailResend").addEventListener("click", authEmailResend);
   $("btnAuthPasskeyAdd").addEventListener("click", authPasskeyAdd);
   $("btnAuthHandle").addEventListener("click", authChangeHandle);
   $("btnAuthLogout").addEventListener("click", authLogout);
