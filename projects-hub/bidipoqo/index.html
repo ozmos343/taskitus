@@ -124,6 +124,10 @@
   var resultDetails = document.getElementById("resultDetails");
   var pollTimer = null;
   var pollStartedAt = 0;
+  // the api lives on the ec2 box now, not on vercel (hub hit the
+  // hobby 12-function cap). same site, cross origin, so every call
+  // below carries credentials: "include" for the session cookie.
+  var API = "https://api.casuconsulto.click:8003/api/bidipoqo";
 
   function unlock(){
     gatePanel.hidden = true;
@@ -144,8 +148,9 @@
     gateStatus.classList.remove("error");
     var passcode = document.getElementById("passcode").value;
     try {
-      var res = await fetch("/api/bidipoqo/auth", {
+      var res = await fetch(API + "/auth", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ passcode: passcode })
       });
@@ -159,7 +164,7 @@
   });
 
   logoutBtn.addEventListener("click", async function(){
-    try { await fetch("/api/bidipoqo/auth", { method: "DELETE" }); } catch (e) {}
+    try { await fetch(API + "/auth", { method: "DELETE", credentials: "include" }); } catch (e) {}
     stopPolling();
     resultPanel.style.display = "none";
     jobStatus.textContent = "";
@@ -173,7 +178,7 @@
 
   async function pollStatus(id){
     try {
-      var res = await fetch("/api/bidipoqo/status?id=" + encodeURIComponent(id));
+      var res = await fetch(API + "/status?id=" + encodeURIComponent(id), { credentials: "include" });
       if (res.status === 401) { stopPolling(); jobStatus.textContent = "session expired — log in again."; lock("session expired — log in again."); return; }
       var data = await res.json();
       if (!data.ok) { stopPolling(); jobStatus.textContent = "status check failed: " + (data.error || "unknown"); jobStatus.classList.add("error"); return; }
@@ -207,8 +212,9 @@
     jobStatus.classList.remove("error");
     resultPanel.style.display = "none";
     try {
-      var res = await fetch("/api/bidipoqo/submit", {
+      var res = await fetch(API + "/submit", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: text })
       });
@@ -230,7 +236,7 @@
   // if a session cookie is already live, skip the gate: probe with a
   // status call for a dummy id — 401 means no session, anything else
   // (400 for the bad id) means we are in.
-  fetch("/api/bidipoqo/status?id=bp-00000000-000000-000000")
+  fetch(API + "/status?id=bp-00000000-000000-000000", { credentials: "include" })
     .then(function(res){ if (res.status !== 401) unlock(); })
     .catch(function(){});
 })();

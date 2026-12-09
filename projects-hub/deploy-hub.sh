@@ -7,7 +7,7 @@
 set -euo pipefail
 SRC="$HOME/workspace/vercel-apps/projects-hub"
 TMP="/tmp/projects-hub"
-REQUIRED="index.html assets how-i-use-ai infra hardchats api cad-pems socials iop .vercel vercel.json"
+REQUIRED="index.html assets how-i-use-ai infra hardchats api cad-pems bidipoqo socials iop .vercel vercel.json"
 
 missing=()
 for item in $REQUIRED; do
@@ -25,7 +25,7 @@ echo "deploy set OK: $(ls "$TMP" | tr '\n' ' ')"
 cd "$TMP"
 "$HOME/workspace/vercel-cli/node_modules/.bin/vercel" deploy --prod --yes --scope ozmos
 sleep 5
-for path in /hardchats/ /api/bouncer/outbox /cad-pems/ /socials/ /iop/ /api/iop/state /; do
+for path in /hardchats/ /api/bouncer/outbox /cad-pems/ /bidipoqo/ /socials/ /iop/ /api/iop/state /; do
   code=$(curl -s -o /dev/null -w "%{http_code}" "https://casuconsulto.click$path")
   echo "https://casuconsulto.click$path -> $code"
 done
