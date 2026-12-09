@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<script>/* theme: dark-first. Dark is the default no matter the system
+   preference; the light paper variant applies only when a visitor picks
+   it with the taskbar toggle, and that choice persists. */
+(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" href="data:," />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<title>bidipoqo · oz</title>
+<meta name="description" content="bidipoqo — a passcode-gated wake-trigger proof of concept. send a freeform prompt, get a result back." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://casuconsulto.click/bidipoqo/" />
+<meta property="og:site_name" content="casuconsulto.click" />
+<meta property="og:title" content="bidipoqo · oz" />
+<meta property="og:description" content="bidipoqo — a passcode-gated wake-trigger proof of concept. send a freeform prompt, get a result back." />
+<meta property="og:image" content="https://casuconsulto.click/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="bidipoqo · oz — a passcode-gated wake-trigger proof of concept." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="bidipoqo · oz" />
+<meta name="twitter:description" content="bidipoqo — a passcode-gated wake-trigger proof of concept. send a freeform prompt, get a result back." />
+<meta name="twitter:image" content="https://casuconsulto.click/assets/og-image.png" />
+<link rel="stylesheet" href="/assets/shared/css/living-background.css">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .wrap{max-width:680px}
+  .backline{margin:34px 0 0;font-size:.9rem;color:var(--ink-dim)}
+  .backline .pl-user{color:var(--green);font-weight:700}
+  .kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:26px 0 14px}
+  .kicker::before{content:"\25B8 "}
+  .lede{font-size:1rem;color:var(--ink-dim);margin:0 0 8px;max-width:44rem;line-height:1.6}
+  .panel{margin:18px 0 0;border:var(--border);background:var(--surface);box-shadow:var(--shadow);padding:16px 22px}
+  .panel label{display:block;font-weight:700;margin:0 0 6px}
+  .panel input[type="password"],.panel textarea{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;color:var(--ink);background:var(--surface-muted);border:1px solid var(--line-strong);border-radius:4px}
+  .panel textarea{min-height:96px;resize:vertical}
+  .panel .hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+  .panel .row{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .panel .status{font-size:.92rem;color:var(--ink-dim);margin:12px 0 0;min-height:1.2em}
+  .panel .status.error{color:var(--pink)}
+  .result{margin:18px 0 0;border:var(--border);background:var(--surface);box-shadow:var(--shadow);padding:16px 22px;display:none}
+  .result h2{margin:0 0 8px;font-size:1rem}
+  .result p{margin:0 0 8px;line-height:1.6}
+  .result pre{white-space:pre-wrap;word-break:break-word;font-size:.85rem;color:var(--ink-dim);margin:8px 0 0;max-height:320px;overflow:auto}
+  .backlink{color:var(--amber);text-decoration:none;font-weight:700}
+  .backlink:hover{color:var(--pink)}
+  .sig{margin-top:22px;font-size:.95rem;color:var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="glyphField" aria-hidden="true"></canvas>
+<div class="pulse" aria-hidden="true"></div>
+<div id="matrixLayer" aria-hidden="true"></div>
+<div id="pockets" aria-hidden="true"></div>
+<div id="scanSweep" aria-hidden="true"></div>
+<canvas id="vhsStatic" aria-hidden="true"></canvas>
+<div class="edge-noise" aria-hidden="true"></div>
+<div class="tracking" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="sysmark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9 L9 5 L13 10 L21 7" stroke="#FF00C8" stroke-width="2"/><path d="M3 12 L9 8 L13 13 L21 10" stroke="#00E5D0" stroke-width="2"/><path d="M3 15 L9 11 L13 16 L21 13" stroke="#00FF66" stroke-width="2"/></svg></div>
+<div class="wrap">
+  <p class="backline"><span class="pl-user">oz@casuconsulto</span>:~/bidipoqo$ <a href="../">cd .. — back to the hub</a></p>
+
+  <p class="kicker">wake-trigger poc</p>
+  <h1>bidipoqo</h1>
+  <p class="lede">Send a freeform prompt. It gets signed, picked up, worked on, and the result comes back here.</p>
+
+  <section class="panel" id="gatePanel">
+    <form id="gateForm">
+      <label for="passcode">passcode</label>
+      <input type="password" id="passcode" name="passcode" autocomplete="current-password" required />
+      <div class="row">
+        <button class="btn primary" type="submit">unlock</button>
+        <button class="btn" type="button" id="logoutBtn" hidden>log out</button>
+      </div>
+      <p class="status" id="gateStatus" role="status"></p>
+    </form>
+  </section>
+
+  <section class="panel" id="jobPanel" hidden>
+    <form id="jobForm">
+      <label for="jobText">what should it do?</label>
+      <textarea id="jobText" name="text" maxlength="2000" required placeholder="e.g. write a one-line poem about static"></textarea>
+      <p class="hint">one prompt, up to 2000 characters. freeform — no fixed job type.</p>
+      <div class="row">
+        <button class="btn primary" type="submit" id="submitBtn">send it</button>
+      </div>
+      <p class="status" id="jobStatus" role="status"></p>
+    </form>
+  </section>
+
+  <section class="result" id="resultPanel">
+    <h2>result</h2>
+    <p id="resultSummary"></p>
+    <pre id="resultDetails"></pre>
+  </section>
+
+  <footer>
+    <p class="sig">— oz 🫡🖤🖤</p>
+    <p class="motto">Per aspera ad astra — through hardship to the stars</p>
+  </footer>
+</div>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel=".wrap, footer"></script>
+<script src="/assets/shared/js/living-background.js"></script>
+<script src="/assets/shared/js/theme-toggle.js"></script>
+<script>
+(function(){
+  var gatePanel = document.getElementById("gatePanel");
+  var gateForm = document.getElementById("gateForm");
+  var gateStatus = document.getElementById("gateStatus");
+  var logoutBtn = document.getElementById("logoutBtn");
+  var jobPanel = document.getElementById("jobPanel");
+  var jobForm = document.getElementById("jobForm");
+  var jobText = document.getElementById("jobText");
+  var jobStatus = document.getElementById("jobStatus");
+  var submitBtn = document.getElementById("submitBtn");
+  var resultPanel = document.getElementById("resultPanel");
+  var resultSummary = document.getElementById("resultSummary");
+  var resultDetails = document.getElementById("resultDetails");
+  var pollTimer = null;
+  var pollStartedAt = 0;
+
+  function unlock(){
+    gatePanel.hidden = true;
+    jobPanel.hidden = false;
+    logoutBtn.hidden = false;
+    jobText.focus();
+  }
+  function lock(msg){
+    gatePanel.hidden = false;
+    jobPanel.hidden = true;
+    logoutBtn.hidden = true;
+    if (msg) { gateStatus.textContent = msg; gateStatus.classList.add("error"); }
+  }
+
+  gateForm.addEventListener("submit", async function(e){
+    e.preventDefault();
+    gateStatus.textContent = "checking…";
+    gateStatus.classList.remove("error");
+    var passcode = document.getElementById("passcode").value;
+    try {
+      var res = await fetch("/api/bidipoqo/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: passcode })
+      });
+      if (!res.ok) { lock("wrong passcode."); return; }
+      document.getElementById("passcode").value = "";
+      gateStatus.textContent = "";
+      unlock();
+    } catch (err) {
+      lock("could not reach the server. try again.");
+    }
+  });
+
+  logoutBtn.addEventListener("click", async function(){
+    try { await fetch("/api/bidipoqo/auth", { method: "DELETE" }); } catch (e) {}
+    stopPolling();
+    resultPanel.style.display = "none";
+    jobStatus.textContent = "";
+    lock("");
+    gateStatus.textContent = "logged out.";
+  });
+
+  function stopPolling(){
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  async function pollStatus(id){
+    try {
+      var res = await fetch("/api/bidipoqo/status?id=" + encodeURIComponent(id));
+      if (res.status === 401) { stopPolling(); jobStatus.textContent = "session expired — log in again."; lock("session expired — log in again."); return; }
+      var data = await res.json();
+      if (!data.ok) { stopPolling(); jobStatus.textContent = "status check failed: " + (data.error || "unknown"); jobStatus.classList.add("error"); return; }
+      var elapsed = Math.round((Date.now() - pollStartedAt) / 1000);
+      if (data.status === "pending") {
+        jobStatus.textContent = "waiting for a result… " + elapsed + "s";
+        return;
+      }
+      stopPolling();
+      submitBtn.disabled = false;
+      jobStatus.textContent = "done in " + elapsed + "s.";
+      var r = data.result || {};
+      resultSummary.textContent = r.summary || (data.status === "error" ? "it failed." : "done.");
+      resultDetails.textContent = JSON.stringify(r, null, 2);
+      resultPanel.style.display = "block";
+      resultPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (err) {
+      stopPolling();
+      jobStatus.textContent = "status check failed — network error.";
+      jobStatus.classList.add("error");
+      submitBtn.disabled = false;
+    }
+  }
+
+  jobForm.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var text = jobText.value.trim();
+    if (!text) return;
+    submitBtn.disabled = true;
+    jobStatus.textContent = "sending…";
+    jobStatus.classList.remove("error");
+    resultPanel.style.display = "none";
+    try {
+      var res = await fetch("/api/bidipoqo/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text })
+      });
+      if (res.status === 401) { submitBtn.disabled = false; jobStatus.textContent = "session expired — log in again."; lock("session expired — log in again."); return; }
+      var data = await res.json();
+      if (!data.ok) { submitBtn.disabled = false; jobStatus.textContent = "send failed: " + (data.error || "unknown"); jobStatus.classList.add("error"); return; }
+      jobStatus.textContent = "sent — " + data.id + ". waiting for a result…";
+      pollStartedAt = Date.now();
+      stopPolling();
+      pollTimer = setInterval(function(){ pollStatus(data.id); }, 2000);
+      pollStatus(data.id);
+    } catch (err) {
+      submitBtn.disabled = false;
+      jobStatus.textContent = "send failed — network error.";
+      jobStatus.classList.add("error");
+    }
+  });
+
+  // if a session cookie is already live, skip the gate: probe with a
+  // status call for a dummy id — 401 means no session, anything else
+  // (400 for the bad id) means we are in.
+  fetch("/api/bidipoqo/status?id=bp-00000000-000000-000000")
+    .then(function(res){ if (res.status !== 401) unlock(); })
+    .catch(function(){});
+})();
+</script>
+</body>
+</html>
