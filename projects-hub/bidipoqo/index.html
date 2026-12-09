@@ -125,10 +125,13 @@
   var resultDetails = document.getElementById("resultDetails");
   var pollTimer = null;
   var pollStartedAt = 0;
-  // the api lives on the ec2 box now, not on vercel (hub hit the
-  // hobby 12-function cap). same site, cross origin, so every call
-  // below carries credentials: "include" for the session cookie.
-  var API = "https://bidipoqo.casuconsulto.click/api/bidipoqo";
+  // the api lives under /bidipoqo on api.casuconsulto.click, the
+  // general-purpose api router (not on vercel — the hub hit the
+  // hobby 12-function cap). the first /bidipoqo is the router mount,
+  // the /api/bidipoqo is the app's own route prefix. same-site,
+  // cross origin, so every call below carries credentials: "include"
+  // for the session cookie.
+  var API = "https://api.casuconsulto.click/bidipoqo/api/bidipoqo";
 
   function unlock(){
     gatePanel.hidden = true;
