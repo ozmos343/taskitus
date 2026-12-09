@@ -3909,6 +3909,114 @@ export function App() {
     setRefinedSong(null);
   };
 
+  // -- manual render (Dec 8, 2026) ------------------------------------------
+  // Nothing renders automatically anymore: the job prepares
+  // (transcribe -> align -> stage) and rests in ready_to_render,
+  // and this button is what renders it. The request carries the
+  // playbook as DSL plus each section strategy serialised with
+  // its full spec — the service compiles them and they win over
+  // the system library at render time, even when they share a
+  // system strategy's name. No sections means the staged default
+  // plan renders (fly-in/scale). The video appears here when the
+  // job reaches done.
+  const [jobStatus, setJobStatus] = useState<{
+    status: string;
+    stage: string;
+    error?: string;
+  } | null>(null);
+  const [renderBusy, setRenderBusy] = useState(false);
+  const [renderRequested, setRenderRequested] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!song.serviceJobId) return;
+    const jobId = song.serviceJobId;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const res = await fetch(
+          `${serviceBase()}/jobs/${encodeURIComponent(jobId)}`,
+        );
+        if (!res.ok || cancelled) return;
+        const j = (await res.json()) as {
+          status: string;
+          stage: string;
+          error?: string;
+        };
+        setJobStatus({ status: j.status, stage: j.stage, error: j.error });
+      } catch {
+        // A blip: try again next round, never surface it.
+      }
+    };
+    void check();
+    const timer = setInterval(() => {
+      void check();
+    }, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [song.serviceJobId]);
+  const requestRender = async () => {
+    const jobId = song.serviceJobId;
+    if (!jobId || renderBusy) return;
+    setRenderBusy(true);
+    setRenderError(null);
+    setRenderRequested(true);
+    try {
+      const byName = new Map<string, (typeof entries)[number]>();
+      for (const e of entries)
+        if (!byName.has(e.strategyName)) byName.set(e.strategyName, e);
+      const strategies = Array.from(byName).map(([name, e]) => ({
+        name,
+        dsl: strategyToDsl(e.spec, name),
+      }));
+      const res = await fetch(
+        `${serviceBase()}/jobs/${encodeURIComponent(jobId)}/render`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            playbook_dsl:
+              entries.length > 0
+                ? playbookToDsl(
+                    entries,
+                    playbookName || "untitled playbook",
+                    song.id,
+                  )
+                : null,
+            strategies,
+          }),
+        },
+      );
+      if (!res.ok) {
+        let detail = `render request failed: ${res.status}`;
+        try {
+          const j = (await res.json()) as {
+            detail?: string | { errors?: string[] };
+          };
+          if (j?.detail)
+            detail =
+              typeof j.detail === "string"
+                ? j.detail
+                : j.detail.errors?.join("\n") || detail;
+        } catch {
+          // Non-JSON error body: keep the status line.
+        }
+        throw new Error(detail);
+      }
+      setJobStatus((prev) =>
+        prev
+          ? { ...prev, status: "rendering", stage: "rendering" }
+          : { status: "rendering", stage: "rendering" },
+      );
+    } catch (err) {
+      setRenderError((err as Error).message);
+      setRenderRequested(false);
+    } finally {
+      setRenderBusy(false);
+    }
+  };
+
   // -- saved playbooks -------------------------------------------------------
   const savedPlaybooks = useQuery({
     queryKey: ["playbooks"],
@@ -5688,6 +5796,87 @@ export function App() {
                 appears at its sung time, and its section's strategy
                 re-triggers per line, running from that line's start.
               </p>
+
+              {/* render video — manual, only for service uploads */}
+              {song.serviceJobId ? (
+                <div className="mt-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-3">
+                  <p className="font-mono text-sm font-bold">
+                    render video
+                  </p>
+                  {song.autoTranscribed ? (
+                    <p className="mt-1 text-xs text-amber-500">
+                      these lyrics are whisper&apos;s auto-transcription
+                      — it probably won&apos;t be right. upload with a
+                      lyric sheet for the real words.
+                    </p>
+                  ) : null}
+                  {jobStatus === null ||
+                  (jobStatus.status !== "ready_to_render" &&
+                    jobStatus.status !== "done" &&
+                    jobStatus.status !== "rendering" &&
+                    jobStatus.status !== "failed") ? (
+                    <p className="mt-1 font-mono text-xs text-[var(--dim)]">
+                      preparing your upload
+                      {jobStatus?.stage ? ` — ${jobStatus.stage}` : "…"}.
+                      render unlocks when the timings are ready.
+                    </p>
+                  ) : jobStatus.status === "rendering" ? (
+                    <p className="mt-1 font-mono text-xs text-[var(--accent)]">
+                      rendering… a full song takes a few minutes on the
+                      box. the video appears here when it&apos;s done.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-xs text-[var(--dim)]">
+                        {jobStatus.status === "done"
+                          ? "video ready — or render again with the playbook as it stands now."
+                          : entries.length > 0
+                            ? "timings are ready. renders your playbook as it stands now."
+                            : "timings are ready. no sections yet, so this renders the default fly-in/scale video — add sections first to stage your own moves."}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void requestRender()}
+                        disabled={renderBusy}
+                        className="mt-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 font-mono text-sm font-bold text-black disabled:opacity-50"
+                      >
+                        {renderBusy
+                          ? "sending…"
+                          : jobStatus.status === "done"
+                            ? "render again"
+                            : "render video"}
+                      </button>
+                    </>
+                  )}
+                  {renderError ? (
+                    <p role="alert" className="mt-2 font-mono text-xs text-red-500">
+                      {renderError}
+                    </p>
+                  ) : null}
+                  {jobStatus?.status === "failed" && jobStatus.error ? (
+                    <p role="alert" className="mt-2 font-mono text-xs text-red-500">
+                      render failed: {jobStatus.error}
+                    </p>
+                  ) : null}
+                  {renderRequested && jobStatus?.status === "done" ? (
+                    <div className="mt-3">
+                      <video
+                        controls
+                        preload="metadata"
+                        src={`${serviceBase()}/jobs/${song.serviceJobId}/video`}
+                        className="w-full rounded-[var(--radius)]"
+                      />
+                      <a
+                        href={`${serviceBase()}/jobs/${song.serviceJobId}/video`}
+                        download
+                        className="mt-2 inline-block font-mono text-xs text-[var(--accent)] underline"
+                      >
+                        download video (mp4)
+                      </a>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               {/* pre-existing overlaps: flagged, never auto-fixed */}
               {overlapPairs.length > 0 ? (

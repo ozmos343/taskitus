@@ -36,6 +36,10 @@ export interface Song {
   serviceJobId?: string | null;
   timingsKind?: "original" | "aligned";
   refinedAvailable?: boolean;
+  // Lyrics-less job (Dec 8, 2026): the lines are whisper's own
+  // auto-transcription, unreliable by design — the playground
+  // shows the same warning the upload page gave.
+  autoTranscribed?: boolean;
   // WhisperX guard count, when the timings are the refined ones.
   guardedWords?: number | null;
 }

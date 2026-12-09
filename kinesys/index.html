@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>kinesys — upload a track, get a lyric video</title>
+<meta name="description" content="kinesys — a kinetic typography lyric-video system. upload a track and its lyric sheet, compose the motion in the playground, render the video.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kinesys.casuconsulto.click/">
+<meta property="og:site_name" content="kinesys">
+<meta property="og:title" content="kinesys — upload a track, get a lyric video">
+<meta property="og:description" content="upload a track and its lyric sheet, compose the motion in the playground, render the video.">
+<meta property="og:image" content="https://kinesys.casuconsulto.click/playground/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="kinesys — kinetic typography in neon green, pink and cyan on black">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="kinesys — upload a track, get a lyric video">
+<meta name="twitter:description" content="upload a track and its lyric sheet, compose the motion in the playground, render the video.">
+<meta name="twitter:image" content="https://kinesys.casuconsulto.click/playground/assets/og-image.png">
+<link rel="apple-touch-icon" href="/playground/assets/apple-touch-icon.png">
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { background: #050505; color: #e8e8e8; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px 16px 64px; }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: .02em; }
+  h1 .k { color: #00ff66; }
+  p.sub { color: #888; margin: 0 0 24px; }
+  label { display: block; font-size: 13px; color: #aaa; margin: 18px 0 6px; line-height: 1.5; }
+  label strong { color: #e8e8e8; }
+  label .warn { color: #ffb000; }
+  input[type=text] { width: 100%; background: #111; border: 1px solid #333; color: #e8e8e8; padding: 10px 12px; font-size: 15px; border-radius: 6px; }
+  .drop { border: 2px dashed #333; border-radius: 8px; padding: 28px 16px; text-align: center; color: #888; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop.over { border-color: #00ff66; background: #00ff66; color: #050505; }
+  .drop.has { border-color: #00ff66; border-style: solid; color: #e8e8e8; }
+  .drop .name { color: #00ff66; font-weight: 600; }
+  .drop.over .name { color: #050505; }
+  .drop input { display: none; }
+  button { width: 100%; margin-top: 24px; padding: 14px; font-size: 16px; font-weight: 700; background: #00ff66; color: #050505; border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { background: #222; color: #666; cursor: default; }
+  #err { color: #ff00c8; white-space: pre-wrap; margin-top: 16px; font-size: 14px; }
+  .note { margin-top: 32px; font-size: 13px; color: #666; line-height: 1.5; }
+  .note a, p.look a { color: #00ff66; }
+  p.look { margin-top: 24px; font-size: 14px; color: #888; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="k">kinesys</span> — lyric video service</h1>
+  <p class="sub">upload a track + its lyric sheet. compose the motion in the playground, then render the video: 1024×1024, words flying in as they're sung.</p>
+
+  <form id="form">
+    <label for="title">title (optional — defaults to the audio filename)</label>
+    <input type="text" id="title" name="title" placeholder="dj - guest">
+
+    <label>audio — mp3, wav, m4a, flac, ogg (max 100MB)</label>
+    <div class="drop" id="drop-audio" tabindex="0">
+      <span class="hint">drop audio here, or click to browse</span>
+      <input type="file" id="audio" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac,.opus">
+    </div>
+
+    <label>lyric sheet — <strong>strongly recommended</strong>. plain text, one sung line per line. [bracket] lines are section markers (skipped); [voice 1] / [voice 2] split two voices. <span class="warn">if you skip this we'll use auto-transcription instead, and it probably won't be right.</span></label>
+    <div class="drop" id="drop-lyrics" tabindex="0">
+      <span class="hint">drop lyrics here, or click to browse</span>
+      <input type="file" id="lyrics" accept=".txt,.md,text/plain">
+    </div>
+
+    <button type="submit" id="submit" disabled>upload and open the composer</button>
+  </form>
+
+  <p id="err" role="alert"></p>
+
+  <p class="note">as soon as the upload finishes you go straight to the playbook composer — the timings, the lyric alignment and the refined timings all land in the background while you're already in there. nothing renders automatically: hit render video in the playground when your playbook is ready. one job at a time on the box, so transcribing takes a few minutes; timings are cached by audio, so a re-upload is instant. no account needed yet.</p>
+
+  <p class="look">just want to look around first? <a href="/playground">open the playground</a> — the prims playground, with the demo songs.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SERVICE = 'https://api.casuconsulto.click:8001';
+const files = { audio: null, lyrics: null };
+
+function wireDrop(dropId, inputId, key) {
+  const drop = $(dropId), input = $(inputId);
+  const show = () => {
+    const f = files[key];
+    drop.classList.toggle('has', !!f);
+    drop.querySelector('.hint').innerHTML = f
+      ? 'file: <span class="name"></span>'
+      : drop.dataset.hint;
+    if (f) drop.querySelector('.name').textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
+    $('submit').disabled = !files.audio;
+  };
+  drop.dataset.hint = drop.querySelector('.hint').innerHTML;
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  input.addEventListener('change', () => { files[key] = input.files[0] || null; show(); });
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0];
+    if (f) { files[key] = f; show(); }
+  });
+}
+wireDrop('drop-audio', 'audio', 'audio');
+wireDrop('drop-lyrics', 'lyrics', 'lyrics');
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!files.audio) return;
+  const fd = new FormData();
+  fd.append('audio', files.audio);
+  if (files.lyrics) fd.append('lyrics', files.lyrics);
+  const t = $('title').value.trim();
+  if (t) fd.append('title', t);
+  $('submit').disabled = true;
+  $('submit').textContent = 'uploading…';
+  $('err').textContent = '';
+  try {
+    const r = await fetch(SERVICE + '/jobs', { method: 'POST', body: fd });
+    let j = null;
+    try { j = await r.json(); } catch { /* non-json error body */ }
+    if (!r.ok) {
+      const detail = j && j.detail
+        ? (typeof j.detail === 'string' ? j.detail : (j.detail.errors || []).join('\n') || JSON.stringify(j.detail))
+        : ('upload failed: ' + r.status);
+      throw new Error(detail);
+    }
+    // Straight to the playground: the timings, the alignment and
+    // the refined timings all land while you're already in there.
+    window.location.href = '/playground?job=' + encodeURIComponent(j.job_id);
+  } catch (err) {
+    $('err').textContent = String((err && err.message) || err);
+    $('submit').disabled = false;
+    $('submit').textContent = 'upload and open the composer';
+  }
+});
+</script>
+</body>
+</html>

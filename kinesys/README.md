@@ -5,7 +5,10 @@ Vercel project: ozmos/kinesys (prj_qaPZLP5qSCACD5Z0emi28cOjQpAR)
 
 ## What lives here
 
-- `/` → 307 redirect to `/playground` (until the service exists).
+- `/` — the upload page (Dec 8, 2026): audio + lyric sheet
+  (strongly recommended, auto-transcription fallback with a
+  warning), submits to the service and redirects straight to
+  `/playground?job=<id>`. No redirect to /playground anymore.
 - `/playground` — the prims playground, a faithful port of the Muse
   fullstack artifact `prims-playground` (v17, Dec 4 2026): strategy lab
   (11 prims, any granularity, timeline, presets, save/load/delete,
@@ -134,14 +137,15 @@ paths 404 at the no-slash /playground URL).
 
 ## Deploy
 
-Deploy set is `playground/` + `api/` + `package.json` + `vercel.json`
-(+ `.vercel/` linkage, kept in this dir). Copy only those into a temp
-dir named exactly `kinesys` and deploy from there — never copy the
-whole source dir (node_modules, src/, scripts/ stay out):
+Deploy set is `index.html` (root upload page) + `playground/` +
+`api/` + `package.json` + `vercel.json` (+ `.vercel/` linkage,
+kept in this dir). Copy only those into a temp dir named exactly
+`kinesys` and deploy from there — never copy the whole source dir
+(node_modules, src/, scripts/ stay out):
 
 ```sh
 rm -rf /tmp/kinesys && mkdir /tmp/kinesys
-cp -r playground api package.json vercel.json /tmp/kinesys/
+cp -r index.html playground api package.json vercel.json /tmp/kinesys/
 cd /tmp/kinesys && vercel deploy --prod --yes --scope ozmos
 ```
 
