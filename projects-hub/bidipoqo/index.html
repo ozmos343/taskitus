@@ -95,7 +95,7 @@
   </section>
 
   <section class="result" id="resultPanel">
-    <h2>result</h2>
+    <h2 id="resultHeading">result</h2>
     <p id="resultSummary"></p>
     <pre id="resultDetails"></pre>
   </section>
@@ -120,6 +120,7 @@
   var jobStatus = document.getElementById("jobStatus");
   var submitBtn = document.getElementById("submitBtn");
   var resultPanel = document.getElementById("resultPanel");
+  var resultHeading = document.getElementById("resultHeading");
   var resultSummary = document.getElementById("resultSummary");
   var resultDetails = document.getElementById("resultDetails");
   var pollTimer = null;
@@ -187,10 +188,27 @@
         jobStatus.textContent = "waiting for a result… " + elapsed + "s";
         return;
       }
+      var r = data.result || {};
+      // chain-aware: a turn that returned ok but done:false is a needs
+      // turn — the chain is still running, not finished. keep polling,
+      // show the turn trail so far, and only show the final result
+      // when done is true. (the api now returns status "needs" for
+      // that case; the "ok" + done:false check is belt-and-braces for
+      // a stale api. a result with no details at all still counts as
+      // final — pre-chain results have none.)
+      var done = !r.details || r.details.done !== false;
+      if (data.status === "needs" || data.status === "in_progress" || (data.status === "ok" && !done)) {
+        jobStatus.textContent = "still working — a turn needs something… " + elapsed + "s";
+        resultHeading.textContent = "working — turn trail so far";
+        resultSummary.textContent = r.summary || "a turn finished, the chain continues.";
+        resultDetails.textContent = JSON.stringify(r, null, 2);
+        resultPanel.style.display = "block";
+        return;
+      }
       stopPolling();
       submitBtn.disabled = false;
       jobStatus.textContent = "done in " + elapsed + "s.";
-      var r = data.result || {};
+      resultHeading.textContent = "result";
       resultSummary.textContent = r.summary || (data.status === "error" ? "it failed." : "done.");
       resultDetails.textContent = JSON.stringify(r, null, 2);
       resultPanel.style.display = "block";
