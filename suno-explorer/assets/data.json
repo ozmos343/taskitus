@@ -1,5 +1,5 @@
 {
- "built": "2026-12-08",
+ "built": "2026-12-09",
  "songs": [
   {
    "id": "13ae2488-bcc3-41e7-bb91-7a01b066223e",
@@ -47098,6 +47098,25 @@
    "match_count": 0,
    "matched_drive_titles": [],
    "audio_url": "https://audio.casuconsulto.click/suno/published/dj%20-%20hate%20you%20%5Ba0e80c8a-f48a-4a08-9fec-e845dbb7f204%5D.mp3"
+  },
+  {
+   "id": "23d4b835-b323-4908-b9e1-c984bb5eba39",
+   "title": "dj - stupid people",
+   "created_at": "2026-12-09T08:07:42Z",
+   "duration": 213.6,
+   "model": "v6",
+   "type": "generate",
+   "origin": null,
+   "status": "complete",
+   "song_url": "https://suno.com/song/23d4b835-b323-4908-b9e1-c984bb5eba39",
+   "cover_image_url": "https://cdn2.suno.ai/image_23d4b835-b323-4908-b9e1-c984bb5eba39.jpeg",
+   "liked": false,
+   "visibility": "public",
+   "style": "Dark trap collides with Memphis underground hip-hop and metalcore: chopped-and-screwed vocal fragments drag through tape warble over distorted 808s, cowbell, and a muddy, gritty lo-fi groove. Melodic confessional choruses flip into rap-sung verses; screamed and guttural vocals in rapid-fire cadences, layered chants and gang shouts. Glitch, plunderphonics, and musique concrete cut through \u2014 stutter edits, bit-crushed fragments, tape stops \u2014 then sharp, sudden, brutal deathcore breakdowns.",
+   "lyrics": "[Instrumental Intro]\n[dark phonk beat builds slowly, tape hiss and cowbell, distorted 808s swell in]\n\n[verse 1 - dj]\nWhat's stupid isn't struggling, what's stupid isn't needing help,\nWhat's stupid is pretending that you can't destroy yourself.\nWhat's stupid is the mindset that tomorrow's guaranteed,\nThat you can always take another when the first one makes you weak.\nI know people hate opinions, especially when they're blunt,\nBut I'm tired of pretending that this subject isn't fucked.\nWe celebrate the stories, then we mourn another name,\nThen we act like we're surprised when someone else repeats the same.\n\n[verse 2 - dj]\nAnd maybe I'm a hypocrite, I've got no clean hands,\nI've made choices that could've put me somewhere I can't stand.\nBut surviving isn't winning, and I won't pretend it is,\nI'm just trying to make some sense of all the chances that I missed.\nSo here's my unpopular opinion, here's the message that I bring:\nYou can hate the situation without hating everything.\nYou can call the choices foolish, still believe the person matters,\nYou can want somebody better without pretending nothing matters.\n\n[chorus]\nHate the high, not the human.\nHate the lie, not who's using.\nHate the way it takes a future,\nLeaves a family with the bruising.\n\n[verse 3 - oz]\nhate the methods hate the motive\nhate the mechanism controlled in\nthe movements that won't console them\nhate the feeling but don't implode in\nyour hate, dead weight to carry any way\nstate of emergency, lead to fate as it weighs\nthis is a threat: your sanity ain't safe\nthis is what's next: the vanity can't wait\nready to disappear at any rate....\n\n[Instrumental Drop]\n[Chopped vocal loops, glitchy textures]\n\n[breakdown - brutal and sudden]\ntoo much space\nconsumed by hate\nfucking disgrace\ni refuse the place\nyou can't place\ni am myself\nby my own grace\n\n[verse 3 - oz]\nhere i stand by my own plan\nmoving forward past demands\ndon't know quite what it gives\nbut determined to live the shit\ni don't need to know what thoughts grow\nin the mind of another and how they go\ni don't need to concern myself with the burn\nthat sears through existence when stones are left unturned\nthat shit ain't exactly my business\nbut i stay quick with the forgiveness\ncarrying a grudge ain't my cross to bear\ntoo many things i've got left to share\ntoo much substance i can't help but care\ndon't forget we all breathe the same air\n\n[chorus - chanted]\nHate the high, not the human.\nHate the lie, not who's using.\nHate the way it takes a future,\nLeaves a family with the bruising.\nbut ask why, ask what's doing\ndon't deny, there's thought through things\nmake the way that grants what moves\nrelease the damage and see what it brings\n\n[outro - chopped vocal loops]\nI ain't perfect, I ain't different,\nI've got history to prove it.\nI've almost been another number.\nI'm just glad I didn't lose it.\n\nI ain't perfect, I ain't different,\nI've got history to prove it.\nI've almost been another number.\nI'm just glad I didn't lose it.\n\nI ain't perfect, I ain't different,\nI've got history to prove it.\nI've almost been another number.\nI'm just glad I didn't lose it.",
+   "match_count": 0,
+   "matched_drive_titles": [],
+   "audio_url": "https://audio.casuconsulto.click/suno/published/dj%20-%20stupid%20people%20%5B23d4b835-b323-4908-b9e1-c984bb5eba39%5D.mp3"
   }
  ],
  "drive_lyrics": [
@@ -60499,6 +60518,16 @@
    "suno_title": "dj - hate you",
    "suno_duration": 232.88,
    "dur_diff": 0.12000000000000455,
+   "ncands": 1
+  },
+  {
+   "yt_id": "C9FWL3dvLts",
+   "yt_title": "dj - stupid people",
+   "yt_duration": 214,
+   "suno_id": "23d4b835-b323-4908-b9e1-c984bb5eba39",
+   "suno_title": "dj - stupid people",
+   "suno_duration": 213.6,
+   "dur_diff": 0.4000000000000057,
    "ncands": 1
   }
  ],
