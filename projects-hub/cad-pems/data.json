@@ -418,6 +418,98 @@
         "Spiritual": "mostly"
       },
       "process": "on the way to new obsession right now. I managed to get up and do the thing today which is awesome. meeting with counselor @ 1700, IOP, etc. I got to meet with my sponsor last night and start on the steps. we did 1-3 and he left he with homework, memorizing the step 3 prayer (hurray I'm so good at remembering things...) and to work on my step 4 inventory. the step 4 thing is what I've been looking forward to doing... even if it sounds kinda difficult because I don't really hold many grudges or resentments anymore. only time will tell"
+    },
+    {
+      "date": "2026-12-08",
+      "time": "13:14 CST",
+      "timestamp": "2026-12-08T13:14:56-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Cravings_context": "brief minute this morning right after I woke up from having a drug dream they were at a solid like, 7. faded quickly though.",
+        "Anxiety": 1,
+        "Anxiety_context": "I need to go to the library and get a referral for the bridge clinic but it always feels like there isn't enough time in the day.",
+        "Depression": 0,
+        "Depression_context": "I'm not going to new obsession today but for once I'm letting myself be okay with it."
+      },
+      "PEMS": {
+        "Physical": "Hungry, but eating right now.",
+        "Emotional": "Slightly annoyed but he's tolerable.",
+        "Mental": "focused + preoccupied",
+        "Spiritual": "Somewhere. Mostly"
+      },
+      "process": "I almost forgot, I have the open mic tonight at IOP and I need to finish putting together what I was gonna put together for that. Uh, this is kind of annoying. It's not annoying, umm, it's just another thing to do. And like, when things to do start stacking up, they start annoying me. and it's not because there's a lot to do or they're problematic it's because there's other things i'd rather be Doing. It's like I've been told, uh, I I wanna do the fun things, but the not fun things I kinda just wanna bypass. But like, the IOP thing for the open mic isn't even a not fun thing, it's something I wanna do and yet my brain is still logging it as busy work. and now i have things i need to attend to though i i need to i got a mouse from nick so i can play GTA5 properly but like i can't even do it right now and that's OK i don't really want to play it right now i wanna do the other things that i have to do",
+      "problems": [
+        {
+          "id": "2026-12-08-1",
+          "text": "cravings were at a solid 7 for a brief minute this morning right after waking up from a drug dream; faded quickly",
+          "cause_hypothesis": "drug dream this morning",
+          "action_hypothesis": "",
+          "status": "resolved",
+          "followups": [],
+          "note": "faded quickly on its own; no action taken. recorded because a 7 spike after a drug dream is worth having in the record even though it passed."
+        },
+        {
+          "id": "2026-12-08-2",
+          "text": "when things to do start stacking up they start annoying me \u2014 even the open mic at IOP tonight, which is something I want to do; my brain still logs it as busy work",
+          "cause_hypothesis": "there's other things I'd rather be Doing; I wanna do the fun things, but the not fun things I kinda just wanna bypass",
+          "action_hypothesis": "just take care of the things I need to take care of",
+          "status": "resolved",
+          "followups": [
+            {
+              "time": "22:46 CST Dec 8",
+              "still_there": false,
+              "tried": "went and did the things I was supposed to do \u2014 went to Teresa's branch library and asked about the thing, then finished doing my IOP open mic thing",
+              "worked": true,
+              "note": "library = Terrazas branch (dictated as 'Teresa's'); told to basically wait until tomorrow on the referral. open mic piece done. 'I'm good now, I was good earlier actually.'"
+            },
+            {
+              "time": "22:46 CST Dec 8",
+              "still_there": false,
+              "tried": "just taking care of the things I need to take care of",
+              "worked": true,
+              "note": "closing the loop: if I didn't then I'd be putting them off until tomorrow and I'd just be more stressed tomorrow."
+            }
+          ],
+          "note": "one of the stacked items is the library trip to get the Bridge Clinic referral (Terrazas branch \u2014 Zach or Tamara per the case-manager plan)."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "time": "13:24 CST",
+      "timestamp": "2026-12-09T13:24:15-06:00",
+      "CAD": {
+        "Cravings": 0,
+        "Anxiety": 1,
+        "Anxiety_context": "I woke up late. have to take my roommate's dog for a walk. feels like there's not enough time ever. I never used to say this lol.",
+        "Depression": 0
+      },
+      "PEMS": {
+        "Physical": "my stomach slightly hurts. not like hunger, but doesn't seem to be anything of concern yet.",
+        "Emotional": "a little flustered but otherwise okay.",
+        "Mental": "not exactly anywhere. still waking up.",
+        "Spiritual": "mostly."
+      },
+      "process": "tonight is the Enloe show come and take it live and I'm looking forward to it. I'm glad I'm remembering it instead of just forgetting about it, but I don't know. I gotta walk the dog as I mentioned before I don't mind doing that she's kind of weird to walk cause she's afraid of fucking everything but she's a cool dog. I just don't want him to piss in the hallway again lol I got a hold of the person for the bridge clinic and he said I may not be a viable candidate to go there because I have Blue Cross Blue Shield of Texas insurance so the pharmacy end of the year and it's almost lapsed no doubt anyway so I gotta try and go to a girl care tomorrow and get that rolling as well but I'm doing the things I need to work on my step work too, and I haven't done that. I even tried to memorize that fucking prayer lol",
+      "problems": [
+        {
+          "id": "2026-12-09-1",
+          "text": "woke up late, have to walk my roommate's dog, feels like there's not enough time ever",
+          "cause_hypothesis": "just like an instinctual reaction that I have to things sometimes \u2014 'ah, there's never enough time'",
+          "action_hypothesis": "when I have things I need to do, just doing them and taking care of them, so they don't stack up",
+          "status": "resolved",
+          "followups": [
+            {
+              "time": "22:31 CST Dec 9",
+              "still_there": false,
+              "tried": "didn't really have that many things to do; just doing the things I need to do and taking care of them",
+              "worked": true,
+              "note": "it wasn't really a problem \u2014 just a brief moment inside, an instinctual reaction. he did not suddenly get more time; there just weren't that many things to do. stomach ache question not answered."
+            }
+          ],
+          "note": "same time-scarcity theme as Dec 8's stacking problem (resolved that evening via 'just take care of the things'); today's instance is waking up late + the dog walk."
+        }
+      ]
     }
   ],
   "measures": {
