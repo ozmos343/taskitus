@@ -27,6 +27,12 @@
         outline: 2px solid var(--focus); outline-offset: 1px;
       }
       button.primary { background: var(--green); border-color: var(--green); color: #050505; }
+      /* the add-effect button is the front door to the whole tool — it
+         has to read as one, not as a small panel-head action. bigger,
+         green, unmissable. (feedback from @oksauce.art, dec 10, 2026:
+         the button was hard to find.) */
+      #btnAddFx { font-size: 1rem; padding: 0.55rem 1.1rem; background: var(--green); border-color: var(--green); color: #050505; }
+      #btnAddFx:hover { border-color: var(--green); filter: brightness(1.08); }
       button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
       select, input[type="number"], input[type="text"], textarea {
         background: var(--panel);
