@@ -3,7 +3,13 @@
 
 Usage: python3 build-shell.py [export-html-path]
 Default export path: ~/workspace/your_files/your-muse-dash/your-muse-dash.html
-Writes: ~/workspace/vercel-apps/dashboard/index.html
+Writes: ~/workspace/vercel-apps/dashboard/index.html (gated shell) and
+~/workspace/vercel-apps/dashboard/view.html (read-only shell, Dec 10, 2026):
+the same fresh export, identical shell, but window.DASH_READONLY = true
+set before the render sequence, no passcode gate at all, and data from
+GET /api/dashboard/view-data?token=<token from URL> (token read from
+location.search, never baked into the file). view.html contains no
+token, no DASHBOARD_ env names, no gate markup.
 
 The shell is a faithful copy of the in-app muse dash artifact
 (slug your-muse-dash): its HTML, CSS and rendering JS are copied verbatim
@@ -23,6 +29,7 @@ import re, sys
 WS = '/home/hatch/workspace/'
 EXPORT = sys.argv[1] if len(sys.argv) > 1 else WS + 'your_files/your-muse-dash/your-muse-dash.html'
 SHELL = WS + 'vercel-apps/dashboard/index.html'
+VIEW_SHELL = WS + 'vercel-apps/dashboard/view.html'
 
 export = open(EXPORT, encoding='utf-8').read()
 
@@ -326,3 +333,104 @@ html = """<!doctype html>
 
 open(SHELL, 'w', encoding='utf-8').write(html)
 print('wrote', SHELL, len(html), 'chars')
+
+# ---------- read-only view (Dec 10, 2026) ----------
+# view.html: the same fresh export, identical shell, but:
+# - window.DASH_READONLY = true set at the top of the script, before the
+#   artifact JS and before the render sequence (the artifact reads the
+#   flag and renders with NO action affordances: no dispatch box, no
+#   "Copy request", no "Continue with Muse" textarea, no Customize).
+# - no passcode gate at all: no gate CSS, no gate HTML, no gate JS.
+#   a bad/missing token shows a plain message, never the gate.
+# - data loads from GET /api/dashboard/view-data?token=<token from URL>;
+#   the token is read from location.search at runtime, never baked in.
+# the file must contain no token, no DASHBOARD_ env names, no gate markup.
+view_css = """
+/* ---- read-only view error (no gate on this page) ---- */
+#viewErr{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--paper);text-align:center}
+#viewErr p{max-width:420px;color:var(--muted);font-size:14px}
+.hidden{display:none!important}
+"""
+
+view_js = """
+/* ---------- read-only view wiring (no gate, no session, token from URL) ---------- */
+function showViewErr(msg) {
+  document.getElementById('app').classList.add('hidden');
+  var e = document.getElementById('viewErr');
+  e.querySelector('p').textContent = msg;
+  e.classList.remove('hidden');
+}
+/* lowerOz: same as the gated shell — lowercase standalone Oz / Oz's in
+   fetched data before rendering. */
+function lowerOz(v) {
+  if (typeof v === 'string') return v.replace(/\\bOz('s)?\\b/g, function (m) { return m.toLowerCase(); });
+  if (Array.isArray(v)) return v.map(lowerOz);
+  if (v && typeof v === 'object') { var o = {}; for (var k in v) o[k] = lowerOz(v[k]); return o; }
+  return v;
+}
+async function loadData() {
+  var tok = null;
+  try { tok = new URLSearchParams(location.search).get('token'); } catch (e) {}
+  if (!tok) { showViewErr('this view link needs a token \\u2014 ask oz for a fresh view link.'); return false; }
+  var res;
+  try {
+    res = await fetch('/api/dashboard/view-data?token=' + encodeURIComponent(tok), { credentials: 'same-origin' });
+  } catch (e) {
+    showViewErr("couldn't load the dash \\u2014 try again.");
+    return false;
+  }
+  if (res.status === 401) { showViewErr('this view link is invalid or has been revoked \\u2014 ask oz for a fresh one.'); return false; }
+  if (!res.ok) { showViewErr("couldn't load the dash \\u2014 try again."); return false; }
+  var j = await res.json();
+  DATA = lowerOz((j && j.data) || j);
+  renderAll();
+  document.getElementById('viewErr').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  return true;
+}
+loadData();
+"""
+
+view_body = body  # body already carries <div class="wrap hidden" id="app">; loadData() unhides it
+view_err_html = """
+<!-- read-only view: no passcode gate on this page; a bad/missing token shows this -->
+<div id="viewErr" class="hidden"><p></p></div>
+
+"""
+
+view_html = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="your muse dash \\u2014 read-only view." />
+<link rel="icon" href="data:," />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<title>Your Muse Dash (read-only)</title>
+<style>
+""" + export_css + extra_vars + view_css + cad_css + """</style>
+</head>
+<body>
+""" + view_err_html + view_body + """<script>
+"use strict";
+window.DASH_READONLY = true;
+/* read-only shell \\u2014 no dashboard data lives in this file, no token
+   either. everything below renders from the JSON returned by
+   GET /api/dashboard/view-data?token=<token from URL>. layout, colours,
+   copy and rendering logic are a faithful copy of the in-app muse dash
+   artifact (slug your-muse-dash), plus the CAD/PEMS section. the
+   DASH_READONLY flag above is read by the artifact JS: with it on, no
+   action affordance renders at all. */
+""" + js + cad_js + view_js + """</script>
+</body>
+</html>
+"""
+
+assert 'window.DASH_READONLY = true;' in view_html, 'view shell missing DASH_READONLY flag'
+assert 'id="gate"' not in view_html and 'gateForm' not in view_html, 'view shell must not contain gate markup'
+assert 'DASHBOARD_' not in view_html, 'view shell must not contain DASHBOARD_ env names'
+assert '/api/dashboard/view-data' in view_html, 'view shell missing view-data wiring'
+open(VIEW_SHELL, 'w', encoding='utf-8').write(view_html)
+print('wrote', VIEW_SHELL, len(view_html), 'chars')
