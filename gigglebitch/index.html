@@ -5082,7 +5082,12 @@ function setValidation(data) {
     if (m) dslErrorLines.add(parseInt(m[1], 10));
   }
   dslErrorEl.textContent = errs.join("\n");
-  dslStatusEl.textContent = data.valid ? ("✓ valid — " + data.layers + (data.layers === 1 ? " layer" : " layers") + (data.local ? " (local check — api unreachable)" : "")) : "";
+  /* the count is the active layers; muted layers are shown, not
+     silently dropped — the api count already excludes comments,
+     the local fallback count does not, so normalise it. */
+  const muted = parseDSL(dslTextEl.value, state.seed).layers.filter((l) => !l.on).length;
+  const active = data.local ? Math.max(0, data.layers - muted) : data.layers;
+  dslStatusEl.textContent = data.valid ? ("✓ valid — " + active + (active === 1 ? " layer" : " layers") + (muted ? " (" + muted + " muted)" : "") + (data.local ? " (local check — api unreachable)" : "")) : "";
   highlightDSL();
   /* the live mirror: a text that validates rebuilds the stack
      from the text at once, on the same debounced cadence as this
@@ -5748,6 +5753,50 @@ function topLevelLineIndexes(lines) {
    edits that changed it — nothing is deleted and the user is told
    to apply the text first; deleting the wrong line would be worse
    than deleting none. */
+/* surgically prefix/unprefix one layer's line in the editor text,
+   for when the editor holds un-applied typed edits and syncDsl
+   will not overwrite it. without this the next mirror rebuilds
+   the stack from the text and undoes a mute toggle made from the
+   panel. match the layer's serialised line (before the toggle) at
+   its recorded span first, then anywhere in the text; whitespace
+   is normalised for the match and the original leading whitespace
+   is kept. a multi-line parenthesised layer only matches at its
+   recorded span; identical single lines use the Nth-match rule
+   (the same as deleteLayerRow). returns false when the line is
+   not found — the toggle still renders (renderNow reads the
+   stack, not the text), but the next mirror may undo it. */
+function spliceMuteLine(layer, before, after) {
+  const norm = (s) => s.trim().replace(/\s+/g, " ");
+  const lines = dslTextEl.value.split("\n");
+  const beforeNorm = norm(before);
+  const afterLines = after.split("\n");
+  let at = -1, spanLen = 1;
+  if (typeof layer.startLine === "number" && typeof layer.endLine === "number" &&
+      layer.startLine >= 0 && layer.endLine >= layer.startLine && layer.endLine < lines.length) {
+    const span = lines.slice(layer.startLine, layer.endLine + 1).join("\n");
+    if (norm(span) === beforeNorm) { at = layer.startLine; spanLen = layer.endLine - layer.startLine + 1; }
+  }
+  if (at < 0 && before.indexOf("\n") < 0) {
+    let nth = 0;
+    for (const l of state.layers) {
+      if (l === layer) break;
+      if (norm(layerToLine(l)) === beforeNorm) nth++;
+    }
+    let seen = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (norm(lines[i]) === beforeNorm) {
+        seen++;
+        if (seen === nth) { at = i; spanLen = 1; break; }
+      }
+    }
+  }
+  if (at < 0) return false;
+  const lead = (lines[at].match(/^\s*/) || [""])[0];
+  const replacement = afterLines.map((l, i) => (i === 0 ? lead + l : l));
+  lines.splice(at, spanLen, ...replacement);
+  dslTextEl.value = lines.join("\n");
+  return true;
+}
 function deleteLayerRow(layer) {
   const canon = (s) => s.trim().replace(/\s+/g, " ");
   const lines = dslTextEl.value.split("\n");
@@ -5863,8 +5912,17 @@ function renderLayers() {
     onBtn.setAttribute("aria-pressed", layer.on ? "true" : "false");
     onBtn.title = layer.on ? "Layer is on — click to mute it" : "Layer is muted — click to turn it on";
     onBtn.addEventListener("click", () => {
+      const before = layerToLine(layer);
       layer.on = !layer.on;
-      renderLayers(); scheduleRender();
+      const after = layerToLine(layer);
+      renderLayers();
+      /* the mute lives in the text now: syncDsl writes it when the
+         editor is clean; when the editor holds un-applied typed
+         edits, the line is spliced in place instead — without
+         this the next mirror rebuilds the stack from the
+         uncommented text and undoes the toggle. */
+      if (dslDirty) spliceMuteLine(layer, before, after);
+      syncDsl(); scheduleRender();
     });
     const dupBtn = document.createElement("button");
     dupBtn.className = "icon-btn"; dupBtn.type = "button"; dupBtn.textContent = "⧉";
@@ -6174,7 +6232,28 @@ function applyIdeState(saved) {
   state.layers = parsed.layers;
   state.definitions = parsed.definitions;
   state.selectedId = state.layers.length ? state.layers[0].id : null;
-  state.layers.forEach((l, i) => { l.on = !saved.off.includes(i); });
+  /* the text is the authority on mute state when it carries
+     commented layer lines (new saves write the mute into the
+     text). the off list is only a fallback for old saves that
+     predate commented lines — a stale off index must never
+     re-mute a line the user uncommented in the text. an old save
+     whose mute lives only in the off list gets its `# ` prefixed
+     onto just those lines in the editor, so the next mirror does
+     not undo the restore — the rest of the text (comments,
+     formatting) is untouched. */
+  const textHasMuted = state.layers.some((l) => l.on === false);
+  if (!textHasMuted && saved.off.length) {
+    const lines = dslTextEl.value.split("\n");
+    state.layers.forEach((l, i) => {
+      if (!saved.off.includes(i)) return;
+      l.on = false;
+      const at = l.startLine;
+      if (typeof at === "number" && at >= 0 && at < lines.length && !lines[at].trimStart().startsWith("#")) {
+        lines[at] = lines[at].replace(/^(\s*)/, "$1# ");
+      }
+    });
+    dslTextEl.value = lines.join("\n");
+  }
   dslErrorEl.textContent = parsed.errors.length ? parsed.errors.join("\n") : "";
   renderLayers(); refreshDslState(); highlightDSL(); scheduleRender(); scheduleValidate();
   return parsed;

@@ -141,8 +141,10 @@ const pieces = [
   extractFn(mainJs, "mirrorStackFromText"),
   extractFn(mainJs, "refreshDslState"),
   extractFn(mainJs, "syncDsl"),
+  extractFn(mainJs, "setValidation"),
   extractLine(mainJs, /let dslDirty = /),
   extractFn(mainJs, "topLevelLineIndexes"),
+  extractFn(mainJs, "spliceMuteLine"),
   extractFn(mainJs, "deleteLayerRow"),
   extractFn(mainJs, "isNameUse"),
   extractFn(mainJs, "findDefinitionLine"),
@@ -305,9 +307,9 @@ const docStub = { calls: [],
 let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
-  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\nconst dslStatusEl = { textContent: '' };\nlet dslErrorLines = new Set();\n" + pieces +
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, spliceMuteLine, setValidation, dslStatusText: () => dslStatusEl.textContent, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, spliceMuteLine, setValidation, dslStatusText, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -2043,13 +2045,13 @@ state.seed = 343; state.layers = []; state.definitions = []; stubEl.value = "";
 docStub.getElementById("dslName").value = "";
 const DSL_R = "layer scanline bands 12\nlayer invert\n";
 const apR = applyIdeState({ v: 1, dsl: DSL_R, name: "restore-test", seed: 99, imageKind: "demo", imageName: "", off: [1], livingBg: true });
-check("restore applies the dsl text verbatim", stubEl.value === DSL_R, JSON.stringify(stubEl.value));
+check("restore comments the saved-off line in the text", stubEl.value === "layer scanline bands 12\n# layer invert\n", JSON.stringify(stubEl.value));
 check("restore applies the seed", state.seed === 99 && docStub.getElementById("seedInput").value === 99, "seed=" + state.seed);
 check("restore applies the preset name", docStub.getElementById("dslName").value === "restore-test", "");
 check("restore parses without errors", apR.errors.length === 0, JSON.stringify(apR.errors));
 check("restore mutes the saved-off layers", state.layers.length === 2 && state.layers[0].on === true && state.layers[1].on === false, JSON.stringify(state.layers.map((l) => l.on)));
 const built = buildIdeState();
-check("build reads the restored state back", built.dsl === DSL_R && built.seed === 99 && built.off.length === 1 && built.off[0] === 1, JSON.stringify(built));
+check("build reads the restored state back", built.dsl === "layer scanline bands 12\n# layer invert\n" && built.seed === 99 && built.off.length === 1 && built.off[0] === 1, JSON.stringify(built));
 check("build keeps comments in the dsl", (() => { stubEl.value = "# a comment\nlayer invert\n"; const b = buildIdeState(); return b.dsl.includes("# a comment"); })(), "");
 state.layers = []; state.definitions = []; stubEl.value = "";
 docStub.getElementById("dslName").value = "";
@@ -2081,7 +2083,7 @@ check("restore with nothing saved reports false", (await restoreIdeState(store2,
 state.layers = []; state.definitions = []; stubEl.value = "";
 store2.setItem("gigglebitch.ide.state.v1", JSON.stringify({ v: 1, dsl: "layer invert\nlayer scanline bands 5\n", name: "demo-restore", seed: 5, imageKind: "demo", imageName: "demo tower", off: [0], livingBg: true }));
 check("restore with a demo state reports true", (await restoreIdeState(store2, idb2)) === true, "");
-check("restore applies the saved dsl", stubEl.value === "layer invert\nlayer scanline bands 5\n", JSON.stringify(stubEl.value));
+check("restore applies the saved dsl with the off line commented", stubEl.value === "# layer invert\nlayer scanline bands 5\n", JSON.stringify(stubEl.value));
 check("restore applies the saved seed", state.seed === 5, "seed=" + state.seed);
 check("restore mutes the saved-off layer", state.layers.length === 2 && state.layers[0].on === false && state.layers[1].on === true, JSON.stringify(state.layers.map((l) => l.on)));
 // restore: upload state with a blob -> true, dsl applied (the
@@ -2299,6 +2301,61 @@ check("mute: canonDsl distinguishes muted from on", canonDsl("layer scanline ban
 const mpBody = parseDSL("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n  # layer invert\n  layer blur mode gaussian radius 8\n}\ncelshade\n", 343);
 check("mute: a commented line in a sub body stays out of the template", mpBody.errors.length === 0 && mpBody.definitions.length === 1 && mpBody.definitions[0].template.length === 2 && mpBody.definitions[0].expanded === 2, JSON.stringify(mpBody.definitions[0] && { t: mpBody.definitions[0].template.length, e: mpBody.definitions[0].expanded }));
 check("mute: the sub's stored text keeps the # line", mpBody.definitions[0].text.includes("# layer invert"), JSON.stringify(mpBody.definitions[0].text));
+// spliceMuteLine: the panel toggle's surgical text edit for a dirty editor.
+function spliceSet(text) {
+  const p = parseDSL(text, 343);
+  if (p.errors.length) throw new Error("setup parse failed: " + p.errors.join("; "));
+  state.layers = p.layers; state.definitions = p.definitions;
+  stubEl.value = text;
+  return p;
+}
+let sp = spliceSet("layer scanline bands 12\nlayer invert\nlayer blur radius 8\n");
+const spLayer = sp.layers[1];
+const spBefore = layerToLine(spLayer);
+spLayer.on = false;
+const spAfter = layerToLine(spLayer);
+check("splice: prefixes the matching line", spliceMuteLine(spLayer, spBefore, spAfter) === true && stubEl.value === "layer scanline bands 12\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+const spBefore2 = layerToLine(spLayer);
+spLayer.on = true;
+const spAfter2 = layerToLine(spLayer);
+check("splice: unprefixes when unmuting", spliceMuteLine(spLayer, spBefore2, spAfter2) === true && stubEl.value === "layer scanline bands 12\nlayer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+stubEl.value = "layer scanline bands 12\nlayer dither levels 3\n";
+check("splice: returns false when the line is not found", spliceMuteLine(spLayer, "layer invert", "# layer invert") === false && stubEl.value === "layer scanline bands 12\nlayer dither levels 3\n", JSON.stringify(stubEl.value));
+// duplicates: the span hint mutes the right row; with the hint
+// cleared the nth fallback finds the second identical line.
+sp = spliceSet("layer invert\nlayer invert\nlayer blur radius 8\n");
+const dupLayer = sp.layers[1];
+const dupBefore = layerToLine(dupLayer);
+dupLayer.on = false;
+check("splice: duplicate mutes the right row", spliceMuteLine(dupLayer, dupBefore, layerToLine(dupLayer)) === true && stubEl.value === "layer invert\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+sp = spliceSet("layer invert\nlayer invert\nlayer blur radius 8\n");
+const dup2 = sp.layers[1];
+dup2.startLine = null; dup2.endLine = null;
+const dup2Before = layerToLine(dup2);
+dup2.on = false;
+check("splice: duplicate fallback picks the nth identical line", spliceMuteLine(dup2, dup2Before, layerToLine(dup2)) === true && stubEl.value === "layer invert\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+// restore reconcile: the text is the authority when it carries
+// commented lines; the off list is only for old saves.
+state.layers = []; state.definitions = []; stubEl.value = "";
+const apNew = applyIdeState({ v: 1, dsl: "layer scanline bands 12\n# layer invert\n", name: "recon-new", seed: 99, imageKind: "demo", imageName: "", off: [0], livingBg: true });
+check("restore: a stale off index does not re-mute an on line", state.layers.length === 2 && state.layers[0].on === true && state.layers[1].on === false, JSON.stringify(state.layers.map((l) => l.on)));
+check("restore: the text is left alone when it carries the mute", stubEl.value === "layer scanline bands 12\n# layer invert\n", JSON.stringify(stubEl.value));
+state.layers = []; state.definitions = []; stubEl.value = "";
+const apOld = applyIdeState({ v: 1, dsl: "layer scanline bands 12\nlayer invert\n", name: "recon-old", seed: 99, imageKind: "demo", imageName: "", off: [1], livingBg: true });
+check("restore: an old save's off list still mutes", state.layers.length === 2 && state.layers[0].on === true && state.layers[1].on === false, JSON.stringify(state.layers.map((l) => l.on)));
+check("restore: the old save's text gains the # line", stubEl.value === "layer scanline bands 12\n# layer invert\n", JSON.stringify(stubEl.value));
+// setValidation: the validity line names the muted count.
+state.seed = 343;
+stubEl.value = "layer scanline bands 12\n# layer invert\n";
+state.layers = parseDSL(stubEl.value, 343).layers; state.definitions = [];
+setValidation({ valid: true, layers: 1, errors: [] });
+check("validity: muted count is named, not dropped", dslStatusText() === "✓ valid — 1 layer (1 muted)", JSON.stringify(dslStatusText()));
+setValidation({ valid: true, layers: 2, errors: [], local: true });
+check("validity: local count normalises the muted out", dslStatusText() === "✓ valid — 1 layer (1 muted) (local check — api unreachable)", JSON.stringify(dslStatusText()));
+stubEl.value = "layer scanline bands 12\nlayer invert\n";
+state.layers = parseDSL(stubEl.value, 343).layers;
+setValidation({ valid: true, layers: 2, errors: [] });
+check("validity: no muted suffix when nothing is muted", dslStatusText() === "✓ valid — 2 layers", JSON.stringify(dslStatusText()));
 state.layers = []; state.definitions = [];
 
 console.log(`\n${pass} passed, ${fail} failed`);
