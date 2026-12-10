@@ -1088,10 +1088,12 @@ function tokenizeDslLine(raw) {
 
 /* group physical lines into logical lines: a line with an
    unbalanced `(` joins with the following lines until the parens
-   balance (or EOF). returns [{start, raws: [{li, raw}]}] for
-   non-blank, non-comment lines. a lone `}` line is never joined
-   into a paren span — it closes a sub, and the unclosed paren
-   is the paren scanner's error, not a swallowed brace. */
+   balance (or EOF). returns [{start, raws: [{li, raw}], muted}]
+   for non-blank, non-comment lines — plus muted groups for
+   full-line `#` comments that read as layer lines (see below).
+   a lone `}` line is never joined into a paren span — it closes
+   a sub, and the unclosed paren is the paren scanner's error,
+   not a swallowed brace. */
 function stripDslComment(raw) {
   /* a `#` starts a comment that runs to the end of the line —
      at the start of a line or trailing after code. no dsl value
@@ -1103,7 +1105,27 @@ function logicalDslLines(lines) {
   const out = [];
   let i = 0;
   while (i < lines.length) {
-    const li = i; const raw = stripDslComment(lines[i]); i++;
+    const li = i; const rawLine = lines[i]; i++;
+    let raw = stripDslComment(rawLine);
+    let muted = false;
+    if (rawLine.trimStart().startsWith("#")) {
+      /* a full-line `#` comment that reads as a layer line is a
+         muted layer, not a dropped comment: the text after the
+         `#` is the layer's code, and the group carries the mute
+         so the parser builds the layer with on: false. a `#`
+         line that is a definition (sub/alias/block) or a lone
+         brace stays a comment — definitions can't be muted. a
+         continuation line of a parenthesised call keeps the old
+         rule (a `#` line inside the parens is a comment, so a
+         muted multi-line call writes `# ` on its first line
+         only — the form the serialiser emits). */
+      const after = stripDslComment(rawLine.slice(rawLine.indexOf("#") + 1));
+      if (!after.trim()) continue;
+      const first = after.trim().split(/\s+/)[0];
+      if (first === "sub" || first === "alias" || first === "block" || first === "}") continue;
+      raw = after.trimStart();
+      muted = true;
+    }
     if (!raw.trim()) continue;
     const group = [{ li, raw }];
     let depth = (raw.match(/\(/g) || []).length - (raw.match(/\)/g) || []).length;
@@ -1114,7 +1136,7 @@ function logicalDslLines(lines) {
       group.push({ li: li2, raw: raw2 });
       depth += (raw2.match(/\(/g) || []).length - (raw2.match(/\)/g) || []).length;
     }
-    out.push({ start: group[0].li, raws: group });
+    out.push({ start: group[0].li, raws: group, muted });
   }
   return out;
 }
@@ -1397,6 +1419,13 @@ function parseSubDefinition(headerToks, headerLi, headerRawText, groups, gi, rng
       bi++;
       continue;
     }
+    if (g.muted) {
+      /* a commented-out line in the body stays a comment: it is
+         not part of the template (the api ignores it), and the
+         stored text keeps its `# ` (see bodyText below). */
+      bi++;
+      continue;
+    }
     const bctx = Object.assign({}, bodyCtx, { tokLines: btokLines, tokCols: btokCols, raws: braws, rawText: brawText });
     const r = parseDslLine(btoks, g.start, rng, bctx);
     if (r.error) { errors.push(r.error); bodyOk = false; bi++; continue; }
@@ -1416,7 +1445,10 @@ function parseSubDefinition(headerToks, headerLi, headerRawText, groups, gi, rng
   }
   const expanded = template.reduce((n, l) => n + (l.expanded || 1), 0);
   ctx.subs[sig.name] = { name: sig.name, args: sig.args, slots, template, expanded };
-  const bodyText = collected.body.filter((_, idx) => !defSpans.some(([a, b]) => idx >= a && idx < b)).map((g) => g.raws.map((gr) => gr.raw).join("\n"));
+  const bodyText = collected.body.filter((_, idx) => !defSpans.some(([a, b]) => idx >= a && idx < b)).map((g) => {
+    const text = g.raws.map((gr) => gr.raw).join("\n");
+    return g.muted ? "# " + text : text;
+  });
   ctx.definitions.push({ kind: "sub", name: sig.name, line: headerLi + 1, text: [headerRawText, ...bodyText, "}"].join("\n"), args: sig.args, slots, expanded, template });
   return { nextGi: gi, errors: [] };
 }
@@ -1477,12 +1509,25 @@ function parseDSL(text, seed) {
       }
       continue;
     }
-    const lineCtx = Object.assign({ names, fileNames: names, sink: null, inBody: false, count, definingStack: [] }, baseCtx);
+    const lineCtx = Object.assign({ names, fileNames: names, sink: null, inBody: false, count, definingStack: [], muted: group.muted }, baseCtx);
+    if (group.muted) {
+      /* a `#` line that does not start a layer is a prose comment,
+         not a muted layer — drop it silently, as before. a layer
+         starts with `layer`, `use`, an effect, a defined name
+         (sub/alias/layer), or a name-first `X as ...`. */
+      const first = toks[0];
+      const couldBeLayer = first === "layer" || first === "use" || isEffect(first) || names[first] || subs[first] || aliases[first] || (toks[1] === "as" && (isEffect(toks[2]) || aliases[toks[2]]));
+      if (!couldBeLayer) continue;
+    }
     const r = parseDslLine(toks, li, rng, lineCtx);
     if (r.error) { errors.push(r.error); continue; }
     if (!r.layer) continue;
     r.layer.startLine = li; r.layer.endLine = endLine;
-    if (r.layer.name) {
+    if (group.muted) r.layer.on = false;
+    if (r.layer.name && !group.muted) {
+      /* a muted layer does not register its name: the api sees a
+         comment, not a definition, so a `use` of it must fail
+         here exactly as it fails there. */
       if (names[r.layer.name]) { errors.push(at(li) + "layer name \u201c" + r.layer.name + "\u201d is already used"); continue; }
       names[r.layer.name] = r.layer;
     }
@@ -1554,7 +1599,7 @@ function parseUseLine(toks, li, rng, ctx) {
     const pname = toks[2];
     if (!pname) return { error: at + "use preset needs a preset name" };
     if (!Object.prototype.hasOwnProperty.call(PRESETS, pname)) return { error: at + "unknown preset “" + pname + "”" };
-    if (!ctx.inBody) {
+    if (!ctx.inBody && !ctx.muted) {
       ctx.count.n += Math.max(1, stepCount(PRESETS[pname]));
       if (ctx.count.n > 20) return { error: at + "more than 20 layers — a use counts as the layers it expands to" };
     }
@@ -1566,7 +1611,7 @@ function parseUseLine(toks, li, rng, ctx) {
   if (!ref) return { error: at + "unknown layer name “" + lname + "” — a name must be defined before it is used" };
   if (ref.kind === "sub") return { error: at + lname + " is a sub — write '" + lname + " ...' not 'use " + lname + "'" };
   if (ref.kind === "alias") return { error: at + lname + " is an alias — write '" + lname + " ...' not 'use " + lname + "'" };
-  if (!ctx.inBody) {
+  if (!ctx.inBody && !ctx.muted) {
     ctx.count.n += 1;
     if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
   }
@@ -1772,7 +1817,7 @@ function parseReferenceLine(toks, li, rng, ctx, ref) {
     const sub = ref.target;
     const bound = bindSubArgs(sub, items, rng, ctx, at);
     if (bound.error) return { error: bound.error };
-    if (ctx.inBody) {
+    if (ctx.inBody || ctx.muted) {
       return { layer: { id: ++layerSeq, fx: null, params: bound.fills, extra: {}, blend: blendName, blendArgRef, opacity, opacityArgRef, opacityRaw: opacityStr, on: true, name: null, nameFirst: false, use: null, usePreset: null, subRef: name, subArgs: bound.pairs, subFills: bound.fills, subForm: form, form, parenText, parenSpans, blendWritten, fadeWord, paramOrder: [], expanded: sub.expanded || 1 } };
     }
     ctx.count.n += sub.expanded || 1;
@@ -1784,7 +1829,7 @@ function parseReferenceLine(toks, li, rng, ctx, ref) {
     const bound = bindAliasArgs(alias, items, rng, ctx, at);
     if (bound.error) return { error: bound.error };
     const filled = aliasArgsToParams(alias, bound.fills);
-    if (ctx.inBody) {
+    if (ctx.inBody || ctx.muted) {
       return { layer: { id: ++layerSeq, fx: alias.fx, params: filled.params, extra: {}, blend: blendName, blendArgRef, opacity, opacityArgRef, opacityRaw: opacityStr, on: true, name: null, nameFirst: false, use: null, usePreset: null, aliasName: name, aliasForm: form === "paren" ? "paren" : "bare", aliasArgs: bound.pairs, aliasFills: bound.fills, form, parenText, parenSpans, blendWritten, fadeWord, paramOrder: Object.keys(filled.params), expanded: 1 } };
     }
     ctx.count.n += 1;
@@ -1804,7 +1849,7 @@ function parseReferenceLine(toks, li, rng, ctx, ref) {
   // line's fade replacing the layer's own fade when one was written.
   if (items.length) return { error: at + "\u201c" + name + "\u201d is a layer — it takes no arguments" };
   const target = ref.target;
-  if (!ctx.inBody) {
+  if (!ctx.inBody && !ctx.muted) {
     ctx.count.n += 1;
     if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
   }
@@ -2210,7 +2255,7 @@ function parseLayerLine(toks, li, rng, ctx) {
     layer.name = lname; layer.nameFirst = nameFirst;
   }
   layer.expanded = 1;
-  if (!ctx.inBody) {
+  if (!ctx.inBody && !ctx.muted) {
     ctx.count.n += 1;
     if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
   }
@@ -2314,7 +2359,7 @@ function parseAliasLayerLine(toks, i, aliasName, lname, nameFirst, li, rng, ctx)
   layer.aliasName = aliasName; layer.aliasForm = "layer";
   layer.name = name; layer.nameFirst = nameFirst;
   layer.expanded = 1;
-  if (!ctx.inBody) {
+  if (!ctx.inBody && !ctx.muted) {
     ctx.count.n += 1;
     if (ctx.count.n > 20) return { error: at + "more than 20 layers" };
   }
@@ -2349,7 +2394,7 @@ function fadeParts(layer) {
   if (layer.fadeWord === "") return [layer.blend];
   return [layer.fadeWord || "blend", layer.blend];
 }
-function layerToLine(layer) {
+function layerToLineInner(layer) {
   /* the serialiser writes values exactly as written: a param the
      sliders never touched keeps its raw token (50%, 1/8, 10px, a
      range), so text -> stack -> text round-trips. any graphical
@@ -2501,6 +2546,16 @@ function layerToLine(layer) {
     if (layer.opacity !== 1) parts.push(layer.opacityRaw || fmtNum(layer.opacity));
   }
   return parts.join(" ");
+}
+
+/* the serialiser's public face: a muted layer is written as a
+   `#` comment of the line it would otherwise emit, so the mute
+   lives in the DSL text itself — the api ignores the line, the
+   editor shows it greyed, and a re-parse restores the layer
+   muted. the inner function writes the plain line. */
+function layerToLine(layer) {
+  const line = layerToLineInner(layer);
+  return layer.on === false ? "# " + line : line;
 }
 function stackToDSL() {
   /* definitions first, verbatim (the mirror never rewrites them),
@@ -3718,7 +3773,7 @@ function canonDsl(s) {
     return "ERR\n" + String(s).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l) => l !== "").join("\n");
   }
   const defs = (p.definitions || []).map((d) => String(d.text).split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l) => l !== "").join("\n"));
-  return defs.concat(p.layers.map(canonLayer)).join("\n");
+  return defs.concat(p.layers.map((l) => (l.on === false ? "# " : "") + canonLayer(l))).join("\n");
 }
 
 /* the canonical serialisation of one layer model — the same shape

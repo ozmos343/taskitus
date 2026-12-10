@@ -113,6 +113,7 @@ const pieces = [
   extractFn(mainJs, "fadeParts"),
   extractFn(mainJs, "paramValueText"),
   extractFn(mainJs, "parenSetValue"),
+  extractFn(mainJs, "layerToLineInner"),
   extractFn(mainJs, "layerToLine"),
   extractFn(mainJs, "stackToDSL"),
   extractFn(mainJs, "resolveAllRanges"),
@@ -2250,6 +2251,55 @@ check("auth email: trims and lowercases before checking", authEmailValid("  OZ@E
 check("auth password: 8+ chars ok", authPasswordValid("correct-horse-battery") === true && authPasswordValid("12345678") === true);
 check("auth password: short / empty / non-string rejected",
   authPasswordValid("1234567") === false && authPasswordValid("") === false && authPasswordValid(null) === false);
+
+// 39. layer mute (Dec 10, 2026): a muted layer is a `#` comment of
+// its line in the DSL text — the api ignores the line, the editor
+// shows it greyed, and a re-parse restores the layer muted.
+function muteSet(text, seed) {
+  const p = parseDSL(text, seed || 343);
+  if (p.errors.length) throw new Error("setup parse failed: " + p.errors.join("; "));
+  state.layers = p.layers; state.definitions = p.definitions;
+  return p;
+}
+let mp = muteSet("layer scanline bands 12\nlayer invert\nlayer blur radius 8\n");
+check("mute: three layers parse on", mp.layers.length === 3 && mp.layers.every((l) => l.on === true), JSON.stringify(mp.layers.map((l) => l.on)));
+mp.layers[1].on = false;
+check("mute: stackToDSL comments the muted line", stackToDSL() === "layer scanline bands 12\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stackToDSL()));
+mp = muteSet(stackToDSL());
+check("mute: a commented line parses back as a muted layer", mp.layers.length === 3 && mp.layers[1].on === false && mp.layers[0].on === true && mp.layers[2].on === true, JSON.stringify(mp.layers.map((l) => l.on)));
+check("mute: serialize-parse-serialize round-trips", stackToDSL() === "layer scanline bands 12\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stackToDSL()));
+check("mute: unmuting removes the #", (() => { mp.layers[1].on = true; return stackToDSL() === "layer scanline bands 12\nlayer invert\nlayer blur radius 8\n"; })(), JSON.stringify(stackToDSL()));
+// a muted named layer does not register its name — a `use` of it
+// must fail here exactly as it fails at the api.
+mp = muteSet("layer blur radius 8 as grain\nuse grain\n");
+check("mute: named layer registers, use resolves", mp.errors.length === 0 && mp.layers.length === 2, JSON.stringify(mp.errors));
+mp.layers[0].on = false;
+state.layers = mp.layers; state.definitions = mp.definitions;
+check("mute: named muted line comments out", stackToDSL() === "# layer blur radius 8 as grain\nuse grain\n", JSON.stringify(stackToDSL()));
+const mpUse = parseDSL(stackToDSL(), 343);
+check("mute: use of a muted name errors like the api", mpUse.errors.length === 1 && /unknown layer name/.test(mpUse.errors[0]), JSON.stringify(mpUse.errors));
+// muted layers do not count toward the 20-layer cap.
+const twenty = Array.from({ length: 20 }, () => "layer invert").join("\n") + "\n# layer blur radius 8\n";
+const mpCap = parseDSL(twenty, 343);
+check("mute: 20 active + 1 muted does not trip the cap", mpCap.errors.length === 0 && mpCap.layers.length === 21 && mpCap.layers[20].on === false, JSON.stringify(mpCap.errors));
+const twentyOne = Array.from({ length: 21 }, () => "layer invert").join("\n") + "\n";
+const mpCap21 = parseDSL(twentyOne, 343);
+check("mute: 21 active still trips the cap", mpCap21.errors.length === 1 && /more than 20 layers/.test(mpCap21.errors[0]), JSON.stringify(mpCap21.errors));
+// pure comments and commented definitions stay comments.
+const mpPure = parseDSL("# just a note\nlayer invert\n", 343);
+check("mute: a pure # comment stays dropped", mpPure.errors.length === 0 && mpPure.layers.length === 1 && mpPure.layers[0].on === true, JSON.stringify(mpPure.layers.map((l) => l.on)));
+const mpSub = parseDSL("# sub foo() {\n# layer invert\n# }\nlayer invert\n", 343);
+check("mute: a commented sub stays a comment", mpSub.errors.length === 0 && mpSub.layers.length === 2 && mpSub.layers[0].on === false && mpSub.layers[1].on === true && mpSub.definitions.length === 0, JSON.stringify({ e: mpSub.errors, d: mpSub.definitions.length }));
+// canonDsl carries the mute, so text and stack agree after a toggle.
+mp = muteSet("layer scanline bands 12\n# layer invert\n");
+check("mute: canonDsl keeps the mute, so text and stack agree", canonDsl("layer scanline bands 12\n# layer invert\n") === canonDsl(stackToDSL()), "");
+check("mute: canonDsl distinguishes muted from on", canonDsl("layer scanline bands 12\n# layer invert\n") !== canonDsl("layer scanline bands 12\nlayer invert\n"), "");
+// a commented line inside a sub body stays out of the template
+// (the api ignores it) but its `# ` survives in the stored text.
+const mpBody = parseDSL("sub celshade(edge: 30%) {\n  layer edges mode sobel threshold $edge\n  # layer invert\n  layer blur mode gaussian radius 8\n}\ncelshade\n", 343);
+check("mute: a commented line in a sub body stays out of the template", mpBody.errors.length === 0 && mpBody.definitions.length === 1 && mpBody.definitions[0].template.length === 2 && mpBody.definitions[0].expanded === 2, JSON.stringify(mpBody.definitions[0] && { t: mpBody.definitions[0].template.length, e: mpBody.definitions[0].expanded }));
+check("mute: the sub's stored text keeps the # line", mpBody.definitions[0].text.includes("# layer invert"), JSON.stringify(mpBody.definitions[0].text));
+state.layers = []; state.definitions = [];
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
