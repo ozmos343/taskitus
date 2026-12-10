@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>a month since php — iop open mic</title>
+<meta name="description" content="a tour of everything oz built in the month since leaving php — live from casuconsulto.click/iop, controlled from his phone.">
+<link rel="stylesheet" href="/iop/style.css">
+</head>
+<body>
+<main id="stage" aria-label="iop open mic presentation">
+  <div id="bar">
+    <button id="prevSmall" type="button" aria-label="previous slide">← prev</button>
+    <button id="nextSmall" type="button" aria-label="next slide">next →</button>
+    <button id="modeToggle" type="button">switch to remote</button>
+    <span id="counter">1 / 50</span>
+  </div>
+</main>
+
+<section id="remote" aria-label="phone remote">
+  <h1>iop remote</h1>
+  <p class="pocket-link"><a href="/iop/pocket">pocket mode →</a></p>
+  <div class="now" id="nowTitle">1. a month since php</div>
+  <p class="say" id="nowSay"></p>
+  <div class="pad">
+    <button id="prevBtn" type="button">← prev</button>
+    <button id="nextBtn" type="button">next →</button>
+  </div>
+  <div class="demo-triggers" id="demoTriggers" hidden>
+    <h2>trackist — live controls</h2>
+    <div class="demo-pad">
+      <button id="demoLoadBtn" type="button">load dead feelings</button>
+      <button id="demoPlayBtn" type="button">▶ play</button>
+      <button id="demoStopBtn" type="button">■ stop</button>
+    </div>
+    <p class="demo-status" id="demoStatus"></p>
+  </div>
+  <div class="demo-triggers" id="dailyTriggers" hidden>
+    <h2>daily — jump to</h2>
+    <div class="demo-pad">
+      <button id="dailyGraphBtn" type="button">graph</button>
+      <button id="dailyGlanceBtn" type="button">at a glance</button>
+      <button id="dailyEntryBtn" type="button">entry</button>
+    </div>
+  </div>
+  <div class="demo-triggers" id="tacitusTriggers" hidden>
+    <h2>tacitus — read aloud</h2>
+    <div class="demo-pad">
+      <button id="readAloudRemoteBtn" type="button">hear tacitus read this</button>
+    </div>
+    <p class="demo-status" id="readAloudStatus"></p>
+  </div>
+  <section id="pocket" aria-label="pocket mode tap pad">
+    <div id="pocketLast" class="pocket-last">—</div>
+    <div id="pocketNext" class="pocket-next">next 3-tap: —</div>
+    <div class="pocket-hint">swipe &larr; next &middot; &rarr; back &middot; &darr; action</div>
+    <div id="pocketPad" class="pocket-pad" role="button" aria-label="tap pad: one tap next slide, two taps previous slide, three taps context action">tap</div>
+    <button id="pocketExit" type="button" class="pocket-exit" aria-label="hold for one second to exit pocket mode">hold to exit</button>
+  </section>
+  <div class="jump" id="jumpList"></div>
+  <button class="mode-link" id="remoteToggle" type="button">switch to display mode</button>
+  <p class="status" id="status">connecting…</p>
+</section>
+
+<script src="/iop/app.js"></script>
+</body>
+</html>

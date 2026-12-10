@@ -88,9 +88,62 @@ body.remote-mode { overflow: auto; }
   font-weight: 800; border: none; border-radius: 6px; font-size: clamp(1rem, 2vw, 1.4rem); cursor: pointer; }
 .read-aloud:hover { background: #2ee6ff; }
 
+/* ---------- pocket mode: eyes-free tap pad, its own page at /iop/pocket ----------
+   the whole screen IS the button: #pocket is fixed to the full viewport
+   (100vw x 100dvh), labels + hint + pad all inside it and all count as
+   taps. the only exception is the exit button, absolute in the bottom-right
+   corner, hold-1s to exit so a stray pocket tap can't fire it. */
+#pocket { display: none; }
+body.pocket-mode #remote { padding: 0; min-height: 100vh; min-height: 100dvh; }
+body.pocket-mode #pocket { display: flex; flex-direction: column; position: fixed; inset: 0;
+  width: 100vw; height: 100vh; height: 100dvh; min-height: 100vh; min-height: 100dvh; }
+body.pocket-mode #remote h1,
+body.pocket-mode #remote .now,
+body.pocket-mode #remote .say,
+body.pocket-mode #remote .pad,
+body.pocket-mode #remote .demo-triggers,
+body.pocket-mode #remote .jump,
+body.pocket-mode #remote .mode-link,
+body.pocket-mode #remote .pocket-link,
+body.pocket-mode #remote .status { display: none; }
+.pocket-last { font-size: clamp(2rem, 9vw, 3.4rem); font-weight: 800; text-align: center;
+  margin: 1vh 0; min-height: 1.3em; }
+.pocket-next { font-size: clamp(1.1rem, 4.5vw, 1.7rem); color: #aaa; text-align: center;
+  margin-bottom: 1.5vh; min-height: 1.4em; }
+.pocket-pad { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  background: #39ff6a; color: #050505; font-size: clamp(2.4rem, 11vw, 4.5rem); font-weight: 800;
+  border-radius: 0; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; }
+.pocket-pad.flash { background: #2ee6ff; }
+/* exit: small, bottom-right corner, OVER the pad — hold 1s to exit (see
+   app.js). a plain tap on it must never count as a pocket tap or exit. */
+.pocket-exit { position: absolute; right: 12px; bottom: 12px; z-index: 2; margin-top: 0;
+  padding: .6em .9em; background: rgba(28,28,28,.92); color: #f2f2f2;
+  border: 1px solid #666; border-radius: 10px; font-size: 1rem; font-weight: 800; cursor: pointer;
+  opacity: .9; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; }
+.pocket-exit.holding { background: #39ff6a; color: #050505; border-color: #39ff6a; opacity: 1; }
+/* ios gesture lockdown for pocket mode: the whole pocket surface must refuse
+   double-tap zoom, not just the pad — taps on the status labels were the
+   hole safari used. manipulation everywhere else keeps normal buttons fast. */
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+body.pocket-mode, body.pocket-mode #remote, body.pocket-mode #pocket,
+body.pocket-mode .pocket-last, body.pocket-mode .pocket-next,
+body.pocket-mode .pocket-pad, body.pocket-mode .pocket-exit,
+body.pocket-mode .pocket-hint { touch-action: none; }
+.pocket-hint { font-size: clamp(.95rem, 3.5vw, 1.3rem); color: #888; text-align: center; margin-bottom: 1vh; }
+
 /* ---------- trackist remote triggers (remote mode only) ---------- */
 .demo-triggers { margin-top: 2vh; padding-top: 2vh; border-top: 1px solid #333; }
 .demo-triggers h2 { font-size: 1.2rem; margin: 0 0 1vh; color: #39ff6a; }
 .demo-triggers .demo-pad { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2vw; }
 .demo-triggers .demo-pad button { min-height: 9vh; font-size: 1.15rem; font-weight: 800; background: #141414; color: #f2f2f2; border: 2px solid #39ff6a; border-radius: 8px; cursor: pointer; }
 .demo-triggers .demo-status { color: #aaa; font-size: 1rem; margin-top: 1vh; min-height: 1.2em; }
+
+/* pocket mode link on the normal remote — big, easy to tap. */
+.pocket-link { margin: 0 0 12px; }
+.pocket-link a {
+  display: block; text-align: center; font-size: 22px; font-weight: 700;
+  padding: 14px 10px; border: 2px solid #00ff66; border-radius: 10px;
+  color: #00ff66; text-decoration: none; background: #000;
+}

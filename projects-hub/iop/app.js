@@ -3,7 +3,7 @@
    shared slide state: GET/POST /api/iop/state, display polls every 1s. */
 (function () {
   'use strict';
-  var TOTAL = 54;
+  var TOTAL = 50;
   var SLIDES = [
     { t: 'a month since php', k: 'iop open mic — dec 8, 2026',
       h: '<h1>hi, i’m oz.</h1><p class="big">a month since php —<br>a tour of everything<br>i’ve been building</p><p class="big">oz — left php wednesday, nov 11, 2026.<br>this is what that month looks like.</p><figure class="tacitus-pic"><img src="/iop/assets/tacitus.webp" alt="a cloud of coloured text characters — a picture of tacitus"><figcaption>tacitus — my ai assistant, a sentient glitch. he built most of this.</figcaption></figure>',
@@ -109,13 +109,10 @@
       say: 'cybergnosis, recorded. pick an archetype and survive the simulation.' },
     { t: 'daily, what it is', k: 'games + tools',
       h: '<h2>daily</h2><p class="big">my daily recovery check-in, charted.</p><ul><li>cravings, anxiety and depression, 0 to 10, every day.</li></ul>',
-      say: 'daily is my check-in, charted. cravings, anxiety and depression, zero to ten, every day — the next slides are the real thing.' },
-    { t: 'daily — the trend graph', k: 'demo — recording',
-      video: { src: '/iop/recordings/daily.mp4', label: 'daily — recording' },
-      say: 'this is a recording of daily — the trend graph. cravings, anxiety and depression, nov 23 to dec 8.' },
-    { t: 'daily — one day, dec 7', k: 'demo — recording',
-      video: { src: '/iop/recordings/daily.mp4', label: 'daily, dec 7 — recording' },
-      say: 'one actual day, dec 7, recorded. c 0, a 0, d 0 — and a lifelog entry at 02:14, “dogs go bark.”' },
+      say: 'daily is my check-in, charted. cravings, anxiety and depression, zero to ten, every day — the next slide is the real thing, live.' },
+    { t: 'daily — live demo', k: 'live demo',
+      demo: { url: 'https://daily.casuconsulto.click/', label: 'daily — live' },
+      say: 'this is daily, live — the trend graph at the top, then the at-a-glance table, then an actual day. from the remote: graph, at a glance, entry.' },
     { t: 'what’s next', k: 'where it’s heading',
       h: '<h2>what’s next</h2><p class="big accent-green">next up: playbooks for kinesys — reusable recipes for turning a song into a moving lyric video.</p><ul><li>the email service — an email address without a phone.</li><li>securing more reliable and more powerful compute space.</li><li>343 preset gallery — named glitch presets from my own eras, shareable.</li></ul>',
       say: 'what’s next is probably kinesys playbooks — the recipes, so a song becomes a video without starting from scratch every time. after that, the email service, and better compute.' },
@@ -123,7 +120,7 @@
       h: '<h1>recovery gave me<br>the focus back.<br><span class="accent-green">this is what i did with it.</span></h1><p class="big">thank you.<br>casuconsulto.click — github ozmos343</p>',
       say: 'that’s the month. recovery gave me the focus back, and this is what i did with it. thank you.' },
     { t: 'one more thing', k: 'the last slide',
-      h: '<h1>oh yeah —<br>also, this presentation<br>is another one<br>of the projects too.</h1><p class="big">built live, with a phone remote,<br>for tonight’s open mic.</p><p><button type="button" class="jump-appendix" data-jump="41">live demos (optional) →</button></p>',
+      h: '<h1>oh yeah —<br>also, this presentation<br>is another one<br>of the projects too.</h1><p class="big">built live, with a phone remote,<br>for tonight’s open mic.</p><p><button type="button" class="jump-appendix" data-jump="40">live demos (optional) →</button></p>',
       say: 'oh yeah — also, this presentation is another one of the projects too.' },
     { t: 'live demos — optional', k: 'optional', opt: true,
       h: '<h1>live demos —<br>optional</h1><p class="big">jump here manually from the remote —<br>these aren’t in the normal flow.</p>',
@@ -158,23 +155,17 @@
     { t: 'cybergnosis', k: 'live demo — optional', opt: true,
       demo: { url: 'https://cybergnosis.casuconsulto.click/', label: 'cybergnosis — live' },
       say: 'cybergnosis, live. pick an archetype and survive the simulation — that’s the demo.' },
-    { t: 'daily — the trend graph', k: 'live demo — optional', opt: true,
-      demo: { url: 'https://daily.casuconsulto.click/', label: 'daily — live' },
-      say: 'this is daily, live — the trend graph. cravings, anxiety and depression, nov 23 to dec 8.' },
-    { t: 'daily — at a glance', k: 'live demo — optional', opt: true,
-      demo: { url: 'https://daily.casuconsulto.click/#:~:text=Every%20check-in', label: 'daily, at a glance — live' },
-      say: 'this is the at-a-glance table — every check-in, date and scores, in one place.' },
-    { t: 'daily — one day, dec 7', k: 'live demo — optional', opt: true,
-      demo: { url: 'https://daily.casuconsulto.click/#day-2026-12-07', label: 'daily, dec 7 — live' },
-      say: 'one actual day, dec 7. c 0, a 0, d 0 — and a lifelog entry at 02:14, “dogs go bark.”' },
   ];
 
   var params = new URLSearchParams(location.search);
-  // remote mode: ?mode=remote, or a /remote path (casuconsulto.click/iop/remote,
-  // iop.casuconsulto.click/remote). an explicit ?mode=display wins over the path.
+  // pocket mode: ?mode=pocket, or a /pocket path (casuconsulto.click/iop/pocket,
+  // iop.casuconsulto.click/pocket). the pocket page IS the tap pad — there is
+  // no toggle inside the normal remote. an explicit ?mode=display wins.
   var mode = params.get('mode') === 'remote' ? 'remote'
     : params.get('mode') === 'display' ? 'display'
-    : /\/remote\/?$/.test(location.pathname) ? 'remote' : 'display';
+    : params.get('mode') === 'pocket' ? 'pocket'
+    : /\/remote\/?$/.test(location.pathname) ? 'remote'
+    : /\/pocket\/?$/.test(location.pathname) ? 'pocket' : 'display';
   var current = 1;
   var lastWrite = 0;
   // trackist remote control: slides 27 (main) and 47 (appendix) embed the
@@ -185,13 +176,19 @@
   // https://casuconsulto.click, so tonight the deck must be opened from
   // casuconsulto.click/iop — NOT from iop.casuconsulto.click, whose origin
   // the tracker would reject.
-  var TRACKIST_SLIDES = [28, 48];
-  // daily live slides (appendix): graph 52, at a glance 53, entry 54.
-  // the remote shows jump buttons for these three sections; each button
-  // just jumps slides — the embed on each slide loads daily with the
-  // matching anchor, and daily's own CSS smooth-scrolls to it. no
-  // postMessage listener in daily, no demo command — anchors only.
-  var DAILY_SLIDES = [52, 53, 54];
+  var TRACKIST_SLIDES = [28, 47];
+  // daily live demo (main flow): ONE slide, 36. the remote's graph /
+  // at-a-glance / entry buttons drive the embed's sections on that slide
+  // via a 'daily-anchor' demo command carrying the anchor URL — the
+  // projector sets the daily iframe src to it, and daily's own CSS
+  // smooth-scrolls to it. no postMessage listener in daily — anchors only.
+  var DAILY_SLIDE = 36;
+  var DAILY_ANCHORS = [
+    { label: 'graph', url: 'https://daily.casuconsulto.click/' },
+    { label: 'at a glance', url: 'https://daily.casuconsulto.click/#:~:text=Every%20check-in' },
+    { label: 'entry', url: 'https://daily.casuconsulto.click/#day-2026-12-07' },
+  ];
+  var dailyAnchorIdx = 0; // which daily section is showing (0 graph)
   var TRACKIST_URL = 'https://trackist.casuconsulto.click';
   var TRACKIST_SONG = 'dead feelings'; // carter, library id xm-138
   var lastDemoId = null;
@@ -229,6 +226,139 @@
     var a = tacitusAudioEl();
     if (a) { a.pause(); a.currentTime = 0; }
     setReadAloudLabel();
+  }
+
+  // pocket mode (/iop/pocket): eyes-free tap pad. taps are counted in bursts
+  // within 600ms of the last tap — 1 tap = next slide, 2 taps = previous
+  // slide, 3+ taps = the context action for the current slide, cycling one
+  // action per burst. navigation goes through the same /api/iop/state slide
+  // channel as the normal remote; context actions go through the same
+  // iop:demo channel as the normal trigger buttons (trackist load/play/stop,
+  // tacitus read-aloud, recording play/pause). daily anchor jumps are slide
+  // jumps, same as the normal daily buttons — anchors only, no postMessage.
+  var POCKET_WINDOW = 600;
+  var pocketOn = false;
+  var pocketCount = 0;
+  var pocketTimer = null;
+  var trackistCycle = 0; // 0 load, 1 play, 2 stop
+  var recordingCycle = 0; // 0 play, 1 pause
+  // slides with a screen recording and no live demo/embed: suno 16, tunes 18,
+  // etymography 20, ipa 22, barback 24, kinesys 26, 343 30, gigglebitch 32,
+  // cybergnosis 34.
+  var RECORDING_SLIDES = [16, 18, 20, 22, 24, 26, 30, 32, 34];
+  function isRecordingSlide(n) { return RECORDING_SLIDES.indexOf(n) > -1; }
+  var pocketLastEl = document.getElementById('pocketLast');
+  var pocketNextEl = document.getElementById('pocketNext');
+  // what the next 3-tap burst will do on slide n: {label, run}
+  function pocketAction(n) {
+    if (isTrackistSlide(n)) {
+      var acts = [
+        { label: 'load dead feelings', run: function () { writeDemo('load', TRACKIST_SONG); } },
+        { label: 'play', run: function () { writeDemo('play'); } },
+        { label: 'stop', run: function () { writeDemo('stop'); } },
+      ];
+      return acts[trackistCycle % 3];
+    }
+    if (n === DAILY_SLIDE) {
+      var nextIdx = (dailyAnchorIdx + 1) % DAILY_ANCHORS.length;
+      return { label: DAILY_ANCHORS[nextIdx].label, run: function () { dailyAnchor(nextIdx); } };
+    }
+    if (n === TACITUS_SLIDE) {
+      return { label: 'read aloud', run: function () { writeDemo('read-aloud', null, document.getElementById('readAloudStatus')); } };
+    }
+    if (isRecordingSlide(n)) {
+      var rec = [
+        { label: 'play recording', run: function () { writeDemo('recording', 'play'); } },
+        { label: 'pause recording', run: function () { writeDemo('recording', 'pause'); } },
+      ];
+      return rec[recordingCycle % 2];
+    }
+    return null;
+  }
+  function pocketUpdateNext() {
+    if (!pocketNextEl) return;
+    var a = pocketAction(current);
+    pocketNextEl.textContent = a ? 'next 3-tap: ' + a.label : 'next 3-tap: —';
+  }
+  function pocketShowLast(text) {
+    if (pocketLastEl) pocketLastEl.textContent = text;
+    if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
+    var pad = document.getElementById('pocketPad');
+    if (pad) {
+      pad.classList.add('flash');
+      setTimeout(function () { pad.classList.remove('flash'); }, 150);
+    }
+  }
+  function pocketResolve() {
+    pocketTimer = null;
+    var count = pocketCount;
+    pocketCount = 0;
+    if (count <= 0) return;
+    if (count === 1) { show(nextN(), { write: true }); pocketShowLast('next'); }
+    else if (count === 2) { show(prevN(), { write: true }); pocketShowLast('back'); }
+    else { pocketRunAction(); }
+    pocketUpdateNext();
+  }
+  // the context action for the current slide (the 3-tap action), shared by
+  // tap bursts and swipe-down.
+  function pocketRunAction() {
+    var a = pocketAction(current);
+    if (!a) { pocketShowLast('—'); return; }
+    a.run();
+    pocketShowLast(a.label);
+    if (isTrackistSlide(current)) trackistCycle = (trackistCycle + 1) % 3;
+    else if (isRecordingSlide(current)) recordingCycle = (recordingCycle + 1) % 2;
+    // daily is positional (next anchor by current slide), tacitus toggles —
+    // neither needs an index.
+    pocketUpdateNext();
+  }
+  var pocketLastTapStamp = 0;
+  function pocketTap(e) {
+    if (!pocketOn) return;
+    if (e && e.isPrimary === false) return;
+    if (e) e.preventDefault();
+    // burst window measured from pointerdown timestamps: a tap arriving
+    // more than POCKET_WINDOW after the previous tap starts a new burst.
+    var stamp = (e && typeof e.timeStamp === 'number') ? e.timeStamp : 0;
+    if (stamp && pocketCount > 0 && stamp - pocketLastTapStamp > POCKET_WINDOW) pocketResolve();
+    if (stamp) pocketLastTapStamp = stamp;
+    pocketCount += 1;
+    if (pocketTimer) clearTimeout(pocketTimer);
+    pocketTimer = setTimeout(pocketResolve, POCKET_WINDOW);
+  }
+  // swipes on the pocket pad, alongside taps: left = next slide, right =
+  // back, down = the context action (same as a 3-tap burst). a swipe starts
+  // as a pointerdown (counted as a tap), so a real swipe discards any
+  // half-finished tap burst and acts on its own.
+  var SWIPE_MIN = 48;
+  var swipeStart = null;
+  function pocketSwipeStart(e) {
+    if (!pocketOn) return;
+    if (e && e.isPrimary === false) return;
+    swipeStart = { x: e.clientX, y: e.clientY };
+  }
+  function pocketSwipeEnd(e) {
+    if (!swipeStart) return;
+    var s = swipeStart; swipeStart = null;
+    var dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN) return;
+    pocketCount = 0;
+    if (pocketTimer) { clearTimeout(pocketTimer); pocketTimer = null; }
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) { show(nextN(), { write: true }); pocketShowLast('next'); }
+      else { show(prevN(), { write: true }); pocketShowLast('back'); }
+    } else if (dy > 0) { pocketRunAction(); return; }
+    pocketUpdateNext();
+  }
+  function setPocket(on) {
+    pocketOn = on;
+    document.body.classList.toggle('pocket-mode', on);
+    pocketCount = 0;
+    if (pocketTimer) { clearTimeout(pocketTimer); pocketTimer = null; }
+    if (on) {
+      pocketUpdateNext();
+      if (pocketLastEl) pocketLastEl.textContent = '—';
+    }
   }
   var demoStatusEl = document.getElementById('demoStatus');
   var demoTriggersEl = document.getElementById('demoTriggers');
@@ -285,7 +415,7 @@
   var statusEl = document.getElementById('status');
 
   function clamp(n) { return Math.min(TOTAL, Math.max(1, n)); }
-  var MAIN_END = 40; // last slide of the main flow; appendix (41+) is manual-jump only
+  var MAIN_END = 39; // last slide of the main flow; appendix (40+) is manual-jump only
   function nextN() { if (current === MAIN_END) return MAIN_END; return Math.min(TOTAL, current + 1); }
   function prevN() { if (current === MAIN_END + 1) return MAIN_END; return Math.max(1, current - 1); }
 
@@ -356,10 +486,16 @@
     });
     if (demoTriggersEl) demoTriggersEl.hidden = !isTrackistSlide(n);
     var dailyTriggersEl = document.getElementById('dailyTriggers');
-    if (dailyTriggersEl) dailyTriggersEl.hidden = DAILY_SLIDES.indexOf(n) === -1;
+    if (dailyTriggersEl) dailyTriggersEl.hidden = n !== DAILY_SLIDE;
     var tacitusTriggersEl = document.getElementById('tacitusTriggers');
     if (tacitusTriggersEl) tacitusTriggersEl.hidden = n !== TACITUS_SLIDE;
     if (n !== TACITUS_SLIDE) stopTacitusAudio();
+    // pocket mode: cycles restart when the slide changes context, and the
+    // "next 3-tap" label follows the current slide.
+    if (n !== DAILY_SLIDE) dailyAnchorIdx = 0;
+    if (!isTrackistSlide(n)) trackistCycle = 0;
+    if (!isRecordingSlide(n)) recordingCycle = 0;
+    pocketUpdateNext();
     activateDemo(n);
     // iframe already loaded (revisiting a trackist slide): run the auto
     // sequence now instead of waiting for a load event that won't refire.
@@ -402,8 +538,24 @@
         .then(function (d) {
           if (!d || !d.ok || !d.id || d.id === lastDemoId) return;
           lastDemoId = d.id;
+          if (d.cmd === 'daily-anchor') {
+            // drive the daily embed's section on the single live slide.
+            if (current !== DAILY_SLIDE) show(DAILY_SLIDE, {});
+            var df = document.querySelector('#slide-' + DAILY_SLIDE + ' iframe');
+            if (df && d.arg) df.src = d.arg;
+            return;
+          }
           if (d.cmd === 'read-aloud') {
             if (current === TACITUS_SLIDE) toggleTacitusAudio();
+            return;
+          }
+          if (d.cmd === 'recording') {
+            // pocket mode: play/pause the <video> on the current slide.
+            var v = document.querySelector('#slide-' + current + ' video');
+            if (v) {
+              if (d.arg === 'pause') v.pause();
+              else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+            }
             return;
           }
           if (isTrackistSlide(current)) sendDemoToFrame(d.cmd, d.arg);
@@ -425,12 +577,13 @@
 
   function setMode(m) {
     mode = m;
-    document.body.classList.toggle('remote-mode', m === 'remote');
+    document.body.classList.toggle('remote-mode', m === 'remote' || m === 'pocket');
+    document.body.classList.toggle('pocket-mode', m === 'pocket');
     var url = new URL(location.href);
     url.searchParams.set('mode', m);
     history.replaceState(null, '', url);
-    document.getElementById('modeToggle').textContent = m === 'remote' ? 'switch to display' : 'switch to remote';
-    document.getElementById('remoteToggle').textContent = m === 'remote' ? 'switch to display mode' : 'switch to remote mode';
+    document.getElementById('modeToggle').textContent = m === 'remote' || m === 'pocket' ? 'switch to display' : 'switch to remote';
+    document.getElementById('remoteToggle').textContent = m === 'remote' || m === 'pocket' ? 'switch to display mode' : 'switch to remote mode';
   }
 
   buildSlides();
@@ -466,14 +619,74 @@
   if (playBtn) playBtn.addEventListener('click', function () { writeDemo('play'); });
   if (stopBtn) stopBtn.addEventListener('click', function () { writeDemo('stop'); });
 
-  // daily section jumps (appendix live slides only): each button jumps to
-  // the slide whose embed loads daily at that section's anchor.
+  // daily section jumps (single main-flow live slide, 36): each button
+  // jumps to the slide if needed, then drives the embed to that section
+  // via a 'daily-anchor' demo command carrying the anchor URL.
+  function dailyAnchor(i) {
+    var a = DAILY_ANCHORS[i];
+    dailyAnchorIdx = i;
+    if (current !== DAILY_SLIDE) show(DAILY_SLIDE, { write: true });
+    writeDemo('daily-anchor', a.url);
+  }
   var graphBtn = document.getElementById('dailyGraphBtn');
   var glanceBtn = document.getElementById('dailyGlanceBtn');
   var entryBtn = document.getElementById('dailyEntryBtn');
-  if (graphBtn) graphBtn.addEventListener('click', function () { show(52, { write: true }); });
-  if (glanceBtn) glanceBtn.addEventListener('click', function () { show(53, { write: true }); });
-  if (entryBtn) entryBtn.addEventListener('click', function () { show(54, { write: true }); });
+  if (graphBtn) graphBtn.addEventListener('click', function () { dailyAnchor(0); });
+  if (glanceBtn) glanceBtn.addEventListener('click', function () { dailyAnchor(1); });
+  if (entryBtn) entryBtn.addEventListener('click', function () { dailyAnchor(2); });
+
+  // pocket mode (/iop/pocket): the whole pocket section is the tap surface
+  // (not just the pad — taps on the big status labels count too, and every
+  // tap target needs touch-action:none or safari claims the second tap for
+  // double-tap zoom). the exit button is inside the section and stops its
+  // own pointerdown, so it never fires a tap. pointerdown is the only
+  // counter; the touchstart listener below counts nothing — it exists
+  // because safari decides double-tap zoom from touchstart, not
+  // pointerdown, so a non-passive touchstart preventDefault (plus
+  // touch-action:none in css and maximum-scale=1 in the viewport) is what
+  // actually keeps ios from zooming on the second tap. buttons are exempt
+  // from the touchstart preventDefault or the exit button's click dies.
+  var pocketSection = document.getElementById('pocket');
+  if (pocketSection) {
+    pocketSection.addEventListener('pointerdown', pocketTap);
+    pocketSection.addEventListener('pointerdown', pocketSwipeStart);
+    pocketSection.addEventListener('pointerup', pocketSwipeEnd);
+    pocketSection.addEventListener('pointercancel', function () { swipeStart = null; });
+    pocketSection.addEventListener('touchstart', function (e) {
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      e.preventDefault();
+    }, { passive: false });
+    pocketSection.addEventListener('dblclick', function (e) { e.preventDefault(); });
+  }
+  // pocket exit: hold 1s, not a tap. the whole screen is the button, so a
+  // plain tap on the corner exit must never exit by accident — a stray
+  // pocket tap lands on it far more easily than a deliberate 1s hold.
+  // pointerdown/up on the button stopPropagation so the hold never counts
+  // as a pocket tap; the section touchstart handler exempts buttons, and
+  // the button's own touchstart preventDefault keeps ios from zooming.
+  var pocketExitBtn = document.getElementById('pocketExit');
+  if (pocketExitBtn) {
+    var exitTimer = null;
+    function exitCancel() {
+      if (exitTimer) { clearTimeout(exitTimer); exitTimer = null; }
+      pocketExitBtn.classList.remove('holding');
+      pocketExitBtn.textContent = 'hold to exit';
+    }
+    pocketExitBtn.addEventListener('pointerdown', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      pocketExitBtn.classList.add('holding');
+      pocketExitBtn.textContent = 'keep holding…';
+      exitTimer = setTimeout(function () { location.href = '/iop/remote'; }, 1000);
+    });
+    pocketExitBtn.addEventListener('pointerup', exitCancel);
+    pocketExitBtn.addEventListener('pointercancel', exitCancel);
+    pocketExitBtn.addEventListener('pointerleave', exitCancel);
+    pocketExitBtn.addEventListener('touchstart', function (e) {
+      e.stopPropagation(); e.preventDefault();
+    }, { passive: false });
+    pocketExitBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  if (mode === 'pocket') setPocket(true);
 
   // replies from the trackist iframe: show them on the remote.
   window.addEventListener('message', function (ev) {
@@ -517,7 +730,7 @@
   stage.addEventListener('click', function (e) {
     var t = e.target;
     var j = t.closest ? t.closest('.jump-appendix') : null;
-    if (j) { show(parseInt(j.getAttribute('data-jump'), 10) || 41, { write: true }); return; }
+    if (j) { show(parseInt(j.getAttribute('data-jump'), 10) || 40, { write: true }); return; }
     if (t.closest('iframe, a, button, .demo')) return;
     if (t.closest('.slide')) show(nextN(), { write: true });
   });
