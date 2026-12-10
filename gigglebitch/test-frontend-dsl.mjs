@@ -145,6 +145,7 @@ const pieces = [
   extractLine(mainJs, /let dslDirty = /),
   extractFn(mainJs, "topLevelLineIndexes"),
   extractFn(mainJs, "spliceMuteLine"),
+  extractFn(mainJs, "spliceDuplicateLine"),
   extractFn(mainJs, "deleteLayerRow"),
   extractFn(mainJs, "isNameUse"),
   extractFn(mainJs, "findDefinitionLine"),
@@ -308,8 +309,8 @@ let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\nconst dslStatusEl = { textContent: '' };\nlet dslErrorLines = new Set();\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, spliceMuteLine, setValidation, dslStatusText: () => dslStatusEl.textContent, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, spliceMuteLine, setValidation, dslStatusText, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, spliceMuteLine, spliceDuplicateLine, setValidation, dslStatusText: () => dslStatusEl.textContent, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, spliceMuteLine, spliceDuplicateLine, setValidation, dslStatusText, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, cloneLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -2334,6 +2335,65 @@ dup2.startLine = null; dup2.endLine = null;
 const dup2Before = layerToLine(dup2);
 dup2.on = false;
 check("splice: duplicate fallback picks the nth identical line", spliceMuteLine(dup2, dup2Before, layerToLine(dup2)) === true && stubEl.value === "layer invert\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+// a multi-line parenthesised duplicate with no span mutes the
+// nth identical block in the text, not the first.
+sp = spliceSet("layer blur(\n  radius: 8\n)\nlayer blur(\n  radius: 8\n)\nlayer invert\n");
+const dupParen = sp.layers[1];
+dupParen.startLine = null; dupParen.endLine = null;
+const dupParenBefore = layerToLine(dupParen);
+dupParen.on = false;
+check("splice: multi-line duplicate mutes the nth block", spliceMuteLine(dupParen, dupParenBefore, layerToLine(dupParen)) === true && stubEl.value === "layer blur(\n  radius: 8\n)\n# layer blur(\n  radius: 8\n)\nlayer invert\n", JSON.stringify(stubEl.value));
+// 40. duplicate-then-mute (Dec 10, 2026): duplicating a layer
+// while the editor holds un-applied typed edits must still put
+// the duplicated row in the text, so muting it shows the `# `
+// on the duplicated line and the next mirror keeps the muted
+// duplicate instead of dropping it. the two handlers below are
+// the panel's duplicate and mute click handlers, verbatim.
+function doDuplicate(layer) {
+  const c = cloneLayer(layer);
+  state.layers.splice(state.layers.indexOf(layer) + 1, 0, c);
+  state.selectedId = c.id;
+  if (dslDirtyValue()) spliceDuplicateLine(layer, c);
+  syncDsl();
+  return c;
+}
+function doMuteToggle(layer) {
+  const before = layerToLine(layer);
+  layer.on = !layer.on;
+  const after = layerToLine(layer);
+  if (dslDirtyValue()) spliceMuteLine(layer, before, after);
+  syncDsl();
+}
+sp = spliceSet("layer scanline bands 12\nlayer invert\nlayer blur radius 8\n");
+let dupClean = doDuplicate(sp.layers[1]);
+check("dup-mute: clean duplicate writes the row", stubEl.value === "layer scanline bands 12\nlayer invert\nlayer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+doMuteToggle(dupClean);
+check("dup-mute: clean mute shows # on the duplicated line", stubEl.value === "layer scanline bands 12\nlayer invert\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+doMuteToggle(dupClean);
+check("dup-mute: clean unmute strips the #", stubEl.value === "layer scanline bands 12\nlayer invert\nlayer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+// the editor is dirty from a typed edit on another line.
+sp = spliceSet("layer scanline bands 12\nlayer invert\nlayer blur radius 8\n");
+stubEl.value = "layer scanline bands 13\nlayer invert\nlayer blur radius 8\n";
+refreshDslState();
+let dupDirty = doDuplicate(sp.layers[1]);
+check("dup-mute: dirty duplicate splices the row into the text", stubEl.value === "layer scanline bands 13\nlayer invert\nlayer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+doMuteToggle(dupDirty);
+check("dup-mute: dirty mute shows # on the duplicated line", stubEl.value === "layer scanline bands 13\nlayer invert\n# layer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+mirrorStackFromText();
+check("dup-mute: the mirror keeps the muted duplicate", state.layers.length === 4 && state.layers[2].on === false && stubEl.value === "layer scanline bands 13\nlayer invert\n# layer invert\nlayer blur radius 8\n", JSON.stringify({ n: state.layers.length, on: state.layers.map((l) => l.on), text: stubEl.value }));
+doMuteToggle(state.layers[2]);
+check("dup-mute: dirty unmute strips the #", stubEl.value === "layer scanline bands 13\nlayer invert\nlayer invert\nlayer blur radius 8\n", JSON.stringify(stubEl.value));
+// the typed edit is on the source row itself, and the row is a
+// multi-line parenthesised filter: the duplicate still lands,
+// the mute prefixes its block, and the typed edit survives.
+sp = spliceSet("layer blur(\n  radius: 8\n)\nlayer invert\n");
+stubEl.value = "layer blur(\n  radius: 9\n)\nlayer invert\n";
+refreshDslState();
+let dupParenDirty = doDuplicate(sp.layers[0]);
+doMuteToggle(dupParenDirty);
+check("dup-mute: dirty paren mute shows # on the duplicated block", stubEl.value === "layer blur(\n  radius: 9\n)\n# layer blur(\n  radius: 8\n)\nlayer invert\n", JSON.stringify(stubEl.value));
+doMuteToggle(dupParenDirty);
+check("dup-mute: dirty paren unmute strips the # and keeps the typed edit", stubEl.value === "layer blur(\n  radius: 9\n)\nlayer blur(\n  radius: 8\n)\nlayer invert\n", JSON.stringify(stubEl.value));
 // restore reconcile: the text is the authority when it carries
 // commented lines; the off list is only for old saves.
 state.layers = []; state.definitions = []; stubEl.value = "";

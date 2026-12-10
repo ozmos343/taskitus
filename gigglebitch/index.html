@@ -5761,10 +5761,13 @@ function topLevelLineIndexes(lines) {
    its recorded span first, then anywhere in the text; whitespace
    is normalised for the match and the original leading whitespace
    is kept. a multi-line parenthesised layer only matches at its
-   recorded span; identical single lines use the Nth-match rule
-   (the same as deleteLayerRow). returns false when the line is
-   not found — the toggle still renders (renderNow reads the
-   stack, not the text), but the next mirror may undo it. */
+   recorded span, or — when it has none, as a layer duplicated
+   since the last parse does — at the Nth identical multi-line
+   block in the text, the same rule as the single-line fallback;
+   identical single lines use the Nth-match rule (the same as
+   deleteLayerRow). returns false when the line is not found — the
+   toggle still renders (renderNow reads the stack, not the text),
+   but the next mirror may undo it. */
 function spliceMuteLine(layer, before, after) {
   const norm = (s) => s.trim().replace(/\s+/g, " ");
   const lines = dslTextEl.value.split("\n");
@@ -5790,11 +5793,94 @@ function spliceMuteLine(layer, before, after) {
       }
     }
   }
+  if (at < 0 && before.indexOf("\n") >= 0) {
+    /* a multi-line block with no usable span: the Nth identical
+       block in the text, where N counts the identical rows above
+       this one. only top-level block starts count, so a matching
+       block inside a sub body is never prefixed by mistake. */
+    const blockLen = before.split("\n").length;
+    let nth = 0;
+    for (const l of state.layers) {
+      if (l === layer) break;
+      if (norm(layerToLine(l)) === beforeNorm) nth++;
+    }
+    const top = topLevelLineIndexes(lines);
+    let seen = -1;
+    for (let i = 0; i + blockLen - 1 < lines.length; i++) {
+      if (!top.has(i)) continue;
+      if (norm(lines.slice(i, i + blockLen).join("\n")) === beforeNorm) {
+        seen++;
+        if (seen === nth) { at = i; spanLen = blockLen; break; }
+      }
+    }
+  }
   if (at < 0) return false;
   const lead = (lines[at].match(/^\s*/) || [""])[0];
   const replacement = afterLines.map((l, i) => (i === 0 ? lead + l : l));
   lines.splice(at, spanLen, ...replacement);
   dslTextEl.value = lines.join("\n");
+  return true;
+}
+/* the duplicate's line in the editor text, for when the editor
+   holds un-applied typed edits and syncDsl will not overwrite it.
+   without this the text never gains the duplicated row, so a mute
+   of the duplicate has no line to prefix and the next mirror
+   rebuilds the stack from the text and drops the duplicate
+   entirely. the clone's line goes right after the source row's
+   line (its recorded span first, then the Nth-match rule, the
+   same as deleteLayerRow); a multi-line parenthesised source
+   inserts the whole block. the source row is located by content
+   first; when the user edited the source row's own line, its
+   span is trusted positionally instead, but only when the line
+   at the span still starts with the same head (keyword + effect
+   or name) — a span shifted by edits above would point at a
+   different row, and inserting after the wrong row silently
+   reorders the stack on the next mirror. the clone's span is
+   recorded at the inserted lines, so a mute that follows before
+   the next parse can match by span instead of counting identical
+   rows — the count is wrong whenever the source row's text line
+   was edited. returns false when the source row's line is not
+   in the text — the duplicate still renders, but the text stays
+   stale until the next clean write. */
+function spliceDuplicateLine(source, clone) {
+  const norm = (s) => s.trim().replace(/\s+/g, " ");
+  const head = (s) => {
+    const toks = (s.split("\n")[0] || "").trim().split(/\s+/).slice(0, 2);
+    return toks.map((t) => t.replace(/\($/, "")).join(" ");
+  };
+  const lines = dslTextEl.value.split("\n");
+  const want = layerToLine(source);
+  const wantNorm = norm(want);
+  const wantLen = want.split("\n").length;
+  let at = -1, spanLen = 1;
+  if (typeof source.startLine === "number" && typeof source.endLine === "number" &&
+      source.startLine >= 0 && source.endLine >= source.startLine && source.endLine < lines.length) {
+    const span = lines.slice(source.startLine, source.endLine + 1).join("\n");
+    if (norm(span) === wantNorm) { at = source.startLine; spanLen = source.endLine - source.startLine + 1; }
+    else if (head(lines[source.startLine]) === head(want)) { at = source.startLine; spanLen = source.endLine - source.startLine + 1; }
+  }
+  if (at < 0) {
+    let nth = 0;
+    for (const l of state.layers) {
+      if (l === source) break;
+      if (norm(layerToLine(l)) === wantNorm) nth++;
+    }
+    const top = topLevelLineIndexes(lines);
+    let seen = -1;
+    for (let i = 0; i + wantLen - 1 < lines.length; i++) {
+      if (!top.has(i)) continue;
+      if (norm(lines.slice(i, i + wantLen).join("\n")) === wantNorm) {
+        seen++;
+        if (seen === nth) { at = i; spanLen = wantLen; break; }
+      }
+    }
+  }
+  if (at < 0) return false;
+  const inserted = layerToLine(clone).split("\n");
+  lines.splice(at + spanLen, 0, ...inserted);
+  dslTextEl.value = lines.join("\n");
+  clone.startLine = at + spanLen;
+  clone.endLine = at + spanLen + inserted.length - 1;
   return true;
 }
 function deleteLayerRow(layer) {
@@ -5932,7 +6018,14 @@ function renderLayers() {
       const c = cloneLayer(layer);
       state.layers.splice(layerIndex(layer.id) + 1, 0, c);
       state.selectedId = c.id;
-      renderLayers(); scheduleRender(); syncDsl();
+      renderLayers(); scheduleRender();
+      /* the duplicate's line goes into the text even when the
+         editor holds un-applied typed edits — syncDsl will not
+         overwrite a dirty editor, and without the line the text
+         has no row to mute and the next mirror drops the
+         duplicate from the stack entirely. */
+      if (dslDirty) spliceDuplicateLine(layer, c);
+      syncDsl();
     });
     const delBtn = document.createElement("button");
     delBtn.className = "icon-btn"; delBtn.type = "button"; delBtn.textContent = "✕";
