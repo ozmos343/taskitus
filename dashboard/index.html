@@ -80,6 +80,8 @@ h2.sec{font-size:24px;font-weight:500;letter-spacing:-.4px;margin:0}
 .pillst{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;letter-spacing:.2px}
 .st-needs_you{background:#faf1cd;color:#8b7430}.st-working{background:#edf2ff;color:#5573b9}.st-watching{background:#eff3e8;color:#788960}.st-waiting{background:#f4eff9;color:#8b77a3}
 @media (prefers-color-scheme: dark){.st-needs_you{background:#4a421f;color:#e8d488}.st-working{background:#26315e;color:#a9bcf5}.st-watching{background:#2f3826;color:#b3c48f}.st-waiting{background:#372e4a;color:#c2aee0}}
+.prio-high{background:#fbe9e4;color:#9c3a2d}.prio-low{background:#eef0ea;color:#6f7568}
+@media (prefers-color-scheme: dark){.prio-high{background:#472a26;color:#e8a79c}.prio-low{background:#33362f;color:#a7ada0}}
 .rdate{font-size:10px;color:#7d8872}
 .gnote{border-top:1px solid var(--line);padding:9px 2px 6px;font-size:12px;color:var(--muted)}
 .glance{margin-top:18px}
@@ -154,6 +156,48 @@ button.ghead{display:flex;align-items:center;gap:11px;width:100%;background:none
 .hash:hover{text-decoration:underline}
 .commit-msg{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .commit-meta{font-size:11px;color:var(--muted);margin-top:2px}
+/* daily tech digest */
+.dg-nav{display:flex;align-items:center;gap:8px;margin:4px 0 6px;flex-wrap:wrap}
+.dg-nav .btn{height:34px;padding:0 12px;font-size:12.5px}
+.dg-nav .btn[disabled]{opacity:.45;cursor:default}
+.dg-date{font-size:13px;font-weight:700}
+.dg-nav .sp{flex:1}
+.dg-story{border-top:1px solid var(--line);padding:12px 2px 11px}
+.dg-story:first-of-type{border-top:none}
+.dg-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dg-rank{font-size:12px;font-weight:700;color:var(--muted);min-width:20px}
+.dg-title{font-size:14.5px;font-weight:700;color:var(--ink);text-decoration:none;overflow-wrap:break-word}
+a.dg-title:hover{color:var(--blue);text-decoration:underline}
+.src{display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;letter-spacing:.2px;white-space:nowrap}
+.src-hn{background:#fcf0e9;color:#b5866b}.src-lob{background:#eff2fc;color:#5070bf}
+@media (prefers-color-scheme: dark){.src-hn{background:#3d2f26;color:#d3a586}.src-lob{background:#2a3350;color:#9db1e8}}
+.dg-meta{font-size:11px;color:var(--muted);white-space:nowrap}
+.dg-sum{font-size:13px;margin-top:3px;overflow-wrap:break-word}
+.dg-detail{font-size:12.5px;color:var(--muted);margin-top:4px;overflow-wrap:break-word}
+.dg-detail b{color:var(--ink)}
+.dg-links{display:flex;gap:14px;margin-top:6px;font-size:12.5px;font-weight:600;flex-wrap:wrap}
+.dg-h{font-size:13px;font-weight:700;margin:18px 0 2px;letter-spacing:.1px}
+.dg-brief{border-top:1px solid var(--line);padding:9px 2px 8px;font-size:13px}
+.dg-brief:first-of-type{border-top:none}
+.dg-brief a{font-weight:600;text-decoration:none}
+.dg-brief a:hover{text-decoration:underline}
+.dg-brief .bd{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.dg-arch{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dg-arch .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.dg-notes{border:1px solid var(--yellow-line);background:var(--yellow);border-radius:12px;padding:10px 12px;font-size:12.5px;margin-top:14px;overflow-wrap:break-word}
+/* today's travel */
+.tv-row{border-top:1px solid var(--line);padding:12px 2px 11px}
+.tv-row:first-of-type{border-top:none}
+.tv-top{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.tv-name{font-size:14.5px;font-weight:700}
+.tv-time{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.tv-place{font-size:12.5px;color:var(--muted);margin-top:1px;overflow-wrap:break-word}
+.tv-leg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;flex-wrap:wrap}
+.tv-dir{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;letter-spacing:.2px;background:var(--blue-soft);color:var(--blue);white-space:nowrap;flex:none}
+.tv-note{font-size:12.5px;color:var(--muted);margin-top:2px;overflow-wrap:break-word}
+.tv-unv{font-size:13px;color:#8b7430}
+@media (prefers-color-scheme: dark){.tv-unv{color:#e8d488}}
+.tv-fallback{font-size:12.5px;color:var(--muted);margin-top:8px}
 /* dialog */
 .overlay{position:fixed;inset:0;background:rgba(28,30,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:0}
 .overlay.open{display:flex}
@@ -364,6 +408,14 @@ button.day-head{width:100%;background:none;border:none;padding:0;font-family:inh
         </div>
       </section>
 
+      <section class="wide-sec" id="travelSec" style="display:none">
+        <div class="wcard">
+          <button class="whead" type="button" data-collapse-static="travelBody" aria-expanded="true"><span class="isq tone-blue"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="13.5" rx="2"/><path d="M4 10.5h16"/><circle cx="8.2" cy="13.8" r=".5"/><circle cx="15.8" cy="13.8" r=".5"/><path d="M7.5 20.5l1-3.5M16.5 20.5l-1-3.5"/></svg></span><span class="wtitle">today&rsquo;s travel</span><span class="wcount" id="travelCount"></span><svg class="ic sm chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+          <p class="wsub">leave times and buses for today&rsquo;s appointments, both ways</p>
+          <div class="wbody" id="travelBody"></div>
+        </div>
+      </section>
+
       <section class="wide-sec" id="projectsSec">
         <div class="wcard">
           <button class="whead" type="button" data-collapse-static="projectsBody" aria-expanded="true"><span class="isq tone-blue"><svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5V6a1.5 1.5 0 0 1 1.5-1.5H11V19.5zM13 19.5V4.5h5.5A1.5 1.5 0 0 1 20 6v13.5zM4 19.5h16"/></svg></span><span class="wtitle">Projects in motion</span><span class="wcount" id="projectsCount"></span><svg class="ic sm chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -377,6 +429,14 @@ button.day-head{width:100%;background:none;border:none;padding:0;font-family:inh
           <button class="whead" type="button" data-collapse-static="githubBody" aria-expanded="true"><span class="isq tone-purple"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="7.5" r="2.5"/><path d="M6 8v8M18 10c0 4.5-5 5-8.5 5.5"/></svg></span><span class="wtitle">GitHub repos</span><span class="wcount" id="githubCount"></span><svg class="ic sm chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
           <p class="wsub" id="githubSub">Latest commit on each repo</p>
           <div class="wbody" id="githubBody"></div>
+        </div>
+      </section>
+
+      <section class="wide-sec" id="digestSec">
+        <div class="wcard">
+          <button class="whead" type="button" data-collapse-static="digestBody" aria-expanded="true"><span class="isq tone-peach"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v13.5H5.5A1.5 1.5 0 0 0 4 19zM4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3.5M8 8h8M8 11.5h5"/></svg></span><span class="wtitle">Daily tech digest</span><span class="wcount" id="digestCount"></span><svg class="ic sm chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+          <p class="wsub" id="digestSub"></p>
+          <div class="wbody" id="digestBody"></div>
         </div>
       </section>
     </main>
@@ -474,26 +534,30 @@ function renderPills(){
 }
 function setFilter(f){ state.filter=f; renderPills(); renderGroups(); }
 function pillHTML(st){ var s=STATUS[st]; return '<span class="pillst st-'+st+'">'+s.icon+esc(s.label)+'</span>'; }
+var AREA_TONES={'Health':'green','Recovery':'blue','Music':'purple','Money':'peach','Systems':'blue','Making':'green','Messages':'peach'};
+function prioRank(p){ return p==='high' ? 0 : (p==='low' ? 2 : 1); }
+function priorityHTML(p){ if(p==='high') return '<span class="pillst prio-high">High priority</span>'; if(p==='low') return '<span class="pillst prio-low">Low priority</span>'; return ''; }
+function sortByPriority(items){ return items.map(function(it,i){ return {it:it,i:i}; }).sort(function(a,b){ var d=prioRank(a.it.priority)-prioRank(b.it.priority); return d!==0 ? d : a.i-b.i; }).map(function(x){ return x.it; }); }
 function renderGroups(){
   var wrap=document.getElementById('groups'); wrap.innerHTML='';
   var q=state.query.trim().toLowerCase(); var shown=0;
   var searching = q!=='' || state.filter!=='all';
   DATA.groups.forEach(function(g){
-    var items=g.items.filter(function(it){
+    var items=sortByPriority(g.items.filter(function(it){
       if(state.filter!=='all' && it.status!==state.filter) return false;
       if(q && (it.headline+' '+it.summary+' '+g.area).toLowerCase().indexOf(q)===-1) return false;
       return true;
-    });
+    }));
     if(!items.length) return; shown+=items.length;
     var key='grp:'+g.area;
     var isCollapsed = !!collapsedSecs[key] && !searching;
     var isExpanded = !!expandedLists[key] || searching;
     var vis = isExpanded ? items : items.slice(0,5);
     var card=document.createElement('section'); card.className='gcard'+(isCollapsed?' collapsed':'');
-    var h='<button class="ghead" type="button" data-collapse="'+esc(key)+'" aria-expanded="'+(!isCollapsed)+'"><span class="isq tone-'+esc(g.tone)+'">'+(AREA_ICONS[g.area]||AREA_ICONS['Systems'])+'</span><span class="gname">'+esc(g.area)+'</span><span class="gcount">'+items.length+(items.length===1?' item':' items')+'</span>'+CHEV+'</button>';
+    var h='<button class="ghead" type="button" data-collapse="'+esc(key)+'" aria-expanded="'+(!isCollapsed)+'"><span class="isq tone-'+esc(g.tone||AREA_TONES[g.area]||'blue')+'">'+(AREA_ICONS[g.area]||AREA_ICONS['Systems'])+'</span><span class="gname">'+esc(g.area)+'</span><span class="gcount">'+items.length+(items.length===1?' item':' items')+'</span>'+CHEV+'</button>';
     h+='<div class="gbody"'+(isCollapsed?' style="display:none"':'')+'>';
     vis.forEach(function(it){
-      h+='<button class="row" type="button" data-id="'+esc(it.id)+'"><div class="rh">'+esc(it.headline)+'</div><div class="rs">'+esc(it.summary)+'</div><div class="rmeta">'+pillHTML(it.status)+'<span class="rdate">'+esc(it.date)+'</span></div></button>';
+      h+='<button class="row" type="button" data-id="'+esc(it.id)+'"><div class="rh">'+esc(it.headline)+'</div><div class="rs">'+esc(it.summary)+'</div><div class="rmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+'<span class="rdate">'+esc(it.date)+'</span></div></button>';
     });
     h+=showMoreHTML(key, items.length, 5, isExpanded);
     if(g.note) h+='<div class="gnote">'+esc(g.note)+'</div>';
@@ -587,7 +651,7 @@ function findItem(id){ for(var i=0;i<allItems.length;i++){ if(allItems[i].it.id=
 function openItem(id){
   var x=findItem(id); if(!x) return; var it=x.it;
   var h='<p class="kicker">'+esc(x.g.area)+'</p><h2>'+esc(it.headline)+'</h2><p class="ssum">'+esc(it.summary)+'</p>';
-  h+='<div class="dmeta">'+pillHTML(it.status)+'<span class="rdate" style="font-size:12px">Date \u00B7 '+esc(it.date)+'</span></div>';
+  h+='<div class="dmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+'<span class="rdate" style="font-size:12px">Date \u00B7 '+esc(it.date)+'</span></div>';
   h+='<div class="dsec">The details</div><p class="body">'+esc(it.details)+'</p>';
   if(it.source){ h+='<div class="dsec">Source</div><a class="srclink" href="'+esc(it.source.url)+'" target="_blank" rel="noopener">'+esc(it.source.label)+' <svg class="ic sm" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a>'; }
   h+='<div class="dsec">Continue with Muse</div><textarea id="reqBox" readonly>'+esc(it.request)+'</textarea><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="copyReq" type="button">Copy request</button></div><p class="hint">Copy this request, then paste it into your Muse chat.</p>';
@@ -627,7 +691,7 @@ function openCrossword(){
 }
 /* customize */
 var PREF_KEY='muse-dash-prefs';
-var SECTIONS=[{key:'cadpems',label:'CAD / PEMS',id:'cadpemsSec'},{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'}];
+var SECTIONS=[{key:'cadpems',label:'CAD / PEMS',id:'cadpemsSec'},{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'travel',label:"today's travel",id:'travelSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'digest',label:'Daily tech digest',id:'digestSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'}];
 function loadPrefs(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)||'{}'); }catch(e){ return {}; } }
 function savePrefs(p){ try{ localStorage.setItem(PREF_KEY, JSON.stringify(p)); }catch(e){} }
 function applyPrefs(){
@@ -635,6 +699,7 @@ function applyPrefs(){
   document.body.classList.toggle('compact', p.layout==='compact');
   SECTIONS.forEach(function(s){ var el=document.getElementById(s.id); if(el) el.style.display = (p[s.key]===false) ? 'none':''; });
   if(p.glance===false) document.getElementById('glanceSec').style.display='none';
+  if(!travelHasData) document.getElementById('travelSec').style.display='none';
 }
 function openCustomize(){
   var p=loadPrefs();
@@ -666,7 +731,7 @@ function renderProjects(){
   var h = vis.map(function(p){
     var s='<button class="row" type="button" data-pid="'+esc(p.id)+'"><div class="rh">'+esc(p.title)+'</div><div class="rs" style="white-space:normal;overflow:visible;text-overflow:clip">'+esc(p.where)+'</div>';
     if(p.stall) s+='<div class="stall-line">Stalled: '+esc(p.stall)+'</div>';
-    s+='<div class="rmeta">'+pillHTML(p.status)+'<span class="ptag">'+esc(p.area)+'</span><span class="rdate">'+esc(p.date)+'</span></div></button>';
+    var px=findItem(p.id); s+='<div class="rmeta">'+pillHTML(p.status)+(px?priorityHTML(px.it.priority):'')+'<span class="ptag">'+esc(p.area)+'</span><span class="rdate">'+esc(p.date)+'</span></div></button>';
     return s;
   }).join('');
   h += showMoreHTML('projects', list.length, 5, isExpanded);
@@ -674,6 +739,34 @@ function renderProjects(){
   body.querySelectorAll('[data-pid]').forEach(function(r){ r.addEventListener('click',function(){ openItem(r.getAttribute('data-pid')); }); });
   var b=body.querySelector('[data-expand="projects"]');
   if(b) b.addEventListener('click',function(){ expandedLists['projects']=!expandedLists['projects']; renderProjects(); });
+}
+/* today's travel — reads DATA.travel only here, at render time, never at top level */
+var travelHasData=false;
+function travelLegHTML(leg,dir,arriveWord){
+  if(!leg) return '';
+  if(leg.unverified) return '<div class="tv-leg"><span class="tv-dir">'+dir+'</span><span class="tv-unv">bus time couldn\u2019t be verified</span></div>';
+  var s='<div class="tv-leg"><span class="tv-dir">'+dir+'</span><span>leave '+esc(leg.leave)+' \u00B7 '+arriveWord+' '+esc(leg.arrive)+' \u00B7 bus '+esc(leg.route)+'</span></div>';
+  if(leg.note) s+='<div class="tv-note">'+esc(leg.note)+'</div>';
+  return s;
+}
+function renderTravel(){
+  var sec=document.getElementById('travelSec'); if(!sec) return;
+  var t=(typeof DATA!=='undefined' && DATA) ? DATA.travel : null;
+  var items=(t && t.items) ? t.items : [];
+  travelHasData = items.length>0;
+  if(!travelHasData){ sec.style.display='none'; return; }
+  sec.style.display='';
+  document.getElementById('travelCount').textContent = items.length+(items.length===1?' trip':' trips');
+  var body=document.getElementById('travelBody'); if(!body) return;
+  body.innerHTML = items.map(function(it){
+    var h='<div class="tv-row"><div class="tv-top"><span class="tv-name">'+esc(it.name)+'</span><span class="tv-time">'+esc(it.start)+' \u2013 '+esc(it.end)+'</span></div>';
+    if(it.place) h+='<div class="tv-place">'+esc(it.place)+'</div>';
+    h+=travelLegHTML(it.out,'there','arrive');
+    h+=travelLegHTML(it.back,'back','arrive home');
+    if(it.fallback) h+='<div class="tv-fallback">'+esc(it.fallback)+'</div>';
+    h+='</div>';
+    return h;
+  }).join('');
 }
 function renderRepos(){
   var body=document.getElementById('githubBody'); if(!body || !DATA.github) return;
@@ -696,6 +789,66 @@ function renderRepos(){
   body.innerHTML = h;
   var b=body.querySelector('[data-expand="github"]');
   if(b) b.addEventListener('click',function(){ expandedLists['github']=!expandedLists['github']; renderRepos(); });
+}
+/* daily tech digest (shell: refreshed in renderAll, after DATA loads) */
+var DIGEST = null;
+var digestEditions = [];
+var digestIdx = 0;
+function renderDigest(){
+  var body=document.getElementById('digestBody'); if(!body || !digestEditions.length) return;
+  var ed=digestEditions[digestIdx];
+  var label=fmtLong(ed.date);
+  document.getElementById('digestCount').textContent = ed.stories.length+' stories \u00B7 '+ed.projects.length+' projects';
+  var srcs=[]; ed.stories.forEach(function(s){ if(srcs.indexOf(s.source)<0) srcs.push(s.source); });
+  document.getElementById('digestSub').textContent = label+(srcs.length ? ' \u00B7 '+srcs.join(' + ') : '');
+  var h='<div class="dg-nav"><button class="btn" type="button" id="dgOlder"'+(digestIdx<=0?' disabled':'')+'>&larr; Older</button><span class="dg-date">'+esc(label)+'</span><button class="btn" type="button" id="dgNewer"'+(digestIdx>=digestEditions.length-1?' disabled':'')+'>Newer &rarr;</button><span class="sp"></span><span class="dg-meta">Edition '+(digestIdx+1)+' of '+digestEditions.length+'</span></div>';
+  if(ed.overview) h+='<p class="dg-sum">'+esc(ed.overview)+'</p>';
+  var sExp=!!expandedLists['digest'];
+  var vis = sExp ? ed.stories : ed.stories.slice(0,5);
+  vis.forEach(function(s){
+    var cls = s.source==='Lobste.rs' ? 'lob' : 'hn';
+    var meta=[];
+    if(s.points!=null) meta.push(s.points+' points');
+    if(s.comments!=null) meta.push(s.comments+' comments');
+    h+='<div class="dg-story"><div class="dg-top"><span class="dg-rank">'+s.rank+'.</span><a class="dg-title" href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a></div>';
+    h+='<div class="dg-top" style="margin-top:5px"><span class="src src-'+cls+'">'+esc(s.source)+'</span>'+(meta.length?'<span class="dg-meta">'+esc(meta.join(' \u00B7 '))+'</span>':'')+'</div>';
+    h+='<p class="dg-sum">'+esc(s.summary)+'</p>';
+    if(s.keyDetail) h+='<p class="dg-detail"><b>Key detail:</b> '+esc(s.keyDetail)+'</p>';
+    h+='<div class="dg-links"><a href="'+esc(s.url)+'" target="_blank" rel="noopener">Read the article</a>';
+    if(s.discussionUrl) h+='<a href="'+esc(s.discussionUrl)+'" target="_blank" rel="noopener">Discussion</a>';
+    h+='</div></div>';
+  });
+  h+=showMoreHTML('digest', ed.stories.length, 5, sExp);
+  h+='<h3 class="dg-h">Projects &amp; repos</h3>';
+  if(ed.projects && ed.projects.length){
+    var pExp=!!expandedLists['digestProj'];
+    var pvis = pExp ? ed.projects : ed.projects.slice(0,5);
+    pvis.forEach(function(p){
+      h+='<div class="repo-row"><div class="repo-top">';
+      h+= p.url ? '<a class="repo-name" href="'+esc(p.url)+'" target="_blank" rel="noopener">'+esc(p.name)+'</a>' : '<span class="repo-name" style="color:var(--ink)">'+esc(p.name)+'</span>';
+      h+='</div><div class="repo-desc">'+esc(p.description)+'</div></div>';
+    });
+    h+=showMoreHTML('digestProj', ed.projects.length, 5, pExp);
+  } else {
+    h+='<p class="dg-detail">No projects in this edition.</p>';
+  }
+  if(ed.notes) h+='<div class="dg-notes"><b>Edition notes:</b> '+esc(ed.notes)+'</div>';
+  if(DIGEST.archive && DIGEST.archive.length){
+    h+='<h3 class="dg-h">Archive</h3><div class="dg-arch">';
+    DIGEST.archive.forEach(function(a){
+      var idx=-1; digestEditions.forEach(function(e,i){ if(e.date===a.date) idx=i; });
+      var lbl=fmtShort(a.date)+' \u00B7 '+a.storyCount+' stories \u00B7 '+a.projectCount+' projects';
+      if(idx>=0) h+='<button class="chip chipbtn" type="button" data-arch="'+idx+'" aria-pressed="'+(idx===digestIdx)+'">'+esc(lbl)+'</button>';
+      else h+='<span class="chip">'+esc(lbl)+'</span>';
+    });
+    h+='</div>';
+  }
+  body.innerHTML=h;
+  var pv=document.getElementById('dgOlder'), nx=document.getElementById('dgNewer');
+  if(pv) pv.addEventListener('click',function(){ if(digestIdx>0){ digestIdx--; renderDigest(); } });
+  if(nx) nx.addEventListener('click',function(){ if(digestIdx<digestEditions.length-1){ digestIdx++; renderDigest(); } });
+  body.querySelectorAll('[data-arch]').forEach(function(b){ b.addEventListener('click',function(){ digestIdx=Number(b.getAttribute('data-arch')); renderDigest(); }); });
+  body.querySelectorAll('[data-expand]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.getAttribute('data-expand'); expandedLists[k]=!expandedLists[k]; renderDigest(); }); });
 }
 function wireStaticCollapse(){
   document.querySelectorAll('[data-collapse-static]').forEach(function(btn){
@@ -957,7 +1110,10 @@ function renderAll(){
   document.getElementById('updatedAt').textContent = 'Updated ' + DATA.updatedAt;
   document.getElementById('trackCount').textContent = allItems.length + " things I\u2019m keeping track of for you.";
   document.getElementById('builtFor').textContent = 'Built for ' + (DATA.profile.name || 'you');
-  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
+  DIGEST = (DATA && DATA.digest) ? DATA.digest : null;
+  digestEditions = DIGEST ? [DIGEST.previousEdition, DIGEST.edition].filter(function(e){ return !!e; }) : [];
+  digestIdx = digestEditions.length - 1;
+  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
 }
 
 /* ---------- auth + data (shell wiring; the dash itself renders from DATA) ---------- */

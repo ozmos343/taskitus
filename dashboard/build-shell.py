@@ -42,6 +42,9 @@ export_js = scripts[0]
 # artifact port is the source of truth.
 assert 'renderCadpems' in export_js, 'CAD/PEMS JS missing from export — the artifact port is the source of truth'
 assert '--ok:' in export_css, 'CAD/PEMS :root vars missing from export CSS'
+# Dec 9, 2026: same fail-loud rule for the travel section (added Dec 9, render
+# call after renderProjects; the artifact port is the source of truth).
+assert 'renderTravel' in export_js, 'travel JS missing from export — the artifact port is the source of truth'
 cad_css = ''
 cad_js = ''
 extra_vars = ''
@@ -87,9 +90,17 @@ elif "key:'cadpems'" not in js:
 
 # Dec 7, 2026: the artifact's render line now includes renderCadpems (ported Dec 7).
 # accept either sequence; the renderAll replacement below calls renderCadpems once.
+# Dec 9, 2026: the artifact gained the Daily Tech Digest section (ported Dec 9),
+# so the render line now also includes renderDigest() between renderRepos() and
+# renderCadpems(). accept all three sequences; the renderAll replacement below
+# calls renderDigest() too, so the shell renders the digest section from the
+# fetched data instead of silently dropping it.
 old_final_old = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); wireStaticCollapse(); applyPrefs();"
 old_final_new = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();"
-old_final = old_final_new if old_final_new in js else old_final_old
+old_final_digest = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();"
+# Dec 9, 2026: the artifact gained renderTravel() after renderProjects().
+old_final_travel = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();"
+old_final = old_final_travel if old_final_travel in js else (old_final_digest if old_final_digest in js else (old_final_new if old_final_new in js else old_final_old))
 assert old_final in js, 'final render line not found in export js'
 js = js.replace(old_final, """function snapshotDate(){
   var m = /([A-Za-z]+) (\\d{1,2}), (\\d{4})/.exec(DATA.updatedAt||'');
@@ -99,8 +110,28 @@ js = js.replace(old_final, """function snapshotDate(){
 }
 function renderAll(){
   buildIndex();
-  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
+  DIGEST = (DATA && DATA.digest) ? DATA.digest : null;
+  digestEditions = DIGEST ? [DIGEST.previousEdition, DIGEST.edition].filter(function(e){ return !!e; }) : [];
+  digestIdx = digestEditions.length - 1;
+  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
 }""")
+
+# Dec 9, 2026: the artifact's digest init runs at the top level and dereferences
+# DATA.digest at load. in the shell DATA is null until loadData() fetches it, so
+# the bare DATA.digest throws and kills the whole script (the Dec 6 gated-shell
+# lesson, again — the typeof guard does not protect against null). declare safe
+# empties here; renderAll() refreshes them after DATA is set, before renderDigest().
+old_digest_init = """/* daily tech digest */
+var DIGEST = (typeof DATA !== 'undefined' && DATA.digest) ? DATA.digest : null;
+var digestEditions = DIGEST ? [DIGEST.previousEdition, DIGEST.edition].filter(function(e){ return !!e; }) : [];
+var digestIdx = digestEditions.length - 1;"""
+if old_digest_init in js:
+    js = js.replace(old_digest_init, """/* daily tech digest (shell: refreshed in renderAll, after DATA loads) */
+var DIGEST = null;
+var digestEditions = [];
+var digestIdx = 0;""")
+elif "var DIGEST" in js:
+    raise AssertionError('digest init block not found in export js')
 
 # Dec 7, 2026: the export sets the header labels in five top-level statements
 # that dereference DATA. in the shell DATA is null until loadData() fetches it,
@@ -131,16 +162,22 @@ js = js.replace(old_renderall_head, """function renderAll(){
 m = re.search(r'<body>(.*?)<script[\s>]', export, re.S)
 assert m, 'no body in export'
 body = m.group(1)
-old_sub_raw = 'Latest commit on each repo &middot; snapshot from GitHub, Dec 5, 2026'
-assert old_sub_raw in body
+# the caption carries the snapshot date, which changes every refresh —
+# match it by pattern, not a hardcoded date (Dec 9, 2026: the artifact
+# builder moved it Dec 5 -> Dec 9 and the exact-string assert broke the
+# shell sync, failing the whole rebuild).
+_gh_sub = re.search(r'<p class="wsub">Latest commit on each repo &middot; snapshot from GitHub, [A-Za-z]+ \d{1,2}, \d{4}</p>', body)
+assert _gh_sub, 'github snapshot caption not found in export body'
 body = body.replace(
-    '<p class="wsub">Latest commit on each repo &middot; snapshot from GitHub, Dec 5, 2026</p>',
+    _gh_sub.group(0),
     '<p class="wsub" id="githubSub">Latest commit on each repo</p>')
 
 # Dec 7, 2026: the artifact now HAS the CAD/PEMS card, first in <main> (ported Dec 7).
 # the shell uses the export's card as-is — no insert. a missing card means the
 # artifact regressed: fail loudly instead of silently placing it last.
 assert 'id="cadpemsSec"' in body, 'CAD/PEMS card missing from export — the artifact port is the source of truth'
+# Dec 9, 2026: same fail-loud rule for the travel card.
+assert 'id="travelSec"' in body, 'travel card missing from export — the artifact port is the source of truth'
 
 # ---------- gate (shell addition; shown first, app hidden until auth) ----------
 gate_css = """
