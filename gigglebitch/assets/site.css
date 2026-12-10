@@ -227,3 +227,11 @@ a{color:var(--green)} a:hover{color:var(--pink)}
 .auth-list li .auth-dim { color: var(--ink-dim); font-size: 0.8rem; }
 .auth-list li:empty { display: none; }
 #authAccount[hidden], #authSignin[hidden], #authMerge[hidden] { display: none; }
+
+/* ---- feedback panel (Dec 9, 2026): the account panel's shape,
+   a textarea instead of sign-in rows. the status line is red by
+   default (an error); .ok turns it green for a sent message. the
+   panel is full-width on a phone through the mobile .auth-panel
+   rule, and the textarea fills it. ---- */
+#feedbackPanel textarea { width: 100%; min-height: 6rem; box-sizing: border-box; resize: vertical; }
+#feedbackPanel .auth-status.ok { color: var(--green); }

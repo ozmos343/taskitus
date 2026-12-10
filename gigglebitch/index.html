@@ -287,6 +287,7 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
         <button id="btnDemo" type="button">Demo image</button>
         <button id="btnExport" type="button" class="primary">Export PNG</button>
         <button id="btnBuilder" type="button" title="Preset builder — tell it what you want and it builds the preset with you, one preview at a time">Preset builder</button>
+        <button id="btnFeedback" type="button" title="tell us what you think — what works, what's broken, what you wish it did">feedback</button>
         <input id="fileImage" type="file" accept="image/*" hidden />
         <input id="filePreset" type="file" accept=".glitch,.txt,text/plain" hidden />
       </div>
@@ -370,6 +371,38 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
         </div>
       </div>
       <p id="authStatus" class="auth-status" role="status"></p>
+    </section>
+
+    <!-- feedback (Dec 9, 2026): the same shape as the account panel,
+         so it inherits the mobile full-width rule. posts to
+         POST /feedback on the api with nothing held in the browser;
+         if the api can't be reached the mailto fallback below is
+         shown instead — a self-hosted copy with no api never gets a
+         dead button. all copy lowercase, like the rest of the ui. -->
+    <section id="feedbackPanel" class="auth-panel" hidden aria-label="feedback">
+      <div class="auth-head">
+        <h2>feedback</h2>
+        <span class="spacer"></span>
+        <button id="btnFeedbackClose" type="button" title="close the feedback panel">× close</button>
+      </div>
+      <p class="auth-note">what do you think of gigglebitch? tell us — what works, what's broken, what you wish it did. it goes straight to the person who built it.</p>
+      <div class="auth-row">
+        <label for="feedbackMessage">message</label>
+      </div>
+      <textarea id="feedbackMessage" rows="5" maxlength="5000" placeholder="tell us what you think…"></textarea>
+      <div class="auth-row">
+        <label for="feedbackName">name</label>
+        <input id="feedbackName" type="text" placeholder="optional" autocomplete="off" maxlength="100" />
+      </div>
+      <div class="auth-row">
+        <label for="feedbackContact">contact</label>
+        <input id="feedbackContact" type="text" placeholder="optional — email or handle" autocomplete="off" maxlength="200" />
+      </div>
+      <div class="auth-row">
+        <button id="btnFeedbackSend" type="button" class="primary">send feedback</button>
+      </div>
+      <p id="feedbackStatus" class="auth-status" role="status"></p>
+      <p class="auth-note" id="feedbackMailto" hidden>couldn't reach the server — you can <a id="feedbackMailtoLink" href="mailto:oz@fbi.systems">email it instead</a>.</p>
     </section>
 
     <main class="layout">
@@ -3164,6 +3197,93 @@ async function initAuth() {
   $("btnAuthMergeYes").addEventListener("click", authMergeConfirm);
   $("btnAuthMergeNo").addEventListener("click", () => { auth.pendingMerge = null; authStatus(""); renderAuth(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") authTogglePanel(false); });
+}
+
+/* ---------------- feedback (Dec 9, 2026) ----------------
+   a small panel, same shape as the account panel: a message box
+   plus optional name + contact, posting to POST /feedback with
+   nothing held in the browser (public, like an ephemeral render).
+   no token anywhere — test_frontend_api.py pins that. on failure
+   the message stays put, the status says so honestly, and a
+   mailto fallback appears with the message prefilled — a
+   self-hosted copy with no api degrades to that mailto, never a
+   dead button. */
+function feedbackTogglePanel(force) {
+  const panel = $("feedbackPanel");
+  const open = (typeof force === "boolean") ? force : panel.hidden;
+  panel.hidden = !open;
+  if (open) { const m = $("feedbackMessage"); if (m) m.focus(); }
+}
+function feedbackStatus(msg, ok) {
+  const el = $("feedbackStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("ok", !!ok);
+}
+function feedbackMailto(show) {
+  const row = $("feedbackMailto");
+  if (!row) return;
+  row.hidden = !show;
+  if (show) {
+    const msg = $("feedbackMessage").value || "";
+    const name = $("feedbackName").value.trim();
+    const contact = $("feedbackContact").value.trim();
+    const body = (name ? ("name: " + name + "\n") : "")
+      + (contact ? ("contact: " + contact + "\n") : "") + msg;
+    $("feedbackMailtoLink").href = "mailto:oz@fbi.systems?subject="
+      + encodeURIComponent("gigglebitch feedback")
+      + "&body=" + encodeURIComponent(body);
+  }
+}
+async function feedbackSend() {
+  const msg = $("feedbackMessage").value.trim();
+  const name = $("feedbackName").value.trim();
+  const contact = $("feedbackContact").value.trim();
+  const btn = $("btnFeedbackSend");
+  if (!msg) {
+    feedbackStatus("write something first — the message can't be empty.");
+    feedbackMailto(false);
+    return;
+  }
+  btn.disabled = true;
+  feedbackStatus("sending…");
+  feedbackMailto(false);
+  let res;
+  try {
+    res = await fetch(API_BASE + "/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg, name: name || null, contact: contact || null }),
+    });
+  } catch (e) {
+    btn.disabled = false;
+    feedbackStatus("couldn't reach the server — check your connection and try again, or email it instead.");
+    feedbackMailto(true);
+    return;
+  }
+  btn.disabled = false;
+  if (res.ok) {
+    $("feedbackMessage").value = "";
+    $("feedbackName").value = "";
+    $("feedbackContact").value = "";
+    feedbackStatus("sent — thank you. it goes straight to the person who built this.", true);
+    toast("feedback sent — thank you");
+    return;
+  }
+  let detail = "";
+  try { const d = await res.json(); if (d && d.detail) detail = d.detail; } catch (e) {}
+  if (res.status === 429) {
+    feedbackStatus("slow down — too much feedback too fast. try again in a few minutes, or email it instead.");
+  } else {
+    feedbackStatus("the server said no (" + res.status + (detail ? ": " + detail : "") + ") — try again, or email it instead.");
+  }
+  feedbackMailto(true);
+}
+function initFeedback() {
+  $("btnFeedback").addEventListener("click", () => feedbackTogglePanel());
+  $("btnFeedbackClose").addEventListener("click", () => feedbackTogglePanel(false));
+  $("btnFeedbackSend").addEventListener("click", feedbackSend);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") feedbackTogglePanel(false); });
 }
 
 /* ---------------- app state ---------------- */
@@ -6799,6 +6919,7 @@ renderBlendCount(); // blend count from the local table until the registry lands
 loadApiData();
 initLayout(); // mobile / desktop kind: stored choice, else auto-detect
 initAuth(); // optional sign-in; the engine and the restore don't wait on it
+initFeedback(); // feedback panel; posts to the api, mailto fallback when it can't
 restoreIdeState().then((restored) => {
   if (restored) return;
   loadDemo();
