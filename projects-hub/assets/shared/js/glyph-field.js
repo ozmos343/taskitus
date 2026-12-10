@@ -99,7 +99,7 @@
     var cols = Math.ceil(W / cw), rows = Math.ceil(H / ch);
     gridCols = cols; gridRows = rows;
     cells = [];
-    ctx.font = "10px 'IBM Plex Mono', ui-monospace, monospace";
+    ctx.font = "10px 'GohuFont', ui-monospace, monospace";
     ctx.textBaseline = "top";
     computeQuiet();
 
@@ -154,7 +154,7 @@
      repainted. Pauses when the tab is hidden, when the living
      background is switched off, and for reduced motion. */
   function paintCell(cell){
-    ctx.font = "10px 'IBM Plex Mono', ui-monospace, monospace";
+    ctx.font = "10px 'GohuFont', ui-monospace, monospace";
     ctx.textBaseline = "top";
     ctx.clearRect(cell.gx * cellW, cell.gy * cellH, cellW, cellH);
     if(cell.visible){

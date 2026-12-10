@@ -152,7 +152,7 @@ button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:start;padding:68px 0 10px;position:relative}
 .hero-kicker{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:0 0 14px}
 .hero-kicker::before{content:"▸ "}
-h1{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(2.7rem,5.6vw,4.3rem);line-height:.98;font-weight:800;letter-spacing:.015em;margin:0 0 20px;text-shadow:3px 0 0 var(--chroma-p),-3px 0 0 var(--chroma-c)}
+h1{font-family:var(--font-display);font-size:clamp(2.7rem,5.6vw,4.3rem);line-height:.98;font-weight:800;letter-spacing:.015em;margin:0 0 20px;text-shadow:3px 0 0 var(--chroma-p),-3px 0 0 var(--chroma-c)}
 .hero-sub{font-size:1.25rem;color:var(--ink-dim);margin:0 0 20px;line-height:1.4}
 .hero-visual{position:relative}
 .hero-img{border:var(--border);box-shadow:var(--shadow);background:#0b0d0b;margin:0}
