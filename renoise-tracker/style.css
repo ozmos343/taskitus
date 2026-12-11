@@ -1616,6 +1616,7 @@ footer {
 .nano-edit { display: flex; flex-direction: column; gap: 6px; }
 .nano-edit-row { display: flex; align-items: center; gap: 6px; }
 .nano-edit-label { flex: 0 0 44px; font-size: 10px; letter-spacing: 1px; color: var(--text-dim); }
+.nano-edit-row .nano-fx-val { flex: 0 0 64px; }
 .nano-edit-row select { flex: 1; min-width: 0; min-height: 44px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-main); font-family: var(--font-mono); font-size: 12px; padding: 6px; border-radius: 3px; }
 .nano-edit-row .nano-val {
   flex: 1; text-align: center; font-size: 13px; font-weight: bold;

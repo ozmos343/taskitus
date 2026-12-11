@@ -20,9 +20,9 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=nano-pan-delay-1">
-  <link rel="stylesheet" href="./fonts.css?v=nano-pan-delay-1">
-  <link rel="stylesheet" href="./themes.css?v=nano-pan-delay-1">
+  <link rel="stylesheet" href="./style.css?v=nano-effect-1">
+  <link rel="stylesheet" href="./fonts.css?v=nano-effect-1">
+  <link rel="stylesheet" href="./themes.css?v=nano-effect-1">
 </head>
 <body>
   <!-- Header / Transport Bar: hamburger (pinned) + horizontally
@@ -325,6 +325,7 @@
               <option value="instrument">Instrument</option>
               <option value="pan">Pan</option>
               <option value="delay">Delay</option>
+              <option value="effect">Effect</option>
             </select>
           </div>
           <div class="nano-group">
@@ -364,12 +365,23 @@
               <div class="nano-val" id="nano-delay-val">00</div>
               <button id="nano-delay-up" title="More delay">+</button>
             </div>
+            <div class="nano-edit-row" data-param="effect">
+              <span class="nano-edit-label">FX</span>
+              <select id="nano-effect" aria-label="Effect type"></select>
+              <button id="nano-fx-down" title="Lower effect value">−</button>
+              <div class="nano-val nano-fx-val" id="nano-fx-val">040044</div>
+              <button id="nano-fx-up" title="Raise effect value">+</button>
+            </div>
           </div>
           <div class="nano-hint">
             <b>Tap</b> an empty square to place a note. <b>Tap a filled
             square</b> once to select it, again to remove it. <b>Drag
             up/down</b> on a square to change the EDIT parameter
-            (pitch / volume / instrument / pan / delay) for that step,
+            (pitch / volume / instrument / pan / delay / effect) for
+            that step. In effect mode, pick a named effect, tap a
+            square to place or replace it, tap again to clear it,
+            drag to change its value — effects sit in their own
+            column, with or without a note, and never touch the note;
             nanoloop-style. In pan/delay mode a tap selects and
             toggles just that value — it never removes the note —
             and dragging an empty square sets pan/delay without
@@ -1136,10 +1148,10 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=nano-pan-delay-1"></script>
-  <script type="module" src="./js/themes.js?v=nano-pan-delay-1"></script>
-  <script type="module" src="./js/nano.js?v=nano-pan-delay-1"></script>
-  <script type="module" src="./js/chrome.js?v=nano-pan-delay-1"></script>
-  <script type="module" src="./js/piano.js?v=nano-pan-delay-1"></script>
+  <script type="module" src="./js/app.js?v=nano-effect-1"></script>
+  <script type="module" src="./js/themes.js?v=nano-effect-1"></script>
+  <script type="module" src="./js/nano.js?v=nano-effect-1"></script>
+  <script type="module" src="./js/chrome.js?v=nano-effect-1"></script>
+  <script type="module" src="./js/piano.js?v=nano-effect-1"></script>
 </body>
 </html>
