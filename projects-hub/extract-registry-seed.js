@@ -85,6 +85,40 @@ const seed = {
   });
 })();
 
+// The pre-rendered cards can also carry more than HUB_DATA: extra
+// links (yung innanet archive has three destinations; the record
+// model link+repo holds two) and hand-tuned search keywords. Lift
+// both into the seed as `links` / `searchText` overrides so the
+// registry render matches the live page exactly, and the overrides
+// are visible editorial data instead of baked-html secrets.
+(function enrichCards() {
+  const R = require('./api/_hub-render');
+  const decode = s => s.replace(/&mdash;/g, '—').replace(/&rsquo;/g, '’')
+    .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+  const cardRe = /<article class="(?:card|featured)" data-card="" data-cat="[^"]*" data-search="([^"]*)">([\s\S]*?)<\/article>/g;
+  const cards = [...html.matchAll(cardRe)];
+  if (cards.length !== seed.projects.length) {
+    console.error(`card enrichment: ${cards.length} html cards vs ${seed.projects.length} seed projects`);
+    process.exit(1);
+  }
+  cards.forEach(function (m, idx) {
+    const rec = seed.projects[idx];
+    const liveSearch = decode(m[1]);
+    const liveLinks = [...m[2].matchAll(/<a class="proj-link" href="([^"]*)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)<\/a>/g)]
+      .map(a => ({ label: decode(a[2]), url: decode(a[1]) }));
+    const expected = R.cardLinks(rec).map(l => ({ label: l.label, url: l.url }));
+    if (JSON.stringify(liveLinks) !== JSON.stringify(expected)) {
+      rec.links = liveLinks;
+      console.log(`card enrichment: ${rec.id} links override (${liveLinks.length} links)`);
+    }
+    if (liveSearch !== R.searchText(seed, rec)) {
+      rec.searchText = liveSearch;
+      console.log(`card enrichment: ${rec.id} searchText override`);
+    }
+  });
+})();
+
 // --- validation: the seed must describe the live page ---
 const problems = [];
 const ids = seed.projects.map(p => p.id);

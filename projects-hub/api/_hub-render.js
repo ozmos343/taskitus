@@ -42,14 +42,30 @@ function catLabels(data, p) {
 /**
  * Search index text for a card, matching the live pre-rendered
  * data-search attributes (including the "source github" tail on
- * repo-linked cards).
+ * repo-linked cards). A record may carry a full `searchText`
+ * override for hand-tuned keywords (the yung innanet card does).
  */
 function searchText(data, p) {
+  if (p.searchText) return p.searchText;
+  const links = cardLinks(p);
   const parts = [p.title, p.status, p.summary]
     .concat(p.details || []).concat(p.tags || []).concat(catLabels(data, p));
-  if (p.link) parts.push(p.link.label);
-  if (p.repo) parts.push('source github');
+  if (links.length) parts.push(links[0].label);
+  if (links.some(function (l) { return /github\.com\/ozmos343\//.test(l.url); })) {
+    parts.push('source github');
+  }
   return parts.join(' ').toLowerCase();
+}
+
+/**
+ * A project's links as one list. Records normally carry `link`
+ * (open) + optional `repo`; a record with more destinations (the
+ * yung innanet archive: archive.org, youtube, github) carries an
+ * explicit `links` array instead, which wins.
+ */
+function cardLinks(p) {
+  if (Array.isArray(p.links) && p.links.length) return p.links;
+  return [p.link, p.repo].filter(function (l) { return l && l.url; });
 }
 
 /** Status badge: symbol + class by tone, as the page builder does. */
@@ -94,10 +110,7 @@ function renderCard(data, p, num) {
   (p.details || []).forEach(function (d) {
     lines.push('          <p>' + escHtml(d) + '</p>');
   });
-  const lk = linkFor(p.link, '          ');
-  if (lk) lines.push(lk);
-  const rk = linkFor(p.repo, '          ');
-  if (rk) lines.push(rk);
+  cardLinks(p).forEach(function (l) { lines.push(linkFor(l, '          ')); });
   lines.push(tagsFor(p, '          '));
   lines.push('        </div>');
   lines.push('      </article>');
@@ -116,10 +129,7 @@ function renderFeatured(data, p) {
   (p.details || []).forEach(function (d) {
     lines.push('          <p>' + escHtml(d) + '</p>');
   });
-  const lk = linkFor(p.link, '          ');
-  if (lk) lines.push(lk);
-  const rk = linkFor(p.repo, '          ');
-  if (rk) lines.push(rk);
+  cardLinks(p).forEach(function (l) { lines.push(linkFor(l, '          ')); });
   lines.push(tagsFor(p, '          '));
   lines.push('        </div>');
   lines.push('        <div>');
@@ -192,10 +202,10 @@ const GITHUB_EXCLUSIONS = ['ozmos-343', 'ozmos343'];
 function computeGithubRows(data, repos) {
   const cardRepos = new Set();
   data.projects.forEach(function (p) {
-    if (p.repo && p.repo.url) {
-      const m = p.repo.url.match(/github\.com\/[^/]+\/([^/?#]+)/);
+    cardLinks(p).forEach(function (l) {
+      const m = l.url.match(/github\.com\/ozmos343\/([^/?#]+)/);
       if (m) cardRepos.add(m[1]);
-    }
+    });
   });
   return repos
     .filter(function (r) { return !r.visibility || r.visibility === 'PUBLIC'; })
@@ -251,14 +261,14 @@ const TOKENS = {
 function extractTemplate(html) {
   let out = html;
 
-  function replaceRegion(openAnchor, closeAnchor, token, label) {
+  function replaceRegion(openAnchor, closeAnchor, token, label, inline) {
     const start = out.indexOf(openAnchor);
     if (start === -1) throw new Error('template: open anchor missing for ' + label);
     if (out.indexOf(openAnchor, start + 1) !== -1) throw new Error('template: open anchor ambiguous for ' + label);
     const contentStart = start + openAnchor.length;
     const end = out.indexOf(closeAnchor, contentStart);
     if (end === -1) throw new Error('template: close anchor missing for ' + label);
-    out = out.slice(0, contentStart) + '\n' + token + '\n' + out.slice(end);
+    out = out.slice(0, contentStart) + (inline ? token : '\n' + token + '\n') + out.slice(end);
   }
 
   replaceRegion(
@@ -269,7 +279,7 @@ function extractTemplate(html) {
     '\n        </div>', TOKENS.chips, 'chips');
   replaceRegion(
     '<p class="count-line" id="countLine" aria-live="polite">',
-    '</p>', TOKENS.countLine, 'count line');
+    '</p>', TOKENS.countLine, 'count line', true);
   replaceRegion(
     '<div id="featuredMount">',
     '\n    </div>\n    <div class="grid" id="gridMount">', TOKENS.featured, 'featured');
@@ -382,7 +392,7 @@ function renderPage(template, data, repos) {
 }
 
 module.exports = {
-  escHtml, escAttr, catLabels, searchText, badgeFor, tagsFor, linkFor,
+  escHtml, escAttr, catLabels, searchText, cardLinks, badgeFor, tagsFor, linkFor,
   renderCard, renderFeatured, renderStats, renderChips, renderNow,
   computeGithubRows, renderGithubRows, extractTemplate, renderPage,
   GITHUB_EXCLUSIONS, TOKENS,

@@ -75,7 +75,8 @@
         "label": "Source on GitHub",
         "url": "https://github.com/ozmos343/orchestration"
       },
-      "featured": true
+      "featured": true,
+      "searchText": "the orchestration system active — my main project a system that lets me give instructions to one computer and have that computer pass tasks on to my other computers and to ai assistants, so work gets done even when i am not sitting at the machine. i have wanted to talk to a computer and have it act on what i say since i was about five years old. this is that idea, working: i decide what needs doing and direct the assistants — i do not write the code myself. ai assistants multiple computers automation systems source github"
     },
     {
       "id": "essays-viewer",
@@ -416,7 +417,22 @@
         "label": "Listen and download on the Internet Archive",
         "url": "https://archive.org/details/yung-innanet-archive"
       },
-      "featured": false
+      "featured": false,
+      "links": [
+        {
+          "label": "Listen and download on the Internet Archive",
+          "url": "https://archive.org/details/yung-innanet-archive"
+        },
+        {
+          "label": "Watch on YouTube — ri% (work in progress)",
+          "url": "https://www.youtube.com/@ripkayos"
+        },
+        {
+          "label": "View the collection on GitHub",
+          "url": "https://github.com/kayos-archive/yung-innanet-archive/"
+        }
+      ],
+      "searchText": "the yung innanet archive being preserved the collected music of kayos, a rapper and producer i made music with who has since died. he released music under the name yung innanet. the collection holds 193 tracks — about 5.3 gb of audio — spanning full albums, songs he posted online, and recordings that were never released. the goal is simple: this music should not be lost. the collection is now published on the internet archive, a free public library of digital files, where anyone can find it and download it. the songs are also going up as videos on youtube, on a tribute channel called ri% — a work in progress, with more tracks still to be uploaded. 193 tracks preservation a friend's music music internet archive youtube ri%"
     },
     {
       "id": "half-duplex",
@@ -547,7 +563,8 @@
         "label": "Source on GitHub",
         "url": "https://github.com/ozmos343/trackist"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "trackist live — open it and use it a standalone tracker that runs in the web browser and speaks different tracker formats — open a song in .xrns, .mod, .xm, or .s3m, edit its patterns, and export it back. pattern editor, pattern matrix, sampler, mixer, and a synth lab for building sounds from scratch. a demo song is bundled so it plays something right away. it writes .xrns today, and the idea is a tracker that speaks every tracker format, in both directions. live app trackist tracker multi-format xrns mod xm s3m pattern editor synth lab music open trackist source github"
     },
     {
       "id": "cybergnosis",
@@ -575,7 +592,8 @@
         "label": "Source on GitHub",
         "url": "https://github.com/ozmos343/cybergnosis"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "cybergnosis live — open it and play it a mobile-first action survival game that runs in the web browser — you are a rogue process fighting hostile programs in a corrupted simulation. survive waves of enemies, collect experience, pick upgrades, and cross from one zone to the next. it works on a phone and on a laptop, with touch controls or keyboard and mouse. live app game roguelite survival three.js ascii cybergnosis open cybergnosis source github"
     },
     {
       "id": "recomp-vault",
@@ -603,7 +621,8 @@
         "label": "Source on GitHub",
         "url": "https://github.com/ozmos343/recomp-launcher"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "recomp vault live — open it and use it a catalog of native game decompilations and static recompilations for pc — 10 titles including zelda 64 recompiled, ship of harkinian, 2ship2harkinian, perfect dark, jak and daxter, daggerfall unity, devilutionx, augustus, and the sonic decomps. each entry links the windows and linux downloads, says what original game files you need to supply yourself, and offers a recomp:// install link for the native recomp launcher. live app decomp recomp catalog games open recomp vault source github"
     },
     {
       "id": "hardchats",
@@ -631,7 +650,8 @@
         "label": "Source on GitHub",
         "url": "https://github.com/ozmos343/bownser"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "hardchats irc bouncer live — passcode my irc, held open while i'm away — a web client for the bouncer daemon: live channel traffic, a status pill, and a composer that talks back to irc. no subdomain, it lives right here at /hardchats. live app irc bouncer chat systems open hardchats source github"
     },
     {
       "id": "cad-pems-tracker",
@@ -661,7 +681,8 @@
         "label": "Source on GitHub",
         "url": "https://github.com/ozmos343/daily"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "cad pems tracker live — open it and read it my daily recovery check-in, charted — cravings, anxiety and depression 0–10, plus physical, emotional, mental and spiritual, a line or two each. the daily process-group opening from residential, kept going. live app recovery tracker cad pems transparency open the cad pems tracker source github"
     },
     {
       "id": "kinesys",
@@ -690,7 +711,8 @@
         "label": "Source on GitHub",
         "url": "https://github.com/ozmos343/kinesys"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "kinesys kinetic typography lyric videos live — open it and use it a system for turning song lyrics into kinetic typography videos — words that move, scale, rotate, and change colour in time with the music. a strategy lab with 11 motion prims you can combine into your own styles, plus a song playbook mode with 20 songs timed word by word. the strategy lab lets you stack motion prims — position, scale, rotation, opacity, colour, blur, letter-spacing, kerning, skew, and swapping the words themselves — at any granularity, from a single letter to a whole line, on a shared timeline with presets you can save. song playbook mode holds 20 songs with word-level timings: pick a section, loop it, and build scenes line by line, then export the staging plan. it is a faithful port of the playground built in december 2026, now running on its own site. live app lyric videos kinetic typography 11 prims music open kinesys source github"
     },
     {
       "id": "socials",
@@ -714,7 +736,8 @@
         "label": "Open Socials",
         "url": "https://casuconsulto.click/socials"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "socials live — open it and use it everywhere i am, in one place — email, telegram, discord, youtube, bandcamp, soundcloud, instagram, threads, facebook, snapchat, quora, and steam. email is the best way to reach me. email first — oz@fbi.systems is the preferred contact. the rest is every account i actually use, with the two youtube channels split out: @ozmos343 where i post, @casuconsultant where i watch. live app links contact social open socials"
     },
     {
       "id": "muse-dash",
@@ -738,7 +761,8 @@
         "label": "Open Muse Dash",
         "url": "https://dashboard.casuconsulto.click/"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "muse dash live — passcode oz's muse dash — everything your muse is doing for you today — a passcode-gated dashboard of everything being tracked, with what needs you, what's working, and what's waiting, all in one place. passcode-gated — enter the passcode to load the dash. it gathers everything muse is tracking into one view, so the day's work is visible at a glance. live app dashboard tracking passcode open muse dash"
     },
     {
       "id": "iop-open-mic",
@@ -762,7 +786,8 @@
         "label": "Open the IOP open mic deck",
         "url": "https://casuconsulto.click/iop"
       },
-      "featured": false
+      "featured": false,
+      "searchText": "iop open mic live — open it and use it a tour of everything i built in the month since leaving php — 26 slides, live demos of the sites, controlled from my phone. made for the open mic at iop, dec 8 2026. live app presentation open mic iop phone remote open the iop open mic deck"
     },
     {
       "id": "laplaya",

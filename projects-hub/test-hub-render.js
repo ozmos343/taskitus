@@ -55,6 +55,12 @@ check('card data-cat', firstCard.includes('data-cat="' + seed.projects[1].catego
 const repoCard = R.renderCard(seed, trackist, 19);
 check('repo card links repo', repoCard.includes('https://github.com/ozmos343/trackist'));
 check('repo card link label', repoCard.includes('Source on GitHub</a>'));
+const yung = seed.projects.find(p => p.id === 'yung-innanet-archive');
+check('yung innanet links override in seed', Array.isArray(yung.links) && yung.links.length === 3);
+const yungCard = R.renderCard(seed, yung, 13);
+eq('yung innanet renders 3 proj-links', (yungCard.match(/proj-link/g) || []).length, 3);
+check('searchText override honored', !!yung.searchText && R.searchText(seed, yung) === yung.searchText);
+check('cardLinks falls back to link+repo', R.cardLinks(trackist).length === 2);
 
 // --- stats / chips / count ---
 check('stats computes project count', R.renderStats(seed).includes('<b>31</b>'));
