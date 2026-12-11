@@ -46,7 +46,7 @@
   --green-soft:#eff3e8; --pause:#eff1e6; --btn-line:#e1e5da; --ok:#2e7d32; --warn:#8a6d1b; --bad:#c2185b;
   --shadow:0 6px 24px #28302104;
 }
-@media (prefers-color-scheme: dark){:root[data-theme="classic"]{ --ink:#eceee8; --muted:#a9afa6; --paper:#1c1e1a; --card:#262824; --line:#3a3d36; --blue-soft:#26315e; --yellow:#4a4423; --yellow-line:#6b622f; --green-soft:#2c3325; --pause:#2c3325; --btn-line:#3a3d36; --shadow:0 6px 24px rgba(0,0,0,.25); --blue:#859ef3;}}
+@media (prefers-color-scheme: dark){}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 html{background:var(--paper)}
@@ -269,7 +269,7 @@ a.dg-title:hover{color:var(--blue);text-decoration:underline}
 .disp-pill.st-ready,.disp-pill.st-done{background:#eff3e8;color:#63714f}
 .disp-pill.st-error{background:#fbe9e4;color:#9c3a2d}
 .disp-pill.st-queued,.disp-pill.st-working{background:#faf1cd;color:#7c672b}
-@media (prefers-color-scheme: dark){:root[data-theme="classic"] .disp-pill{background:#26315e;color:#a9bcf5}:root[data-theme="classic"] .disp-pill.st-ready,.disp-pill.st-done{background:#2f3826;color:#b3c48f}:root[data-theme="classic"] .disp-pill.st-error{background:#472a26;color:#e8a79c}:root[data-theme="classic"] .disp-pill.st-queued,.disp-pill.st-working{background:#4a421f;color:#e8d488}}
+@media (prefers-color-scheme: dark){:root[data-theme="classic"] .disp-pill{background:#26315e;color:#a9bcf5}:root[data-theme="classic"] .disp-pill.st-ready,:root[data-theme="classic"] .disp-pill.st-done{background:#2f3826;color:#b3c48f}:root[data-theme="classic"] .disp-pill.st-error{background:#472a26;color:#e8a79c}:root[data-theme="classic"] .disp-pill.st-queued,.disp-pill.st-working{background:#4a421f;color:#e8d488}}
 
 .xbtn{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid var(--btn-line);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .sheetwrap{position:relative}
@@ -315,7 +315,7 @@ a.dg-title:hover{color:var(--blue);text-decoration:underline}
 @media (max-width:480px){.rail{grid-template-columns:1fr}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 :root{ --ok:#2e7d32; --warn:#8a6d1b; --bad:#c2274b; }
-@media (prefers-color-scheme: dark){:root[data-theme="classic"]{ --ok:#41ff70; --warn:#e8d488; --bad:#ff2e88; }}
+@media (prefers-color-scheme: dark){}
 
 .readout{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
 .readout .cell{border:var(--border);background:var(--card);padding:14px;box-shadow:var(--shadow)}
@@ -698,45 +698,1807 @@ body{font-family:var(--font-mono)}
 :root:not([data-theme="classic"]) .xw-grid input.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--ink)}
 :root:not([data-theme="classic"]) .switch .tr{background:color-mix(in srgb,var(--muted) 45%,var(--card))}
 
+/* dashboard themes — vendored from ozmos343/themes (central repo
+   ~/workspace/themes, github.com/ozmos343/themes). 13 definitions,
+   generated with the dashboard adapter. regenerate, don't hand-edit:
+   python3 ~/workspace/dash-refresh/theme-reskin-2026-12-11/generate-vendored.py
+   model: theme = reskin, palette = color scheme inside a theme,
+   font follows theme. */
+
+/* hub theme — generated from ozmos343/themes
+   (themes/hub.json). regenerate, don't hand-edit:
+   python3 generate.py themes/hub.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: gohu). */
+
+/* hub: The site language — halftone, hard shadows. */
+:root[data-theme="hub"] {
+  --paper: #050505;
+  --card: #0b0b0a;
+  --pause: #0e0e0c;
+  --line: #33332a;
+  --btn-line: #3d3d33;
+  --ink: #eceade;
+  --muted: #a3a294;
+  --ok: #00ff66;
+  --warn: #ffb000;
+  --yellow: #3a2c07;
+  --yellow-line: #e8a020;
+  --blue: #00e5d0;
+  --bad: #ff5d5d;
+  --blue-soft: #0d2b18;
+  --green-soft: #0d2b18;
+  --on-yellow: #eceade;
+}
+
+/* hub structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="hub"] {
+  color-scheme: dark;
+  --theme-radius-card: 3px;
+  --theme-radius-control: 2px;
+  --theme-radius-sheet: 3px;
+  --theme-border-width: 2px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 2px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 6px 6px 0 rgba(0,0,0,.9);
+  --theme-overlay-kind: halftone;
+  --theme-overlay-intensity: 0.3;
+  --theme-background-kind: halftone;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: uppercase;
+  --theme-typography-button-letter-spacing: .04em;
+  --theme-typography-heading-shadow: chroma;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "▸ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: block-blink;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 6px 6px 0 rgba(0,0,0,.9);
+  --radius: 3px;
+}
+
+:root[data-theme="hub"] ::selection{background: var(--yellow-line);color: var(--paper)}
+:root[data-theme="hub"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="hub"] button{text-transform:uppercase;letter-spacing:.04em}
+
+/* phosphor theme — generated from ozmos343/themes
+   (themes/phosphor.json). regenerate, don't hand-edit:
+   python3 generate.py themes/phosphor.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: gohu). */
+
+/* phosphor: CRT glow in green, amber or white. */
+:root[data-theme="phosphor"] {
+  --paper: #020a04;
+  --card: #04150a;
+  --pause: #03130a;
+  --line: #123d20;
+  --btn-line: #1d5c33;
+  --ink: #b9ffc9;
+  --muted: #5da873;
+  --ok: #00ff66;
+  --warn: #ffb000;
+  --yellow: #2a2103;
+  --yellow-line: #8a6d1b;
+  --blue: #00e5a0;
+  --bad: #ff5d5d;
+  --blue-soft: #062d1a;
+  --green-soft: #062d1a;
+  --on-yellow: #b9ffc9;
+}
+
+/* phosphor / Green */
+:root[data-theme="phosphor"][data-palette="green"] {
+  color-scheme: dark;
+  --paper: #020a04;
+  --card: #04150a;
+  --pause: #03130a;
+  --line: #123d20;
+  --btn-line: #1d5c33;
+  --ink: #b9ffc9;
+  --muted: #5da873;
+  --ok: #00ff66;
+  --warn: #ffb000;
+  --yellow: #2a2103;
+  --yellow-line: #8a6d1b;
+  --blue: #00e5a0;
+  --bad: #ff5d5d;
+  --blue-soft: #062d1a;
+  --green-soft: #062d1a;
+  --on-yellow: #b9ffc9;
+}
+
+/* phosphor / Amber */
+:root[data-theme="phosphor"][data-palette="amber"] {
+  --paper: #0d0700;
+  --card: #170d02;
+  --pause: #140c02;
+  --line: #3d2708;
+  --btn-line: #6b4d16;
+  --ink: #ffd9a3;
+  --muted: #b08d57;
+  --ok: #b7ff4d;
+  --warn: #ffb000;
+  --yellow: #2e2104;
+  --yellow-line: #8a6d1b;
+  --blue: #ffb000;
+  --bad: #ff6b4a;
+  --blue-soft: #2e1f04;
+  --green-soft: #241a05;
+  --on-yellow: #ffd9a3;
+}
+
+/* phosphor / White */
+:root[data-theme="phosphor"][data-palette="white"] {
+  --paper: #060606;
+  --card: #101010;
+  --pause: #0d0d0d;
+  --line: #2a2a28;
+  --btn-line: #3d3d38;
+  --ink: #f0f0ea;
+  --muted: #9a9a92;
+  --ok: #7dff9a;
+  --warn: #ffd97d;
+  --yellow: #26261c;
+  --yellow-line: #6b6b52;
+  --blue: #ffffff;
+  --bad: #ff8f8f;
+  --blue-soft: #1e1e1e;
+  --green-soft: #1c1e1a;
+  --on-yellow: #f0f0ea;
+}
+
+/* phosphor structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="phosphor"] {
+  color-scheme: dark;
+  --theme-radius-card: 8px;
+  --theme-radius-control: 5px;
+  --theme-radius-sheet: 8px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 18px rgba(0,255,102,.13);
+  --theme-overlay-kind: scanlines;
+  --theme-overlay-intensity: 0.5;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: glow;
+  --theme-typography-line-height: 1.55;
+  --theme-markers-section: "> ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: positive;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 0 18px rgba(0,255,102,.13);
+  --radius: 8px;
+}
+
+:root[data-theme="phosphor"] ::selection{background: var(--ok);color: var(--paper)}
+:root[data-theme="phosphor"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* terminal theme — generated from ozmos343/themes
+   (themes/terminal.json). regenerate, don't hand-edit:
+   python3 generate.py themes/terminal.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: mononoki). */
+
+/* terminal: Classic terminal colour schemes. */
+:root[data-theme="terminal"] {
+  --paper: #002b36;
+  --card: #09323d;
+  --pause: #113942;
+  --line: #002b36;
+  --btn-line: #1a4049;
+  --ink: #94a3a4;
+  --muted: #a6b4b7;
+  --ok: #a0b700;
+  --warn: #dea800;
+  --yellow: #113942;
+  --yellow-line: #1a4049;
+  --blue: #2eb1a8;
+  --bad: #ec918f;
+  --blue-soft: #113942;
+  --green-soft: #113942;
+  --on-yellow: #94a3a4;
+}
+
+/* terminal / Afterglow */
+:root[data-theme="terminal"][data-palette="afterglow"] {
+  --paper: #212121;
+  --card: #2d2d2d;
+  --pause: #383838;
+  --line: #505050;
+  --btn-line: #444444;
+  --ink: #d0d0d0;
+  --muted: #b5b5b5;
+  --ok: #a5b57b;
+  --warn: #e5b567;
+  --yellow: #383838;
+  --yellow-line: #444444;
+  --blue: #7dd6cf;
+  --bad: #dba1a1;
+  --blue-soft: #383838;
+  --green-soft: #383838;
+  --on-yellow: #d0d0d0;
+}
+
+/* terminal / Argonaut */
+:root[data-theme="terminal"][data-palette="argonaut"] {
+  --paper: #0e1019;
+  --card: #1f2028;
+  --pause: #2d2e35;
+  --line: #444444;
+  --btn-line: #3e3f45;
+  --ink: #fffaf4;
+  --muted: #b7b4b2;
+  --ok: #8ce10b;
+  --warn: #ffb900;
+  --yellow: #2d2e35;
+  --yellow-line: #3e3f45;
+  --blue: #00d8eb;
+  --bad: #ff666f;
+  --blue-soft: #2d2e35;
+  --green-soft: #2d2e35;
+  --on-yellow: #fffaf4;
+}
+
+/* terminal / Atom */
+:root[data-theme="terminal"][data-palette="atom"] {
+  --paper: #161719;
+  --card: #222325;
+  --pause: #2d2e2f;
+  --line: #000000;
+  --btn-line: #393a3c;
+  --ink: #c5c8c6;
+  --muted: #a5a7a6;
+  --ok: #87c38a;
+  --warn: #ffd7b1;
+  --yellow: #2d2e2f;
+  --yellow-line: #393a3c;
+  --blue: #85befd;
+  --bad: #fd5ff1;
+  --blue-soft: #2d2e2f;
+  --green-soft: #2d2e2f;
+  --on-yellow: #c5c8c6;
+}
+
+/* terminal / Ayu Dark */
+:root[data-theme="terminal"][data-palette="ayu-dark"] {
+  --paper: #0b0e14;
+  --card: #181a1f;
+  --pause: #222529;
+  --line: #686868;
+  --btn-line: #2f3134;
+  --ink: #bfbdb6;
+  --muted: #9d9c9a;
+  --ok: #7fd962;
+  --warn: #f9af4f;
+  --yellow: #222529;
+  --yellow-line: #2f3134;
+  --blue: #90e1c6;
+  --bad: #eb757b;
+  --blue-soft: #222529;
+  --green-soft: #222529;
+  --on-yellow: #bfbdb6;
+}
+
+/* terminal / Ayu Light */
+:root[data-theme="terminal"][data-palette="ayu-light"] {
+  color-scheme: light;
+  --paper: #f8f9fa;
+  --card: #edeef0;
+  --pause: #e4e5e7;
+  --line: #686868;
+  --btn-line: #d9dbdc;
+  --ink: #5c6166;
+  --muted: #535759;
+  --ok: #396523;
+  --warn: #764c0c;
+  --yellow: #e4e5e7;
+  --yellow-line: #d9dbdc;
+  --blue: #2a7159;
+  --bad: #ae191a;
+  --blue-soft: #e4e5e7;
+  --green-soft: #e4e5e7;
+  --on-yellow: #5c6166;
+}
+
+/* terminal / Ayu Mirage */
+:root[data-theme="terminal"][data-palette="ayu-mirage"] {
+  --paper: #1f2430;
+  --card: #2b303a;
+  --pause: #353a43;
+  --line: #686868;
+  --btn-line: #42454d;
+  --ink: #cccac2;
+  --muted: #b6b6b4;
+  --ok: #87d96c;
+  --warn: #facc6e;
+  --yellow: #353a43;
+  --yellow-line: #42454d;
+  --blue: #90e1c6;
+  --bad: #f2a298;
+  --blue-soft: #353a43;
+  --green-soft: #353a43;
+  --on-yellow: #cccac2;
+}
+
+/* terminal / Batman */
+:root[data-theme="terminal"][data-palette="batman"] {
+  --paper: #1b1d1e;
+  --card: #212324;
+  --pause: #262829;
+  --line: #505354;
+  --btn-line: #2c2d2e;
+  --ink: #939393;
+  --muted: #a2a2a2;
+  --ok: #c8be46;
+  --warn: #f4fd22;
+  --yellow: #262829;
+  --yellow-line: #2c2d2e;
+  --blue: #959391;
+  --bad: #e6dc44;
+  --blue-soft: #262829;
+  --green-soft: #262829;
+  --on-yellow: #939393;
+}
+
+/* terminal / Catppuccin Frappe */
+:root[data-theme="terminal"][data-palette="catppuccin-frappe"] {
+  --paper: #303446;
+  --card: #3a3f52;
+  --pause: #44485d;
+  --line: #626880;
+  --btn-line: #4e5369;
+  --ink: #c6d0f5;
+  --muted: #ccd0e0;
+  --ok: #b7da9f;
+  --warn: #edd8b1;
+  --yellow: #44485d;
+  --yellow-line: #4e5369;
+  --blue: #81c8be;
+  --bad: #f3bebf;
+  --blue-soft: #44485d;
+  --green-soft: #44485d;
+  --on-yellow: #c6d0f5;
+}
+
+/* terminal / Catppuccin Latte */
+:root[data-theme="terminal"][data-palette="catppuccin-latte"] {
+  color-scheme: light;
+  --paper: #eff1f5;
+  --card: #e4e6eb;
+  --pause: #dadce3;
+  --line: #acb0be;
+  --btn-line: #ced1d9;
+  --ink: #4c4f69;
+  --muted: #50515f;
+  --ok: #27601a;
+  --warn: #73490f;
+  --yellow: #dadce3;
+  --yellow-line: #ced1d9;
+  --blue: #11686d;
+  --bad: #a20b2c;
+  --blue-soft: #dadce3;
+  --green-soft: #dadce3;
+  --on-yellow: #4c4f69;
+}
+
+/* terminal / Catppuccin Macchiato */
+:root[data-theme="terminal"][data-palette="catppuccin-macchiato"] {
+  --paper: #24273a;
+  --card: #303347;
+  --pause: #3a3d52;
+  --line: #5b6078;
+  --btn-line: #45495f;
+  --ink: #cad3f5;
+  --muted: #bdc2d5;
+  --ok: #a6da95;
+  --warn: #eed49f;
+  --yellow: #3a3d52;
+  --yellow-line: #45495f;
+  --blue: #8bd5ca;
+  --bad: #f2abb5;
+  --blue-soft: #3a3d52;
+  --green-soft: #3a3d52;
+  --on-yellow: #cad3f5;
+}
+
+/* terminal / Catppuccin Mocha */
+:root[data-theme="terminal"][data-palette="catppuccin-mocha"] {
+  --paper: #1e1e2e;
+  --card: #2a2b3c;
+  --pause: #353648;
+  --line: #585b70;
+  --btn-line: #414356;
+  --ink: #cdd6f4;
+  --muted: #b0b6c9;
+  --ok: #a6e3a1;
+  --warn: #f9e2af;
+  --yellow: #353648;
+  --yellow-line: #414356;
+  --blue: #94e2d5;
+  --bad: #f494af;
+  --blue-soft: #353648;
+  --green-soft: #353648;
+  --on-yellow: #cdd6f4;
+}
+
+/* terminal / Dracula */
+:root[data-theme="terminal"][data-palette="dracula"] {
+  --paper: #282a36;
+  --card: #373843;
+  --pause: #43454e;
+  --line: #6272a4;
+  --btn-line: #52535c;
+  --ink: #f8f8f2;
+  --muted: #c9c9c9;
+  --ok: #50fa7b;
+  --warn: #f1fa8c;
+  --yellow: #43454e;
+  --yellow-line: #52535c;
+  --blue: #8be9fd;
+  --bad: #ffa7a7;
+  --blue-soft: #43454e;
+  --green-soft: #43454e;
+  --on-yellow: #f8f8f2;
+}
+
+/* terminal / Everforest Dark */
+:root[data-theme="terminal"][data-palette="everforest-dark"] {
+  --paper: #232a2e;
+  --card: #2f3537;
+  --pause: #3a3e3e;
+  --line: #a6b0a0;
+  --btn-line: #464947;
+  --ink: #d3c6aa;
+  --muted: #c2beb2;
+  --ok: #acc387;
+  --warn: #dfc48f;
+  --yellow: #3a3e3e;
+  --yellow-line: #464947;
+  --blue: #83c092;
+  --bad: #eda1a1;
+  --blue-soft: #3a3e3e;
+  --green-soft: #3a3e3e;
+  --on-yellow: #d3c6aa;
+}
+
+/* terminal / Everforest Light */
+:root[data-theme="terminal"][data-palette="everforest-light"] {
+  color-scheme: light;
+  --paper: #efebd4;
+  --card: #e5e2cd;
+  --pause: #dcdac7;
+  --line: #a6b0a0;
+  --btn-line: #d2d1c0;
+  --ink: #526066;
+  --muted: #4b5356;
+  --ok: #495b2d;
+  --warn: #674e1d;
+  --yellow: #dcdac7;
+  --yellow-line: #d2d1c0;
+  --blue: #33633f;
+  --bad: #a11f22;
+  --blue-soft: #dcdac7;
+  --green-soft: #dcdac7;
+  --on-yellow: #526066;
+}
+
+/* terminal / Gruvbox Dark */
+:root[data-theme="terminal"][data-palette="gruvbox-dark"] {
+  --paper: #282828;
+  --card: #363532;
+  --pause: #413f3a;
+  --line: #928374;
+  --btn-line: #4f4c44;
+  --ink: #ebdbb2;
+  --muted: #c8c1ae;
+  --ok: #c3c221;
+  --warn: #e9be6c;
+  --yellow: #413f3a;
+  --yellow-line: #4f4c44;
+  --blue: #94b994;
+  --bad: #f2a8a5;
+  --blue-soft: #413f3a;
+  --green-soft: #413f3a;
+  --on-yellow: #ebdbb2;
+}
+
+/* terminal / Gruvbox Light */
+:root[data-theme="terminal"][data-palette="gruvbox-light"] {
+  color-scheme: light;
+  --paper: #fbf1c7;
+  --card: #eee4bd;
+  --pause: #e2d9b4;
+  --line: #928374;
+  --btn-line: #d5ccaa;
+  --ink: #3c3836;
+  --muted: #535046;
+  --ok: #53520e;
+  --warn: #6d4d10;
+  --yellow: #e2d9b4;
+  --yellow-line: #d5ccaa;
+  --blue: #3f6140;
+  --bad: #9f1c17;
+  --blue-soft: #e2d9b4;
+  --green-soft: #e2d9b4;
+  --on-yellow: #3c3836;
+}
+
+/* terminal / Kanagawa */
+:root[data-theme="terminal"][data-palette="kanagawa"] {
+  --paper: #1f1f28;
+  --card: #2c2c32;
+  --pause: #38373b;
+  --line: #727169;
+  --btn-line: #454445;
+  --ink: #dcd7ba;
+  --muted: #bab8aa;
+  --ok: #9cb294;
+  --warn: #ccb58a;
+  --yellow: #38373b;
+  --yellow-line: #454445;
+  --blue: #88aaa0;
+  --bad: #de9597;
+  --blue-soft: #38373b;
+  --green-soft: #38373b;
+  --on-yellow: #dcd7ba;
+}
+
+/* terminal / Kanagawa Lotus */
+:root[data-theme="terminal"][data-palette="kanagawa-lotus"] {
+  color-scheme: light;
+  --paper: #f2ecbc;
+  --card: #e7e1b6;
+  --pause: #ddd8b1;
+  --line: #8a8980;
+  --btn-line: #d2ceaa;
+  --ink: #545464;
+  --muted: #535252;
+  --ok: #455531;
+  --warn: #56512d;
+  --yellow: #ddd8b1;
+  --yellow-line: #d2ceaa;
+  --blue: #445d58;
+  --bad: #952b3a;
+  --blue-soft: #ddd8b1;
+  --green-soft: #ddd8b1;
+  --on-yellow: #545464;
+}
+
+/* terminal / Monokai */
+:root[data-theme="terminal"][data-palette="monokai"] {
+  --paper: #272822;
+  --card: #363730;
+  --pause: #43443d;
+  --line: #6e7066;
+  --btn-line: #52534b;
+  --ink: #fdfff1;
+  --muted: #c7c8be;
+  --ok: #a6e22e;
+  --warn: #e6db74;
+  --yellow: #43443d;
+  --yellow-line: #52534b;
+  --blue: #66d9ef;
+  --bad: #fc9dc0;
+  --blue-soft: #43443d;
+  --green-soft: #43443d;
+  --on-yellow: #fdfff1;
+}
+
+/* terminal / Night Owl */
+:root[data-theme="terminal"][data-palette="night-owl"] {
+  --paper: #011627;
+  --card: #102435;
+  --pause: #1d3040;
+  --line: #575656;
+  --btn-line: #2c3e4e;
+  --ink: #d6deeb;
+  --muted: #9ca7b4;
+  --ok: #22da6e;
+  --warn: #addb67;
+  --yellow: #1d3040;
+  --yellow-line: #2c3e4e;
+  --blue: #21c7a8;
+  --bad: #f37875;
+  --blue-soft: #1d3040;
+  --green-soft: #1d3040;
+  --on-yellow: #d6deeb;
+}
+
+/* terminal / Nord */
+:root[data-theme="terminal"][data-palette="nord"] {
+  --paper: #2e3440;
+  --card: #3a404c;
+  --pause: #444a56;
+  --line: #4c566a;
+  --btn-line: #505662;
+  --ink: #d8dee9;
+  --muted: #cdd0d6;
+  --ok: #c2d4b3;
+  --warn: #f1dbae;
+  --yellow: #444a56;
+  --yellow-line: #505662;
+  --blue: #8fc4d3;
+  --bad: #e5bfc3;
+  --blue-soft: #444a56;
+  --green-soft: #444a56;
+  --on-yellow: #d8dee9;
+}
+
+/* terminal / One Dark */
+:root[data-theme="terminal"][data-palette="one-dark"] {
+  --paper: #21252b;
+  --card: #2b2f35;
+  --pause: #33373e;
+  --line: #767676;
+  --btn-line: #3d4149;
+  --ink: #abb2bf;
+  --muted: #b3b6bd;
+  --ok: #98c379;
+  --warn: #e5c07b;
+  --yellow: #33373e;
+  --yellow-line: #3d4149;
+  --blue: #56b6c2;
+  --bad: #e9969d;
+  --blue-soft: #33373e;
+  --green-soft: #33373e;
+  --on-yellow: #abb2bf;
+}
+
+/* terminal / One Light */
+:root[data-theme="terminal"][data-palette="one-light"] {
+  color-scheme: light;
+  --paper: #fafafa;
+  --card: #eceded;
+  --pause: #e1e1e2;
+  --line: #000000;
+  --btn-line: #d3d4d5;
+  --ink: #383a42;
+  --muted: #545659;
+  --ok: #2a6226;
+  --warn: #685224;
+  --yellow: #e1e1e2;
+  --yellow-line: #d3d4d5;
+  --blue: #016894;
+  --bad: #a6231b;
+  --blue-soft: #e1e1e2;
+  --green-soft: #e1e1e2;
+  --on-yellow: #383a42;
+}
+
+/* terminal / Oxocarbon */
+:root[data-theme="terminal"][data-palette="oxocarbon"] {
+  --paper: #161616;
+  --card: #252626;
+  --pause: #333333;
+  --line: #585858;
+  --btn-line: #424243;
+  --ink: #f2f4f8;
+  --muted: #b0b1b4;
+  --ok: #33b1ff;
+  --warn: #f381b3;
+  --yellow: #333333;
+  --yellow-line: #424243;
+  --blue: #ff7eb6;
+  --bad: #3ddbd9;
+  --blue-soft: #333333;
+  --green-soft: #333333;
+  --on-yellow: #f2f4f8;
+}
+
+/* terminal / Rose Pine */
+:root[data-theme="terminal"][data-palette="rose-pine"] {
+  --paper: #191724;
+  --card: #272533;
+  --pause: #33313f;
+  --line: #6e6a86;
+  --btn-line: #413f4e;
+  --ink: #e0def4;
+  --muted: #b0aebf;
+  --ok: #66adcb;
+  --warn: #f6c177;
+  --yellow: #33313f;
+  --yellow-line: #413f4e;
+  --blue: #ebbcba;
+  --bad: #ee8aa7;
+  --blue-soft: #33313f;
+  --green-soft: #33313f;
+  --on-yellow: #e0def4;
+}
+
+/* terminal / Rose Pine Dawn */
+:root[data-theme="terminal"][data-palette="rose-pine-dawn"] {
+  color-scheme: light;
+  --paper: #faf4ed;
+  --card: #efe9e5;
+  --pause: #e5dfde;
+  --line: #9893a5;
+  --btn-line: #d9d4d6;
+  --ink: #575279;
+  --muted: #59546b;
+  --ok: #235c73;
+  --warn: #784b0c;
+  --yellow: #e5dfde;
+  --yellow-line: #d9d4d6;
+  --blue: #a63934;
+  --bad: #8c4358;
+  --blue-soft: #e5dfde;
+  --green-soft: #e5dfde;
+  --on-yellow: #575279;
+}
+
+/* terminal / Rose Pine Moon */
+:root[data-theme="terminal"][data-palette="rose-pine-moon"] {
+  --paper: #232136;
+  --card: #302e43;
+  --pause: #3c3a4f;
+  --line: #6e6a86;
+  --btn-line: #49475c;
+  --ink: #e0def4;
+  --muted: #bebccc;
+  --ok: #7ab7d0;
+  --warn: #f6c177;
+  --yellow: #3c3a4f;
+  --yellow-line: #49475c;
+  --blue: #ea9a97;
+  --bad: #f093ad;
+  --blue-soft: #3c3a4f;
+  --green-soft: #3c3a4f;
+  --on-yellow: #e0def4;
+}
+
+/* terminal / Solarized Dark */
+:root[data-theme="terminal"][data-palette="solarized-dark"] {
+  --paper: #002b36;
+  --card: #09323d;
+  --pause: #113942;
+  --line: #002b36;
+  --btn-line: #1a4049;
+  --ink: #94a3a4;
+  --muted: #a6b4b7;
+  --ok: #a0b700;
+  --warn: #dea800;
+  --yellow: #113942;
+  --yellow-line: #1a4049;
+  --blue: #2eb1a8;
+  --bad: #ec918f;
+  --blue-soft: #113942;
+  --green-soft: #113942;
+  --on-yellow: #94a3a4;
+}
+
+/* terminal / Solarized Light */
+:root[data-theme="terminal"][data-palette="solarized-light"] {
+  color-scheme: light;
+  --paper: #fdf6e3;
+  --card: #f2eddc;
+  --pause: #e9e6d7;
+  --line: #002b36;
+  --btn-line: #dfddd0;
+  --ink: #54666b;
+  --muted: #4c5c60;
+  --ok: #505c00;
+  --warn: #6e5300;
+  --yellow: #e9e6d7;
+  --yellow-line: #dfddd0;
+  --blue: #1d716a;
+  --bad: #a71f1c;
+  --blue-soft: #e9e6d7;
+  --green-soft: #e9e6d7;
+  --on-yellow: #54666b;
+}
+
+/* terminal / Tango Dark */
+:root[data-theme="terminal"][data-palette="tango-dark"] {
+  --paper: #000000;
+  --card: #121212;
+  --pause: #212121;
+  --line: #555753;
+  --btn-line: #333333;
+  --ink: #ffffff;
+  --muted: #b2b2b2;
+  --ok: #53a406;
+  --warn: #c4a000;
+  --yellow: #212121;
+  --yellow-line: #333333;
+  --blue: #06a2a4;
+  --bad: #ff3333;
+  --blue-soft: #212121;
+  --green-soft: #212121;
+  --on-yellow: #ffffff;
+}
+
+/* terminal / Tokyo Night */
+:root[data-theme="terminal"][data-palette="tokyo-night"] {
+  --paper: #1a1b26;
+  --card: #262734;
+  --pause: #303241;
+  --line: #414868;
+  --btn-line: #3b3e4f;
+  --ink: #c0caf5;
+  --muted: #a7adc7;
+  --ok: #9ece6a;
+  --warn: #e0af68;
+  --yellow: #303241;
+  --yellow-line: #3b3e4f;
+  --blue: #7dcfff;
+  --bad: #f98a9e;
+  --blue-soft: #303241;
+  --green-soft: #303241;
+  --on-yellow: #c0caf5;
+}
+
+/* terminal / Tomorrow Night */
+:root[data-theme="terminal"][data-palette="tomorrow-night"] {
+  --paper: #1d1f21;
+  --card: #292b2d;
+  --pause: #333536;
+  --line: #000000;
+  --btn-line: #3f4142;
+  --ink: #c5c8c6;
+  --muted: #b2b3b2;
+  --ok: #b5bd68;
+  --warn: #f0c674;
+  --yellow: #333536;
+  --yellow-line: #3f4142;
+  --blue: #8abeb7;
+  --bad: #dc9494;
+  --blue-soft: #333536;
+  --green-soft: #333536;
+  --on-yellow: #c5c8c6;
+}
+
+/* terminal / Tomorrow Night Bright */
+:root[data-theme="terminal"][data-palette="tomorrow-night-bright"] {
+  --paper: #000000;
+  --card: #101010;
+  --pause: #1e1e1e;
+  --line: #000000;
+  --btn-line: #2f2f2f;
+  --ink: #eaeaea;
+  --muted: #a4a4a4;
+  --ok: #b9ca4a;
+  --warn: #e7c547;
+  --yellow: #1e1e1e;
+  --yellow-line: #2f2f2f;
+  --blue: #70c0b1;
+  --bad: #db666b;
+  --blue-soft: #1e1e1e;
+  --green-soft: #1e1e1e;
+  --on-yellow: #eaeaea;
+}
+
+/* terminal / Ubuntu */
+:root[data-theme="terminal"][data-palette="ubuntu"] {
+  --paper: #300a24;
+  --card: #3d1a32;
+  --pause: #49283e;
+  --line: #555753;
+  --btn-line: #56384c;
+  --ink: #eeeeec;
+  --muted: #b5aab0;
+  --ok: #5db807;
+  --warn: #cea800;
+  --yellow: #49283e;
+  --yellow-line: #56384c;
+  --blue: #07b5b8;
+  --bad: #ff7b7b;
+  --blue-soft: #49283e;
+  --green-soft: #49283e;
+  --on-yellow: #eeeeec;
+}
+
+/* terminal structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="terminal"] {
+  color-scheme: dark;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: none;
+  --theme-shadow-value: none;
+  --theme-overlay-kind: scanlines;
+  --theme-overlay-intensity: 0.15;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.45;
+  --theme-markers-section: "$ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: block-blink;
+  --theme-selection-background: positive;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 8px;
+  --theme-chrome-topbar: pane;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: none;
+  --radius: 0px;
+}
+
+:root[data-theme="terminal"] ::selection{background: var(--ok);color: var(--paper)}
+:root[data-theme="terminal"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* bbs theme — generated from ozmos343/themes
+   (themes/bbs.json). regenerate, don't hand-edit:
+   python3 generate.py themes/bbs.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: bigblueterm). */
+
+/* bbs: Old-school ANSI board colours. */
+:root[data-theme="bbs"] {
+  --paper: #00002b;
+  --card: #000040;
+  --pause: #0a0a55;
+  --line: #2a2a8a;
+  --btn-line: #3a3a9a;
+  --ink: #e8e8d0;
+  --muted: #8a8ab8;
+  --ok: #00ff66;
+  --warn: #ffd700;
+  --yellow: #3a3a05;
+  --yellow-line: #ffd700;
+  --blue: #00ffff;
+  --bad: #ff5555;
+  --blue-soft: #0a0a55;
+  --green-soft: #0a2b12;
+  --on-yellow: #e8e8d0;
+}
+
+/* bbs / ANSI Blue */
+:root[data-theme="bbs"][data-palette="ansi"] {
+  color-scheme: dark;
+  --paper: #00002b;
+  --card: #000040;
+  --pause: #0a0a55;
+  --line: #2a2a8a;
+  --btn-line: #3a3a9a;
+  --ink: #e8e8d0;
+  --muted: #8a8ab8;
+  --ok: #00ff66;
+  --warn: #ffd700;
+  --yellow: #3a3a05;
+  --yellow-line: #ffd700;
+  --blue: #00ffff;
+  --bad: #ff5555;
+  --blue-soft: #0a0a55;
+  --green-soft: #0a2b12;
+  --on-yellow: #e8e8d0;
+}
+
+/* bbs / Teal */
+:root[data-theme="bbs"][data-palette="teal"] {
+  --paper: #00181c;
+  --card: #00262b;
+  --pause: #00202b;
+  --line: #0f4c52;
+  --btn-line: #14606a;
+  --ink: #d0f4f0;
+  --muted: #7fb3ad;
+  --ok: #00ff9d;
+  --warn: #ffd94d;
+  --yellow: #2e2b08;
+  --yellow-line: #c9a227;
+  --blue: #00e5d0;
+  --bad: #ff6b81;
+  --blue-soft: #06333d;
+  --green-soft: #06331f;
+  --on-yellow: #d0f4f0;
+}
+
+/* bbs / Magenta */
+:root[data-theme="bbs"][data-palette="magenta"] {
+  --paper: #1c002b;
+  --card: #2b0040;
+  --pause: #33004d;
+  --line: #5c2a8a;
+  --btn-line: #7a3aa8;
+  --ink: #f4d0f7;
+  --muted: #b88ac4;
+  --ok: #00ff66;
+  --warn: #ffd700;
+  --yellow: #3a2b05;
+  --yellow-line: #ffd700;
+  --blue: #ff00ff;
+  --bad: #ff5f5f;
+  --blue-soft: #3d0a55;
+  --green-soft: #0a2b12;
+  --on-yellow: #f4d0f7;
+}
+
+/* bbs / Mono */
+:root[data-theme="bbs"][data-palette="mono"] {
+  --paper: #0a0a0a;
+  --card: #141414;
+  --pause: #101010;
+  --line: #333333;
+  --btn-line: #444444;
+  --ink: #e8e8e8;
+  --muted: #949494;
+  --ok: #b7ffb7;
+  --warn: #ffe98f;
+  --yellow: #2b2b1c;
+  --yellow-line: #a8a86b;
+  --blue: #ffffff;
+  --bad: #ff9f9f;
+  --blue-soft: #222222;
+  --green-soft: #1c2018;
+  --on-yellow: #e8e8e8;
+}
+
+/* bbs structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="bbs"] {
+  color-scheme: dark;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 3px;
+  --theme-border-style: double;
+  --theme-border-emphasis-width: 3px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 4px 4px 0 rgba(0,0,0,.6);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .07em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.45;
+  --theme-markers-section: "── ";
+  --theme-markers-group-closed: "[+] ";
+  --theme-markers-group-open: "[-] ";
+  --theme-markers-cursor: none;
+  --theme-selection-background: text;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 10px;
+  --theme-chrome-topbar: pane;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 4px 4px 0 rgba(0,0,0,.6);
+  --radius: 0px;
+}
+
+:root[data-theme="bbs"] ::selection{background: var(--ink);color: var(--paper)}
+:root[data-theme="bbs"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="bbs"] h1,:root[data-theme="bbs"] h2{text-transform:uppercase;letter-spacing:.07em}
+
+/* classic theme — generated from ozmos343/themes
+   (themes/classic.json). regenerate, don't hand-edit:
+   python3 generate.py themes/classic.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: system). */
+
+/* classic: The original dashboard look, light and dark. */
+:root[data-theme="classic"] {
+  --paper: #f6f7f3;
+  --card: #fff;
+  --pause: #eff1e6;
+  --line: #e8eae2;
+  --btn-line: #e1e5da;
+  --ink: #242722;
+  --muted: #5e615b;
+  --ok: #2e7d32;
+  --warn: #8a6d1b;
+  --yellow: #f5e9a6;
+  --yellow-line: #eadf9f;
+  --blue: #315bea;
+  --bad: #c2274b;
+  --blue-soft: #eef2ff;
+  --green-soft: #eff3e8;
+  --on-yellow: #242722;
+}
+
+@media (prefers-color-scheme: dark) {
+/* classic dark (scheme auto) */
+:root[data-theme="classic"] {
+  --paper: #1c1e1a;
+  --card: #262824;
+  --pause: #2c3325;
+  --line: #3a3d36;
+  --btn-line: #3a3d36;
+  --ink: #eceee8;
+  --muted: #a9afa6;
+  --ok: #41ff70;
+  --warn: #e8d488;
+  --yellow: #4a4423;
+  --yellow-line: #6b622f;
+  --blue: #859ef3;
+  --bad: #ff2e88;
+  --blue-soft: #26315e;
+  --green-soft: #2c3325;
+  --on-yellow: #eceee8;
+}
+
+}
+
+/* classic structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="classic"] {
+  --theme-radius-card: 16px;
+  --theme-radius-control: 10px;
+  --theme-radius-sheet: 16px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: soft;
+  --theme-shadow-value: 0 6px 24px #28302104;
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: default;
+  --theme-selection-color: default;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: roomy;
+  --theme-density-row-padding-y: 11px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 6px 24px #28302104;
+  --radius: 16px;
+}
+
+:root[data-theme="classic"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* gameboy theme — generated from ozmos343/themes
+   (themes/gameboy.json). regenerate, don't hand-edit:
+   python3 generate.py themes/gameboy.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: proggyclean). */
+
+/* gameboy: DMG greens, chunky pixels. */
+:root[data-theme="gameboy"] {
+  --paper: #9bbc0f;
+  --card: #8bac0f;
+  --pause: #8bac0f;
+  --line: #306230;
+  --btn-line: #0f380f;
+  --ink: #0f380f;
+  --muted: #122412;
+  --ok: #0b280b;
+  --warn: #122412;
+  --yellow: #306230;
+  --yellow-line: #0f380f;
+  --blue: #0f380f;
+  --bad: #0b280b;
+  --blue-soft: #9bbc0f;
+  --green-soft: #8bac0f;
+  --on-yellow: #bae212;
+}
+
+/* gameboy structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="gameboy"] {
+  color-scheme: light;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 3px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 3px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 4px 4px 0 #0f380f;
+  --theme-overlay-kind: halftone;
+  --theme-overlay-intensity: 0.25;
+  --theme-background-kind: halftone;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .05em;
+  --theme-typography-button-case: uppercase;
+  --theme-typography-button-letter-spacing: .04em;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.45;
+  --theme-markers-section: "▶ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: text;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 9px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 4px 4px 0 #0f380f;
+  --radius: 0px;
+}
+
+:root[data-theme="gameboy"] ::selection{background: var(--ink);color: var(--paper)}
+:root[data-theme="gameboy"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="gameboy"] h1,:root[data-theme="gameboy"] h2{text-transform:uppercase;letter-spacing:.05em}
+:root[data-theme="gameboy"] button{text-transform:uppercase;letter-spacing:.04em}
+
+/* c64 theme — generated from ozmos343/themes
+   (themes/c64.json). regenerate, don't hand-edit:
+   python3 generate.py themes/c64.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: shuretechmono). */
+
+/* c64: Commodore blue, screen frame and all. */
+:root[data-theme="c64"] {
+  --paper: #352879;
+  --card: #3a2f8f;
+  --pause: #2a2070;
+  --line: #7c70da;
+  --btn-line: #7c70da;
+  --ink: #b8b0e8;
+  --muted: #c9c5e7;
+  --ok: #6ee86e;
+  --warn: #e8e06e;
+  --yellow: #7c70da;
+  --yellow-line: #b8b0e8;
+  --blue: #b2aae5;
+  --bad: #ffb8b8;
+  --blue-soft: #2a2070;
+  --green-soft: #2a2070;
+  --on-yellow: #100c25;
+}
+
+/* c64 structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="c64"] {
+  color-scheme: dark;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 2px;
+  --theme-border-style: double;
+  --theme-border-emphasis-width: 2px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 4px 4px 0 rgba(0,0,0,.35);
+  --theme-overlay-kind: frame;
+  --theme-overlay-intensity: 1;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .06em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "█ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: boxed-sections;
+  --theme-chrome-card-blur: 0;
+  --shadow: 4px 4px 0 rgba(0,0,0,.35);
+  --radius: 0px;
+}
+
+:root[data-theme="c64"] ::selection{background: var(--yellow-line);color: var(--paper)}
+:root[data-theme="c64"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="c64"] h1,:root[data-theme="c64"] h2{text-transform:uppercase;letter-spacing:.06em}
+
+/* vhs theme — generated from ozmos343/themes
+   (themes/vhs.json). regenerate, don't hand-edit:
+   python3 generate.py themes/vhs.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: hack). */
+
+/* vhs: Tracking lines, neon pink and cyan. */
+:root[data-theme="vhs"] {
+  --paper: #0d0d12;
+  --card: #14141d;
+  --pause: #10101a;
+  --line: #2c2c3d;
+  --btn-line: #3d3d55;
+  --ink: #f2f0fa;
+  --muted: #9a97ad;
+  --ok: #00ff9d;
+  --warn: #ffe14d;
+  --yellow: #2e1030;
+  --yellow-line: #ff2fb3;
+  --blue: #00e5ff;
+  --bad: #ff2fb3;
+  --blue-soft: #122b36;
+  --green-soft: #0f2b26;
+  --on-yellow: #f2f0fa;
+}
+
+/* vhs structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="vhs"] {
+  color-scheme: dark;
+  --theme-radius-card: 6px;
+  --theme-radius-control: 4px;
+  --theme-radius-sheet: 6px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 16px rgba(255,47,179,.15);
+  --theme-overlay-kind: scanlines;
+  --theme-overlay-intensity: 0.35;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: chroma;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "▶ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: boxed-sections;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 0 16px rgba(255,47,179,.15);
+  --radius: 6px;
+}
+
+:root[data-theme="vhs"] ::selection{background: var(--yellow-line);color: var(--paper)}
+:root[data-theme="vhs"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* paper theme — generated from ozmos343/themes
+   (themes/paper.json). regenerate, don't hand-edit:
+   python3 generate.py themes/paper.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: daddytimemono). */
+
+/* paper: Typewriter ink on a ruled sheet. */
+:root[data-theme="paper"] {
+  --paper: #f7f2e7;
+  --card: #fffdf4;
+  --pause: #f1ead8;
+  --line: #ddd3bd;
+  --btn-line: #cfc4a6;
+  --ink: #26221a;
+  --muted: #625e4e;
+  --ok: #366c2d;
+  --warn: #705916;
+  --yellow: #f3e5bb;
+  --yellow-line: #d9c586;
+  --blue: #2f4d8a;
+  --bad: #b03a2e;
+  --blue-soft: #ece5d3;
+  --green-soft: #e9ecd9;
+  --on-yellow: #26221a;
+}
+
+/* paper structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --theme-radius-card: 2px;
+  --theme-radius-control: 1px;
+  --theme-radius-sheet: 2px;
+  --theme-border-width: 1px;
+  --theme-border-style: dashed;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 0 2px 0 rgba(38,34,26,.1);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: .01em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.65;
+  --theme-markers-section: "§ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: warning;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: roomy;
+  --theme-density-row-padding-y: 14px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 2px 0 rgba(38,34,26,.1);
+  --radius: 2px;
+}
+
+:root[data-theme="paper"] ::selection{background: var(--warn);color: var(--paper)}
+:root[data-theme="paper"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="paper"] h1,:root[data-theme="paper"] h2{letter-spacing:.01em}
+
+/* midnight theme — generated from ozmos343/themes
+   (themes/midnight.json). regenerate, don't hand-edit:
+   python3 generate.py themes/midnight.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: lekton). */
+
+/* midnight: Dark and minimal, almost no chrome. */
+:root[data-theme="midnight"] {
+  --paper: #0b0e13;
+  --card: #10141b;
+  --pause: #0e1219;
+  --line: #1e242e;
+  --btn-line: #232a36;
+  --ink: #d7dde6;
+  --muted: #8e96a2;
+  --ok: #4caf7d;
+  --warn: #c9a227;
+  --yellow: #1d1a10;
+  --yellow-line: #4a4020;
+  --blue: #7aa2f7;
+  --bad: #dd6f7d;
+  --blue-soft: #16203a;
+  --green-soft: #121c16;
+  --on-yellow: #d7dde6;
+}
+
+/* midnight structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --theme-radius-card: 14px;
+  --theme-radius-control: 8px;
+  --theme-radius-sheet: 14px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: none;
+  --theme-shadow-value: none;
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: lowercase;
+  --theme-typography-heading-letter-spacing: .02em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.6;
+  --theme-markers-section: "";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: info;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: roomy;
+  --theme-density-row-padding-y: 14px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: none;
+  --radius: 14px;
+}
+
+:root[data-theme="midnight"] ::selection{background: var(--blue);color: var(--paper)}
+:root[data-theme="midnight"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="midnight"] h1,:root[data-theme="midnight"] h2{text-transform:lowercase;letter-spacing:.02em}
+
+/* synthwave theme — generated from ozmos343/themes
+   (themes/synthwave.json). regenerate, don't hand-edit:
+   python3 generate.py themes/synthwave.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: fantasquesansm). */
+
+/* synthwave: Pink and cyan over a grid sunset. */
+:root[data-theme="synthwave"] {
+  --paper: #160a2e;
+  --card: #1f1140;
+  --pause: #1a0d33;
+  --line: #3a2166;
+  --btn-line: #4a2a7a;
+  --ink: #f5e9ff;
+  --muted: #a58fd0;
+  --ok: #00ffa3;
+  --warn: #ffd319;
+  --yellow: #33103d;
+  --yellow-line: #ff2fb3;
+  --blue: #00e5ff;
+  --bad: #ff5c96;
+  --blue-soft: #122a4a;
+  --green-soft: #0f2b3a;
+  --on-yellow: #f5e9ff;
+}
+
+/* synthwave structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="synthwave"] {
+  color-scheme: dark;
+  --theme-radius-card: 10px;
+  --theme-radius-control: 6px;
+  --theme-radius-sheet: 10px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 18px rgba(0,229,255,.13);
+  --theme-overlay-kind: grid-floor;
+  --theme-overlay-intensity: 0.5;
+  --theme-background-kind: gradient;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: glow;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "◆ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 0 18px rgba(0,229,255,.13);
+  --radius: 10px;
+}
+
+:root[data-theme="synthwave"] ::selection{background: var(--yellow-line);color: var(--paper)}
+:root[data-theme="synthwave"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* studio theme — generated from ozmos343/themes
+   (themes/studio.json). regenerate, don't hand-edit:
+   python3 generate.py themes/studio.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: hack). */
+
+/* studio: DAW / mixing console — channel strips, faders, VU meters. */
+:root[data-theme="studio"] {
+  --paper: #17181a;
+  --card: #1f2023;
+  --pause: #1a1b1e;
+  --line: #2e2f33;
+  --btn-line: #3a3b40;
+  --ink: #e8e6e1;
+  --muted: #a9a69f;
+  --ok: #7ac74f;
+  --warn: #ffb000;
+  --yellow: #2b2110;
+  --yellow-line: #8a6d1b;
+  --blue: #ffb000;
+  --bad: #ec7578;
+  --blue-soft: #33270a;
+  --green-soft: #14260f;
+  --on-yellow: #e8e6e1;
+}
+
+/* studio structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="studio"] {
+  color-scheme: dark;
+  --theme-radius-card: 6px;
+  --theme-radius-control: 4px;
+  --theme-radius-sheet: 6px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 6px;
+  --theme-shadow-style: inset;
+  --theme-shadow-value: 0 4px 0 rgba(0,0,0,.45);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .09em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "● ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: warning;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 10px;
+  --theme-chrome-topbar: boxed;
+  --theme-chrome-card: accent-edge;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 4px 0 rgba(0,0,0,.45);
+  --radius: 6px;
+}
+
+:root[data-theme="studio"] ::selection{background: var(--warn);color: var(--paper)}
+:root[data-theme="studio"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="studio"] h1,:root[data-theme="studio"] h2{text-transform:uppercase;letter-spacing:.09em}
+
+/* helm theme — generated from ozmos343/themes
+   (themes/helm.json). regenerate, don't hand-edit:
+   python3 generate.py themes/helm.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: 3270). */
+
+/* helm: Futuristic control surface — HUD glass and glowing readouts. */
+:root[data-theme="helm"] {
+  --paper: #04090f;
+  --card: #0a1926;
+  --pause: #071522;
+  --line: #14405c;
+  --btn-line: #1a5a7a;
+  --ink: #d6f4ff;
+  --muted: #7ca0b5;
+  --ok: #00ff9d;
+  --warn: #ffc400;
+  --yellow: #0d2436;
+  --yellow-line: #00b3cc;
+  --blue: #00e5ff;
+  --bad: #ff4778;
+  --blue-soft: #082a3d;
+  --green-soft: #07271f;
+  --on-yellow: #d6f4ff;
+}
+
+/* helm structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="helm"] {
+  color-scheme: dark;
+  --theme-radius-card: 4px;
+  --theme-radius-control: 2px;
+  --theme-radius-sheet: 4px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 14px rgba(0,229,255,.14);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .11em;
+  --theme-typography-button-case: uppercase;
+  --theme-typography-button-letter-spacing: .06em;
+  --theme-typography-heading-shadow: glow;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "◈ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: info;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: glass;
+  --theme-chrome-card-blur: 5px;
+  --shadow: 0 0 14px rgba(0,229,255,.14);
+  --radius: 4px;
+}
+
+:root[data-theme="helm"] ::selection{background: var(--blue);color: var(--paper)}
+:root[data-theme="helm"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root[data-theme="helm"] h1,:root[data-theme="helm"] h2{text-transform:uppercase;letter-spacing:.11em}
+:root[data-theme="helm"] button{text-transform:uppercase;letter-spacing:.06em}
+
+/* ---- token-driven language layer (dec 11 reskin pass) ----
+   structure tokens from the central definitions, mapped onto dash
+   components. --border/--ink-dim defined for every theme here
+   (they were undefined under classic before). */
+:root{--border:var(--theme-border-width) var(--theme-border-style) var(--line);--ink-dim:var(--muted)}
+body{line-height:var(--theme-typography-line-height)}
+.gcard,.wcard,.rcard{border-width:var(--theme-border-width);border-style:var(--theme-border-style)}
+h2.sec::before{content:var(--theme-markers-section)}
+.gname,.wtitle{text-transform:var(--theme-typography-heading-case);letter-spacing:var(--theme-typography-heading-letter-spacing)}
+body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-bottom:calc(var(--theme-density-row-padding-y) - 1px)}
+/* identity additions the tokens name but css must paint:
+   gameboy dot-matrix ground, terminal faint scanlines (body
+   background, behind everything, quiet), midnight lowercase
+   group titles, classic dark shadow (structure shadow is the
+   light value), hub/terminal blinking block cursor. */
+:root[data-theme="gameboy"] body{background-image:radial-gradient(rgba(15,56,15,.09) 1px,transparent 1.5px);background-size:7px 7px}
+:root[data-theme="terminal"] body{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,transparent 1px,transparent 4px)}
+:root[data-theme="midnight"] .gname,:root[data-theme="midnight"] .wtitle{text-transform:lowercase}
+@media (prefers-color-scheme: dark){:root[data-theme="classic"]{--shadow:0 6px 24px rgba(0,0,0,.25)}}
+:root[data-theme="hub"] #pageTitle::after,:root[data-theme="terminal"] #pageTitle::after{content:" \258a";color:var(--ok);animation:dashblink 1.1s steps(1) infinite}
+@keyframes dashblink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){:root[data-theme="hub"] #pageTitle::after,:root[data-theme="terminal"] #pageTitle::after{animation:none}}
+
 /* ---- hub: the site language — true black, halftone, hard shadows, gohu ---- */
-:root[data-theme="hub"]{--ink:#eceade;--muted:#a3a294;--paper:#050505;--card:#0b0b0a;--line:#33332a;--blue:#00e5d0;--blue-soft:#0d2b18;--yellow:#3a2c07;--yellow-line:#e8a020;--green-soft:#0d2b18;--pause:#0e0e0c;--btn-line:#3d3d33;--shadow:6px 6px 0 rgba(0,0,0,.9);--ok:#00ff66;--warn:#ffb000;--bad:#ff5d5d;--radius:3px;color-scheme:dark}
+
 :root[data-theme="hub"] body{background-image:radial-gradient(rgba(236,234,222,.055) 1px,transparent 1.5px);background-size:8px 8px}
 :root[data-theme="hub"] .gcard,:root[data-theme="hub"] .wcard,:root[data-theme="hub"] .rcard,:root[data-theme="hub"] .btn{border-width:2px}
 :root[data-theme="hub"] h1,:root[data-theme="hub"] .sober-num{color:var(--ok)}
 :root[data-theme="hub"] h2.sec,:root[data-theme="hub"] .gname,:root[data-theme="hub"] .wtitle{color:var(--blue)}
 
 /* ---- phosphor: CRT glow, palettes green / amber / white ---- */
-:root[data-theme="phosphor"]{--ink:#b9ffc9;--muted:#5da873;--paper:#020a04;--card:#04150a;--line:#123d20;--blue:#00e5a0;--blue-soft:#062d1a;--yellow:#2a2103;--yellow-line:#8a6d1b;--green-soft:#062d1a;--pause:#03130a;--btn-line:#1d5c33;--shadow:0 0 18px rgba(0,255,102,.13);--ok:#00ff66;--warn:#ffb000;--bad:#ff5d5d;--radius:8px;color-scheme:dark}
-:root[data-theme="phosphor"][data-palette="amber"]{--ink:#ffd9a3;--muted:#b08d57;--paper:#0d0700;--card:#170d02;--line:#3d2708;--blue:#ffb000;--blue-soft:#2e1f04;--yellow:#2e2104;--yellow-line:#8a6d1b;--green-soft:#241a05;--pause:#140c02;--btn-line:#6b4d16;--shadow:0 0 18px rgba(255,176,0,.14);--ok:#b7ff4d;--warn:#ffb000;--bad:#ff6b4a}
-:root[data-theme="phosphor"][data-palette="white"]{--ink:#f0f0ea;--muted:#9a9a92;--paper:#060606;--card:#101010;--line:#2a2a28;--blue:#ffffff;--blue-soft:#1e1e1e;--yellow:#26261c;--yellow-line:#6b6b52;--green-soft:#1c1e1a;--pause:#0d0d0d;--btn-line:#3d3d38;--shadow:0 0 14px rgba(255,255,255,.09);--ok:#7dff9a;--warn:#ffd97d;--bad:#ff8f8f}
+
+
+
 :root[data-theme="phosphor"] body{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0,rgba(0,0,0,.35) 1px,transparent 1px,transparent 4px)}
 :root[data-theme="phosphor"] h1,:root[data-theme="phosphor"] .sober-num{text-shadow:0 0 9px color-mix(in srgb,var(--ink) 55%,transparent)}
 
 /* ---- terminal: square corners, scheme palettes injected below ---- */
-:root[data-theme="terminal"]{--shadow:none;--radius:0px}
+
 :root[data-theme="terminal"] .btn,:root[data-theme="terminal"] .pill{font-weight:700}
 
 /* ---- bbs: ANSI boards, double-rule cards ---- */
-:root[data-theme="bbs"]{--ink:#e8e8d0;--muted:#8a8ab8;--paper:#00002b;--card:#000040;--line:#2a2a8a;--blue:#00ffff;--blue-soft:#0a0a55;--yellow:#3a3a05;--yellow-line:#ffd700;--green-soft:#0a2b12;--pause:#0a0a55;--btn-line:#3a3a9a;--shadow:4px 4px 0 rgba(0,0,0,.6);--ok:#00ff66;--warn:#ffd700;--bad:#ff5555;--radius:0px;color-scheme:dark}
-:root[data-theme="bbs"][data-palette="teal"]{--ink:#d0f4f0;--muted:#7fb3ad;--paper:#00181c;--card:#00262b;--line:#0f4c52;--blue:#00e5d0;--blue-soft:#06333d;--yellow:#2e2b08;--yellow-line:#c9a227;--green-soft:#06331f;--pause:#00202b;--btn-line:#14606a;--ok:#00ff9d;--warn:#ffd94d;--bad:#ff6b81}
-:root[data-theme="bbs"][data-palette="magenta"]{--ink:#f4d0f7;--muted:#b88ac4;--paper:#1c002b;--card:#2b0040;--line:#5c2a8a;--blue:#ff00ff;--blue-soft:#3d0a55;--yellow:#3a2b05;--yellow-line:#ffd700;--green-soft:#0a2b12;--pause:#33004d;--btn-line:#7a3aa8;--ok:#00ff66;--warn:#ffd700;--bad:#ff5f5f}
-:root[data-theme="bbs"][data-palette="mono"]{--ink:#e8e8e8;--muted:#949494;--paper:#0a0a0a;--card:#141414;--line:#333333;--blue:#ffffff;--blue-soft:#222222;--yellow:#2b2b1c;--yellow-line:#a8a86b;--green-soft:#1c2018;--pause:#101010;--btn-line:#444444;--ok:#b7ffb7;--warn:#ffe98f;--bad:#ff9f9f}
+
+
+
+
 :root[data-theme="bbs"] .gcard,:root[data-theme="bbs"] .wcard,:root[data-theme="bbs"] .rcard{border-width:3px;border-style:double}
 :root[data-theme="bbs"] h2.sec,:root[data-theme="bbs"] .gname,:root[data-theme="bbs"] .wtitle{text-transform:uppercase;letter-spacing:.07em}
 
 /* ---- gameboy: DMG greens, chunky pixels ---- */
-:root[data-theme="gameboy"]{--ink:#0f380f;--muted:#122412;--paper:#9bbc0f;--card:#8bac0f;--line:#306230;--blue:#0f380f;--blue-soft:#9bbc0f;--yellow:#306230;--yellow-line:#0f380f;--green-soft:#8bac0f;--pause:#8bac0f;--btn-line:#0f380f;--shadow:4px 4px 0 #0f380f;--ok:#0b280b;--warn:#122412;--bad:#0b280b;--on-yellow:#bae212;--radius:0px;color-scheme:light}
+
 :root[data-theme="gameboy"] .gcard,:root[data-theme="gameboy"] .wcard,:root[data-theme="gameboy"] .rcard,:root[data-theme="gameboy"] .btn,:root[data-theme="gameboy"] .pill{border-width:3px}
 :root[data-theme="gameboy"] .gname,:root[data-theme="gameboy"] .wtitle,:root[data-theme="gameboy"] h2.sec{text-transform:uppercase;letter-spacing:.05em}
 :root[data-theme="gameboy"] .banner.attn{color:var(--on-yellow)}
 
 /* ---- c64: commodore blue, screen frame ---- */
-:root[data-theme="c64"]{--ink:#b8b0e8;--muted:#c9c5e7;--paper:#352879;--card:#3a2f8f;--line:#7c70da;--blue:#b2aae5;--blue-soft:#2a2070;--yellow:#7c70da;--yellow-line:#b8b0e8;--green-soft:#2a2070;--pause:#2a2070;--btn-line:#7c70da;--shadow:4px 4px 0 rgba(0,0,0,.35);--ok:#6ee86e;--warn:#e8e06e;--bad:#ffb8b8;--on-yellow:#100c25;--radius:0px;color-scheme:dark}
+
 :root[data-theme="c64"] body::before{content:"";position:fixed;inset:0;border:10px solid #7c70da;pointer-events:none;z-index:1}
 :root[data-theme="c64"] .gname,:root[data-theme="c64"] .wtitle,:root[data-theme="c64"] h2.sec{text-transform:uppercase;letter-spacing:.06em}
 
 /* ---- vhs: tracking lines, neon pink / cyan ---- */
-:root[data-theme="vhs"]{--ink:#f2f0fa;--muted:#9a97ad;--paper:#0d0d12;--card:#14141d;--line:#2c2c3d;--blue:#00e5ff;--blue-soft:#122b36;--yellow:#2e1030;--yellow-line:#ff2fb3;--green-soft:#0f2b26;--pause:#10101a;--btn-line:#3d3d55;--shadow:0 0 16px rgba(255,47,179,.15);--ok:#00ff9d;--warn:#ffe14d;--bad:#ff2fb3;--radius:6px;color-scheme:dark}
+
 :root[data-theme="vhs"] body{background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0,rgba(255,255,255,.06) 1px,transparent 1px,transparent 7px)}
 :root[data-theme="vhs"] .intro .sub,:root[data-theme="vhs"] .updated,:root[data-theme="vhs"] .eyebrow,:root[data-theme="vhs"] .sec-sub{color:#d8d5e8}
 :root[data-theme="vhs"] h1{text-shadow:1px 0 rgba(255,47,179,.35),-1px 0 rgba(0,229,255,.35)}
@@ -749,26 +2511,26 @@ body{font-family:var(--font-mono)}
 :root[data-theme="vhs"] footer{padding:16px 18px;margin-top:18px}
 
 /* ---- paper: typewriter, light, ruled sheet ---- */
-:root[data-theme="paper"]{--ink:#26221a;--muted:#625e4e;--paper:#f7f2e7;--card:#fffdf4;--line:#ddd3bd;--blue:#2f4d8a;--blue-soft:#ece5d3;--yellow:#f3e5bb;--yellow-line:#d9c586;--green-soft:#e9ecd9;--pause:#f1ead8;--btn-line:#cfc4a6;--shadow:0 2px 0 rgba(38,34,26,.1);--ok:#366c2d;--warn:#705916;--bad:#b03a2e;--radius:2px;color-scheme:light}
+
 :root[data-theme="paper"]{background-color:#f7f2e7}
 :root[data-theme="paper"] body{background-color:#f7f2e7;background-image:none}
 :root[data-theme="paper"] h1,:root[data-theme="paper"] h2.sec{color:var(--ink)}
 :root[data-theme="paper"] h1,:root[data-theme="paper"] h2.sec,:root[data-theme="paper"] .gname,:root[data-theme="paper"] .wtitle{letter-spacing:.01em}
 
 /* ---- midnight: dark, minimal, almost no chrome ---- */
-:root[data-theme="midnight"]{--ink:#d7dde6;--muted:#8e96a2;--paper:#0b0e13;--card:#10141b;--line:#1e242e;--blue:#7aa2f7;--blue-soft:#16203a;--yellow:#1d1a10;--yellow-line:#4a4020;--green-soft:#121c16;--pause:#0e1219;--btn-line:#232a36;--shadow:none;--ok:#4caf7d;--warn:#c9a227;--bad:#dd6f7d;--radius:14px;color-scheme:dark}
+
 :root[data-theme="midnight"] .topbar .btn{background:transparent}
 :root[data-theme="midnight"] .isq{background:transparent}
 
 /* ---- synthwave: pink / cyan grid sunset ---- */
-:root[data-theme="synthwave"]{--ink:#f5e9ff;--muted:#a58fd0;--paper:#160a2e;--card:#1f1140;--line:#3a2166;--blue:#00e5ff;--blue-soft:#122a4a;--yellow:#33103d;--yellow-line:#ff2fb3;--green-soft:#0f2b3a;--pause:#1a0d33;--btn-line:#4a2a7a;--shadow:0 0 18px rgba(0,229,255,.13);--ok:#00ffa3;--warn:#ffd319;--bad:#ff5c96;--radius:10px;color-scheme:dark}
+
 :root[data-theme="synthwave"] body{background-image:linear-gradient(180deg,#160a2e 0%,#2b0f4d 52%,#160a2e 100%)}
 :root[data-theme="synthwave"] body::after{content:"";position:fixed;inset:auto 0 0 0;height:34vh;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(0,229,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,47,179,.16) 1px,transparent 1px);background-size:34px 34px}
 :root[data-theme="synthwave"] h1{color:#ff71ce;text-shadow:0 0 14px rgba(255,47,179,.5)}
 :root[data-theme="synthwave"] .sober-num{color:#00e5ff;text-shadow:0 0 14px rgba(0,229,255,.5)}
 
 /* ---- studio: DAW / mixing console — channel strips, faders, VU ---- */
-:root[data-theme="studio"]{--ink:#e8e6e1;--muted:#a9a69f;--paper:#17181a;--card:#1f2023;--line:#2e2f33;--blue:#ffb000;--blue-soft:#33270a;--yellow:#2b2110;--yellow-line:#8a6d1b;--green-soft:#14260f;--pause:#1a1b1e;--btn-line:#3a3b40;--shadow:0 4px 0 rgba(0,0,0,.45);--ok:#7ac74f;--warn:#ffb000;--bad:#ec7578;--radius:6px;color-scheme:dark}
+
 :root[data-theme="studio"] .topbar{background:#101112;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 :root[data-theme="studio"] .gcard,:root[data-theme="studio"] .wcard,:root[data-theme="studio"] .rcard{border-left:6px solid var(--blue);background-image:none}
 :root[data-theme="studio"] .rcard{border-left-color:var(--ok)}
@@ -792,7 +2554,7 @@ body{font-family:var(--font-mono)}
 :root[data-theme="studio"] .tone-purple{background:#1a0e12;color:var(--bad)}
 
 /* ---- helm: HUD — dark glass, glowing readouts, status lights ---- */
-:root[data-theme="helm"]{--ink:#d6f4ff;--muted:#7ca0b5;--paper:#04090f;--card:#0a1926;--line:#14405c;--blue:#00e5ff;--blue-soft:#082a3d;--yellow:#0d2436;--yellow-line:#00b3cc;--green-soft:#07271f;--pause:#071522;--btn-line:#1a5a7a;--shadow:0 0 14px rgba(0,229,255,.14);--ok:#00ff9d;--warn:#ffc400;--bad:#ff4778;--radius:4px;color-scheme:dark}
+
 :root[data-theme="helm"] .gcard,:root[data-theme="helm"] .wcard,:root[data-theme="helm"] .rcard{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(5px)}
 :root[data-theme="helm"] h1,:root[data-theme="helm"] h2.sec,:root[data-theme="helm"] .gname,:root[data-theme="helm"] .wtitle{text-transform:uppercase;letter-spacing:.11em}
 :root[data-theme="helm"] h1,:root[data-theme="helm"] .sober-num{color:var(--blue);text-shadow:0 0 12px rgba(0,229,255,.45)}
@@ -822,42 +2584,41 @@ body{font-family:var(--font-mono)}
 .set-actions .btn,.shuffle-row .btn{min-height:44px}
 .shuffle-row{margin-top:10px}
 
-/* ---- terminal palettes (from la.playa themes.css schemes) ---- */
-:root[data-theme="terminal"]{--paper:#002b36;--card:#09323d;--ink:#94a3a4;--muted:#a6b4b7;--line:#002b36;--btn-line:#1a4049;--blue:#2eb1a8;--blue-soft:#113942;--yellow:#113942;--yellow-line:#1a4049;--green-soft:#113942;--pause:#113942;--ok:#a0b700;--warn:#dea800;--bad:#ec918f;--shadow:none;--radius:0px;color-scheme:dark;}
-:root[data-theme="terminal"][data-palette="afterglow"]{--paper:#212121;--card:#2d2d2d;--ink:#d0d0d0;--muted:#b5b5b5;--line:#505050;--btn-line:#444444;--blue:#7dd6cf;--blue-soft:#383838;--yellow:#383838;--yellow-line:#444444;--green-soft:#383838;--pause:#383838;--ok:#a5b57b;--warn:#e5b567;--bad:#dba1a1;}
-:root[data-theme="terminal"][data-palette="argonaut"]{--paper:#0e1019;--card:#1f2028;--ink:#fffaf4;--muted:#b7b4b2;--line:#444444;--btn-line:#3e3f45;--blue:#00d8eb;--blue-soft:#2d2e35;--yellow:#2d2e35;--yellow-line:#3e3f45;--green-soft:#2d2e35;--pause:#2d2e35;--ok:#8ce10b;--warn:#ffb900;--bad:#ff666f;}
-:root[data-theme="terminal"][data-palette="atom"]{--paper:#161719;--card:#222325;--ink:#c5c8c6;--muted:#a5a7a6;--line:#000000;--btn-line:#393a3c;--blue:#85befd;--blue-soft:#2d2e2f;--yellow:#2d2e2f;--yellow-line:#393a3c;--green-soft:#2d2e2f;--pause:#2d2e2f;--ok:#87c38a;--warn:#ffd7b1;--bad:#fd5ff1;}
-:root[data-theme="terminal"][data-palette="ayu-dark"]{--paper:#0b0e14;--card:#181a1f;--ink:#bfbdb6;--muted:#9d9c9a;--line:#686868;--btn-line:#2f3134;--blue:#90e1c6;--blue-soft:#222529;--yellow:#222529;--yellow-line:#2f3134;--green-soft:#222529;--pause:#222529;--ok:#7fd962;--warn:#f9af4f;--bad:#eb757b;}
-:root[data-theme="terminal"][data-palette="ayu-light"]{color-scheme:light;--paper:#f8f9fa;--card:#edeef0;--ink:#5c6166;--muted:#535759;--line:#686868;--btn-line:#d9dbdc;--blue:#2a7159;--blue-soft:#e4e5e7;--yellow:#e4e5e7;--yellow-line:#d9dbdc;--green-soft:#e4e5e7;--pause:#e4e5e7;--ok:#396523;--warn:#764c0c;--bad:#ae191a;}
-:root[data-theme="terminal"][data-palette="ayu-mirage"]{--paper:#1f2430;--card:#2b303a;--ink:#cccac2;--muted:#b6b6b4;--line:#686868;--btn-line:#42454d;--blue:#90e1c6;--blue-soft:#353a43;--yellow:#353a43;--yellow-line:#42454d;--green-soft:#353a43;--pause:#353a43;--ok:#87d96c;--warn:#facc6e;--bad:#f2a298;}
-:root[data-theme="terminal"][data-palette="batman"]{--paper:#1b1d1e;--card:#212324;--ink:#939393;--muted:#a2a2a2;--line:#505354;--btn-line:#2c2d2e;--blue:#959391;--blue-soft:#262829;--yellow:#262829;--yellow-line:#2c2d2e;--green-soft:#262829;--pause:#262829;--ok:#c8be46;--warn:#f4fd22;--bad:#e6dc44;}
-:root[data-theme="terminal"][data-palette="catppuccin-frappe"]{--paper:#303446;--card:#3a3f52;--ink:#c6d0f5;--muted:#ccd0e0;--line:#626880;--btn-line:#4e5369;--blue:#81c8be;--blue-soft:#44485d;--yellow:#44485d;--yellow-line:#4e5369;--green-soft:#44485d;--pause:#44485d;--ok:#b7da9f;--warn:#edd8b1;--bad:#f3bebf;}
-:root[data-theme="terminal"][data-palette="catppuccin-latte"]{color-scheme:light;--paper:#eff1f5;--card:#e4e6eb;--ink:#4c4f69;--muted:#50515f;--line:#acb0be;--btn-line:#ced1d9;--blue:#11686d;--blue-soft:#dadce3;--yellow:#dadce3;--yellow-line:#ced1d9;--green-soft:#dadce3;--pause:#dadce3;--ok:#27601a;--warn:#73490f;--bad:#a20b2c;}
-:root[data-theme="terminal"][data-palette="catppuccin-macchiato"]{--paper:#24273a;--card:#303347;--ink:#cad3f5;--muted:#bdc2d5;--line:#5b6078;--btn-line:#45495f;--blue:#8bd5ca;--blue-soft:#3a3d52;--yellow:#3a3d52;--yellow-line:#45495f;--green-soft:#3a3d52;--pause:#3a3d52;--ok:#a6da95;--warn:#eed49f;--bad:#f2abb5;}
-:root[data-theme="terminal"][data-palette="catppuccin-mocha"]{--paper:#1e1e2e;--card:#2a2b3c;--ink:#cdd6f4;--muted:#b0b6c9;--line:#585b70;--btn-line:#414356;--blue:#94e2d5;--blue-soft:#353648;--yellow:#353648;--yellow-line:#414356;--green-soft:#353648;--pause:#353648;--ok:#a6e3a1;--warn:#f9e2af;--bad:#f494af;}
-:root[data-theme="terminal"][data-palette="dracula"]{--paper:#282a36;--card:#373843;--ink:#f8f8f2;--muted:#c9c9c9;--line:#6272a4;--btn-line:#52535c;--blue:#8be9fd;--blue-soft:#43454e;--yellow:#43454e;--yellow-line:#52535c;--green-soft:#43454e;--pause:#43454e;--ok:#50fa7b;--warn:#f1fa8c;--bad:#ffa7a7;}
-:root[data-theme="terminal"][data-palette="everforest-dark"]{--paper:#232a2e;--card:#2f3537;--ink:#d3c6aa;--muted:#c2beb2;--line:#a6b0a0;--btn-line:#464947;--blue:#83c092;--blue-soft:#3a3e3e;--yellow:#3a3e3e;--yellow-line:#464947;--green-soft:#3a3e3e;--pause:#3a3e3e;--ok:#acc387;--warn:#dfc48f;--bad:#eda1a1;}
-:root[data-theme="terminal"][data-palette="everforest-light"]{color-scheme:light;--paper:#efebd4;--card:#e5e2cd;--ink:#526066;--muted:#4b5356;--line:#a6b0a0;--btn-line:#d2d1c0;--blue:#33633f;--blue-soft:#dcdac7;--yellow:#dcdac7;--yellow-line:#d2d1c0;--green-soft:#dcdac7;--pause:#dcdac7;--ok:#495b2d;--warn:#674e1d;--bad:#a11f22;}
-:root[data-theme="terminal"][data-palette="gruvbox-dark"]{--paper:#282828;--card:#363532;--ink:#ebdbb2;--muted:#c8c1ae;--line:#928374;--btn-line:#4f4c44;--blue:#94b994;--blue-soft:#413f3a;--yellow:#413f3a;--yellow-line:#4f4c44;--green-soft:#413f3a;--pause:#413f3a;--ok:#c3c221;--warn:#e9be6c;--bad:#f2a8a5;}
-:root[data-theme="terminal"][data-palette="gruvbox-light"]{color-scheme:light;--paper:#fbf1c7;--card:#eee4bd;--ink:#3c3836;--muted:#535046;--line:#928374;--btn-line:#d5ccaa;--blue:#3f6140;--blue-soft:#e2d9b4;--yellow:#e2d9b4;--yellow-line:#d5ccaa;--green-soft:#e2d9b4;--pause:#e2d9b4;--ok:#53520e;--warn:#6d4d10;--bad:#9f1c17;}
-:root[data-theme="terminal"][data-palette="kanagawa"]{--paper:#1f1f28;--card:#2c2c32;--ink:#dcd7ba;--muted:#bab8aa;--line:#727169;--btn-line:#454445;--blue:#88aaa0;--blue-soft:#38373b;--yellow:#38373b;--yellow-line:#454445;--green-soft:#38373b;--pause:#38373b;--ok:#9cb294;--warn:#ccb58a;--bad:#de9597;}
-:root[data-theme="terminal"][data-palette="kanagawa-lotus"]{color-scheme:light;--paper:#f2ecbc;--card:#e7e1b6;--ink:#545464;--muted:#535252;--line:#8a8980;--btn-line:#d2ceaa;--blue:#445d58;--blue-soft:#ddd8b1;--yellow:#ddd8b1;--yellow-line:#d2ceaa;--green-soft:#ddd8b1;--pause:#ddd8b1;--ok:#455531;--warn:#56512d;--bad:#952b3a;}
-:root[data-theme="terminal"][data-palette="monokai"]{--paper:#272822;--card:#363730;--ink:#fdfff1;--muted:#c7c8be;--line:#6e7066;--btn-line:#52534b;--blue:#66d9ef;--blue-soft:#43443d;--yellow:#43443d;--yellow-line:#52534b;--green-soft:#43443d;--pause:#43443d;--ok:#a6e22e;--warn:#e6db74;--bad:#fc9dc0;}
-:root[data-theme="terminal"][data-palette="night-owl"]{--paper:#011627;--card:#102435;--ink:#d6deeb;--muted:#9ca7b4;--line:#575656;--btn-line:#2c3e4e;--blue:#21c7a8;--blue-soft:#1d3040;--yellow:#1d3040;--yellow-line:#2c3e4e;--green-soft:#1d3040;--pause:#1d3040;--ok:#22da6e;--warn:#addb67;--bad:#f37875;}
-:root[data-theme="terminal"][data-palette="nord"]{--paper:#2e3440;--card:#3a404c;--ink:#d8dee9;--muted:#cdd0d6;--line:#4c566a;--btn-line:#505662;--blue:#8fc4d3;--blue-soft:#444a56;--yellow:#444a56;--yellow-line:#505662;--green-soft:#444a56;--pause:#444a56;--ok:#c2d4b3;--warn:#f1dbae;--bad:#e5bfc3;}
-:root[data-theme="terminal"][data-palette="one-dark"]{--paper:#21252b;--card:#2b2f35;--ink:#abb2bf;--muted:#b3b6bd;--line:#767676;--btn-line:#3d4149;--blue:#56b6c2;--blue-soft:#33373e;--yellow:#33373e;--yellow-line:#3d4149;--green-soft:#33373e;--pause:#33373e;--ok:#98c379;--warn:#e5c07b;--bad:#e9969d;}
-:root[data-theme="terminal"][data-palette="one-light"]{color-scheme:light;--paper:#fafafa;--card:#eceded;--ink:#383a42;--muted:#545659;--line:#000000;--btn-line:#d3d4d5;--blue:#016894;--blue-soft:#e1e1e2;--yellow:#e1e1e2;--yellow-line:#d3d4d5;--green-soft:#e1e1e2;--pause:#e1e1e2;--ok:#2a6226;--warn:#685224;--bad:#a6231b;}
-:root[data-theme="terminal"][data-palette="oxocarbon"]{--paper:#161616;--card:#252626;--ink:#f2f4f8;--muted:#b0b1b4;--line:#585858;--btn-line:#424243;--blue:#ff7eb6;--blue-soft:#333333;--yellow:#333333;--yellow-line:#424243;--green-soft:#333333;--pause:#333333;--ok:#33b1ff;--warn:#f381b3;--bad:#3ddbd9;}
-:root[data-theme="terminal"][data-palette="rose-pine"]{--paper:#191724;--card:#272533;--ink:#e0def4;--muted:#b0aebf;--line:#6e6a86;--btn-line:#413f4e;--blue:#ebbcba;--blue-soft:#33313f;--yellow:#33313f;--yellow-line:#413f4e;--green-soft:#33313f;--pause:#33313f;--ok:#66adcb;--warn:#f6c177;--bad:#ee8aa7;}
-:root[data-theme="terminal"][data-palette="rose-pine-dawn"]{color-scheme:light;--paper:#faf4ed;--card:#efe9e5;--ink:#575279;--muted:#59546b;--line:#9893a5;--btn-line:#d9d4d6;--blue:#a63934;--blue-soft:#e5dfde;--yellow:#e5dfde;--yellow-line:#d9d4d6;--green-soft:#e5dfde;--pause:#e5dfde;--ok:#235c73;--warn:#784b0c;--bad:#8c4358;}
-:root[data-theme="terminal"][data-palette="rose-pine-moon"]{--paper:#232136;--card:#302e43;--ink:#e0def4;--muted:#bebccc;--line:#6e6a86;--btn-line:#49475c;--blue:#ea9a97;--blue-soft:#3c3a4f;--yellow:#3c3a4f;--yellow-line:#49475c;--green-soft:#3c3a4f;--pause:#3c3a4f;--ok:#7ab7d0;--warn:#f6c177;--bad:#f093ad;}
-:root[data-theme="terminal"][data-palette="solarized-dark"]{--paper:#002b36;--card:#09323d;--ink:#94a3a4;--muted:#a6b4b7;--line:#002b36;--btn-line:#1a4049;--blue:#2eb1a8;--blue-soft:#113942;--yellow:#113942;--yellow-line:#1a4049;--green-soft:#113942;--pause:#113942;--ok:#a0b700;--warn:#dea800;--bad:#ec918f;}
-:root[data-theme="terminal"][data-palette="solarized-light"]{color-scheme:light;--paper:#fdf6e3;--card:#f2eddc;--ink:#54666b;--muted:#4c5c60;--line:#002b36;--btn-line:#dfddd0;--blue:#1d716a;--blue-soft:#e9e6d7;--yellow:#e9e6d7;--yellow-line:#dfddd0;--green-soft:#e9e6d7;--pause:#e9e6d7;--ok:#505c00;--warn:#6e5300;--bad:#a71f1c;}
-:root[data-theme="terminal"][data-palette="tango-dark"]{--paper:#000000;--card:#121212;--ink:#ffffff;--muted:#b2b2b2;--line:#555753;--btn-line:#333333;--blue:#06a2a4;--blue-soft:#212121;--yellow:#212121;--yellow-line:#333333;--green-soft:#212121;--pause:#212121;--ok:#53a406;--warn:#c4a000;--bad:#ff3333;}
-:root[data-theme="terminal"][data-palette="tokyo-night"]{--paper:#1a1b26;--card:#262734;--ink:#c0caf5;--muted:#a7adc7;--line:#414868;--btn-line:#3b3e4f;--blue:#7dcfff;--blue-soft:#303241;--yellow:#303241;--yellow-line:#3b3e4f;--green-soft:#303241;--pause:#303241;--ok:#9ece6a;--warn:#e0af68;--bad:#f98a9e;}
-:root[data-theme="terminal"][data-palette="tomorrow-night"]{--paper:#1d1f21;--card:#292b2d;--ink:#c5c8c6;--muted:#b2b3b2;--line:#000000;--btn-line:#3f4142;--blue:#8abeb7;--blue-soft:#333536;--yellow:#333536;--yellow-line:#3f4142;--green-soft:#333536;--pause:#333536;--ok:#b5bd68;--warn:#f0c674;--bad:#dc9494;}
-:root[data-theme="terminal"][data-palette="tomorrow-night-bright"]{--paper:#000000;--card:#101010;--ink:#eaeaea;--muted:#a4a4a4;--line:#000000;--btn-line:#2f2f2f;--blue:#70c0b1;--blue-soft:#1e1e1e;--yellow:#1e1e1e;--yellow-line:#2f2f2f;--green-soft:#1e1e1e;--pause:#1e1e1e;--ok:#b9ca4a;--warn:#e7c547;--bad:#db666b;}
-:root[data-theme="terminal"][data-palette="ubuntu"]{--paper:#300a24;--card:#3d1a32;--ink:#eeeeec;--muted:#b5aab0;--line:#555753;--btn-line:#56384c;--blue:#07b5b8;--blue-soft:#49283e;--yellow:#49283e;--yellow-line:#56384c;--green-soft:#49283e;--pause:#49283e;--ok:#5db807;--warn:#cea800;--bad:#ff7b7b;}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 /* ---- passcode gate (shell addition; shown first, app hidden until auth) ---- */
