@@ -13,7 +13,8 @@
 
 /* theme/palette/font applied before first paint — no flash.
    prefs live in localStorage 'muse-dash-prefs' (theme, palette, font,
-   fontManual, lastRolled). 'random' is itself the stored pick: each
+   fontManual, fontOverride, lastRolled). fontOverride locks the font
+   across theme changes, shuffle and random rolls. 'random' is itself the stored pick: each
    load rolls a different concrete theme. Preferred fonts:
    hub gohu, phosphor gohu, terminal mononoki, bbs bigblueterm,
    classic system, gameboy proggyclean, c64 shuretechmono, vhs hack,
@@ -32,7 +33,7 @@
   d.setAttribute('data-theme',concrete);
   d.setAttribute('data-theme-pick',pick);
   d.setAttribute('data-palette',(pick!=='random'&&p.palette)?p.palette:(DEF[concrete]||''));
-  var font=(p.fontManual&&p.font)?p.font:(pick!=='random'&&p.font?p.font:(PREF[concrete]||'gohu'));
+  var font=(p.fontOverride&&p.font)?p.font:(pick==='random'?(PREF[concrete]||'gohu'):(p.font||PREF[concrete]||'gohu'));
   d.setAttribute('data-font',font);
 })();
 
@@ -813,7 +814,7 @@ body{font-family:var(--font-mono)}
 .pal-chip i{width:12px;height:12px;border-radius:50%;border:1px solid var(--btn-line);display:block;flex:none}
 .pal-chip[aria-pressed="true"]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .pal-note{font-size:12.5px;color:var(--muted);margin:4px 0 0}
-.font-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;margin-top:4px}
+.font-override-row{cursor:pointer;min-height:48px;box-sizing:border-box}.font-override-row .sl span{display:block;margin-top:2px;line-height:1.35}.font-override-row .switch input:focus-visible + .tr{outline:2px solid var(--blue);outline-offset:2px}.font-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;margin-top:4px}
 .font-btn{display:block;text-align:left;padding:9px 11px;border:1px solid var(--btn-line);background:var(--card);color:var(--ink);border-radius:9px;font-size:13.5px;width:100%}
 .font-btn small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
 .font-btn[aria-pressed="true"]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
@@ -1398,7 +1399,9 @@ function openCrossword(){
 /* customize + dashboard settings: themes, palettes, fonts, layout, sections.
    Theme model: a theme is a full reskin; a palette is a colour scheme inside
    a theme. Picking a theme switches the font to the theme's preferred font;
-   a manual font pick after sticks until the next theme change. 'random' is
+   a manual font pick after sticks until the next theme change, unless
+   fontOverride is on — then the chosen font is locked across theme
+   changes, shuffle and random rolls. 'random' is
    itself a stored pick — each load rolls a different concrete theme.
    Symbols Nerd Font is fallback-only, never a selectable font. */
 var PREF_KEY='muse-dash-prefs';
@@ -1442,7 +1445,7 @@ function storedAppearance(){
   var pick=(p.theme==='random'||themeById(p.theme).id===p.theme)?(p.theme||'hub'):'hub';
   if(p.theme && p.theme!=='random' && themeById(p.theme).id!==p.theme) pick='hub';
   var concrete = pick==='random' ? cur.concrete : pick;
-  return {pick:pick, concrete:concrete, palette:(p.palette!=null?p.palette:cur.palette), font:p.font||themeById(concrete).font, fontManual:!!p.fontManual};
+  return {pick:pick, concrete:concrete, palette:(p.palette!=null?p.palette:cur.palette), font:((p.fontOverride&&p.font)?p.font:(pick==='random'?themeById(concrete).font:(p.font||themeById(concrete).font))), fontManual:(pick==='random'&&!p.fontOverride)?false:(!!p.fontManual||!!p.fontOverride), fontOverride:!!p.fontOverride};
 }
 function applyPrefs(){
   var p=loadPrefs();
@@ -1459,6 +1462,8 @@ function previewDraft(){
   sheetBody.querySelectorAll('[data-theme-card]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-theme-card')===draft.pick ? 'true':'false'); });
   var note=document.getElementById('rollNote');
   if(note) note.textContent = draft.pick==='random' ? 'Random is on — showing '+themeById(draft.concrete).name+' this time. A different theme rolls on each load.' : '';
+  var fo=document.getElementById('fontOverride'); if(fo) fo.checked=!!draft.fontOverride;
+  var fn=document.getElementById('fontNote'); if(fn) fn.textContent = draft.fontOverride ? 'Font override is on — this font stays put when the theme changes. Pick a different font to change the locked font.' : 'Picking a theme sets its font; a font picked here sticks until the next theme change.';
   renderPalettes(); renderFontButtons();
 }
 function renderPalettes(){
@@ -1471,14 +1476,14 @@ function renderPalettes(){
 }
 function renderFontButtons(){
   var host=document.getElementById('fontHost'); if(!host||!draft) return;
-  host.innerHTML=FONTS.map(function(f){ return '<button type="button" class="font-btn" data-font-btn="'+f.id+'" aria-pressed="'+(draft.font===f.id)+'" style="font-family:'+(FONT_STACKS[f.id]||'inherit')+'">'+esc(f.name)+'<small>'+(themeById(draft.concrete).font===f.id?'theme default':'')+'</small></button>'; }).join('');
+  host.innerHTML=FONTS.map(function(f){ return '<button type="button" class="font-btn" data-font-btn="'+f.id+'" aria-pressed="'+(draft.font===f.id)+'" style="font-family:'+(FONT_STACKS[f.id]||'inherit')+'">'+esc(f.name)+'<small>'+(draft.fontOverride&&draft.font===f.id?'kept across themes':(themeById(draft.concrete).font===f.id?'theme default':''))+'</small></button>'; }).join('');
   host.querySelectorAll('[data-font-btn]').forEach(function(b){ b.addEventListener('click',function(){ draft.font=b.getAttribute('data-font-btn'); draft.fontManual=true; previewDraft(); }); });
 }
 function openSettings(){
   var stored=storedAppearance();
   settingsSnapshot=currentAppearance();
   settingsOpen=true; settingsApplied=false;
-  draft={pick:stored.pick, concrete:stored.concrete, palette:stored.palette||defaultPalette(stored.concrete), font:stored.font, fontManual:stored.fontManual};
+  draft={pick:stored.pick, concrete:stored.concrete, palette:stored.palette||defaultPalette(stored.concrete), font:stored.font, fontManual:stored.fontManual, fontOverride:stored.fontOverride};
   if(!draft.palette) draft.palette=defaultPalette(draft.concrete);
   var p=loadPrefs();
   var h='<p class="kicker">Settings</p><h2>Dashboard settings</h2>';
@@ -1487,7 +1492,9 @@ function openSettings(){
   h+='<button type="button" class="theme-card" data-theme-card="random" aria-pressed="'+(draft.pick==='random')+'"><span class="sws"><i style="background:#888"></i><i style="background:#bbb"></i><i style="background:#555"></i></span><span class="tn">Random</span><span class="td">A different theme every load, oh-my-zsh style.</span></button>';
   h+='</div><p class="pal-note" id="rollNote"></p><div class="shuffle-row"><button class="btn" type="button" id="shuffleBtn">Shuffle — roll a theme now</button></div>';
   h+='<div class="dsec">Palettes</div><div id="palHost"></div>';
-  h+='<div class="dsec">Fonts</div><div class="font-list" id="fontHost"></div><p class="pal-note">Picking a theme sets its font; a font picked here sticks until the next theme change.</p>';
+  h+='<div class="dsec">Fonts</div>';
+  h+='<label class="setrow font-override-row" for="fontOverride"><span class="sl"><b>Keep this font across themes</b><span>Override the theme font \u2014 theme changes, shuffle and random rolls won\u2019t change it.</span></span><span class="switch"><input type="checkbox" id="fontOverride" '+(draft.fontOverride?'checked':'')+' aria-label="Keep this font across themes" /><span class="tr"></span></span></label>';
+  h+='<div class="font-list" id="fontHost"></div><p class="pal-note" id="fontNote"></p>';
   if(!READONLY){
     h+='<div class="dsec">Layout</div><div class="seg" role="group" aria-label="Layout"><button type="button" id="layComf" aria-pressed="'+(p.layout!=='compact')+'">Comfortable</button><button type="button" id="layComp" aria-pressed="'+(p.layout==='compact')+'">Compact</button></div>';
     h+='<div class="dsec">Sections</div>';
@@ -1501,16 +1508,21 @@ function openSettings(){
     draft.pick=id;
     draft.concrete = id==='random' ? rollTheme(draft.concrete) : id;
     draft.palette = defaultPalette(draft.concrete);
-    draft.font = themeById(draft.concrete).font; draft.fontManual=false;
+    if(!draft.fontOverride){ draft.font = themeById(draft.concrete).font; draft.fontManual=false; }
     previewDraft();
   }); });
   document.getElementById('shuffleBtn').addEventListener('click',function(){
-    if(draft.pick==='random'){ draft.concrete=rollTheme(draft.concrete); }
-    else { draft.concrete=rollTheme(draft.concrete); draft.pick=draft.concrete; draft.palette=defaultPalette(draft.concrete); draft.font=themeById(draft.concrete).font; draft.fontManual=false; }
+    if(draft.pick==='random'){ draft.concrete=rollTheme(draft.concrete); if(!draft.fontOverride){ draft.font=themeById(draft.concrete).font; draft.fontManual=false; } }
+    else { draft.concrete=rollTheme(draft.concrete); draft.pick=draft.concrete; draft.palette=defaultPalette(draft.concrete); if(!draft.fontOverride){ draft.font=themeById(draft.concrete).font; draft.fontManual=false; } }
+    previewDraft();
+  });
+  document.getElementById('fontOverride').addEventListener('change',function(){
+    draft.fontOverride=this.checked;
+    if(draft.fontOverride) draft.fontManual=true;
     previewDraft();
   });
   document.getElementById('setApply').addEventListener('click',function(){
-    var q=loadPrefs(); q.theme=draft.pick; q.palette=draft.palette; q.font=draft.font; q.fontManual=!!draft.fontManual; if(draft.pick==='random') q.lastRolled=draft.concrete; savePrefs(q);
+    var q=loadPrefs(); q.theme=draft.pick; q.palette=draft.palette; q.font=draft.font; q.fontManual=!!draft.fontManual; q.fontOverride=!!draft.fontOverride; if(draft.pick==='random') q.lastRolled=draft.concrete; savePrefs(q);
     settingsApplied=true; settingsOpen=false; setAppearance({pick:draft.pick, concrete:draft.concrete, palette:draft.palette, font:draft.font}); closeSheet();
   });
   document.getElementById('setCancel').addEventListener('click',function(){ closeSheet(); });
