@@ -1,4 +1,6 @@
 // GET /api/dashboard/dispatch-status?task_id=<id> — ui -> tasks api.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // session cookie (or bearer session) required via requireUi. reads the
 // task with Authorization: Bearer <TASKS_READ_TOKEN> (env, Config-type)
 // and returns { ok: true, dispatch: { state, job_id, report,

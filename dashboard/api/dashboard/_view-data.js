@@ -1,4 +1,6 @@
 // GET /api/dashboard/view-data — the PUBLIC read-only data route.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // Dec 10, 2026 (oz correction): /view is a public read-only link —
 // NO token, no 401, no session. anyone can fetch this route; that is
 // the point. safety comes from the payload, not from auth: this route

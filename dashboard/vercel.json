@@ -1,1 +1,32 @@
-{"rewrites":[{"destination":"/view.html","source":"/view"}]}
+{
+  "rewrites": [
+    {
+      "source": "/api/dashboard/auth",
+      "destination": "/api/dashboard/router?route=auth"
+    },
+    {
+      "source": "/api/dashboard/data",
+      "destination": "/api/dashboard/router?route=data"
+    },
+    {
+      "source": "/api/dashboard/dispatch",
+      "destination": "/api/dashboard/router?route=dispatch"
+    },
+    {
+      "source": "/api/dashboard/dispatch-status",
+      "destination": "/api/dashboard/router?route=dispatch-status"
+    },
+    {
+      "source": "/api/dashboard/ingest",
+      "destination": "/api/dashboard/router?route=ingest"
+    },
+    {
+      "source": "/api/dashboard/view-data",
+      "destination": "/api/dashboard/router?route=view-data"
+    },
+    {
+      "destination": "/view.html",
+      "source": "/view"
+    }
+  ]
+}

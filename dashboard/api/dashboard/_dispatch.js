@@ -1,4 +1,6 @@
 // POST /api/dashboard/dispatch — ui -> tasks api dispatch proxy.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // body: { "task_id": "<id>", "instruction": "<oz's text>" }
 // session cookie (or bearer session) required via requireUi. calls
 // POST https://api.casuconsulto.click/tasks/<id>/dispatch with

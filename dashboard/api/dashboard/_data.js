@@ -1,4 +1,6 @@
 // GET /api/dashboard/data — ui -> kv. session cookie (or bearer session).
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // returns the dashboard data object stored at kv key `dashboard:data`.
 // 401 when unauthenticated, 503 when kv is not configured, 502 when kv
 // errors, 404 when no data has been ingested yet.

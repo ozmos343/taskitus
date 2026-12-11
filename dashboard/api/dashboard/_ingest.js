@@ -1,4 +1,6 @@
 // POST /api/dashboard/ingest — refresh job -> kv. bearer DASHBOARD_REFRESH_TOKEN.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // body: the dashboard data object (a plain json object).
 // writes it to kv key `dashboard:data` (SET), overwriting the previous copy.
 // 401 on a bad or missing token, 400 on an invalid body, 413 over the 1 MB
