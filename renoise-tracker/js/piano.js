@@ -1,13 +1,44 @@
-// trackist on-screen piano — touch note input.
+// trackist on-screen piano — touch note input, with scales.
 //
-// one octave plus the top c (13 keys): at phone width that keeps
-// white keys around 48px instead of squeezing two octaves into
-// unusable slivers. octave shift stays in sync with the existing
-// octave setting (#input-octave in the drawer / app.currentOctave),
-// the same octave keyboard entry (z-m / q-u) uses: midi =
-// octave * 12 + semitone, so oct 4 c is midi 48 / C-4.
+// chromatic board: one octave plus the top c (13 keys): at phone
+// width that keeps white keys around 48px instead of squeezing
+// two octaves into unusable slivers.
 //
-// write rules (also shown in the sheet hint, never silent):
+// scale board: picking a root + a named scale (js/scales.js)
+// replaces the piano layout with equal pads in scale order —
+// two octaves plus the top root (7-note scale = 15 pads,
+// pentatonic = 11, 8-note bebop = 17), each pad labelled with
+// its note name and scale degree, root pads highlighted. pads
+// shrink to fit one row at phone width rather than wrapping, so
+// the board always reads left-to-right as pitch ascending; at
+// 390px a 17-pad bebop board gives ~20px pads, narrow but still
+// taller than the 44px touch-target floor. note names use the
+// app's sharp spelling (model.js NOTE_NAMES), so a b3 degree may
+// be labelled D# rather than Eb — enharmonic, documented, and
+// consistent with the pattern editor.
+//
+// scales are cents offsets from the root (see js/scales.js):
+// v1 is 12-tone only, pitch = root + cents/100 semitones.
+// microtonal scales later are cents values that are not
+// multiples of 100; they will also need cents-offset note
+// storage, which this pass deliberately does not build.
+//
+// custom scales: a 12-toggle degree row (root always on), a
+// name, save/delete. saved customs persist in localStorage and
+// appear in the dropdown under Custom; toggling degrees
+// live-updates the board before saving. root + scale selection
+// also persist and restore on load.
+//
+// octave shift stays in sync with the existing octave setting
+// (#input-octave in the drawer / app.currentOctave), the same
+// octave keyboard entry (z-m / q-u) uses: midi = octave * 12 +
+// semitone, so oct 4 c is midi 48 / C-4. on the scale board the
+// root sits at that octave (root F# at oct 4 = F#4 = midi 54)
+// and the board ascends two octaves from there; pads past midi
+// 119 (only reachable at oct 7-8) render disabled.
+//
+// write rules (also shown in the sheet hint, never silent),
+// identical for chromatic keys and scale pads:
 //  - tapping a key always auditions it with the current instrument,
 //    held for as long as the key is held;
 //  - in the NANO view, a tap writes the note onto the selected
@@ -20,6 +51,7 @@
 //    audition-only and writes nothing.
 
 import { midiNoteToString } from './model.js';
+import { SCALES, CUSTOM_DEGREES, scaleById, customScale } from './scales.js';
 
 const SEMITONES = [
   { semi: 0, name: 'C', black: false }, { semi: 1, name: 'C#', black: true },
@@ -30,9 +62,82 @@ const SEMITONES = [
   { semi: 10, name: 'A#', black: true }, { semi: 11, name: 'B', black: false },
   { semi: 12, name: 'C', black: false },
 ];
+const ROOT_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const NEW_CUSTOM = '__new_custom__';
+const LS_ROOT = 'trackistPianoRoot';
+const LS_SCALE = 'trackistPianoScale';
+const LS_CUSTOMS = 'trackistPianoCustomScales';
 
 function el(id) { return document.getElementById(id); }
 function app() { return window.trackerApp || null; }
+function lsGet(key) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function lsSet(key, value) {
+  try { window.localStorage.setItem(key, value); } catch { /* private mode etc. */ }
+}
+
+// ---- scale state -------------------------------------------------
+let rootSemi = 0;              // 0 = C .. 11 = B
+let scaleId = 'chromatic';     // built-in id, 'custom:<name>', or NEW_CUSTOM
+let customs = [];              // [{ name, degrees: ['1', 'b3', ...] }]
+let draftDegrees = null;       // degree labels being edited, or null
+let draftName = '';            // name being edited
+let editingName = null;        // saved custom being edited, or null for new
+
+function loadState() {
+  const root = parseInt(lsGet(LS_ROOT), 10);
+  if (Number.isInteger(root) && root >= 0 && root <= 11) rootSemi = root;
+  try {
+    const parsed = JSON.parse(lsGet(LS_CUSTOMS) || '[]');
+    if (Array.isArray(parsed)) {
+      customs = parsed.filter((c) => c && typeof c.name === 'string' &&
+        Array.isArray(c.degrees));
+    }
+  } catch { customs = []; }
+  const savedScale = lsGet(LS_SCALE);
+  if (savedScale && (scaleById(savedScale) ||
+      customs.some((c) => `custom:${c.name}` === savedScale))) {
+    scaleId = savedScale;
+  }
+  syncDraftFromSelection();
+}
+
+function persistSelection() {
+  lsSet(LS_ROOT, String(rootSemi));
+  // an unsaved new-custom draft does not survive reload; persist
+  // chromatic instead of a dangling selection.
+  lsSet(LS_SCALE, scaleId === NEW_CUSTOM ? 'chromatic' : scaleId);
+}
+
+function persistCustoms() {
+  lsSet(LS_CUSTOMS, JSON.stringify(customs));
+}
+
+function isCustomSelection() {
+  return scaleId === NEW_CUSTOM || scaleId.startsWith('custom:');
+}
+
+// the scale the board currently shows, draft included.
+function currentScale() {
+  if (isCustomSelection()) {
+    return customScale(draftName || 'Custom', draftDegrees || ['1']);
+  }
+  return scaleById(scaleId) || scaleById('chromatic');
+}
+
+function syncDraftFromSelection() {
+  if (scaleId.startsWith('custom:')) {
+    const found = customs.find((c) => `custom:${c.name}` === scaleId);
+    editingName = found ? found.name : null;
+    draftName = found ? found.name : '';
+    draftDegrees = found ? [...found.degrees] : ['1'];
+  } else if (scaleId !== NEW_CUSTOM) {
+    editingName = null;
+    draftName = '';
+    draftDegrees = null;
+  }
+}
 
 function currentOctave() {
   const a = app();
@@ -116,11 +221,21 @@ function releaseKey(code) {
   if (a && typeof a.stopAudition === 'function') a.stopAudition(code);
 }
 
-function renderKeys() {
-  const wrap = el('piano-keys');
-  if (!wrap) return;
+function bindPress(btn, midi) {
+  const code = `piano-${midi}`;
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    btn.classList.add('active');
+    pressKey(midi, code);
+  });
+  const release = () => { btn.classList.remove('active'); releaseKey(code); };
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('pointercancel', release);
+}
+
+function renderChromatic(wrap) {
   const octave = currentOctave();
-  wrap.textContent = '';
   let whiteIndex = 0;
   for (const key of SEMITONES) {
     const midi = octave * 12 + key.semi;
@@ -141,19 +256,243 @@ function renderKeys() {
       btn.appendChild(label);
       whiteIndex++;
     }
-    const code = `piano-${midi}`;
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      btn.classList.add('active');
-      pressKey(midi, code);
-    });
-    const release = () => { btn.classList.remove('active'); releaseKey(code); };
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointerleave', release);
-    btn.addEventListener('pointercancel', release);
+    bindPress(btn, midi);
     wrap.appendChild(btn);
   }
+}
+
+function renderScaleBoard(wrap) {
+  const scale = currentScale();
+  const baseMidi = currentOctave() * 12 + rootSemi;
+  const pads = [];
+  for (let octaveOffset = 0; octaveOffset < 2; octaveOffset++) {
+    for (const note of scale.notes) {
+      pads.push({ degree: note.degree, cents: note.cents + octaveOffset * 1200 });
+    }
+  }
+  pads.push({ degree: '1', cents: 2400 }); // top root
+  for (const pad of pads) {
+    // v1 cents are multiples of 100; microtonal later rounds to
+    // the nearest semitone for the written note (see header).
+    const midi = baseMidi + Math.round(pad.cents / 100);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'piano-pad' + (pad.degree === '1' ? ' root' : '');
+    btn.dataset.midi = String(midi);
+    btn.dataset.note = midiNoteToString(midi);
+    btn.dataset.degree = pad.degree;
+    btn.dataset.cents = String(pad.cents);
+    const noteName = ROOT_NAMES[((midi % 12) + 12) % 12];
+    btn.setAttribute('aria-label',
+      `Scale pad ${noteName}, degree ${pad.degree}, ${midiNoteToString(midi)}`);
+    const nameEl = document.createElement('span');
+    nameEl.className = 'piano-pad-note';
+    nameEl.textContent = noteName;
+    const degreeEl = document.createElement('span');
+    degreeEl.className = 'piano-pad-degree';
+    degreeEl.textContent = pad.degree;
+    btn.appendChild(nameEl);
+    btn.appendChild(degreeEl);
+    if (midi < 0 || midi > 119) {
+      btn.disabled = true;
+      btn.classList.add('out-of-range');
+    } else {
+      bindPress(btn, midi);
+    }
+    wrap.appendChild(btn);
+  }
+}
+
+function renderKeys() {
+  const wrap = el('piano-keys');
+  if (!wrap) return;
+  wrap.textContent = '';
+  const chromatic = scaleId === 'chromatic';
+  wrap.classList.toggle('scale-board', !chromatic);
+  if (chromatic) renderChromatic(wrap);
+  else renderScaleBoard(wrap);
   updateHint();
+}
+
+// ---- scale controls ------------------------------------------------
+
+function buildRootOptions() {
+  const sel = el('piano-root');
+  if (!sel) return;
+  sel.textContent = '';
+  ROOT_NAMES.forEach((name, semi) => {
+    const opt = document.createElement('option');
+    opt.value = String(semi);
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+  sel.value = String(rootSemi);
+  // root does nothing on the chromatic board, which always
+  // starts on c — say so by disabling rather than ignoring.
+  sel.disabled = scaleId === 'chromatic';
+  sel.title = sel.disabled
+    ? 'Root applies to scales; the chromatic board starts on C'
+    : 'Scale root note';
+}
+
+function buildScaleOptions() {
+  const sel = el('piano-scale');
+  if (!sel) return;
+  sel.textContent = '';
+  let groupEl = null;
+  let groupName = null;
+  for (const scale of SCALES) {
+    if (scale.group !== groupName) {
+      groupName = scale.group;
+      groupEl = document.createElement('optgroup');
+      groupEl.label = groupName;
+      sel.appendChild(groupEl);
+    }
+    const opt = document.createElement('option');
+    opt.value = scale.id;
+    opt.textContent = scale.name;
+    groupEl.appendChild(opt);
+  }
+  const customGroup = document.createElement('optgroup');
+  customGroup.label = 'Custom';
+  for (const custom of customs) {
+    const opt = document.createElement('option');
+    opt.value = `custom:${custom.name}`;
+    opt.textContent = custom.name;
+    customGroup.appendChild(opt);
+  }
+  const newOpt = document.createElement('option');
+  newOpt.value = NEW_CUSTOM;
+  newOpt.textContent = 'New custom…';
+  customGroup.appendChild(newOpt);
+  sel.appendChild(customGroup);
+  sel.value = scaleId;
+  if (sel.value !== scaleId) sel.value = 'chromatic';
+}
+
+function renderCustomEditor() {
+  const editor = el('piano-custom');
+  if (!editor) return;
+  const show = isCustomSelection();
+  editor.hidden = !show;
+  if (!show) return;
+  const row = el('piano-custom-degrees');
+  if (row) {
+    row.textContent = '';
+    for (const { degree } of CUSTOM_DEGREES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'piano-degree-toggle';
+      btn.dataset.degree = degree;
+      btn.textContent = degree;
+      const on = (draftDegrees || ['1']).includes(degree);
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+      if (degree === '1') {
+        btn.disabled = true; // root is always in the scale
+        btn.title = 'Root is always in the scale';
+      }
+      btn.addEventListener('click', () => {
+        const set = new Set(draftDegrees || ['1']);
+        if (set.has(degree)) set.delete(degree);
+        else set.add(degree);
+        set.add('1');
+        draftDegrees = CUSTOM_DEGREES
+          .map((d) => d.degree).filter((d) => set.has(d));
+        renderCustomEditor();
+        renderKeys(); // live board update, before any save
+      });
+      row.appendChild(btn);
+    }
+  }
+  const nameInput = el('piano-custom-name');
+  if (nameInput && nameInput.value !== draftName) nameInput.value = draftName;
+  const del = el('btn-piano-custom-delete');
+  if (del) del.hidden = !editingName;
+}
+
+function refreshScaleControls() {
+  buildRootOptions();
+  buildScaleOptions();
+  renderCustomEditor();
+}
+
+function setRoot(semi) {
+  rootSemi = Math.max(0, Math.min(11, semi));
+  persistSelection();
+  buildRootOptions();
+  renderKeys();
+}
+
+function setScale(id) {
+  if (id === NEW_CUSTOM) {
+    // start the draft from the board being replaced, so "make a
+    // variant of this" is the natural flow. degrees outside the
+    // 12 toggle labels (b4, #2, #6) map by cents.
+    const prev = currentScale();
+    const centsWanted = new Set(prev.notes.map((n) => n.cents));
+    draftDegrees = CUSTOM_DEGREES
+      .filter((d) => centsWanted.has(d.cents)).map((d) => d.degree);
+    if (!draftDegrees.includes('1')) draftDegrees.unshift('1');
+    draftName = '';
+    editingName = null;
+    scaleId = NEW_CUSTOM;
+  } else {
+    scaleId = id;
+    syncDraftFromSelection();
+  }
+  persistSelection();
+  refreshScaleControls();
+  renderKeys();
+}
+
+function saveCustom() {
+  const nameInput = el('piano-custom-name');
+  const name = (nameInput ? nameInput.value : draftName).trim();
+  if (!name) {
+    if (nameInput) nameInput.focus();
+    return false;
+  }
+  const entry = { name, degrees: [...(draftDegrees || ['1'])] };
+  // saving over the custom being edited replaces it, rename
+  // included; saving a new name that collides overwrites that
+  // entry rather than duplicating it in the dropdown.
+  customs = customs.filter((c) => c.name !== editingName && c.name !== name);
+  customs.push(entry);
+  customs.sort((a, b) => a.name.localeCompare(b.name));
+  editingName = name;
+  draftName = name;
+  scaleId = `custom:${name}`;
+  persistCustoms();
+  persistSelection();
+  refreshScaleControls();
+  renderKeys();
+  return true;
+}
+
+function deleteCustom() {
+  if (!editingName) return false;
+  customs = customs.filter((c) => c.name !== editingName);
+  editingName = null;
+  draftName = '';
+  draftDegrees = null;
+  scaleId = 'chromatic';
+  persistCustoms();
+  persistSelection();
+  refreshScaleControls();
+  renderKeys();
+  return true;
+}
+
+export function getScaleState() {
+  return {
+    root: rootSemi,
+    rootName: ROOT_NAMES[rootSemi],
+    scaleId,
+    scale: currentScale(),
+    customs: customs.map((c) => ({ name: c.name, degrees: [...c.degrees] })),
+    draftDegrees: draftDegrees ? [...draftDegrees] : null,
+  };
 }
 
 export function isPianoOpen() {
@@ -174,11 +513,17 @@ export function setPianoOpen(open) {
 }
 
 function init() {
+  loadState();
   const toggle = el('btn-piano-toggle');
   const close = el('btn-piano-close');
   const down = el('piano-oct-down');
   const up = el('piano-oct-up');
   const octInput = el('input-octave');
+  const rootSel = el('piano-root');
+  const scaleSel = el('piano-scale');
+  const nameInput = el('piano-custom-name');
+  const saveBtn = el('btn-piano-custom-save');
+  const deleteBtn = el('btn-piano-custom-delete');
   if (toggle) toggle.addEventListener('click', () => setPianoOpen(!isPianoOpen()));
   if (close) close.addEventListener('click', () => setPianoOpen(false));
   if (down) down.addEventListener('click', () => setOctave(currentOctave() - 1));
@@ -188,11 +533,21 @@ function init() {
     octInput.addEventListener('input', sync);
     octInput.addEventListener('change', sync);
   }
+  if (rootSel) rootSel.addEventListener('change', () => setRoot(parseInt(rootSel.value, 10)));
+  if (scaleSel) scaleSel.addEventListener('change', () => setScale(scaleSel.value));
+  if (nameInput) nameInput.addEventListener('input', () => { draftName = nameInput.value; });
+  if (saveBtn) saveBtn.addEventListener('click', saveCustom);
+  if (deleteBtn) deleteBtn.addEventListener('click', deleteCustom);
   // rec/tab state changes the write rule — refresh the hint after
   // clicks that could change it (rec toggle, sidebar tabs).
   document.addEventListener('click', () => setTimeout(updateHint, 0));
+  refreshScaleControls();
   renderKeys();
 }
 
-window.TrackistPiano = { setPianoOpen, isPianoOpen, pressKey, pianoHintText };
+window.TrackistPiano = {
+  setPianoOpen, isPianoOpen, pressKey, pianoHintText,
+  getScaleState, setRoot, setScale, saveCustom, deleteCustom,
+  scales: SCALES,
+};
 init();

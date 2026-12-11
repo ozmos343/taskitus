@@ -1754,6 +1754,67 @@ footer {
 .piano-key.active { background: var(--accent-amber); color: #000; }
 .piano-key-label { font-size: 10px; padding-bottom: 6px; pointer-events: none; }
 
+/* scale controls + board: root/scale pickers, custom degree
+   toggles, and equal pads in scale order (js/scales.js). pads
+   shrink to one row at phone width instead of wrapping, so the
+   board always reads as pitch ascending left to right. */
+.piano-scale-controls {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+.piano-scale-field {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: bold; letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.piano-scale-field select {
+  min-height: 44px; max-width: 100%;
+  background: var(--bg-surface); color: var(--text-main);
+  border: 1px solid var(--border-color); border-radius: 3px;
+  font-family: var(--font-mono); font-size: 12px; padding: 4px 6px;
+}
+.piano-scale-field-wide { flex: 1 1 220px; min-width: 0; }
+.piano-scale-field-wide select { flex: 1 1 auto; min-width: 0; }
+#piano-custom { padding-bottom: 6px; }
+#piano-custom[hidden] { display: none; }
+.piano-custom-degrees { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 6px; }
+.piano-degree-toggle {
+  flex: 1 1 0; min-width: 40px; min-height: 44px;
+  justify-content: center; padding: 4px 2px; font-size: 12px;
+}
+.piano-degree-toggle.active {
+  background: var(--accent-amber); color: #000; border-color: var(--accent-amber);
+}
+.piano-degree-toggle:disabled { opacity: 0.75; cursor: default; }
+.piano-custom-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.piano-custom-actions input {
+  flex: 1 1 160px; min-width: 0; min-height: 44px;
+  background: var(--bg-surface); color: var(--text-main);
+  border: 1px solid var(--border-color); border-radius: 3px;
+  font-family: var(--font-mono); font-size: 12px; padding: 4px 8px;
+}
+.piano-custom-actions button { min-height: 44px; justify-content: center; }
+.piano-keys.scale-board { gap: 4px; }
+.piano-pad {
+  flex: 1 1 0; min-width: 0; height: 100%; min-height: 44px;
+  padding: 4px 1px; margin: 0; cursor: pointer; touch-action: none;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; gap: 2px;
+  background: var(--bg-surface); color: var(--text-main);
+  border: 1px solid var(--border-color); border-radius: 0 0 4px 4px;
+}
+.piano-pad.root {
+  background: var(--bg-selected); color: var(--text-bright);
+  border-color: var(--accent-amber);
+  box-shadow: inset 0 -3px 0 var(--accent-amber);
+}
+.piano-pad.active { background: var(--accent-amber); color: #000; }
+.piano-pad.out-of-range { opacity: 0.35; cursor: default; }
+.piano-pad-note { font-size: 12px; font-weight: bold; pointer-events: none; }
+.piano-pad-degree { font-size: 10px; color: var(--text-dim); pointer-events: none; }
+.piano-pad.root .piano-pad-degree { color: var(--accent-amber); }
+.piano-pad.active .piano-pad-degree { color: #000; }
+
 /* ============================================================
    MOBILE LAYOUT — phone width. the old layout forced the desktop
    two-pane workspace side-by-side into 390px: header title wrapped
@@ -1822,4 +1883,7 @@ footer {
   .nano-step { min-height: 64px; }
   .piano-keys { height: 118px; }
   .piano-hint { flex-basis: 100%; order: 3; }
+  .piano-pad-note { font-size: 10px; }
+  .piano-pad-degree { font-size: 9px; }
+  .piano-degree-toggle { min-width: 36px; }
 }

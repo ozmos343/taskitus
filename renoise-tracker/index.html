@@ -20,9 +20,9 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=nano-effect-2">
-  <link rel="stylesheet" href="./fonts.css?v=nano-effect-2">
-  <link rel="stylesheet" href="./themes.css?v=nano-effect-2">
+  <link rel="stylesheet" href="./style.css?v=piano-scales-1">
+  <link rel="stylesheet" href="./fonts.css?v=piano-scales-1">
+  <link rel="stylesheet" href="./themes.css?v=piano-scales-1">
 </head>
 <body>
   <!-- Header / Transport Bar: hamburger (pinned) + horizontally
@@ -404,8 +404,10 @@
     </main>
   </div>
 
-  <!-- On-screen piano (js/piano.js): audition always; writes only
-       in REC mode (pattern cursor) or onto a selected NANO step. -->
+  <!-- On-screen piano (js/piano.js + js/scales.js): audition
+       always; writes only in REC mode (pattern cursor) or onto a
+       selected NANO step. root + scale turn the board into scale
+       pads; chromatic keeps the classic piano layout. -->
   <section id="piano-sheet" hidden aria-label="On-screen piano">
     <div class="piano-header">
       <span class="piano-title">PIANO</span>
@@ -416,6 +418,24 @@
         <button id="piano-oct-up" type="button" title="Octave up" aria-label="Octave up">+</button>
       </div>
       <button id="btn-piano-close" type="button" title="Close piano" aria-label="Close piano">✕</button>
+    </div>
+    <div class="piano-scale-controls">
+      <label class="piano-scale-field">ROOT
+        <select id="piano-root" aria-label="Scale root note"></select>
+      </label>
+      <label class="piano-scale-field piano-scale-field-wide">SCALE
+        <select id="piano-scale" aria-label="Scale"></select>
+      </label>
+    </div>
+    <div id="piano-custom" hidden>
+      <div class="piano-custom-degrees" id="piano-custom-degrees"
+           role="group" aria-label="Custom scale degrees"></div>
+      <div class="piano-custom-actions">
+        <input id="piano-custom-name" type="text" maxlength="40"
+               placeholder="Custom scale name" aria-label="Custom scale name">
+        <button id="btn-piano-custom-save" type="button">SAVE</button>
+        <button id="btn-piano-custom-delete" type="button">DELETE</button>
+      </div>
     </div>
     <div class="piano-keys" id="piano-keys"></div>
   </section>
@@ -1140,10 +1160,10 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=nano-effect-2"></script>
-  <script type="module" src="./js/themes.js?v=nano-effect-2"></script>
-  <script type="module" src="./js/nano.js?v=nano-effect-2"></script>
-  <script type="module" src="./js/chrome.js?v=nano-effect-2"></script>
-  <script type="module" src="./js/piano.js?v=nano-effect-2"></script>
+  <script type="module" src="./js/app.js?v=piano-scales-1"></script>
+  <script type="module" src="./js/themes.js?v=piano-scales-1"></script>
+  <script type="module" src="./js/nano.js?v=piano-scales-1"></script>
+  <script type="module" src="./js/chrome.js?v=piano-scales-1"></script>
+  <script type="module" src="./js/piano.js?v=piano-scales-1"></script>
 </body>
 </html>
