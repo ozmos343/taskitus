@@ -37,9 +37,41 @@ export = open(EXPORT, encoding='utf-8').read()
 m = re.search(r'<style>(.*?)</style>', export, re.S)
 assert m, 'no <style> in export'
 export_css = m.group(1)
+# Dec 10, 2026: the export now carries TWO plain <script> blocks — the early
+# theme/palette/font init in <head> (runs before first paint, so the gate
+# and first paint already show the stored theme) and the main script at the
+# end of <body>. the dash-data block is type="application/json" and is
+# excluded by the plain-<script> pattern. identify by content, never by
+# position alone.
 scripts = re.findall(r'<script>(.*?)</script>', export, re.S)
-assert len(scripts) == 1, f'expected 1 main script, got {len(scripts)}'
-export_js = scripts[0]
+assert len(scripts) == 2, f'expected 2 plain scripts (head theme init + main), got {len(scripts)}'
+head_theme_js, export_js = scripts
+assert 'theme/palette/font applied before first paint' in head_theme_js, 'first script is not the early theme-init — export head changed'
+assert 'var DATA = JSON.parse' in export_js, 'second script is not the main dash script — export changed'
+
+# ---------- theme system (Dec 10, 2026 — 13 themes + random) ----------
+# Fail loudly if the artifact's theme system regresses; the shell carries
+# it verbatim and cannot fix a broken implementation from here.
+for _tid in ['hub','phosphor','terminal','bbs','classic','gameboy','c64','vhs','paper','midnight','synthwave','studio','helm']:
+    assert "id:'%s'" % _tid in export_js, f'theme {_tid} missing from export THEMES'
+assert 'data-theme="phosphor"' in export_css and 'data-theme="helm"' in export_css, 'theme CSS missing from export'
+assert '@font-face' in export_css and 'dashboard.casuconsulto.click/assets/fonts/gohufont-regular-14px-square.woff2' in export_css, 'self-hosted font @font-face rules missing from export CSS'
+assert 'openSettings' in export_js and 'shuffleBtn' in export_js, 'settings UI missing from export JS'
+assert 'data-theme-card="random"' in export_js, 'Random theme entry missing from export settings'
+assert 'data-theme-pick' in head_theme_js and "p.theme==='random'" in head_theme_js, 'early theme init does not handle the random roll'
+assert 'lastRolled' in head_theme_js, 'early theme init does not persist the random roll (lastRolled)'
+# Reconciliation (Dec 10, 2026): the head script is the ONLY roll per load.
+# applyPrefs() never touches data-theme/data-palette/data-font, and
+# storedAppearance() reads the already-rolled concrete theme off the DOM
+# (currentAppearance), so nothing re-rolls after the head script. the
+# shell therefore copies the head script VERBATIM into both shells'
+# <head> — no second early script, no duplicate roll, no flash.
+_ap = re.search(r'function applyPrefs\(\)\{(.*?)\n\}', export_js, re.S)
+assert _ap, 'applyPrefs not found in export JS'
+assert 'data-theme' not in _ap.group(1) and 'data-palette' not in _ap.group(1) and 'data-font' not in _ap.group(1), 'applyPrefs touches theme attrs — reconciliation broken'
+assert 'id="themeBtn"' in export, 'Theme button missing from export body'
+# the early init must run before the body renders: it lives in <head>,
+# ahead of the <style> and the gate. verified below per shell.
 
 # ---------- CAD/PEMS fragments ----------
 # Dec 7, 2026: the artifact now HAS the CAD/PEMS section (ported Dec 7, first in
@@ -308,6 +340,11 @@ document.getElementById('gateForm').addEventListener('submit', async function (e
 })();
 """
 
+# The export's early theme-init script, verbatim, for <head> in both shells.
+# It runs synchronously before first paint, so the gate and first paint
+# already show the stored theme (and the one random roll per load).
+head_theme_script = "<script>\n" + head_theme_js + "\n</script>\n"
+
 html = """<!doctype html>
 <html lang="en">
 <head>
@@ -319,7 +356,7 @@ html = """<!doctype html>
 <link rel="icon" href="data:," />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <title>Your Muse Dash</title>
-<style>
+""" + head_theme_script + """<style>
 """ + export_css + extra_vars + gate_css + cad_css + """</style>
 </head>
 <body>
@@ -337,6 +374,13 @@ html = """<!doctype html>
 
 open(SHELL, 'w', encoding='utf-8').write(html)
 print('wrote', SHELL, len(html), 'chars')
+
+# per-shell theme asserts (gated): early init verbatim, in <head> before
+# <style> and before <body>; theme CSS + settings UI carried through.
+assert head_theme_js in html, 'gated shell lost the early theme-init script'
+assert html.index('theme/palette/font applied before first paint') < html.index('<style>') < html.index('<body>'), 'gated early theme init is not in <head> before first paint'
+assert 'data-theme="helm"' in html and 'data-theme-card="random"' in html, 'gated shell missing theme CSS or Random entry'
+assert 'id="themeBtn"' in html, 'gated shell missing Theme button'
 
 # ---------- read-only view (Dec 10, 2026; public since oz's correction the same day) ----------
 # view.html: the same fresh export, identical shell, but:
@@ -433,7 +477,7 @@ view_html = """<!doctype html>
 <link rel="icon" href="data:," />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <title>Your Muse Dash (read-only)</title>
-<style>
+""" + head_theme_script + """<style>
 """ + export_css + extra_vars + view_css + cad_css + """</style>
 </head>
 <body>
@@ -460,6 +504,15 @@ assert '/api/dashboard/view-data' in view_html, 'view shell missing view-data wi
 assert '?token=' not in view_html and 'view-token' not in view_html, 'view shell must not contain any token wiring (public since Dec 10, 2026)'
 assert 'Copied. Paste it into Muse' not in view_html, 'view shell must not carry the copy toast string (Dec 10, 2026)'
 assert 'id="toast"' not in view_html, 'view shell must not contain the toast element (Dec 10, 2026)'
-assert 'customizeBtn' not in view_html.split('<script>')[0], 'view shell body must not contain the customize button (Dec 10, 2026)'
+assert 'customizeBtn' not in view_html.split('<script>\n"use strict";')[0], 'view shell body must not contain the customize button (Dec 10, 2026)'
+# theme asserts (view): early init verbatim in <head> before first paint,
+# and the Theme button survived the toast/customizeBtn strips — the
+# customizeBtn regex requires the literal id="customizeBtn", which the
+# themeBtn markup (<button ... id="themeBtn">) does not contain.
+assert head_theme_js in view_html, 'view shell lost the early theme-init script'
+assert view_html.index('theme/palette/font applied before first paint') < view_html.index('<style>') < view_html.index('<body>'), 'view early theme init is not in <head> before first paint'
+assert 'data-theme="helm"' in view_html and 'data-theme-card="random"' in view_html, 'view shell missing theme CSS or Random entry'
+assert 'id="themeBtn"' in view_html.split('<script>\n"use strict";')[0], 'view shell body lost the Theme button (strip regex caught it?)'
+assert 'id="themeBtn"' in view_body, 'Theme button missing from view body after strips'
 open(VIEW_SHELL, 'w', encoding='utf-8').write(view_html)
 print('wrote', VIEW_SHELL, len(view_html), 'chars')
