@@ -2565,6 +2565,8 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 
 /* ---- settings sheet: themes / palettes / fonts ---- */
 .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:4px}
+.theme-group-head{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:14px 0 2px}
+.theme-filter{width:100%;height:42px;border:1px solid var(--btn-line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 14px;font-size:14px;font-family:inherit;margin-top:4px}
 .theme-card{display:block;text-align:left;padding:11px 12px;border:1px solid var(--btn-line);background:var(--card);color:var(--ink);border-radius:10px;font-family:inherit;width:100%}
 .theme-card .tn{font-size:13.5px;font-weight:700;display:block}
 .theme-card .td{font-size:11.5px;color:var(--muted);display:block;margin-top:2px;line-height:1.4}
@@ -3196,19 +3198,19 @@ var SECTIONS=[{key:'cadpems',label:'CAD / PEMS',id:'cadpemsSec'},{key:'foryou',l
 var TERM_PALS=['afterglow','argonaut','atom','ayu-dark','ayu-light','ayu-mirage','batman','catppuccin-frappe','catppuccin-latte','catppuccin-macchiato','catppuccin-mocha','dracula','everforest-dark','everforest-light','gruvbox-dark','gruvbox-light','kanagawa','kanagawa-lotus','monokai','night-owl','nord','one-dark','one-light','oxocarbon','rose-pine','rose-pine-dawn','rose-pine-moon','solarized-dark','solarized-light','tango-dark','tokyo-night','tomorrow-night','tomorrow-night-bright','ubuntu'];
 function palName(id){ return id.split('-').map(function(w){ return w.charAt(0).toUpperCase()+w.slice(1); }).join(' '); }
 var THEMES=[
-  {id:'hub',name:'Hub',desc:'The site language — halftone, hard shadows.',font:'gohu',sw:['#050505','#00ff66','#00e5d0'],palettes:null},
-  {id:'phosphor',name:'Phosphor',desc:'CRT glow in green, amber or white.',font:'gohu',sw:['#020a04','#00ff66','#ffb000'],palettes:[{id:'green',name:'Green',sw:'#00ff66'},{id:'amber',name:'Amber',sw:'#ffb000'},{id:'white',name:'White',sw:'#f0f0ea'}]},
-  {id:'terminal',name:'Terminal',desc:'Classic terminal colour schemes.',font:'mononoki',sw:['#002b36','#859900','#2aa198'],palettes:TERM_PALS.map(function(id){ return {id:id,name:palName(id),sw:''}; })},
-  {id:'bbs',name:'BBS',desc:'Old-school ANSI board colours.',font:'bigblueterm',sw:['#00002b','#00ffff','#ff00ff'],palettes:[{id:'ansi',name:'ANSI Blue',sw:'#0000aa'},{id:'teal',name:'Teal',sw:'#00e5d0'},{id:'magenta',name:'Magenta',sw:'#ff00ff'},{id:'mono',name:'Mono',sw:'#e8e8e8'}]},
-  {id:'classic',name:'Classic',desc:'The original dashboard look, light and dark.',font:'system',sw:['#f6f7f3','#315bea','#242722'],palettes:null},
-  {id:'gameboy',name:'Game Boy',desc:'DMG greens, chunky pixels.',font:'proggyclean',sw:['#9bbc0f','#306230','#0f380f'],palettes:null},
-  {id:'c64',name:'C64',desc:'Commodore blue, screen frame and all.',font:'shuretechmono',sw:['#352879','#7c70da','#b8b0e8'],palettes:null},
-  {id:'vhs',name:'VHS',desc:'Tracking lines, neon pink and cyan.',font:'hack',sw:['#0d0d12','#ff2fb3','#00e5ff'],palettes:null},
-  {id:'paper',name:'Paper',desc:'Typewriter ink on a ruled sheet.',font:'daddytimemono',sw:['#f7f2e7','#26221a','#2f4d8a'],palettes:null},
-  {id:'midnight',name:'Midnight',desc:'Dark and minimal, almost no chrome.',font:'lekton',sw:['#0b0e13','#7aa2f7','#d7dde6'],palettes:null},
-  {id:'synthwave',name:'Synthwave',desc:'Pink and cyan over a grid sunset.',font:'fantasquesansm',sw:['#160a2e','#ff2fb3','#00e5ff'],palettes:null},
-  {id:'studio',name:'Studio',desc:'DAW / mixing console — channel strips, faders, VU meters.',font:'hack',sw:['#17181a','#ffb000','#7ac74f'],palettes:null},
-  {id:'helm',name:'Helm',desc:'Futuristic control surface — HUD glass and glowing readouts.',font:'3270',sw:['#04090f','#00e5ff','#00ff9d'],palettes:null}
+  {id:'hub',origin:'dashboard',name:'Hub',desc:'The site language — halftone, hard shadows.',font:'gohu',sw:['#050505','#00ff66','#00e5d0'],palettes:null},
+  {id:'phosphor',origin:'dashboard',name:'Phosphor',desc:'CRT glow in green, amber or white.',font:'gohu',sw:['#020a04','#00ff66','#ffb000'],palettes:[{id:'green',name:'Green',sw:'#00ff66'},{id:'amber',name:'Amber',sw:'#ffb000'},{id:'white',name:'White',sw:'#f0f0ea'}]},
+  {id:'terminal',origin:'dashboard',name:'Terminal',desc:'Classic terminal colour schemes.',font:'mononoki',sw:['#002b36','#859900','#2aa198'],palettes:TERM_PALS.map(function(id){ return {id:id,name:palName(id),sw:''}; })},
+  {id:'bbs',origin:'dashboard',name:'BBS',desc:'Old-school ANSI board colours.',font:'bigblueterm',sw:['#00002b','#00ffff','#ff00ff'],palettes:[{id:'ansi',name:'ANSI Blue',sw:'#0000aa'},{id:'teal',name:'Teal',sw:'#00e5d0'},{id:'magenta',name:'Magenta',sw:'#ff00ff'},{id:'mono',name:'Mono',sw:'#e8e8e8'}]},
+  {id:'classic',origin:'dashboard',name:'Classic',desc:'The original dashboard look, light and dark.',font:'system',sw:['#f6f7f3','#315bea','#242722'],palettes:null},
+  {id:'gameboy',origin:'dashboard',name:'Game Boy',desc:'DMG greens, chunky pixels.',font:'proggyclean',sw:['#9bbc0f','#306230','#0f380f'],palettes:null},
+  {id:'c64',origin:'dashboard',name:'C64',desc:'Commodore blue, screen frame and all.',font:'shuretechmono',sw:['#352879','#7c70da','#b8b0e8'],palettes:null},
+  {id:'vhs',origin:'dashboard',name:'VHS',desc:'Tracking lines, neon pink and cyan.',font:'hack',sw:['#0d0d12','#ff2fb3','#00e5ff'],palettes:null},
+  {id:'paper',origin:'dashboard',name:'Paper',desc:'Typewriter ink on a ruled sheet.',font:'daddytimemono',sw:['#f7f2e7','#26221a','#2f4d8a'],palettes:null},
+  {id:'midnight',origin:'dashboard',name:'Midnight',desc:'Dark and minimal, almost no chrome.',font:'lekton',sw:['#0b0e13','#7aa2f7','#d7dde6'],palettes:null},
+  {id:'synthwave',origin:'dashboard',name:'Synthwave',desc:'Pink and cyan over a grid sunset.',font:'fantasquesansm',sw:['#160a2e','#ff2fb3','#00e5ff'],palettes:null},
+  {id:'studio',origin:'dashboard',name:'Studio',desc:'DAW / mixing console — channel strips, faders, VU meters.',font:'hack',sw:['#17181a','#ffb000','#7ac74f'],palettes:null},
+  {id:'helm',origin:'dashboard',name:'Helm',desc:'Futuristic control surface — HUD glass and glowing readouts.',font:'3270',sw:['#04090f','#00e5ff','#00ff9d'],palettes:null}
 ];
 var FONTS=[{id:'gohu',name:'GohuFont'},{id:'mononoki',name:'Mononoki'},{id:'bigblueterm',name:'Big Blue Term'},{id:'3270',name:'3270'},{id:'hack',name:'Hack'},{id:'departuremono',name:'Departure Mono'},{id:'daddytimemono',name:'DaddyTime Mono'},{id:'lekton',name:'Lekton'},{id:'profont',name:'ProFont'},{id:'proggyclean',name:'Proggy Clean'},{id:'fantasquesansm',name:'Fantasque Sans'},{id:'shuretechmono',name:'Shure Tech Mono'},{id:'hurmit',name:'Hurmit'},{id:'monofur',name:'Monofur'},{id:'monoid',name:'Monoid'},{id:'mplus',name:'M+ Code'},{id:'iosevkatermslab',name:'Iosevka Term Slab'},{id:'opendyslexic',name:'Open Dyslexic'},{id:'terminess',name:'Terminess'},{id:'heavydata',name:'Heavy Data'},{id:'system',name:'System'}];
 var FONT_STACKS={gohu:"'GohuFont','Symbols Nerd Font Mono',monospace",'3270':"'3270 Nerd Font Mono','Symbols Nerd Font Mono',monospace",bigblueterm:"'BigBlueTerm437 Nerd Font Mono','Symbols Nerd Font Mono',monospace",daddytimemono:"'DaddyTimeMono Nerd Font Mono','Symbols Nerd Font Mono',monospace",departuremono:"'DepartureMono Nerd Font Mono','Symbols Nerd Font Mono',monospace",fantasquesansm:"'FantasqueSansM Nerd Font Mono','Symbols Nerd Font Mono',monospace",hack:"'Hack Nerd Font Mono','Symbols Nerd Font Mono',monospace",heavydata:"'HeavyData Nerd Font','Symbols Nerd Font Mono',monospace",hurmit:"'Hurmit Nerd Font Mono','Symbols Nerd Font Mono',monospace",iosevkatermslab:"'IosevkaTermSlab Nerd Font Mono','Symbols Nerd Font Mono',monospace",lekton:"'Lekton Nerd Font Mono','Symbols Nerd Font Mono',monospace",monofur:"'Monofur Nerd Font Mono','Symbols Nerd Font Mono',monospace",monoid:"'Monoid Nerd Font Mono','Symbols Nerd Font Mono',monospace",mononoki:"'Mononoki Nerd Font Mono','Symbols Nerd Font Mono',monospace",mplus:"'M+CodeLat60 Nerd Font Mono','Symbols Nerd Font Mono',monospace",opendyslexic:"'OpenDyslexicM Nerd Font Mono','Symbols Nerd Font Mono',monospace",profont:"'ProFontWindows Nerd Font Mono','Symbols Nerd Font Mono',monospace",proggyclean:"'ProggyClean Nerd Font Mono','Symbols Nerd Font Mono',monospace",shuretechmono:"'ShureTechMono Nerd Font Mono','Symbols Nerd Font Mono',monospace",terminess:"'Terminess Nerd Font Mono','Symbols Nerd Font Mono',monospace",system:"Arial,Helvetica,sans-serif"};
@@ -3291,10 +3293,21 @@ function openSettings(mode){
   SECTIONS.forEach(function(s){ customizeDraft.sections[s.key]=(p[s.key]!==false); });
   var h='<p class="kicker">Settings</p><h2>'+(mode==='theme'?'Theme settings':'Customize')+'</h2>';
   if(mode==='theme'){
-  h+='<div class="dsec">Themes</div><div class="theme-grid">';
-  THEMES.forEach(function(t){ h+='<button type="button" class="theme-card" data-theme-card="'+t.id+'" aria-pressed="'+(draft.pick===t.id)+'"><span class="sws">'+t.sw.map(function(c){ return '<i style="background:'+c+'"></i>'; }).join('')+'</span><span class="tn">'+esc(t.name)+'</span><span class="td">'+esc(t.desc)+'</span></button>'; });
-  h+='<button type="button" class="theme-card" data-theme-card="random" aria-pressed="'+(draft.pick==='random')+'"><span class="sws"><i style="background:#888"></i><i style="background:#bbb"></i><i style="background:#555"></i></span><span class="tn">Random</span><span class="td">A different theme every load, oh-my-zsh style.</span></button>';
-  h+='</div><p class="pal-note" id="rollNote"></p><div class="shuffle-row"><button class="btn" type="button" id="shuffleBtn">Shuffle — roll a theme now</button></div>';
+  h+='<div class="dsec">Themes</div>';
+  h+='<input class="theme-filter" id="themeFilter" type="search" placeholder="Filter themes\u2026" aria-label="Filter themes" />';
+  /* segregated by origin project (oz, dec 11): random on top,
+     ungrouped, rolls across all groups; host origin first. */
+  h+='<div class="theme-grid" data-theme-group="random">';
+  h+='<button type="button" class="theme-card" data-theme-card="random" data-search="random shuffle" aria-pressed="'+(draft.pick==='random')+'"><span class="sws"><i style="background:#888"></i><i style="background:#bbb"></i><i style="background:#555"></i></span><span class="tn">Random</span><span class="td">A different theme every load, oh-my-zsh style.</span></button>';
+  h+='</div>';
+  var origins=[]; THEMES.forEach(function(t){ if(origins.indexOf(t.origin)<0) origins.push(t.origin); });
+  origins.sort(function(a,b){ return (a==='dashboard'?0:1)-(b==='dashboard'?0:1); });
+  origins.forEach(function(origin){
+    h+='<div class="theme-group" data-origin-group="'+esc(origin)+'"><div class="theme-group-head">'+esc(origin)+'</div><div class="theme-grid">';
+    THEMES.filter(function(t){ return t.origin===origin; }).forEach(function(t){ h+='<button type="button" class="theme-card" data-theme-card="'+t.id+'" data-search="'+esc((t.id+' '+t.name+' '+t.desc+' '+t.origin).toLowerCase())+'" aria-pressed="'+(draft.pick===t.id)+'"><span class="sws">'+t.sw.map(function(c){ return '<i style="background:'+c+'"></i>'; }).join('')+'</span><span class="tn">'+esc(t.name)+'</span><span class="td">'+esc(t.desc)+'</span></button>'; });
+    h+='</div></div>';
+  });
+  h+='<p class="pal-note" id="rollNote"></p><div class="shuffle-row"><button class="btn" type="button" id="shuffleBtn">Shuffle — roll a theme now</button></div>';
   h+='<div class="dsec">Palettes</div><div id="palHost"></div>';
   h+='<div class="dsec">Fonts</div>';
   h+='<label class="setrow font-override-row" for="fontOverride"><span class="sl"><b>Keep this font across themes</b><span>Override the theme font \u2014 theme changes, shuffle and random rolls won\u2019t change it.</span></span><span class="switch"><input type="checkbox" id="fontOverride" '+(draft.fontOverride?'checked':'')+' aria-label="Keep this font across themes" /><span class="tr"></span></span></label>';
@@ -3317,6 +3330,17 @@ function openSettings(mode){
     if(!draft.fontOverride){ draft.font = themeById(draft.concrete).font; draft.fontManual=false; }
     previewDraft();
   }); });
+  document.getElementById('themeFilter').addEventListener('input',function(){
+    var q=this.value.trim().toLowerCase();
+    sheetBody.querySelectorAll('[data-theme-card]').forEach(function(b){
+      b.style.display=(!q || (b.getAttribute('data-search')||'').indexOf(q)>-1)?'':'none';
+    });
+    sheetBody.querySelectorAll('[data-origin-group]').forEach(function(g){
+      var any=false;
+      g.querySelectorAll('[data-theme-card]').forEach(function(b){ if(b.style.display!=='none') any=true; });
+      g.style.display=any?'':'none';
+    });
+  });
   document.getElementById('shuffleBtn').addEventListener('click',function(){
     if(draft.pick==='random'){ draft.concrete=rollTheme(draft.concrete); if(!draft.fontOverride){ draft.font=themeById(draft.concrete).font; draft.fontManual=false; } }
     else { draft.concrete=rollTheme(draft.concrete); draft.pick=draft.concrete; draft.palette=defaultPalette(draft.concrete); if(!draft.fontOverride){ draft.font=themeById(draft.concrete).font; draft.fontManual=false; } }
