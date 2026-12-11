@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-font="gohu" data-theme="renoise" data-palette="renoise">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,6 +21,8 @@
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./fonts.css">
+  <link rel="stylesheet" href="./themes.css">
 </head>
 <body>
   <!-- Header / Transport Bar -->
@@ -77,8 +79,26 @@
       <button id="btn-new">📄 NEW MODULE</button>
       <button id="btn-save">💾 SAVE MODULE</button>
       <button id="btn-demo" title="Load Sunjammer Demo Song">🎵 DEMO</button>
+      <button id="btn-appearance" title="Appearance: theme, palette, font">🎨 THEME</button>
     </div>
   </header>
+
+  <!-- Appearance settings: theme / palette / font (js/themes.js) -->
+  <div class="theme-panel" id="theme-panel" hidden>
+    <h3>APPEARANCE</h3>
+    <div class="theme-row">
+      <label for="themeSelect">THEME — a reskin, not a recolor</label>
+      <select id="themeSelect"></select>
+    </div>
+    <div class="theme-row" id="paletteRow">
+      <label for="paletteSelect">PALETTE — color scheme inside the theme</label>
+      <select id="paletteSelect"></select>
+    </div>
+    <div class="theme-row">
+      <label for="fontSelect">FONT — follows the theme until you pick one</label>
+      <select id="fontSelect"></select>
+    </div>
+  </div>
 
   <!-- Main Workspace -->
   <div class="main-workspace">
@@ -90,6 +110,7 @@
         <div class="sidebar-tab" id="tab-sampler">SAMPLER</div>
         <div class="sidebar-tab" id="tab-mixer">MIXER</div>
         <div class="sidebar-tab" id="tab-files">FILES</div>
+        <div class="sidebar-tab" id="tab-nano">NANO</div>
       </div>
 
       <div class="sidebar-content">
@@ -267,6 +288,46 @@
                 <button id="btn-vfs-delete" class="btn-mini btn-danger" style="display: none;" title="Delete file">🗑 DEL</button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Nanoloop View: 16-step 4x4 grid for one track + pattern.
+             Maps onto the real song data (first 16 lines of the
+             pattern, first note column). See js/nano.js. -->
+        <div class="sidebar-panel nano-panel" id="panel-nano" style="display: none;">
+          <div class="nano-corner">
+            <span class="nano-chan" id="nano-chan-label">CH 01</span>
+            <span class="nano-param" id="nano-param-label">PITCH</span>
+          </div>
+          <div class="nano-pickers">
+            <label for="nano-track">TRACK</label>
+            <select id="nano-track"></select>
+            <label for="nano-pattern">PATTERN</label>
+            <select id="nano-pattern"></select>
+            <label for="nano-param">EDIT</label>
+            <select id="nano-param">
+              <option value="pitch">Pitch</option>
+              <option value="volume">Volume</option>
+            </select>
+          </div>
+          <div class="nano-grid" id="nano-grid"></div>
+          <div class="nano-edit">
+            <div class="nano-edit-row">
+              <button id="nano-pitch-down" title="Lower pitch one semitone">−</button>
+              <div class="nano-val" id="nano-pitch-val">C-4</div>
+              <button id="nano-pitch-up" title="Raise pitch one semitone">+</button>
+            </div>
+            <div class="nano-edit-row">
+              <button id="nano-vol-down" title="Lower volume">−</button>
+              <div class="nano-val" id="nano-vol-val">80</div>
+              <button id="nano-vol-up" title="Raise volume">+</button>
+            </div>
+          </div>
+          <div class="nano-hint">
+            <b>Tap</b> an empty square to place a note. <b>Tap a filled
+            square</b> once to select it, again to remove it, then tune
+            pitch / volume above. Steps are lines 00–15 of the pattern —
+            the same notes the pattern editor shows. Loops with the song.
           </div>
         </div>
       </div>
@@ -1007,5 +1068,7 @@
   </div>
 
   <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/themes.js"></script>
+  <script type="module" src="./js/nano.js"></script>
 </body>
 </html>
