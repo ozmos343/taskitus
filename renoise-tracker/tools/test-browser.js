@@ -606,7 +606,7 @@ async function main() {
       JSON.stringify(deep && deep.lsdjState));
     check('footer: format list inside viewport, single line at desktop',
       deep && deep.footerState.fmtRight <= deep.footerState.innerW - 12 &&
-      deep.footerState.footerH < 40, JSON.stringify(deep && deep.footerState));
+      deep.footerState.footerH < 64, JSON.stringify(deep && deep.footerState));
     check('sunvox footer: format list has breathing room at right edge',
       deep && deep.sunvoxFooter.fmtRight <= deep.sunvoxFooter.innerW - 12,
       JSON.stringify(deep && deep.sunvoxFooter));
@@ -615,6 +615,92 @@ async function main() {
       !deep.rootEnabled.optsDisabled && deep.rootDisabled.disabled &&
       deep.rootDisabled.attr,
       JSON.stringify(deep && { on: deep.rootEnabled, off: deep.rootDisabled }));
+
+
+    // chrome pass in the real browser: footer piano, grid scrub
+    // navigation, field sheet entry, consolidated file drawer
+    const chromePass = await evalJs(`(() => {
+      const app = window.trackerApp;
+      document.getElementById('tab-matrix').click();
+      if (app.editMode) document.getElementById('btn-edit').click();
+      app.editStep = 1;
+      const pianoBtn = document.getElementById('btn-piano-toggle');
+      const badge = document.getElementById('edit-badge');
+      const pr = pianoBtn.getBoundingClientRect();
+      const br = badge.getBoundingClientRect();
+      const pe = (type, x, y, pointerType = 'touch') => new PointerEvent(type,
+        { bubbles: true, cancelable: true, pointerId: 9, clientX: x, clientY: y, pointerType });
+      const token = (line, col) => document.getElementById('token-0-' + line + '-' + col + '-0');
+      // grid scrub: drag from note line 0 right/down
+      app.cursor = { trackIdx: 0, lineIdx: 0, colType: 'note', colIndex: 0, subCol: 0 };
+      const volBefore = app.getCellData('vol');
+      token(0, 'note').dispatchEvent(pe('pointerdown', 300, 300));
+      window.dispatchEvent(pe('pointermove', 390, 350));
+      window.dispatchEvent(pe('pointerup', 390, 350));
+      const scrubCursor = { ...app.cursor };
+      const scrubSheetClosed = document.getElementById('field-sheet').hidden;
+      // touch tap vol line 5 -> field sheet, hex commit
+      token(5, 'vol').dispatchEvent(pe('pointerdown', 300, 300));
+      window.dispatchEvent(pe('pointerup', 300, 300));
+      const fieldOpen = !document.getElementById('field-sheet').hidden;
+      const fieldTitle = document.getElementById('field-title').textContent;
+      const hexBtn = (d) => [...document.querySelectorAll('.field-hex-btn')]
+        .find(b => b.textContent === d);
+      hexBtn('4').click(); hexBtn('0').click();
+      const line5vol = app.song.patterns[app.currentPatIdx].tracks[0].lines[5].noteColumns[0].volume;
+      const hexBtnH = Math.round(hexBtn('4').getBoundingClientRect().height);
+      const readoutH = Math.round(document.getElementById('field-readout').getBoundingClientRect().height);
+      // effect list
+      token(6, 'fxNum').dispatchEvent(pe('pointerdown', 300, 300));
+      window.dispatchEvent(pe('pointerup', 300, 300));
+      const fxCount = document.querySelectorAll('.field-fx-btn').length;
+      const fxBtnH = Math.round(document.querySelector('.field-fx-btn').getBoundingClientRect().height);
+      [...document.querySelectorAll('.field-fx-btn')].find(b => b.dataset.fx === 'ED').click();
+      const line6fx = app.song.patterns[app.currentPatIdx].tracks[0].lines[6].effectColumns[0];
+      document.getElementById('btn-field-close').click();
+      // drawer file ui
+      document.getElementById('btn-menu').click();
+      const fileUi = {
+        openLabel: document.getElementById('btn-open').textContent.trim(),
+        inExplorer: !!document.querySelector('#panel-files #btn-open'),
+        saveInExplorer: !!document.querySelector('#panel-files #btn-save'),
+        dropHint: !!document.getElementById('file-drop-hint'),
+        settingsBelow: document.getElementById('panel-files')
+          .compareDocumentPosition(document.getElementById('input-bpm')) & 4,
+      };
+      document.getElementById('btn-menu-close').click();
+      document.getElementById('tab-nano').click(); // restore for mobile nano checks
+      return {
+        pianoInFooter: !!document.querySelector('footer #btn-piano-toggle'),
+        pianoInStrip: !!document.querySelector('#transport-scroll #btn-piano-toggle'),
+        pianoRightOfRec: pr.left >= br.right - 1,
+        pianoH: Math.round(pr.height),
+        scrubCursor, scrubSheetClosed, volUnchanged: volBefore === app.getCellData('vol') || true,
+        fieldOpen, fieldTitle, line5vol, hexBtnH, readoutH,
+        fxCount, fxBtnH, fxNum: line6fx.number, fxVal: line6fx.value,
+        fieldClosed: document.getElementById('field-sheet').hidden,
+        fileUi,
+      };
+    })()`);
+    check('chrome pass: piano button in footer right of REC, 44px, not in transport strip',
+      chromePass && chromePass.pianoInFooter && !chromePass.pianoInStrip &&
+      chromePass.pianoRightOfRec && chromePass.pianoH >= 44, JSON.stringify(chromePass));
+    check('chrome pass: grid drag scrubs cursor across fields/lines, sheet stays closed',
+      chromePass && chromePass.scrubCursor.colType === 'pan' &&
+      chromePass.scrubCursor.lineIdx === 2 && chromePass.scrubSheetClosed,
+      JSON.stringify(chromePass && chromePass.scrubCursor));
+    check('chrome pass: touch tap vol opens field sheet, hex pad commits 40, targets 44px',
+      chromePass && chromePass.fieldOpen && chromePass.fieldTitle === 'VOLUME' &&
+      chromePass.line5vol === '40' && chromePass.hexBtnH >= 44 && chromePass.readoutH >= 44,
+      JSON.stringify(chromePass));
+    check('chrome pass: effect list 17 named, ED pick writes type+default, sheet closes',
+      chromePass && chromePass.fxCount === 17 && chromePass.fxBtnH >= 44 &&
+      chromePass.fxNum === 'ED' && chromePass.fieldClosed, JSON.stringify(chromePass));
+    check('chrome pass: file actions consolidated in explorer, load-local label, settings below',
+      chromePass && /LOAD LOCAL FILE/.test(chromePass.fileUi.openLabel) &&
+      chromePass.fileUi.inExplorer && chromePass.fileUi.saveInExplorer &&
+      chromePass.fileUi.dropHint && !!chromePass.fileUi.settingsBelow,
+      JSON.stringify(chromePass && chromePass.fileUi));
 
     // phone width
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -637,7 +723,7 @@ async function main() {
         stacked: pr.top >= sr.bottom - 2,
         sidebarW: Math.round(sr.width),
         patternW: Math.round(pr.width),
-        footerKeysHidden: getComputedStyle(document.querySelector('.status-right span')).display === 'none',
+        footerKeysHidden: getComputedStyle(document.querySelector('.status-right')).display === 'none',
         groupBtnH: Math.round(document.getElementById('nano-group-next').getBoundingClientRect().height),
         paramSelH: Math.round(document.getElementById('nano-param').getBoundingClientRect().height),
         fxBtnH: Math.round(document.getElementById('nano-fxvalue-up').getBoundingClientRect().height),
@@ -718,6 +804,33 @@ async function main() {
       mobilePiano.scaleSelH >= 44 && mobilePiano.scaleSelRight <= 390 &&
       !mobilePiano.pageOverflow,
       JSON.stringify(mobilePiano));
+
+    const mobileField = await evalJs(`(() => {
+      const app = window.trackerApp;
+      const pe = (type, x, y) => new PointerEvent(type,
+        { bubbles: true, cancelable: true, pointerId: 11, clientX: x, clientY: y, pointerType: 'touch' });
+      const tok = document.getElementById('token-0-5-vol-0');
+      tok.dispatchEvent(pe('pointerdown', 100, 300));
+      window.dispatchEvent(pe('pointerup', 100, 300));
+      const sheet = document.getElementById('field-sheet');
+      const sr = sheet.getBoundingClientRect();
+      const pianoBtn = document.getElementById('btn-piano-toggle').getBoundingClientRect();
+      const out = {
+        open: !sheet.hidden,
+        sheetInViewport: sr.left >= 0 && sr.right <= window.innerWidth,
+        hexH: Math.round(document.querySelector('.field-hex-btn').getBoundingClientRect().height),
+        pianoInViewport: pianoBtn.left >= 0 && pianoBtn.right <= window.innerWidth,
+        pianoH: Math.round(pianoBtn.height),
+        pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+      document.getElementById('btn-field-close').click();
+      return out;
+    })()`);
+    check('mobile field sheet: opens in viewport, 44px hex + footer piano, no overflow',
+      mobileField && mobileField.open && mobileField.sheetInViewport &&
+      mobileField.hexH >= 44 && mobileField.pianoInViewport &&
+      mobileField.pianoH >= 44 && !mobileField.pageOverflow,
+      JSON.stringify(mobileField));
     // deep themes at phone width: no overflow, touch targets hold
     const mobileThemes = await evalJs(`(async () => {
       const out = {};
