@@ -1,8 +1,12 @@
 # the programmatic hub — design
 
 status: design, dec 11, 2026. seed extracted (`registry-seed.json`),
-renderer not built. registry scope settled dec 11 (oz): site-wide,
-not hub-local — see below. remaining open decisions at the bottom.
+preview renderer built and deployed at /api/hub-preview (dec 11):
+renders the page from the seed into the live shell, github section
+computed. structural parity verified against the live page
+(`verify-hub-preview.js`); remaining deltas are github row order,
+descriptions, and two language labels — registry overrides, below.
+registry scope settled dec 11 (oz): site-wide, not hub-local.
 this file is the draft source for the hub chapter of the operators
 manual (docs.casuconsulto.click/projects/hub/); when the manual
 chapter lands, it links here rather than forking the text.
@@ -79,6 +83,16 @@ registry records of their own. `registry-seed.json` is the current
 hub page lifted verbatim (31 projects, 21 with repo links) — the
 seed, whatever home the registry lands in.
 
+record-shape refinements the parity diff forced (dec 11): a project
+with more than two destinations carries an explicit `links` array
+instead of link+repo (yung innanet archive: archive.org, youtube,
+github); a project may carry a `searchText` override preserving
+hand-tuned search keywords (10 cards do — trackist's xrns/mod/xm/s3m
+being the load-bearing example); `now` records may carry `html`
+(rich text) and `mirror` (second-reading line). all three are
+editorial data that lived only in baked html; in the registry they
+are visible and editable.
+
 adding a project = adding a record. no git commit, no deploy, no
 count bump: counts are computed. and the record is immediately
 available to every property, not just the hub: the docs manual's
@@ -133,6 +147,18 @@ dec 11 proved matters (6 of 7 new repos were private). a new public
 repo shows up on its own. name, language, and description come from
 the api; an optional registry override table covers empty or wrong
 descriptions without hand-editing rows.
+
+the preview diff (dec 11) priced the overrides exactly: computed
+rows match the hand-maintained set 17/17 with correct urls, but
+9 repos have no github description at all, the rest differ in
+casing/punctuation from the hand copy, 2 language labels disagree
+with github's primaryLanguage (taskitus javascript vs html, themes
+python vs css), and newest-push-first ordering pins taskitus to the
+top forever since everything lands there. cutover therefore wants
+the override table to carry description, language, and a sort
+weight per repo — seeded from today's hand rows, so nothing oz
+wrote is lost, and new repos still appear on their own with api
+values until overridden.
 
 ### counts, stats, meta
 
