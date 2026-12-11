@@ -1392,109 +1392,8 @@ footer {
   flex: 1;
 }
 
-/* ============================================================
-   THEMES — reskins. a theme is a visual language (chrome,
-   borders, spacing, textures, pattern-grid treatment), not a
-   recolor: colors come from themes.css tokens, these rules are
-   the shape on top of them. preferred fonts are mapped in
-   js/themes.js (THEME_FONTS).
-   ============================================================ */
-
-/* shared: every theme keeps the same tokens, these are shapes */
-[data-theme] button, [data-theme] input, [data-theme] select { font-family: var(--font-mono); }
-
-/* --- renoise (default): the current look, unchanged. the rule below
-   just pins the default row height so the theme is explicitly
-   present, like the other ten. --- */
-[data-theme="renoise"] .pattern-row { height: 20px; }
-
-/* --- fasttracker ii: DOS, chunky, square, blue/grey --- */
-[data-theme="fasttracker2"] * { border-radius: 0 !important; }
-[data-theme="fasttracker2"] header { border-bottom: 3px double var(--accent-amber); }
-[data-theme="fasttracker2"] .sidebar-tab, [data-theme="fasttracker2"] .logo-badge { text-transform: uppercase; letter-spacing: 2px; }
-[data-theme="fasttracker2"] .pattern-row { height: 22px; }
-[data-theme="fasttracker2"] .track-header { border-bottom: 2px solid var(--border-color); }
-[data-theme="fasttracker2"] button.active { outline: 2px solid var(--text-bright); outline-offset: -2px; }
-
-/* --- impulse tracker: DOS with bevelled chrome --- */
-[data-theme="impulse"] * { border-radius: 0 !important; }
-[data-theme="impulse"] button, [data-theme="impulse"] .numeric-box, [data-theme="impulse"] .checkbox-box {
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.22), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
-}
-[data-theme="impulse"] .sidebar { border-right-width: 3px; }
-[data-theme="impulse"] .sidebar-tab.active { box-shadow: inset 0 -3px 0 var(--accent-amber); }
-[data-theme="impulse"] .pattern-row { height: 21px; }
-
-/* --- protracker: amiga, blue/red, 4-channel vibe --- */
-[data-theme="protracker"] * { border-radius: 0 !important; }
-[data-theme="protracker"] header { background: var(--bg-panel); border-bottom: 2px solid var(--accent-red); }
-[data-theme="protracker"] .sidebar-tab.active { color: var(--accent-red); box-shadow: inset 0 -2px 0 var(--accent-red); }
-[data-theme="protracker"] button.active { background: var(--accent-red); border-color: var(--accent-red); }
-[data-theme="protracker"] .logo-badge { background: var(--accent-red); }
-[data-theme="protracker"] .track-header { border-right: 2px solid var(--border-color); }
-[data-theme="protracker"] .pattern-row.bar-line .line-number-cell { color: var(--accent-red); }
-
-/* --- milky tracker / openmpt: modern classic, soft + rounded --- */
-[data-theme="milky"] button, [data-theme="milky"] input, [data-theme="milky"] select,
-[data-theme="milky"] .numeric-box, [data-theme="milky"] .matrix-row, [data-theme="milky"] .inst-item { border-radius: 6px; }
-[data-theme="milky"] .sidebar, [data-theme="milky"] .pattern-view-container { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
-[data-theme="milky"] .pattern-row { height: 22px; }
-[data-theme="milky"] .sidebar-tab.active { box-shadow: inset 0 -2px 0 var(--accent-cyan); color: var(--accent-cyan); }
-
-/* --- lsdj: game boy, pixel chunk, uppercase, hard edges --- */
-[data-theme="lsdj"] * { border-radius: 0 !important; box-shadow: none !important; }
-[data-theme="lsdj"] body, [data-theme="lsdj"] button, [data-theme="lsdj"] .sidebar-tab { text-transform: uppercase; letter-spacing: 1px; }
-[data-theme="lsdj"] header, [data-theme="lsdj"] .sidebar, [data-theme="lsdj"] .track-headers-container { border-width: 3px; }
-[data-theme="lsdj"] .pattern-row { height: 24px; font-weight: bold; }
-[data-theme="lsdj"] .logo-badge { border: 2px solid var(--text-main); }
-
-/* --- famitracker: NES, dark, red accent, square --- */
-[data-theme="famitracker"] * { border-radius: 0 !important; }
-[data-theme="famitracker"] header { border-bottom: 3px solid var(--accent-red); }
-[data-theme="famitracker"] .sidebar-tab.active, [data-theme="famitracker"] .logo-badge { background: var(--accent-red); color: var(--on-accent); }
-[data-theme="famitracker"] .sidebar-tab.active { color: var(--on-accent); }
-[data-theme="famitracker"] button.active { background: var(--accent-red); border-color: var(--accent-red); }
-[data-theme="famitracker"] .pattern-row.bar-line { border-top: 1px solid var(--accent-red); }
-
-/* --- deflemask: chiptune console, clean panels, cyan --- */
-[data-theme="deflemask"] button, [data-theme="deflemask"] .numeric-box,
-[data-theme="deflemask"] .matrix-row, [data-theme="deflemask"] .inst-item { border-radius: 4px; }
-[data-theme="deflemask"] .sidebar-tab.active { color: var(--accent-cyan); box-shadow: inset 0 -2px 0 var(--accent-cyan); }
-[data-theme="deflemask"] .logo-badge { background: var(--accent-cyan); }
-[data-theme="deflemask"] .pos-indicator { color: var(--accent-cyan); border-color: var(--accent-cyan); }
-[data-theme="deflemask"] .track-header { background: var(--bg-panel-dark); }
-
-/* --- sunvox: modular, patchbay dots + dashed module borders --- */
-[data-theme="sunvox"] .sidebar-content, [data-theme="sunvox"] .pattern-view-container {
-  background-image: radial-gradient(var(--border-color) 1px, transparent 1.4px);
-  background-size: 14px 14px;
-}
-[data-theme="sunvox"] .control-card, [data-theme="sunvox"] .sampler-controls-grid,
-[data-theme="sunvox"] .matrix-row, [data-theme="sunvox"] .inst-item { border-style: dashed; }
-[data-theme="sunvox"] * { border-radius: 2px; }
-[data-theme="sunvox"] .sidebar-tab.active { color: var(--accent-pink); box-shadow: inset 0 -2px 0 var(--accent-pink); }
-[data-theme="sunvox"] .logo-badge { background: var(--accent-pink); }
-
-/* --- nanoloop: minimal monochrome, tiny labels, no decoration --- */
-[data-theme="nanoloop"] * { border-radius: 0 !important; box-shadow: none !important; }
-[data-theme="nanoloop"] header, [data-theme="nanoloop"] footer { padding: 4px 8px; }
-[data-theme="nanoloop"] button, [data-theme="nanoloop"] .sidebar-tab { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
-[data-theme="nanoloop"] .song-title-box { font-size: 11px; font-weight: normal; }
-[data-theme="nanoloop"] .pattern-row { height: 20px; }
-[data-theme="nanoloop"] .logo-badge { background: var(--text-main); color: var(--bg-dark); }
-
-/* --- hub: the site language — halftone dots + hard shadows --- */
-[data-theme="hub"] body {
-  background-image: radial-gradient(var(--border-color) 1px, transparent 1.4px);
-  background-size: 9px 9px;
-}
-[data-theme="hub"] * { border-radius: 0 !important; }
-[data-theme="hub"] header, [data-theme="hub"] .sidebar, [data-theme="hub"] .pattern-view-container,
-[data-theme="hub"] footer { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65); }
-[data-theme="hub"] .sidebar-tab.active { color: var(--accent-amber); box-shadow: inset 0 -3px 0 var(--accent-amber); }
-[data-theme="hub"] button.active { background: var(--accent-amber); color: #000; }
-[data-theme="hub"] .logo-badge { background: var(--accent-amber); color: #000; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65); }
-[data-theme="hub"] .pos-indicator { color: var(--accent-green); border-color: var(--accent-green); }
+/* deep theme reskins live near the end of this file, after
+   nano/chrome/piano and before the mobile layout. */
 
 /* ============================================================
    APPEARANCE SETTINGS PANEL (theme / palette / font)
@@ -2822,6 +2721,628 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
 
 
 /* ============================================================
+   RENOISE — modern DAW. gradients, glossy transport, rounded
+   mixer-style panels, subtle depth, LED position readout.
+   ============================================================ */
+[data-theme="renoise"] header {
+  background: linear-gradient(180deg, var(--bg-surface), var(--bg-panel-dark));
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-main) 18%, transparent),
+              0 2px 10px rgba(0,0,0,.45);
+  padding: 8px 10px; gap: 10px;
+}
+[data-theme="renoise"] .logo-badge {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-amber) 82%, #fff), var(--accent-amber));
+  color: #000; border-radius: 4px; padding: 4px 9px; letter-spacing: 2px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 2px 6px rgba(0,0,0,.5);
+}
+[data-theme="renoise"] .song-title-box { font-size: 13px; letter-spacing: .3px; }
+[data-theme="renoise"] button {
+  background: linear-gradient(180deg, var(--bg-selected), var(--bg-surface));
+  border: 1px solid var(--border-color); border-radius: 5px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-main) 20%, transparent),
+              0 1px 3px rgba(0,0,0,.45);
+  padding: 6px 12px;
+}
+[data-theme="renoise"] button:hover { border-color: var(--accent-amber); }
+[data-theme="renoise"] button:active { box-shadow: inset 0 2px 5px rgba(0,0,0,.55); }
+[data-theme="renoise"] button.active {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-amber) 82%, #fff), var(--accent-amber));
+  color: #000; border-color: var(--accent-amber);
+}
+[data-theme="renoise"] #btn-play {
+  border-color: color-mix(in srgb, var(--accent-green) 65%, var(--border-color));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-main) 20%, transparent),
+              0 0 10px color-mix(in srgb, var(--accent-green) 28%, transparent);
+}
+[data-theme="renoise"] .pos-indicator {
+  background: linear-gradient(180deg, #050505, #101012);
+  border: 1px solid var(--border-color); border-radius: 5px;
+  color: var(--accent-green); letter-spacing: 2px; padding: 5px 12px;
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent-green) 75%, transparent);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.8);
+}
+[data-theme="renoise"] .sidebar {
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-dark));
+  border-right: 1px solid var(--border-color);
+}
+[data-theme="renoise"] .sidebar-tab-bar { background: var(--bg-panel-dark); padding: 5px 5px 0; gap: 4px; border-bottom: none; }
+[data-theme="renoise"] .sidebar-tab {
+  background: var(--bg-surface); border: 1px solid var(--border-color); border-bottom: none;
+  border-radius: 6px 6px 0 0; padding: 8px 2px; letter-spacing: 1px;
+}
+[data-theme="renoise"] .sidebar-tab.active {
+  background: linear-gradient(180deg, var(--bg-selected), var(--bg-panel));
+  color: var(--accent-amber); box-shadow: inset 0 2px 0 var(--accent-amber);
+}
+[data-theme="renoise"] .sidebar-content { padding: 10px; }
+[data-theme="renoise"] .matrix-row, [data-theme="renoise"] .inst-item {
+  background: linear-gradient(180deg, var(--bg-surface), var(--bg-panel));
+  border: 1px solid var(--border-color); border-radius: 5px; padding: 6px 8px;
+}
+[data-theme="renoise"] .matrix-row.active {
+  border-color: var(--accent-amber);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-amber) 22%, var(--bg-surface)), var(--bg-panel));
+}
+[data-theme="renoise"] .inst-item.active { border-color: var(--accent-cyan); }
+[data-theme="renoise"] .track-headers-container {
+  background: linear-gradient(180deg, var(--bg-surface), var(--bg-panel));
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 2px 8px rgba(0,0,0,.4);
+}
+[data-theme="renoise"] .track-header { border-right: 1px solid var(--border-color); padding: 6px 5px 4px; }
+[data-theme="renoise"] .pattern-view-container { background: var(--bg-dark); }
+[data-theme="renoise"] .pattern-row { height: 21px; }
+[data-theme="renoise"] .pattern-row.bar-line { border-top: 1px solid color-mix(in srgb, var(--accent-amber) 45%, transparent); }
+[data-theme="renoise"] .pattern-row.playing-line {
+  box-shadow: inset 3px 0 0 var(--accent-amber),
+              inset 0 0 18px color-mix(in srgb, var(--accent-amber) 22%, transparent);
+}
+[data-theme="renoise"] .line-number-cell {
+  background: var(--bg-panel-dark); border-right: 1px solid var(--border-color);
+  align-self: stretch; display: flex; align-items: center; justify-content: flex-end;
+}
+[data-theme="renoise"] .cell-token.cursor-active {
+  background: var(--accent-amber); color: #000 !important; border-radius: 3px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-amber) 65%, transparent);
+}
+[data-theme="renoise"] .nano-grid { gap: 7px; }
+[data-theme="renoise"] .nano-step {
+  background: linear-gradient(180deg, var(--bg-selected), var(--bg-surface));
+  border: 1px solid var(--border-color); border-radius: 7px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-main) 18%, transparent),
+              0 2px 5px rgba(0,0,0,.45);
+}
+[data-theme="renoise"] .nano-step.filled { border-color: var(--accent-amber); }
+[data-theme="renoise"] .nano-step.selected { outline: 2px solid var(--accent-cyan); outline-offset: -2px; }
+[data-theme="renoise"] #piano-sheet {
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-dark));
+  border-top: 1px solid var(--border-color);
+  box-shadow: 0 -4px 18px rgba(0,0,0,.5);
+}
+[data-theme="renoise"] .piano-pad {
+  background: linear-gradient(180deg, var(--bg-selected), var(--bg-surface));
+  border: 1px solid var(--border-color); border-radius: 0 0 7px 7px;
+}
+[data-theme="renoise"] .piano-pad.root {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-amber) 30%, var(--bg-selected)), var(--bg-surface));
+  border-color: var(--accent-amber); box-shadow: inset 0 -3px 0 var(--accent-amber);
+}
+[data-theme="renoise"] #side-menu {
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-dark));
+  border-right: 1px solid var(--border-color);
+  box-shadow: 16px 0 40px rgba(0,0,0,.6);
+}
+[data-theme="renoise"] .theme-panel {
+  border: 1px solid var(--border-color); border-radius: 9px;
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-dark));
+  box-shadow: 0 16px 44px rgba(0,0,0,.65);
+}
+[data-theme="renoise"] select, [data-theme="renoise"] input[type="text"],
+[data-theme="renoise"] input[type="number"] {
+  background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 5px;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.55);
+}
+[data-theme="renoise"] footer {
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-dark));
+  border-top: 1px solid var(--border-color);
+}
+[data-theme="renoise"] .control-card, [data-theme="renoise"] .sampler-controls-grid,
+[data-theme="renoise"] .waveform-box {
+  background: linear-gradient(180deg, var(--bg-surface), var(--bg-panel));
+  border: 1px solid var(--border-color); border-radius: 7px;
+}
+@media (min-width: 701px) {
+  [data-theme="renoise"] .sidebar { width: 300px; }
+}
+
+/* ============================================================
+   MILKYTRACKER / OPENMPT — modern classic. soft, rounded,
+   floating panels, calm density, gentle separation. the only
+   theme that breathes out.
+   ============================================================ */
+[data-theme="milky"] body { font-size: 12.5px; }
+[data-theme="milky"] header {
+  background: var(--bg-panel); border-bottom: 1px solid var(--border-color);
+  padding: 9px 12px; gap: 10px;
+}
+[data-theme="milky"] .logo-badge {
+  background: var(--accent-cyan); color: #000; border-radius: 999px;
+  padding: 4px 12px; letter-spacing: 2px;
+}
+[data-theme="milky"] .song-title-box { font-weight: 600; letter-spacing: .2px; }
+[data-theme="milky"] button {
+  background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-radius: 999px; padding: 7px 14px;
+  transition: background .15s, border-color .15s, transform .1s;
+}
+[data-theme="milky"] button:hover { background: var(--bg-selected); border-color: var(--accent-cyan); }
+[data-theme="milky"] button:active { transform: scale(.97); }
+[data-theme="milky"] button.active { background: var(--accent-cyan); color: #000; border-color: var(--accent-cyan); }
+[data-theme="milky"] .pos-indicator {
+  background: var(--bg-panel-dark); border: 1px solid var(--border-color);
+  border-radius: 999px; color: var(--accent-cyan); padding: 6px 14px; letter-spacing: 1px;
+}
+[data-theme="milky"] .sidebar-tab-bar {
+  background: var(--bg-panel-dark); border-bottom: none;
+  padding: 7px; gap: 5px; border-radius: 12px 12px 0 0;
+}
+[data-theme="milky"] .sidebar-tab {
+  border: none; border-radius: 999px; padding: 8px 2px;
+  background: transparent; letter-spacing: .5px;
+}
+[data-theme="milky"] .sidebar-tab.active {
+  background: var(--bg-selected); color: var(--accent-cyan); font-weight: bold;
+  box-shadow: 0 2px 8px rgba(0,0,0,.35);
+}
+[data-theme="milky"] .sidebar-content { padding: 12px; }
+[data-theme="milky"] .matrix-list, [data-theme="milky"] .inst-list { gap: 5px; }
+[data-theme="milky"] .matrix-row, [data-theme="milky"] .inst-item {
+  background: var(--bg-surface); border: 1px solid transparent;
+  border-radius: 9px; padding: 8px 10px;
+}
+[data-theme="milky"] .matrix-row:hover, [data-theme="milky"] .inst-item:hover { background: var(--bg-selected); }
+[data-theme="milky"] .matrix-row.active {
+  border-color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 15%, var(--bg-surface));
+}
+[data-theme="milky"] .inst-item.active { border-color: var(--accent-cyan); }
+[data-theme="milky"] .track-headers-container {
+  background: var(--bg-panel); border-bottom: 1px solid var(--border-color);
+}
+[data-theme="milky"] .track-header { border-right: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); padding: 8px 6px 5px; }
+[data-theme="milky"] .track-title { font-weight: 600; }
+[data-theme="milky"] .pattern-row { height: 23px; }
+[data-theme="milky"] .pattern-row.bar-line { border-top: 1px solid color-mix(in srgb, var(--accent-cyan) 40%, transparent); }
+[data-theme="milky"] .pattern-row.playing-line {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-amber) 55%, transparent);
+}
+[data-theme="milky"] .line-number-cell { color: var(--text-dim); }
+[data-theme="milky"] .track-cell { border-right: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent); }
+[data-theme="milky"] .cell-token.cursor-active {
+  background: var(--accent-cyan); color: #000 !important; border-radius: 5px;
+  padding: 1px 2px;
+}
+[data-theme="milky"] .nano-grid { gap: 9px; }
+[data-theme="milky"] .nano-step {
+  background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-radius: 14px; box-shadow: 0 3px 10px rgba(0,0,0,.3);
+}
+[data-theme="milky"] .nano-step.filled {
+  background: color-mix(in srgb, var(--accent-cyan) 22%, var(--bg-surface));
+  border-color: var(--accent-cyan);
+}
+[data-theme="milky"] .nano-step.selected { outline: 2px solid var(--accent-amber); outline-offset: -2px; }
+[data-theme="milky"] .nano-corner { border-bottom: none; letter-spacing: 1px; }
+[data-theme="milky"] .nano-pickers select { border-radius: 9px; }
+[data-theme="milky"] #piano-sheet {
+  background: var(--bg-panel); border-top: 1px solid var(--border-color);
+  border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.45);
+  padding: 10px 12px 12px;
+}
+[data-theme="milky"] .piano-pad { border-radius: 0 0 10px 10px; border: 1px solid var(--border-color); }
+[data-theme="milky"] .piano-pad.root { border-color: var(--accent-cyan); box-shadow: inset 0 -4px 0 var(--accent-cyan); }
+[data-theme="milky"] .piano-key.white { border-radius: 0 0 8px 8px; }
+[data-theme="milky"] .piano-key.black { border-radius: 0 0 6px 6px; }
+[data-theme="milky"] #side-menu {
+  background: var(--bg-panel); border-right: 1px solid var(--border-color);
+  border-radius: 0 18px 18px 0; box-shadow: 18px 0 44px rgba(0,0,0,.55);
+}
+[data-theme="milky"] .side-menu-header { border-bottom: 1px solid var(--border-color); letter-spacing: 1px; }
+[data-theme="milky"] .menu-btn { border-radius: 10px; }
+[data-theme="milky"] .theme-panel {
+  border: 1px solid var(--border-color); border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0,0,0,.6); padding: 16px;
+}
+[data-theme="milky"] select, [data-theme="milky"] input[type="text"],
+[data-theme="milky"] input[type="number"] {
+  background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px;
+}
+[data-theme="milky"] footer { background: var(--bg-panel); border-top: 1px solid var(--border-color); padding: 7px 14px; }
+[data-theme="milky"] .control-card, [data-theme="milky"] .sampler-controls-grid,
+[data-theme="milky"] .waveform-box {
+  background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px;
+}
+[data-theme="milky"] ::selection { background: var(--accent-cyan); color: #000; }
+[data-theme="milky"] ::-webkit-scrollbar-thumb { border-radius: 999px; }
+@media (min-width: 701px) {
+  [data-theme="milky"] .main-workspace { gap: 10px; padding: 10px; background: var(--bg-dark); }
+  [data-theme="milky"] .sidebar {
+    width: 296px; border: 1px solid var(--border-color); border-radius: 14px;
+    overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.4);
+  }
+  [data-theme="milky"] .pattern-view-container {
+    border: 1px solid var(--border-color); border-radius: 14px;
+    overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.4);
+  }
+}
+
+/* ============================================================
+   DEFLEMASK — chiptune console. clean flat panels, big touch
+   targets, channel colour coding from the accent tokens.
+   ============================================================ */
+[data-theme="deflemask"] body { font-size: 12.5px; }
+[data-theme="deflemask"] header {
+  background: var(--bg-panel); border-bottom: 3px solid var(--accent-cyan);
+  padding: 8px 10px; gap: 10px;
+}
+[data-theme="deflemask"] .logo-badge {
+  background: var(--accent-cyan); color: #000; border-radius: 6px;
+  padding: 5px 10px; letter-spacing: 2px;
+}
+[data-theme="deflemask"] button {
+  background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-radius: 7px; padding: 8px 14px; font-weight: 600;
+}
+[data-theme="deflemask"] button:hover { border-color: var(--accent-cyan); }
+[data-theme="deflemask"] button.active { background: var(--accent-cyan); color: #000; border-color: var(--accent-cyan); }
+[data-theme="deflemask"] .pos-indicator {
+  background: var(--bg-panel-dark); color: var(--accent-cyan);
+  border: 2px solid var(--accent-cyan); border-radius: 7px; padding: 6px 12px;
+}
+[data-theme="deflemask"] .sidebar { background: var(--bg-panel); border-right: 1px solid var(--border-color); }
+[data-theme="deflemask"] .sidebar-tab-bar { background: var(--bg-panel-dark); border-bottom: 2px solid var(--border-color); }
+[data-theme="deflemask"] .sidebar-tab {
+  padding: 11px 2px; letter-spacing: 1px; font-weight: 600;
+  border-bottom: 4px solid transparent; background: transparent;
+}
+[data-theme="deflemask"] .sidebar-tab:nth-child(1) { border-bottom-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent); }
+[data-theme="deflemask"] .sidebar-tab:nth-child(2) { border-bottom-color: color-mix(in srgb, var(--accent-green) 45%, transparent); }
+[data-theme="deflemask"] .sidebar-tab:nth-child(3) { border-bottom-color: color-mix(in srgb, var(--accent-amber) 45%, transparent); }
+[data-theme="deflemask"] .sidebar-tab:nth-child(4) { border-bottom-color: color-mix(in srgb, var(--accent-pink) 45%, transparent); }
+[data-theme="deflemask"] .sidebar-tab:nth-child(5) { border-bottom-color: color-mix(in srgb, var(--accent-red) 45%, transparent); }
+[data-theme="deflemask"] .sidebar-tab.active { background: var(--bg-panel); color: var(--text-bright); border-bottom-color: var(--accent-cyan); }
+[data-theme="deflemask"] .sidebar-content { padding: 12px; }
+[data-theme="deflemask"] .matrix-row, [data-theme="deflemask"] .inst-item {
+  background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-left: 6px solid var(--accent-cyan); border-radius: 7px; padding: 9px 10px;
+}
+[data-theme="deflemask"] .matrix-row:nth-child(4n+2), [data-theme="deflemask"] .inst-item:nth-child(4n+2) { border-left-color: var(--accent-green); }
+[data-theme="deflemask"] .matrix-row:nth-child(4n+3), [data-theme="deflemask"] .inst-item:nth-child(4n+3) { border-left-color: var(--accent-amber); }
+[data-theme="deflemask"] .matrix-row:nth-child(4n+4), [data-theme="deflemask"] .inst-item:nth-child(4n+4) { border-left-color: var(--accent-pink); }
+[data-theme="deflemask"] .matrix-row.active { background: color-mix(in srgb, var(--accent-cyan) 18%, var(--bg-surface)); border-color: var(--accent-cyan); }
+[data-theme="deflemask"] .track-headers-container { background: var(--bg-panel-dark); border-bottom: 2px solid var(--border-color); }
+[data-theme="deflemask"] .track-header {
+  border-right: 1px solid var(--border-color); border-top: 5px solid var(--accent-cyan);
+  padding: 7px 6px 5px; background: var(--bg-panel);
+}
+[data-theme="deflemask"] .track-header:nth-child(4n+2) { border-top-color: var(--accent-green); }
+[data-theme="deflemask"] .track-header:nth-child(4n+3) { border-top-color: var(--accent-amber); }
+[data-theme="deflemask"] .track-header:nth-child(4n+4) { border-top-color: var(--accent-pink); }
+[data-theme="deflemask"] .pattern-row { height: 23px; }
+[data-theme="deflemask"] .pattern-row.bar-line { border-top: 2px solid color-mix(in srgb, var(--accent-cyan) 55%, transparent); }
+[data-theme="deflemask"] .pattern-row.playing-line { box-shadow: inset 4px 0 0 var(--accent-cyan); }
+[data-theme="deflemask"] .line-number-cell {
+  background: var(--bg-panel-dark); border-right: 1px solid var(--border-color);
+  align-self: stretch; display: flex; align-items: center; justify-content: flex-end;
+}
+[data-theme="deflemask"] .cell-token.cursor-active { background: var(--accent-cyan); color: #000 !important; border-radius: 4px; }
+[data-theme="deflemask"] .nano-grid { gap: 9px; }
+[data-theme="deflemask"] .nano-step {
+  background: var(--bg-surface); border: 2px solid var(--border-color); border-radius: 10px;
+}
+[data-theme="deflemask"] .nano-step.filled { background: var(--accent-cyan); border-color: var(--accent-cyan); }
+[data-theme="deflemask"] .nano-step.filled .nano-note,
+[data-theme="deflemask"] .nano-step.filled .nano-vol,
+[data-theme="deflemask"] .nano-step.filled .nano-fx-label { color: #000; }
+[data-theme="deflemask"] .nano-step.selected { outline: 3px solid var(--accent-amber); outline-offset: -3px; }
+[data-theme="deflemask"] .nano-corner { border-bottom: 2px solid var(--accent-cyan); letter-spacing: 1px; padding: 5px 2px; }
+[data-theme="deflemask"] .nano-pickers select, [data-theme="deflemask"] .nano-edit-row button { border-radius: 8px; }
+[data-theme="deflemask"] #piano-sheet { background: var(--bg-panel); border-top: 3px solid var(--accent-cyan); padding: 10px 12px 12px; }
+[data-theme="deflemask"] .piano-pad { border: 2px solid var(--border-color); border-radius: 0 0 9px 9px; background: var(--bg-surface); }
+[data-theme="deflemask"] .piano-pad.root { background: var(--accent-cyan); color: #000; border-color: var(--accent-cyan); box-shadow: none; }
+[data-theme="deflemask"] .piano-pad.root .piano-pad-degree { color: #000; }
+[data-theme="deflemask"] #side-menu { background: var(--bg-panel); border-right: 3px solid var(--accent-cyan); }
+[data-theme="deflemask"] .menu-btn { border-radius: 9px; }
+[data-theme="deflemask"] .theme-panel { border: 2px solid var(--accent-cyan); border-radius: 12px; background: var(--bg-panel); }
+[data-theme="deflemask"] select, [data-theme="deflemask"] input[type="text"],
+[data-theme="deflemask"] input[type="number"] { border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-dark); }
+[data-theme="deflemask"] footer { border-top: 2px solid var(--border-color); padding: 7px 12px; }
+[data-theme="deflemask"] .control-card, [data-theme="deflemask"] .sampler-controls-grid,
+[data-theme="deflemask"] .waveform-box { border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-surface); }
+[data-theme="deflemask"] ::selection { background: var(--accent-cyan); color: #000; }
+@media (min-width: 701px) {
+  [data-theme="deflemask"] .sidebar { width: 310px; }
+  [data-theme="deflemask"] .transport-scroll button { min-height: 42px; }
+}
+
+/* ============================================================
+   SUNVOX — modular patchbay. dotted ground, dashed module
+   cards with headers, glow on active elements, cables implied
+   by the grid of connection points.
+   ============================================================ */
+[data-theme="sunvox"] body {
+  background:
+    radial-gradient(color-mix(in srgb, var(--border-color) 85%, transparent) 1.2px, transparent 1.6px),
+    var(--bg-dark);
+  background-size: 16px 16px;
+}
+[data-theme="sunvox"] header {
+  background-color: color-mix(in srgb, var(--bg-panel) 94%, transparent);
+  border-bottom: 1px dashed var(--accent-pink); padding: 8px 10px;
+}
+[data-theme="sunvox"] .logo-badge {
+  background: transparent; color: var(--accent-pink);
+  border: 1px dashed var(--accent-pink); border-radius: 3px;
+  padding: 4px 10px; letter-spacing: 3px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-pink) 35%, transparent);
+}
+[data-theme="sunvox"] button {
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px dashed var(--border-color); border-radius: 3px; padding: 7px 12px;
+}
+[data-theme="sunvox"] button:hover { border-color: var(--accent-pink); color: var(--text-bright); }
+[data-theme="sunvox"] button.active {
+  background: color-mix(in srgb, var(--accent-pink) 24%, var(--bg-surface));
+  color: var(--text-bright); border: 1px solid var(--accent-pink);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-pink) 45%, transparent);
+}
+[data-theme="sunvox"] .pos-indicator {
+  background: #000; color: var(--accent-pink);
+  border: 1px dashed var(--accent-pink); border-radius: 3px;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent-pink) 80%, transparent);
+}
+[data-theme="sunvox"] .sidebar {
+  background-color: color-mix(in srgb, var(--bg-panel) 93%, transparent);
+  background-image: radial-gradient(color-mix(in srgb, var(--border-color) 80%, transparent) 1.1px, transparent 1.5px);
+  background-size: 14px 14px;
+  border-right: 1px dashed var(--border-color);
+}
+[data-theme="sunvox"] .sidebar-tab-bar { border-bottom: 1px dashed var(--border-color); background: transparent; padding: 5px; gap: 5px; }
+[data-theme="sunvox"] .sidebar-tab {
+  border: 1px dashed var(--border-color); border-radius: 3px;
+  background: color-mix(in srgb, var(--bg-panel-dark) 92%, transparent);
+  letter-spacing: 1px; padding: 8px 2px;
+}
+[data-theme="sunvox"] .sidebar-tab.active {
+  border: 1px solid var(--accent-pink); color: var(--accent-pink);
+  background: color-mix(in srgb, var(--accent-pink) 16%, var(--bg-panel-dark));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-pink) 40%, transparent);
+}
+[data-theme="sunvox"] .sidebar-content { padding: 10px; }
+[data-theme="sunvox"] .sidebar-panel { gap: 10px; }
+[data-theme="sunvox"] .matrix-row, [data-theme="sunvox"] .inst-item {
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  border: 1px dashed var(--border-color); border-radius: 3px; padding: 7px 9px;
+}
+[data-theme="sunvox"] .matrix-row.active, [data-theme="sunvox"] .inst-item.active {
+  border: 1px solid var(--accent-pink);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-pink) 38%, transparent);
+}
+[data-theme="sunvox"] .track-headers-container {
+  background-color: color-mix(in srgb, var(--bg-panel) 94%, transparent);
+  border-bottom: 1px dashed var(--accent-pink);
+}
+[data-theme="sunvox"] .track-header {
+  border-right: 1px dashed var(--border-color); padding: 7px 6px 5px;
+  background:
+    radial-gradient(circle at 8px 8px, var(--accent-pink) 2px, transparent 2.6px),
+    transparent;
+}
+[data-theme="sunvox"] .track-title { letter-spacing: 1px; }
+[data-theme="sunvox"] .pattern-view-container {
+  background:
+    radial-gradient(color-mix(in srgb, var(--border-color) 65%, transparent) 1.1px, transparent 1.5px),
+    color-mix(in srgb, var(--bg-dark) 96%, transparent);
+  background-size: 16px 16px;
+}
+[data-theme="sunvox"] .pattern-row { height: 22px; }
+[data-theme="sunvox"] .pattern-row.bar-line { border-top: 1px dashed color-mix(in srgb, var(--accent-pink) 60%, transparent); }
+[data-theme="sunvox"] .pattern-row.playing-line {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-pink) 65%, transparent),
+              inset 0 0 20px color-mix(in srgb, var(--accent-pink) 22%, transparent);
+}
+[data-theme="sunvox"] .line-number-cell {
+  border-right: 1px dashed var(--border-color);
+  align-self: stretch; display: flex; align-items: center; justify-content: flex-end;
+}
+[data-theme="sunvox"] .track-cell { border-right: 1px dashed color-mix(in srgb, var(--border-color) 70%, transparent); }
+[data-theme="sunvox"] .cell-token.cursor-active {
+  background: var(--accent-pink); color: #000 !important; border-radius: 2px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-pink) 75%, transparent);
+}
+[data-theme="sunvox"] .nano-grid { gap: 8px; }
+[data-theme="sunvox"] .nano-step {
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  border: 1px dashed var(--border-color); border-radius: 4px;
+}
+[data-theme="sunvox"] .nano-step.filled {
+  border: 1px solid var(--accent-pink);
+  background: color-mix(in srgb, var(--accent-pink) 22%, var(--bg-surface));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-pink) 42%, transparent);
+}
+[data-theme="sunvox"] .nano-step.selected { outline: 1px solid var(--accent-cyan); outline-offset: -3px; }
+[data-theme="sunvox"] .nano-corner { border-bottom: 1px dashed var(--accent-pink); letter-spacing: 2px; }
+[data-theme="sunvox"] .nano-corner .nano-param { color: var(--accent-pink); }
+[data-theme="sunvox"] #piano-sheet {
+  background-color: color-mix(in srgb, var(--bg-panel) 95%, transparent);
+  background-image: radial-gradient(color-mix(in srgb, var(--border-color) 75%, transparent) 1.1px, transparent 1.5px);
+  background-size: 14px 14px;
+  border-top: 1px dashed var(--accent-pink);
+}
+[data-theme="sunvox"] .piano-pad {
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  border: 1px dashed var(--border-color); border-radius: 0 0 4px 4px;
+}
+[data-theme="sunvox"] .piano-pad.root {
+  border: 1px solid var(--accent-pink); color: var(--accent-pink);
+  box-shadow: inset 0 -3px 0 var(--accent-pink), 0 0 12px color-mix(in srgb, var(--accent-pink) 40%, transparent);
+}
+[data-theme="sunvox"] .piano-pad.root .piano-pad-degree { color: var(--accent-pink); }
+[data-theme="sunvox"] #side-menu {
+  background-color: color-mix(in srgb, var(--bg-panel) 97%, transparent);
+  border-right: 1px dashed var(--accent-pink);
+}
+[data-theme="sunvox"] .side-menu-header { border-bottom: 1px dashed var(--border-color); letter-spacing: 3px; }
+[data-theme="sunvox"] .menu-section h3 { border-bottom: 1px dashed var(--border-color); color: var(--accent-pink); }
+[data-theme="sunvox"] .theme-panel {
+  background: var(--bg-panel); border: 1px dashed var(--accent-pink); border-radius: 4px;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent-pink) 30%, transparent);
+}
+[data-theme="sunvox"] select, [data-theme="sunvox"] input[type="text"],
+[data-theme="sunvox"] input[type="number"] {
+  background: var(--bg-dark); border: 1px dashed var(--border-color); border-radius: 3px;
+}
+[data-theme="sunvox"] footer {
+  background-color: color-mix(in srgb, var(--bg-panel-dark) 94%, transparent);
+  border-top: 1px dashed var(--border-color);
+}
+[data-theme="sunvox"] .control-card, [data-theme="sunvox"] .sampler-controls-grid,
+[data-theme="sunvox"] .waveform-box, [data-theme="sunvox"] .sampler-header {
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  border: 1px dashed var(--border-color); border-radius: 4px;
+}
+[data-theme="sunvox"] .control-card h4 { color: var(--accent-pink); border-bottom: 1px dashed var(--border-color); letter-spacing: 2px; }
+[data-theme="sunvox"] ::selection { background: var(--accent-pink); color: #000; }
+@media (min-width: 701px) {
+  [data-theme="sunvox"] .sidebar { width: 306px; }
+  [data-theme="sunvox"] .main-workspace { gap: 8px; padding: 8px; }
+  [data-theme="sunvox"] .sidebar, [data-theme="sunvox"] .pattern-view-container {
+    border: 1px dashed var(--border-color); border-radius: 4px;
+  }
+}
+
+/* ============================================================
+   NANOLOOP — minimal monochrome. negative space, tiny labels,
+   grid dominant, decoration deleted, thin rules. the interface
+   gets out of the way of the 4x4.
+   ============================================================ */
+[data-theme="nanoloop"] * { border-radius: 0 !important; box-shadow: none !important; }
+[data-theme="nanoloop"] body { font-size: 12px; }
+[data-theme="nanoloop"] header {
+  background: var(--bg-dark); border-bottom: 1px solid var(--border-color);
+  padding: 4px 10px; gap: 14px;
+}
+[data-theme="nanoloop"] .logo-badge {
+  background: transparent; color: var(--text-main);
+  border: 1px solid var(--text-main); letter-spacing: 4px; padding: 2px 7px; font-size: 10px;
+}
+[data-theme="nanoloop"] .song-title-box { font-size: 12px; font-weight: normal; letter-spacing: 1px; }
+[data-theme="nanoloop"] button {
+  background: transparent; border: 1px solid transparent; color: var(--text-dim);
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 7px 9px;
+}
+[data-theme="nanoloop"] button:hover { color: var(--text-bright); border-color: var(--border-color); }
+[data-theme="nanoloop"] button.active {
+  background: transparent; color: var(--text-bright);
+  border-color: transparent; box-shadow: inset 0 -2px 0 var(--text-main) !important;
+  font-weight: bold;
+}
+[data-theme="nanoloop"] .chrome-btn { border: 1px solid var(--border-color); color: var(--text-main); }
+[data-theme="nanoloop"] .pos-indicator {
+  background: transparent; border: none; color: var(--text-main);
+  font-size: 13px; letter-spacing: 3px; padding: 4px 6px;
+}
+[data-theme="nanoloop"] .sidebar { background: var(--bg-dark); border-right: 1px solid var(--border-color); }
+[data-theme="nanoloop"] .sidebar-tab-bar { border-bottom: 1px solid var(--border-color); background: transparent; }
+[data-theme="nanoloop"] .sidebar-tab {
+  background: transparent; border-right: none; color: var(--text-dim);
+  font-size: 9px; letter-spacing: 3px; padding: 12px 2px; text-transform: uppercase;
+}
+[data-theme="nanoloop"] .sidebar-tab.active {
+  color: var(--text-bright); font-weight: bold;
+  box-shadow: inset 0 -2px 0 var(--text-main);
+}
+[data-theme="nanoloop"] .sidebar-content { padding: 16px; }
+[data-theme="nanoloop"] .sidebar-panel { gap: 14px; }
+[data-theme="nanoloop"] .matrix-row, [data-theme="nanoloop"] .inst-item {
+  background: transparent; border: none; border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+  padding: 9px 4px; letter-spacing: 1px;
+}
+[data-theme="nanoloop"] .matrix-row.active, [data-theme="nanoloop"] .inst-item.active {
+  background: transparent; color: var(--text-bright);
+  box-shadow: inset 3px 0 0 var(--text-main);
+}
+[data-theme="nanoloop"] .track-headers-container { background: transparent; border-bottom: 1px solid var(--border-color); }
+[data-theme="nanoloop"] .track-header { border-right: none; padding: 10px 6px 6px; }
+[data-theme="nanoloop"] .track-title { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; font-weight: normal; }
+[data-theme="nanoloop"] .track-subheaders { opacity: .55; }
+[data-theme="nanoloop"] .pattern-view-container { background: var(--bg-dark); }
+[data-theme="nanoloop"] .pattern-row { height: 24px; letter-spacing: 1.5px; }
+[data-theme="nanoloop"] .pattern-row.beat-line { background: transparent; }
+[data-theme="nanoloop"] .pattern-row.bar-line {
+  background: transparent; border-top: 1px solid var(--border-color);
+}
+[data-theme="nanoloop"] .pattern-row.playing-line { background: color-mix(in srgb, var(--text-main) 14%, transparent) !important; }
+[data-theme="nanoloop"] .line-number-cell { color: var(--text-dim); font-size: 9px; letter-spacing: 2px; }
+[data-theme="nanoloop"] .track-cell { border-right: none; padding: 0 10px; }
+[data-theme="nanoloop"] .cell-token.cursor-active { background: var(--text-main); color: var(--bg-dark) !important; }
+[data-theme="nanoloop"] .nano-panel { gap: 16px; }
+[data-theme="nanoloop"] .nano-corner {
+  border-bottom: none; font-size: 11px; letter-spacing: 3px; padding: 2px 0;
+}
+[data-theme="nanoloop"] .nano-corner .nano-param { color: var(--text-bright); }
+[data-theme="nanoloop"] .nano-pickers label { font-size: 9px; letter-spacing: 3px; }
+[data-theme="nanoloop"] .nano-pickers select {
+  background: transparent; border: 1px solid var(--border-color);
+  letter-spacing: 1px; text-transform: uppercase; font-size: 11px;
+}
+[data-theme="nanoloop"] .nano-grid { gap: 12px; padding: 6px 0; }
+[data-theme="nanoloop"] .nano-step {
+  background: transparent; border: 2px solid var(--border-color);
+  color: var(--text-dim); font-size: 13px;
+}
+[data-theme="nanoloop"] .nano-step.filled { background: var(--text-main); border-color: var(--text-main); }
+[data-theme="nanoloop"] .nano-step.filled .nano-note,
+[data-theme="nanoloop"] .nano-step.filled .nano-vol,
+[data-theme="nanoloop"] .nano-step.filled .nano-fx-label { color: var(--bg-dark); }
+[data-theme="nanoloop"] .nano-step.playing { filter: brightness(.55); }
+[data-theme="nanoloop"] .nano-step.selected { outline: 2px solid var(--text-bright); outline-offset: 3px; }
+[data-theme="nanoloop"] .nano-edit-row .nano-val { background: transparent; border: 1px solid var(--border-color); }
+[data-theme="nanoloop"] .nano-hint { font-size: 9px; letter-spacing: .5px; line-height: 1.7; }
+[data-theme="nanoloop"] #piano-sheet { background: var(--bg-dark); border-top: 1px solid var(--border-color); padding: 12px; }
+[data-theme="nanoloop"] .piano-title { letter-spacing: 4px; font-size: 10px; font-weight: normal; }
+[data-theme="nanoloop"] .piano-keys.scale-board { gap: 10px; }
+[data-theme="nanoloop"] .piano-pad {
+  background: transparent; border: 2px solid var(--border-color);
+}
+[data-theme="nanoloop"] .piano-pad.root { background: var(--text-main); color: var(--bg-dark); border-color: var(--text-main); box-shadow: none; }
+[data-theme="nanoloop"] .piano-pad.root .piano-pad-degree { color: var(--bg-dark); }
+[data-theme="nanoloop"] .piano-key.white { background: var(--text-main); border: 1px solid var(--border-color); }
+[data-theme="nanoloop"] .piano-key.black { background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--border-color); }
+[data-theme="nanoloop"] #side-menu { background: var(--bg-dark); border-right: 1px solid var(--border-color); }
+[data-theme="nanoloop"] .side-menu-header { border-bottom: 1px solid var(--border-color); letter-spacing: 4px; font-weight: normal; }
+[data-theme="nanoloop"] .menu-section h3 { border-bottom: none; letter-spacing: 4px; font-size: 9px; }
+[data-theme="nanoloop"] .menu-btn { border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
+[data-theme="nanoloop"] .theme-panel { background: var(--bg-dark); border: 1px solid var(--text-main); }
+[data-theme="nanoloop"] select, [data-theme="nanoloop"] input[type="text"],
+[data-theme="nanoloop"] input[type="number"] { background: transparent; border: 1px solid var(--border-color); }
+[data-theme="nanoloop"] footer {
+  background: transparent; border-top: 1px solid var(--border-color);
+  font-size: 10px; letter-spacing: 1px; padding: 6px 12px;
+}
+[data-theme="nanoloop"] .control-card, [data-theme="nanoloop"] .sampler-controls-grid,
+[data-theme="nanoloop"] .waveform-box { background: transparent; border: 1px solid var(--border-color); }
+[data-theme="nanoloop"] ::selection { background: var(--text-main); color: var(--bg-dark); }
+@media (min-width: 701px) {
+  [data-theme="nanoloop"] .sidebar { width: 330px; }
+  [data-theme="nanoloop"] header { min-height: 44px; }
+  [data-theme="nanoloop"] .pattern-grid { padding-left: 18px; }
+}
+
+
+/* ============================================================
    MOBILE LAYOUT — phone width. the old layout forced the desktop
    two-pane workspace side-by-side into 390px: header title wrapped
    to 4 lines over a dead black gap, transport cut off at the right
@@ -2845,8 +3366,17 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
   .pos-indicator { flex: 0 0 auto; }
   #side-menu { width: min(340px, 92vw); }
 
-  /* workspace: stacked, one panel at a time */
+  /* workspace: stacked, one panel at a time. [data-theme] guards:
+     deep theme rules outrank plain mobile selectors, so the phone
+     layout re-asserts itself at theme specificity. */
   .main-workspace { flex-direction: column; overflow: hidden; }
+  [data-theme] .main-workspace { gap: 0; padding: 0; }
+  [data-theme] .sidebar { width: auto; border-radius: 0; }
+  [data-theme] .pattern-view-container { border-radius: 0; }
+  [data-theme] button { min-height: 44px; }
+  [data-theme] .sidebar-tab { min-height: 44px; }
+  [data-theme] .nano-step { min-height: 64px; }
+  [data-theme] .song-title-box { max-width: 120px; }
   .sidebar {
     width: auto; flex: 0 0 auto; max-height: 42vh;
     border-right: none; border-bottom: 2px solid var(--border-color);
