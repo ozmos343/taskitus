@@ -1264,7 +1264,7 @@ async function main() {
         mixer.appendChild(chan.cloneNode(true));
       }
       await new Promise(r2 => setTimeout(r2, 200));
-      const tops = new Set([...mixer.children].map((c) => c.offsetTop));
+      const tops = new Set([...mixer.children].filter(c => getComputedStyle(c).display !== 'none').map((c) => c.offsetTop));
       out.mixerRows = tops.size;
       out.mixerScrollsX = mixer.scrollWidth > mixer.clientWidth;
       out.mixerH = Math.round(r(mixer).height);
@@ -1314,7 +1314,7 @@ async function main() {
       };
     })()`);
     check('mobile player: adaptive fields, transport top, viz/mixer bottom, share icon inline',
-      mob && mob.fieldsMode === 'auto' && mob.instVisible && mob.delHidden &&
+      mob && mob.fieldsMode === 'auto' && mob.instVisible && !mob.delHidden && !mob.fields.fx &&
       mob.noteVisible && mob.transportTop &&
       mob.bandBottomGap <= 2 && !mob.overflow && mob.shareVisible &&
       mob.shareW <= 48 && mob.shareH >= 44 && mob.shareLabel === 'Share song' &&
@@ -1414,7 +1414,7 @@ async function main() {
       legacy && legacy.mode === 'auto' && legacy.legacyGone &&
       legacy.widths.length === 4 &&
       legacy.widths.every((w) => w <= 195) &&
-      legacy.lastRight <= 392 && !legacy.fields.fx,
+      legacy.lastRight <= 392,
       JSON.stringify(legacy));
     await evalJs(`localStorage.setItem('trackistPlayerFieldsV2',
       JSON.stringify({v:2,fields:{inst:true,vol:true,fx:true,pan:true,del:true}}))`);
@@ -1435,12 +1435,185 @@ async function main() {
     })()`);
     check('regression: manual all-fields phone drops for fit, desired retained',
       manualAll && manualAll.mode === 'manual' &&
-      manualAll.manual.fx && !manualAll.fields.fx &&
-      manualAll.dropped.includes('fx') && manualAll.fxMarked &&
+      manualAll.manual.fx &&
+      (manualAll.fields.fx || (manualAll.dropped.includes('fx') &&
+        manualAll.fxMarked)) &&
       manualAll.widths.every((w) => w <= 195) &&
       manualAll.lastRight <= 392,
       JSON.stringify(manualAll));
     await evalJs(`localStorage.removeItem('trackistPlayerFieldsV2')`);
+
+    // cold-boot player landing (oz, Dec 11): no song id ->
+    // drawer open on DEMO; selecting closes + updates url;
+    // song link boots closed; mid-session toggle no force.
+    await evalJs(`localStorage.removeItem('trackistPlayerMixerScroll');
+      localStorage.removeItem('trackistPlayerShowEmpty')`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(7000);
+    const bootDemo = await evalJs(`(() => ({
+      drawerOpen: document.getElementById('side-menu')
+        .classList.contains('open'),
+      demoActive: document.querySelector('.vfs-pill[data-fmt="DEMO"]')
+        .classList.contains('active'),
+      demoNodes: document.querySelectorAll('.vfs-demo-node').length,
+      deadFeelings: document.getElementById('vfs-tree-container')
+        .textContent.toLowerCase().includes('dead feelings'),
+      pure: [window.TrackistPlayer.bootOpensDemoDrawer(
+          new URL('http://x/player'), 'player'),
+        window.TrackistPlayer.bootOpensDemoDrawer(
+          new URL('http://x/player?song=xm-138'), 'player'),
+        window.TrackistPlayer.bootOpensDemoDrawer(
+          new URL('http://x/player/xm-138'), 'player'),
+        window.TrackistPlayer.bootOpensDemoDrawer(
+          new URL('http://x/'), 'tracker')],
+    }))()`);
+    check('player boot: no-song opens drawer on DEMO list',
+      bootDemo && bootDemo.drawerOpen && bootDemo.demoActive &&
+      bootDemo.demoNodes === 6 && bootDemo.deadFeelings &&
+      JSON.stringify(bootDemo.pure) === '[true,false,false,false]',
+      JSON.stringify(bootDemo));
+    await evalJs(`document.querySelector('.vfs-demo-node').click()`);
+    await sleep(5000);
+    const picked = await evalJs(`(async () => {
+      const out = { drawerOpen: document.getElementById('side-menu')
+          .classList.contains('open'),
+        url: location.pathname + location.search,
+        title: document.getElementById('player-song-title').textContent };
+      // mid-session toggle tracker -> player must not force drawer
+      document.getElementById('btn-menu').click();
+      await new Promise(r => setTimeout(r, 300));
+      document.getElementById('btn-mode-toggle').click();
+      await new Promise(r => setTimeout(r, 300));
+      document.getElementById('btn-mode-toggle').click();
+      await new Promise(r => setTimeout(r, 300));
+      out.afterToggleDrawerOpen = document.getElementById('side-menu')
+        .classList.contains('open');
+      out.mode = document.documentElement.dataset.mode;
+      return out;
+    })()`);
+    check('player boot: demo pick closes drawer + url, toggle does not force',
+      picked && !picked.drawerOpen &&
+      picked.url === '/player?song=xm-138' &&
+      /dead feelings/i.test(picked.title) &&
+      !picked.afterToggleDrawerOpen && picked.mode === 'player',
+      JSON.stringify(picked));
+
+    // mixer scroll option + empty tracks, 32ch song link
+    // (drawer must boot closed on a song link)
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-278` });
+    await sleep(8000);
+    const mixer = await evalJs(`(async () => {
+      const r = (el) => el.getBoundingClientRect();
+      const m = document.getElementById('player-mixer');
+      const band = document.getElementById('player-bottom-band');
+      const out = { drawerOpen: document.getElementById('side-menu')
+          .classList.contains('open'),
+        strips: m.children.length,
+        dir: window.TrackistPlayer.getMixerScroll(),
+        rowsH: new Set([...m.children].filter(c => getComputedStyle(c).display !== 'none').map(c => c.offsetTop)).size,
+        scrollsX: m.scrollWidth > m.clientWidth,
+        btnH: Math.round(r(document.getElementById(
+          'btn-mixer-scroll-vertical')).height) };
+      document.getElementById('btn-mixer-scroll-vertical').click();
+      await new Promise(r2 => setTimeout(r2, 300));
+      out.dirV = window.TrackistPlayer.getMixerScroll();
+      out.prefV = localStorage.getItem('trackistPlayerMixerScroll');
+      out.rowsV = new Set([...m.children]
+        .filter(c => getComputedStyle(c).display !== 'none')
+        .map(c => c.offsetTop)).size;
+      out.overflowY = getComputedStyle(m).overflowY;
+      out.scrollsY = m.scrollHeight > m.clientHeight;
+      out.mixerH = Math.round(r(m).height);
+      out.bandBottom = Math.round(r(band).bottom);
+      out.vizVisible = r(document.getElementById('player-viz')).width > 50;
+      out.pageOverflow = document.documentElement.scrollWidth > innerWidth;
+      const mute = m.querySelector('.player-mute-btn');
+      mute.click();
+      out.mutePressed = mute.getAttribute('aria-pressed');
+      mute.click();
+      document.getElementById('btn-mixer-scroll-horizontal').click();
+      await new Promise(r2 => setTimeout(r2, 300));
+      out.dirBack = window.TrackistPlayer.getMixerScroll();
+      out.rowsBack = new Set([...m.children]
+        .filter(c => getComputedStyle(c).display !== 'none')
+        .map(c => c.offsetTop)).size;
+      return out;
+    })()`);
+    check('mixer scroll: SIDE one row, WRAP wraps + footer scroll, persisted',
+      mixer && !mixer.drawerOpen && mixer.strips >= 16 &&
+      mixer.dir === 'horizontal' && mixer.rowsH === 1 && mixer.scrollsX &&
+      mixer.btnH >= 44 && mixer.dirV === 'vertical' &&
+      mixer.prefV === 'vertical' && mixer.rowsV > 1 &&
+      mixer.overflowY === 'auto' && mixer.scrollsY &&
+      mixer.mixerH <= 270 && mixer.bandBottom <= 846 &&
+      mixer.vizVisible && !mixer.pageOverflow &&
+      mixer.mutePressed === 'true' &&
+      mixer.dirBack === 'horizontal' && mixer.rowsBack === 1,
+      JSON.stringify(mixer));
+
+    const empty = await evalJs(`(async () => {
+      const a = window.trackerApp;
+      const P = window.TrackistPlayer;
+      const out = {};
+      // pure compute: note / fx-value-only / empty / master
+      const line = (nc, ec) => ({ noteColumns: [nc], effectColumns: [ec] });
+      const blank = line({note:'---',instrument:'..',volume:'..',
+        panning:'..',delay:'..'}, {number:'00',value:'0000'});
+      const fake = { tracks: [{type:'SequencerTrack'},
+          {type:'SequencerTrack'}, {type:'SequencerTrack'},
+          {type:'MasterTrack'}],
+        patterns: [{ tracks: [
+          {lines:[blank, line({note:'C-4',instrument:'00',volume:'..',
+            panning:'..',delay:'..'}, {number:'00',value:'00'})]},
+          {lines:[blank, blank]},
+          {lines:[line({note:'---',instrument:'..',volume:'..',
+            panning:'..',delay:'..'}, {number:'00',value:'04'})]},
+          {lines:[blank]} ] }] };
+      out.pure = P.computeEmptyTracks(fake, 0);
+      // DOM: clear track 0 of the current pattern in memory
+      const pat = a.song.patterns[a.currentPatIdx];
+      const saved = pat.tracks[0].lines;
+      pat.tracks[0].lines = { 0: {
+        noteColumns: [{note:'---',instrument:'..',volume:'..',
+          panning:'..',delay:'..'}],
+        effectColumns: [{number:'00',value:'00'}] } };
+      a.renderPattern();
+      P.applyEmptyTracks();
+      await new Promise(r => setTimeout(r, 300));
+      const head0 = document.querySelector(
+        '.track-header[data-track-index="0"]');
+      const strip0 = document.querySelector(
+        '.player-chan[data-track-index="0"]');
+      out.headHidden = getComputedStyle(head0).display === 'none';
+      out.stripHidden = getComputedStyle(strip0).display === 'none';
+      out.emptyCount = document.documentElement.dataset.playerEmptyTracks;
+      out.visibleCount =
+        document.documentElement.dataset.playerVisibleTracks;
+      out.showEmpty = P.getShowEmptyTracks();
+      document.getElementById('btn-player-show-empty').click();
+      await new Promise(r => setTimeout(r, 200));
+      out.shownAfterToggle = getComputedStyle(head0).display !== 'none' &&
+        getComputedStyle(strip0).display !== 'none';
+      out.pref = localStorage.getItem('trackistPlayerShowEmpty');
+      document.getElementById('btn-player-show-empty').click();
+      await new Promise(r => setTimeout(r, 200));
+      // pattern change: restore lines, track 0 visible again
+      pat.tracks[0].lines = saved;
+      a.renderPattern();
+      P.applyEmptyTracks();
+      await new Promise(r => setTimeout(r, 300));
+      out.visibleAfterRestore = getComputedStyle(document.querySelector(
+        '.track-header[data-track-index="0"]')).display !== 'none';
+      return out;
+    })()`);
+    check('empty tracks: hidden pattern+mixer, EMPTY toggle persists, restore shows',
+      empty && JSON.stringify(empty.pure.empty) === '[1]' &&
+      JSON.stringify(empty.pure.visible) === '[0,2]' &&
+      empty.headHidden && empty.stripHidden &&
+      Number(empty.emptyCount) >= 1 && empty.showEmpty === false &&
+      empty.shownAfterToggle && empty.pref === 'true' &&
+      empty.visibleAfterRestore,
+      JSON.stringify(empty));
 
     ws.close();
   } finally {

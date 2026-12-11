@@ -1465,6 +1465,32 @@ setTimeout(() => {
     styleCss.includes('.player-share-btn.copied') &&
     read('js/player.js').includes("toast('link copied')"));
 
+  check('mixer scroll option: SIDE/WRAP toggle, persisted, footer-constrained wrap',
+    indexHtml.includes('id="btn-mixer-scroll-horizontal"') &&
+    indexHtml.includes('id="btn-mixer-scroll-vertical"') &&
+    indexHtml.includes('player-mixer-head') &&
+    read('js/player.js').includes('trackistPlayerMixerScroll') &&
+    read('js/player.js').includes('setMixerScroll') &&
+    styleCss.includes('[data-player-mixer-scroll="vertical"]') &&
+    styleCss.includes('overflow-y: auto') &&
+    styleCss.includes('min(32vh, 224px)') &&
+    styleCss.includes('.player-mixer-scroll-btn') &&
+    styleCss.includes('min-height: 44px'));
+  check('empty tracks: per-pattern hide, EMPTY toggle persisted, mixer follows',
+    indexHtml.includes('id="btn-player-show-empty"') &&
+    read('js/player.js').includes('export function computeEmptyTracks') &&
+    read('js/player.js').includes('trackistPlayerShowEmpty') &&
+    read('js/player.js').includes('visibleTrackIndices') &&
+    read('js/player.js').includes('MutationObserver') &&
+    read('js/app.js').includes('dataset.trackIndex') &&
+    styleCss.includes('[data-player-show-empty="false"]') &&
+    styleCss.includes('.player-chan.player-track-empty'));
+  check('player boot: no-song cold boot opens drawer on DEMO, song link does not',
+    read('js/player.js').includes('export function bootOpensDemoDrawer') &&
+    read('js/player.js').includes('openDemoDrawerOnBoot') &&
+    read('js/player.js').includes("a.vfsFilterFmt = 'DEMO'") &&
+    read('js/player.js').includes('coldBootNoSong'));
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }, 600);

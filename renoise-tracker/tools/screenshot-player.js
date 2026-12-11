@@ -142,6 +142,20 @@ async function main() {
     await evalJs(`document.getElementById('btn-play').click()`);
     await sleep(1000);
     await shot('mobile-player-32ch.png');
+    // mixer scroll option + empty tracks (oz, Dec 11)
+    console.log('mobile 32ch empty/mixer', await evalJs(`JSON.stringify({
+      empty: document.documentElement.dataset.playerEmptyTracks,
+      visible: document.documentElement.dataset.playerVisibleTracks,
+      strips: document.querySelectorAll('.player-chan').length,
+      stripsShown: [...document.querySelectorAll('.player-chan')]
+        .filter(c => getComputedStyle(c).display !== 'none').length })`));
+    await evalJs(`document.getElementById('btn-mixer-scroll-vertical').click()`);
+    await sleep(700);
+    await shot('mobile-player-32ch-mixer-wrap.png');
+    await evalJs(`document.getElementById('btn-mixer-scroll-horizontal').click();
+      localStorage.removeItem('trackistPlayerMixerScroll')`);
+    await sleep(500);
+    await shot('mobile-player-32ch-mixer-side.png');
     // regression state (oz phone, Dec 11): legacy saved
     // all-fields on the default song, mobile — tracks must
     // spread, not one track per screen
@@ -156,6 +170,16 @@ async function main() {
       widths: [...document.querySelectorAll('.track-header[data-track-type="SequencerTrack"]')]
         .map((h) => Math.round(h.getBoundingClientRect().width)) })`));
     await shot('mobile-player-saved-all-fields.png');
+    // cold-boot player landing: no song id -> drawer on DEMO
+    await evalJs(`localStorage.removeItem('trackistPlayerShowEmpty');
+      location.href = '/player'`);
+    await sleep(7000);
+    console.log('mobile boot drawer', await evalJs(`JSON.stringify({
+      open: document.getElementById('side-menu').classList.contains('open'),
+      demo: document.querySelector('.vfs-pill[data-fmt="DEMO"]')
+        .classList.contains('active'),
+      nodes: document.querySelectorAll('.vfs-demo-node').length })`));
+    await shot('mobile-player-boot-drawer-demo.png');
     await evalJs(`location.href = '/player/xm-138'`);
     await sleep(7000);
     await evalJs(`document.getElementById('btn-menu').click();`);
