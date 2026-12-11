@@ -23,7 +23,21 @@
   --highlight-beat: rgba(255, 255, 255, 0.04);
   --highlight-bar: rgba(255, 255, 255, 0.09);
   --highlight-play: rgba(255, 170, 0, 0.25);
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --accent-pink: #ff5e8a;
+  --fx2-color: var(--fx2-color);
+  --on-accent: #000000;
+  --on-cursor: #000000;
+  /* --mono/--sans come from fonts.css per [data-font]; --font-mono
+     follows the picked font. themes.css (loaded after this file)
+     overrides every color token above per theme+palette. */
+  --font-mono: var(--mono, ui-monospace, "SF Mono", "Cascadia Code", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, "Liberation Mono", monospace);
+  /* aliases for the VFS tree styles, which predate the token names */
+  --bg-main: var(--bg-dark);
+  --bg-secondary: var(--bg-panel);
+  --bg-panel-header: var(--bg-panel-dark);
+  --text-muted: var(--text-dim);
+  --text-normal: var(--text-main);
+  --accent-orange: var(--accent-amber);
 }
 
 * {
@@ -132,7 +146,7 @@ button.loop-range {
   align-items: center;
   gap: 5px;
   padding: 4px 8px;
-  background: #141416;
+  background: var(--bg-panel-dark);
   border-bottom: 1px solid var(--border-color);
   font-size: 10px;
   color: var(--text-dim);
@@ -140,7 +154,7 @@ button.loop-range {
 
 .matrix-loop-bar input {
   width: 32px;
-  background: #09090b;
+  background: var(--bg-panel-dark);
   border: 1px solid var(--border-color);
   color: var(--accent-cyan);
   font-family: var(--font-mono);
@@ -158,7 +172,7 @@ button.loop-range {
 .numeric-box {
   display: flex;
   align-items: center;
-  background: #0c0c0e;
+  background: var(--bg-panel-dark);
   border: 1px solid var(--border-color);
   padding: 2px 6px;
   border-radius: 3px;
@@ -194,7 +208,7 @@ button.loop-range {
 .checkbox-box {
   display: flex;
   align-items: center;
-  background: #0c0c0e;
+  background: var(--bg-panel-dark);
   border: 1px solid var(--border-color);
   padding: 3px 8px;
   border-radius: 3px;
@@ -318,7 +332,7 @@ button.loop-range {
 }
 
 .waveform-box {
-  background: #09090b;
+  background: var(--bg-panel-dark);
   border: 1px solid var(--border-color);
   border-radius: 3px;
   padding: 4px;
@@ -362,7 +376,7 @@ button.loop-range {
 }
 
 .param-row input[type="number"] {
-  background: #0c0c0e;
+  background: var(--bg-panel-dark);
   border: 1px solid var(--border-color);
   color: var(--text-bright);
   font-family: var(--font-mono);
@@ -549,7 +563,7 @@ button.loop-range {
 .track-subheaders .lbl-pan  { color: var(--pan-color);  width: 16px; }
 .track-subheaders .lbl-del  { color: var(--text-dim);   width: 16px; }
 .track-subheaders .lbl-fx-num { color: var(--fx-color); width: 16px; }
-.track-subheaders .lbl-fx-val { color: #ff8888; width: 16px; }
+.track-subheaders .lbl-fx-val { color: var(--fx2-color); width: 16px; }
 
 .btn-mini {
   padding: 1px 4px;
@@ -640,7 +654,7 @@ button.loop-range {
 }
 
 .cell-token.fx-num, .cell-token.fxNum { color: var(--fx-color); width: 16px; }
-.cell-token.fx-val, .cell-token.fxVal { color: #ff8888; width: 16px; }
+.cell-token.fx-val, .cell-token.fxVal { color: var(--fx2-color); width: 16px; }
 
 /* 4-digit extended effect value mode (Renoise style) */
 .fx-4digits .cell-token.fx-val,
@@ -700,9 +714,9 @@ footer {
 
 /* Synth Lab Open Button in Sidebar */
 .synth-lab-open-btn {
-  background: #202b38;
-  color: #60c5ff;
-  border: 1px solid #336688;
+  background: var(--bg-surface);
+  color: var(--accent-cyan);
+  border: 1px solid var(--accent-cyan);
   font-weight: bold;
   letter-spacing: 0.5px;
   padding: 8px 6px;
@@ -977,13 +991,14 @@ footer {
 }
 
 .btn-action.primary {
-  background: #995500;
-  color: #ffffff;
+  background: var(--accent-amber);
+  color: var(--on-accent);
   border-color: var(--accent-amber);
 }
 
 .btn-action.primary:hover {
-  background: #cc7700;
+  background: var(--accent-amber);
+  filter: brightness(1.2);
 }
 
 /* Subtab & SFXR Preset Bar */
@@ -996,7 +1011,7 @@ footer {
 }
 
 .subtab-btn {
-  background: #141416;
+  background: var(--bg-panel-dark);
   border: 1px solid var(--border-color);
   color: var(--text-dim);
   font-family: var(--font-mono);
@@ -1361,4 +1376,285 @@ footer {
 
 .vfs-actions-row .btn-mini {
   flex: 1;
+}
+
+/* ============================================================
+   THEMES — reskins. a theme is a visual language (chrome,
+   borders, spacing, textures, pattern-grid treatment), not a
+   recolor: colors come from themes.css tokens, these rules are
+   the shape on top of them. preferred fonts are mapped in
+   js/themes.js (THEME_FONTS).
+   ============================================================ */
+
+/* shared: every theme keeps the same tokens, these are shapes */
+[data-theme] button, [data-theme] input, [data-theme] select { font-family: var(--font-mono); }
+
+/* --- renoise (default): the current look, unchanged --- */
+
+/* --- fasttracker ii: DOS, chunky, square, blue/grey --- */
+[data-theme="fasttracker2"] * { border-radius: 0 !important; }
+[data-theme="fasttracker2"] header { border-bottom: 3px double var(--accent-amber); }
+[data-theme="fasttracker2"] .sidebar-tab, [data-theme="fasttracker2"] .logo-badge { text-transform: uppercase; letter-spacing: 2px; }
+[data-theme="fasttracker2"] .pattern-row { height: 22px; }
+[data-theme="fasttracker2"] .track-header { border-bottom: 2px solid var(--border-color); }
+[data-theme="fasttracker2"] button.active { outline: 2px solid var(--text-bright); outline-offset: -2px; }
+
+/* --- impulse tracker: DOS with bevelled chrome --- */
+[data-theme="impulse"] * { border-radius: 0 !important; }
+[data-theme="impulse"] button, [data-theme="impulse"] .numeric-box, [data-theme="impulse"] .checkbox-box {
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.22), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
+}
+[data-theme="impulse"] .sidebar { border-right-width: 3px; }
+[data-theme="impulse"] .sidebar-tab.active { box-shadow: inset 0 -3px 0 var(--accent-amber); }
+[data-theme="impulse"] .pattern-row { height: 21px; }
+
+/* --- protracker: amiga, blue/red, 4-channel vibe --- */
+[data-theme="protracker"] * { border-radius: 0 !important; }
+[data-theme="protracker"] header { background: var(--bg-panel); border-bottom: 2px solid var(--accent-red); }
+[data-theme="protracker"] .sidebar-tab.active { color: var(--accent-red); box-shadow: inset 0 -2px 0 var(--accent-red); }
+[data-theme="protracker"] button.active { background: var(--accent-red); border-color: var(--accent-red); }
+[data-theme="protracker"] .logo-badge { background: var(--accent-red); }
+[data-theme="protracker"] .track-header { border-right: 2px solid var(--border-color); }
+[data-theme="protracker"] .pattern-row.bar-line .line-number-cell { color: var(--accent-red); }
+
+/* --- milky tracker / openmpt: modern classic, soft + rounded --- */
+[data-theme="milky"] button, [data-theme="milky"] input, [data-theme="milky"] select,
+[data-theme="milky"] .numeric-box, [data-theme="milky"] .matrix-row, [data-theme="milky"] .inst-item { border-radius: 6px; }
+[data-theme="milky"] .sidebar, [data-theme="milky"] .pattern-view-container { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
+[data-theme="milky"] .pattern-row { height: 22px; }
+[data-theme="milky"] .sidebar-tab.active { box-shadow: inset 0 -2px 0 var(--accent-cyan); color: var(--accent-cyan); }
+
+/* --- lsdj: game boy, pixel chunk, uppercase, hard edges --- */
+[data-theme="lsdj"] * { border-radius: 0 !important; box-shadow: none !important; }
+[data-theme="lsdj"] body, [data-theme="lsdj"] button, [data-theme="lsdj"] .sidebar-tab { text-transform: uppercase; letter-spacing: 1px; }
+[data-theme="lsdj"] header, [data-theme="lsdj"] .sidebar, [data-theme="lsdj"] .track-headers-container { border-width: 3px; }
+[data-theme="lsdj"] .pattern-row { height: 24px; font-weight: bold; }
+[data-theme="lsdj"] .logo-badge { border: 2px solid var(--text-main); }
+
+/* --- famitracker: NES, dark, red accent, square --- */
+[data-theme="famitracker"] * { border-radius: 0 !important; }
+[data-theme="famitracker"] header { border-bottom: 3px solid var(--accent-red); }
+[data-theme="famitracker"] .sidebar-tab.active, [data-theme="famitracker"] .logo-badge { background: var(--accent-red); color: var(--on-accent); }
+[data-theme="famitracker"] .sidebar-tab.active { color: var(--on-accent); }
+[data-theme="famitracker"] button.active { background: var(--accent-red); border-color: var(--accent-red); }
+[data-theme="famitracker"] .pattern-row.bar-line { border-top: 1px solid var(--accent-red); }
+
+/* --- deflemask: chiptune console, clean panels, cyan --- */
+[data-theme="deflemask"] button, [data-theme="deflemask"] .numeric-box,
+[data-theme="deflemask"] .matrix-row, [data-theme="deflemask"] .inst-item { border-radius: 4px; }
+[data-theme="deflemask"] .sidebar-tab.active { color: var(--accent-cyan); box-shadow: inset 0 -2px 0 var(--accent-cyan); }
+[data-theme="deflemask"] .logo-badge { background: var(--accent-cyan); }
+[data-theme="deflemask"] .pos-indicator { color: var(--accent-cyan); border-color: var(--accent-cyan); }
+[data-theme="deflemask"] .track-header { background: var(--bg-panel-dark); }
+
+/* --- sunvox: modular, patchbay dots + dashed module borders --- */
+[data-theme="sunvox"] .sidebar-content, [data-theme="sunvox"] .pattern-view-container {
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+[data-theme="sunvox"] .control-card, [data-theme="sunvox"] .sampler-controls-grid,
+[data-theme="sunvox"] .matrix-row, [data-theme="sunvox"] .inst-item { border-style: dashed; }
+[data-theme="sunvox"] * { border-radius: 2px; }
+[data-theme="sunvox"] .sidebar-tab.active { color: var(--accent-pink); box-shadow: inset 0 -2px 0 var(--accent-pink); }
+[data-theme="sunvox"] .logo-badge { background: var(--accent-pink); }
+
+/* --- nanoloop: minimal monochrome, tiny labels, no decoration --- */
+[data-theme="nanoloop"] * { border-radius: 0 !important; box-shadow: none !important; }
+[data-theme="nanoloop"] header, [data-theme="nanoloop"] footer { padding: 4px 8px; }
+[data-theme="nanoloop"] button, [data-theme="nanoloop"] .sidebar-tab { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+[data-theme="nanoloop"] .song-title-box { font-size: 11px; font-weight: normal; }
+[data-theme="nanoloop"] .pattern-row { height: 20px; }
+[data-theme="nanoloop"] .logo-badge { background: var(--text-main); color: var(--bg-dark); }
+
+/* --- hub: the site language — halftone dots + hard shadows --- */
+[data-theme="hub"] body {
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1.4px);
+  background-size: 9px 9px;
+}
+[data-theme="hub"] * { border-radius: 0 !important; }
+[data-theme="hub"] header, [data-theme="hub"] .sidebar, [data-theme="hub"] .pattern-view-container,
+[data-theme="hub"] footer { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65); }
+[data-theme="hub"] .sidebar-tab.active { color: var(--accent-amber); box-shadow: inset 0 -3px 0 var(--accent-amber); }
+[data-theme="hub"] button.active { background: var(--accent-amber); color: #000; }
+[data-theme="hub"] .logo-badge { background: var(--accent-amber); color: #000; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65); }
+[data-theme="hub"] .pos-indicator { color: var(--accent-green); border-color: var(--accent-green); }
+
+/* ============================================================
+   APPEARANCE SETTINGS PANEL (theme / palette / font)
+   ============================================================ */
+.theme-panel {
+  position: fixed;
+  top: 54px;
+  right: 12px;
+  z-index: 900;
+  background: var(--bg-panel);
+  border: 2px solid var(--border-color);
+  border-radius: 4px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 260px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+.theme-panel h3 { font-size: 11px; letter-spacing: 1px; color: var(--text-dim); }
+.theme-row { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+.theme-row label { color: var(--text-dim); font-size: 10px; letter-spacing: 1px; }
+.theme-row select {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px;
+  border-radius: 3px;
+  min-height: 36px;
+}
+
+/* ============================================================
+   NANOLOOP VIEW — 4x4 step grid for one track + one pattern.
+   faithful to the original: channel upper left, parameter upper
+   right, playing step marked darker, everything minimal.
+   ============================================================ */
+.nano-panel { gap: 10px; }
+.nano-corner {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--border-color);
+}
+.nano-corner .nano-chan { color: var(--text-bright); font-weight: bold; }
+.nano-corner .nano-param { color: var(--accent-amber); }
+.nano-pickers { display: flex; flex-direction: column; gap: 6px; }
+.nano-pickers label { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+.nano-pickers select {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px;
+  min-height: 44px;
+  border-radius: 3px;
+  width: 100%;
+}
+.nano-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 4px 0;
+}
+.nano-step {
+  aspect-ratio: 1;
+  min-height: 56px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 3px;
+  padding: 0;
+  touch-action: manipulation;
+}
+.nano-step .nano-note { font-size: 13px; color: var(--note-color); }
+.nano-step .nano-vol { font-size: 9px; color: var(--vol-color); }
+.nano-step.filled { background: var(--bg-selected); border-color: var(--accent-amber); }
+.nano-step.selected { outline: 2px solid var(--accent-cyan); outline-offset: -2px; }
+.nano-step.playing { filter: brightness(0.6); }
+.nano-step:disabled { opacity: 0.35; cursor: default; }
+.nano-edit { display: flex; flex-direction: column; gap: 6px; }
+.nano-edit-row { display: flex; align-items: center; gap: 6px; }
+.nano-edit-row .nano-val {
+  flex: 1; text-align: center; font-size: 13px; font-weight: bold;
+  color: var(--text-bright); background: var(--bg-surface);
+  border: 1px solid var(--border-color); border-radius: 3px; padding: 8px 4px;
+}
+.nano-edit-row button { flex: 0 0 44px; min-height: 44px; justify-content: center; font-size: 16px; }
+.nano-hint { font-size: 10px; line-height: 1.5; color: var(--text-dim); }
+.nano-hint b { color: var(--text-main); }
+
+/* ============================================================
+   MOBILE LAYOUT — phone width. the old layout forced the desktop
+   two-pane workspace side-by-side into 390px: header title wrapped
+   to 4 lines over a dead black gap, transport cut off at the right
+   edge, matrix + pattern both clipped, keyboard hints in the footer.
+   mobile is one panel at a time, stacked, with 44px touch targets.
+   ============================================================ */
+@media (max-width: 700px) {
+  body { font-size: 13px; overflow: hidden; }
+
+  /* header: title on one truncated line, transport on its own row */
+  header { flex-wrap: wrap; gap: 8px; padding: 8px; }
+  .logo-section { flex: 1 1 auto; min-width: 0; }
+  .song-title-box {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    min-width: 0; flex: 1 1 auto; font-size: 13px;
+  }
+  .transport-section {
+    order: 3; flex: 1 1 100%; overflow-x: auto; flex-wrap: nowrap;
+    padding-bottom: 2px; -webkit-overflow-scrolling: touch;
+  }
+  .transport-section button { flex: 0 0 auto; min-height: 44px; padding: 10px 14px; font-size: 12px; }
+  .transport-section .numeric-box { flex: 0 0 auto; }
+  .transport-section .numeric-box input { width: 52px; font-size: 14px; }
+  .file-section {
+    order: 4; flex: 1 1 100%; display: flex; overflow-x: auto; gap: 6px;
+    padding-bottom: 2px; -webkit-overflow-scrolling: touch;
+  }
+  .file-section button { flex: 0 0 auto; min-height: 44px; padding: 10px 14px; }
+  .pos-indicator { flex: 0 0 auto; }
+
+  /* workspace: stacked, one panel at a time */
+  .main-workspace { flex-direction: column; overflow: hidden; }
+  .sidebar {
+    width: auto; flex: 0 0 auto; max-height: 42vh;
+    border-right: none; border-bottom: 2px solid var(--border-color);
+  }
+  .sidebar-tab-bar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .sidebar-tab { flex: 0 0 auto; min-width: 72px; min-height: 44px; padding: 12px 10px; font-size: 11px; }
+  .sidebar-content { padding: 8px; }
+  .pattern-view-container { flex: 1 1 auto; min-height: 0; }
+  .track-headers-container { padding-left: 40px; overflow-x: auto; }
+  .pattern-grid-scroll { -webkit-overflow-scrolling: touch; }
+
+  /* pattern rows: tall enough to tap accurately (beats the per-theme
+     row heights above — same specificity, later in the file wins) */
+  [data-theme] .pattern-row, .pattern-row { height: 30px; font-size: 13px; }
+  .line-number-cell { width: 40px; padding-right: 8px; font-size: 11px; }
+  .cell-token.note { width: 30px; }
+  .track-cell { padding: 0 6px; }
+
+  /* touch targets everywhere else */
+  button { min-height: 44px; }
+  .btn-mini { min-height: 36px; padding: 6px 10px; font-size: 11px; }
+  .matrix-row, .inst-item { min-height: 44px; padding: 8px; }
+  .vfs-item-row { min-height: 44px; }
+
+  /* footer: touch status, not keyboard hints */
+  footer { flex-wrap: wrap; gap: 6px; padding: 8px; }
+  .status-right span:first-child { display: none; } /* desktop key hints */
+  .status-left, .status-right { gap: 8px; }
+  .edit-mode-badge { padding: 6px 10px; font-size: 12px; }
+
+  /* settings panel goes full width */
+  .theme-panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; border-radius: 0; border-left: none; border-right: none; }
+
+  /* modals + synth lab stack on phone */
+  .synth-lab-dialog, .save-dialog { width: 100vw; max-width: 100vw; max-height: 94vh; }
+  .engine-grid { grid-template-columns: 1fr; }
+  .synth-engine-nav { overflow-x: auto; }
+  .engine-tab { flex: 0 0 auto; min-width: 110px; min-height: 44px; }
+  .synth-lab-footer { flex-wrap: wrap; }
+  .nano-step { min-height: 64px; }
 }
