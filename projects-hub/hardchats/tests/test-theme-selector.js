@@ -67,6 +67,14 @@ check('settings panel phone-usable width + internal scroll',
 check('app.js theme machinery removed',
   !appJs.includes('hardchatsFont') && !appJs.includes('applyTheme') &&
   !appJs.includes('fontSelect'));
+// regression (dec 11 browser check): selector re-renders on theme-card
+// click, detaching the target before the document click handler runs;
+// contains(e.target) then closed the panel on every preview. the
+// outside-click test must use composedPath.
+check('settings outside-click uses composedPath (panel survives preview re-render)',
+  appJs.includes('e.composedPath()') &&
+  appJs.includes('path.includes(settingsPanel)') &&
+  !appJs.includes('settingsPanel.contains(e.target)'));
 check('appearance.js: shim + mount config',
   appearanceJs.includes('function adoptLegacy()') &&
   appearanceJs.includes("host: 'hardchats'") &&

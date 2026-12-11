@@ -1269,7 +1269,13 @@ logoutBtn.addEventListener('click', async () => {
 // settings panel (⚙ in the header): holds the shared theme selector
 // (mounted by appearance.js). toggles open/closed, closes on a click
 // elsewhere or escape. clicks inside the panel (selector preview /
-// apply / cancel) don't close it — the contains() check below.
+// apply / cancel) don't close it. the inside test uses composedPath,
+// not contains(e.target): the selector re-renders on a theme-card
+// click, detaching the clicked node before the event bubbles here,
+// so contains() reads it as an outside click and the panel slammed
+// shut on every preview (caught in the dec 11 browser check).
+// composedPath is the path the event actually travelled, detached
+// nodes included.
 const settingsBtn = document.getElementById('settingsBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 if (settingsBtn && settingsPanel) {
@@ -1278,7 +1284,8 @@ if (settingsBtn && settingsPanel) {
     settingsPanel.hidden = !settingsPanel.hidden;
   });
   document.addEventListener('click', (e) => {
-    if (!settingsPanel.hidden && !settingsPanel.contains(e.target) && e.target !== settingsBtn) settingsPanel.hidden = true;
+    const path = e.composedPath ? e.composedPath() : [e.target];
+    if (!settingsPanel.hidden && !path.includes(settingsPanel) && e.target !== settingsBtn) settingsPanel.hidden = true;
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !settingsPanel.hidden) settingsPanel.hidden = true;
