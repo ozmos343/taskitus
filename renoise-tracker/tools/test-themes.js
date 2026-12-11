@@ -1498,10 +1498,16 @@ setTimeout(() => {
     read('js/app.js').includes("dataset.colKind = 'fx'") &&
     styleCss.includes('.note-col.player-col-empty') &&
     styleCss.includes('.col-labels.player-col-empty'));
-  check('per-track fields: content gating, XY default + toggle, budget by shown fields',
+  check('per-track fields: content gating, XY default + sidebar toggle, budget by shown fields',
     indexHtml.includes('id="btn-player-fx-digits"') &&
+    // XY/XXYY is a drawer sidebar toggle (oz, Dec 11): inside
+    // the PLAYER menu section, not in the fields row
+    indexHtml.indexOf('btn-player-fx-digits') >
+      indexHtml.indexOf('id="menu-mode-section"') &&
     indexHtml.indexOf('btn-player-fx-digits') <
-      indexHtml.indexOf('player-liner-notes') &&
+      indexHtml.indexOf('menu-settings-section') &&
+    indexHtml.indexOf('btn-player-fx-digits') <
+      indexHtml.indexOf('player-field-toggles') &&
     read('js/player.js').includes('export function computeTrackFields') &&
     read('js/player.js').includes('export function computeFieldFit') &&
     read('js/player.js').includes('trackistPlayerFxDigits') &&

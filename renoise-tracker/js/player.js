@@ -664,7 +664,9 @@ function moveNodes(toPlayer) {
 // the track uses it, unless EMPTY shows everything.
 // player FX value digits (oz, Dec 11): player defaults to
 // XY (2-digit, classic) rather than XXYY (4-digit, Renoise),
-// toggleable in the fields row, persisted as a PLAYER pref
+// toggleable in the drawer sidebar PLAYER section (oz, Dec
+// 11: a sidebar toggle, not fields-row), persisted as a
+// PLAYER pref
 // independent of the editor FX digits setting (nano/field
 // sheet readouts keep following the editor setting). same
 // display rule as the editor: XY shows the low byte (last

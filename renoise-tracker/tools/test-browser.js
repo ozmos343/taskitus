@@ -1740,6 +1740,12 @@ async function main() {
       out.digits = P.getPlayerFxDigits();
       out.btnLabel = document.getElementById(
         'btn-player-fx-digits').textContent;
+      // XY/XXYY lives in the drawer sidebar PLAYER section,
+      // not the fields row (oz, Dec 11)
+      out.fxBtnInDrawer = !!document.getElementById(
+        'btn-player-fx-digits').closest('#menu-mode-section') &&
+        !document.getElementById('btn-player-fx-digits')
+          .closest('.player-field-toggles');
       out.dataset = document.documentElement.dataset.playerFxDigits;
       out.editorDigits = window.trackerApp.fxDigitsMode;
       const visFxTokens = () => [...document.querySelectorAll(
@@ -1812,6 +1818,7 @@ async function main() {
       trackFields.fitOneFx.fx && !trackFields.fitAllFx.fx &&
       !trackFields.fitXxyy.fx &&
       trackFields.digits === 2 && trackFields.btnLabel === 'XY' &&
+      trackFields.fxBtnInDrawer &&
       trackFields.dataset === '2' && trackFields.editorDigits === 4 &&
       JSON.stringify(trackFields.fxTokenLens) === '[2]' &&
       trackFields.fxGateConsistent && trackFields.someFxShown &&

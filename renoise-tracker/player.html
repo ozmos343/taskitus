@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist Player">
-  <link rel="stylesheet" href="./style.css?v=player-trackfields-1">
-  <link rel="stylesheet" href="./fonts.css?v=player-trackfields-1">
-  <link rel="stylesheet" href="./themes.css?v=player-trackfields-1">
+  <link rel="stylesheet" href="./style.css?v=player-trackfields-2">
+  <link rel="stylesheet" href="./fonts.css?v=player-trackfields-2">
+  <link rel="stylesheet" href="./themes.css?v=player-trackfields-2">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -102,6 +102,13 @@
       <section class="menu-section" id="menu-mode-section" hidden>
         <h3>PLAYER</h3>
         <div id="menu-mode-slot"></div>
+        <!-- player FX digits (oz, Dec 11): XY 2-digit default,
+             XXYY toggle; a sidebar toggle, not fields-row.
+             player pref, editor FX digits setting independent -->
+        <div class="menu-player-fx-digits">
+          <span>FX VALUES</span>
+          <button type="button" class="player-fx-digits-btn" id="btn-player-fx-digits" aria-pressed="false" title="Player FX values: XY (2-digit) — tap for XXYY (4-digit)">XY</button>
+        </div>
       </section>
       <section class="menu-section menu-settings-section">
         <h3>SONG / EDIT</h3>
@@ -265,10 +272,6 @@
           <button type="button" class="player-field-btn" data-field="fx" aria-pressed="true" title="Show effect columns">FX</button>
           <button type="button" class="player-field-btn" data-field="pan" aria-pressed="true" title="Show panning column">PAN</button>
           <button type="button" class="player-field-btn" data-field="del" aria-pressed="true" title="Show delay column">DEL</button>
-          <!-- player FX digits (oz, Dec 11): XY 2-digit
-               default, XXYY toggle; player pref, editor
-               FX digits setting independent -->
-          <button type="button" class="player-fx-digits-btn" id="btn-player-fx-digits" aria-pressed="false" title="Player FX values: XY (2-digit) — tap for XXYY (4-digit)">XY</button>
           <button type="button" class="player-empty-btn" id="btn-player-show-empty" aria-pressed="false" title="Show empty tracks and empty columns in this pattern">EMPTY</button>
           <!-- one mixer toggle (oz, Dec 11): cycles SIDE/WRAP,
                label shows current mode; lives in the fields row
@@ -1289,13 +1292,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-trackfields-1"></script>
-  <script type="module" src="./js/themes.js?v=player-trackfields-1"></script>
-  <script type="module" src="./js/nano.js?v=player-trackfields-1"></script>
-  <script type="module" src="./js/chrome.js?v=player-trackfields-1"></script>
-  <script type="module" src="./js/piano.js?v=player-trackfields-1"></script>
-  <script type="module" src="./js/fields.js?v=player-trackfields-1"></script>
-  <script type="module" src="./js/player.js?v=player-trackfields-1"></script>
-  <script src="./js/hub-bg.js?v=player-trackfields-1"></script>
+  <script type="module" src="./js/app.js?v=player-trackfields-2"></script>
+  <script type="module" src="./js/themes.js?v=player-trackfields-2"></script>
+  <script type="module" src="./js/nano.js?v=player-trackfields-2"></script>
+  <script type="module" src="./js/chrome.js?v=player-trackfields-2"></script>
+  <script type="module" src="./js/piano.js?v=player-trackfields-2"></script>
+  <script type="module" src="./js/fields.js?v=player-trackfields-2"></script>
+  <script type="module" src="./js/player.js?v=player-trackfields-2"></script>
+  <script src="./js/hub-bg.js?v=player-trackfields-2"></script>
 </body>
 </html>

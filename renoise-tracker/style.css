@@ -4530,9 +4530,17 @@ html[data-mode="player"] .track-cell.player-hide-fx .effect-col,
 html[data-mode="player"] .track-header.player-hide-fx .fx-labels {
   display: none !important;
 }
+/* XY/XXYY is a drawer sidebar toggle (oz, Dec 11), in the
+   PLAYER section with filename + tracker link */
+.menu-player-fx-digits {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+}
+.menu-player-fx-digits > span {
+  font-size: 11px; letter-spacing: 0.08em; opacity: 0.75;
+}
 .player-fx-digits-btn {
-  min-height: 36px; min-width: 40px; padding: 4px 7px;
-  font-size: 10px; font-weight: bold; justify-content: center;
+  min-height: 44px; min-width: 64px; padding: 4px 10px;
+  font-size: 11px; font-weight: bold; justify-content: center;
   opacity: 0.55;
 }
 .player-fx-digits-btn.active {
@@ -4548,16 +4556,10 @@ html[data-mode="player"][data-player-fx-digits="4"]
 html[data-mode="player"][data-player-fx-digits="4"]
   .track-subheaders .lbl-fx-val { width: 24px; }
 @media (max-width: 700px) {
-  .player-fx-digits-btn {
-    min-height: 36px; min-width: 34px; padding: 4px 5px;
-    font-size: 9px; letter-spacing: 0;
-  }
-}
-@media (max-width: 700px) {
-  /* nine controls in the fields row now (XY added): shrink
-     so SIDE is not pushed off the scrolling row */
+  /* eight controls in the fields row (XY/XXYY moved to the
+     drawer sidebar): shrink so SIDE is not pushed off the
+     scrolling row */
   .player-field-btn, .player-field-auto-btn, .player-empty-btn,
-  .player-fx-digits-btn,
   .player-field-toggles .player-mixer-scroll-btn {
     min-width: 30px; padding: 4px 3px;
   }
