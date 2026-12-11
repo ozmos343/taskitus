@@ -141,17 +141,23 @@ check('piano: sheet hidden CSS + touch keys, piano.js loaded after chrome.js',
 check('nano drag: instrument mode + inst controls in markup',
   indexHtml.includes('value="instrument"') &&
   ['nano-inst-down', 'nano-inst-up', 'nano-inst-val'].every((id) => indexHtml.includes(id)));
-check('nano modes: pan/delay/effect options + controls in markup',
-  ['value="pan"', 'value="delay"', 'value="effect"', 'nano-pan-down', 'nano-pan-up',
-   'nano-pan-val', 'nano-delay-down', 'nano-delay-up', 'nano-delay-val',
-   'nano-effect', 'nano-fx-down', 'nano-fx-up', 'nano-fx-val']
-    .every((id) => indexHtml.includes(id)));
-check('cache: css/js version bumped from 93812d9 and consistent',
+check('nano modes: pan/delay/effect/effect-value options + controls, no effect picker',
+  ['value="pan"', 'value="delay"', 'value="effect"', 'value="effect-value"',
+   'nano-pan-down', 'nano-pan-up', 'nano-pan-val', 'nano-delay-down',
+   'nano-delay-up', 'nano-delay-val', 'nano-fx-down', 'nano-fx-up',
+   'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
+    .every((id) => indexHtml.includes(id)) &&
+  !indexHtml.includes('id="nano-effect"'));
+check('cache: css/js version bumped from nano-effect-1 and consistent',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
     return versions.length >= 8 && new Set(versions).size === 1 &&
-      versions[0] !== '93812d9';
+      versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1';
   })());
+check('nano effect: readout wraps (no clipping), step fx label readable, help text short',
+  /\.nano-edit-row \.nano-fx-val \{[^}]*white-space: normal/.test(styleCss) &&
+  /\.nano-step \.nano-fx-label \{[^}]*font-size: 11px/.test(styleCss) &&
+  (indexHtml.match(/<div class="nano-hint">([\s\S]*?)<\/div>/) || ['', ''])[1].length < 450);
 check('nano drag: pointer handlers + threshold + touch-action none',
   nanoJs.includes('onStepPointerDown') && nanoJs.includes('DRAG_THRESHOLD_PX') &&
   /\.nano-step \{[^}]*touch-action: none/.test(styleCss));
@@ -699,65 +705,115 @@ setTimeout(() => {
   check('nano delay: + button edits selected step (10)',
     line18.noteColumns[0].delay === '10');
 
-  // ---- effect mode ----
+  // ---- effect mode: drag property, no picker ----
   setParam('effect');
-  const fxSel = doc.getElementById('nano-effect');
-  check('nano effect: picker lists named engine effects (04 vibrato, ED note delay, 0R retrigger, no 0B jump)',
-    fxSel.options.length === window.TrackistNano.effects.length &&
-    [...fxSel.options].some((o) => o.value === '04' && /vibrato/.test(o.textContent)) &&
-    [...fxSel.options].some((o) => o.value === 'ED' && /note delay/.test(o.textContent)) &&
-    [...fxSel.options].some((o) => o.value === '0R' && /retrigger/.test(o.textContent)) &&
-    ![...fxSel.options].some((o) => o.value === '0B'));
-  const setFx = (v) => {
-    fxSel.value = v;
-    fxSel.dispatchEvent(new window.Event('change', { bubbles: true }));
-  };
+  const fxList = window.TrackistNano.effects;
+  check('nano effect: no picker in DOM, 17 named engine effects (04 vibrato, ED note delay, 0R retrigger, no 0B jump)',
+    doc.getElementById('nano-effect') === null &&
+    fxList.length === 17 &&
+    fxList.some((e) => e.num === '04' && /vibrato/.test(e.name)) &&
+    fxList.some((e) => e.num === 'ED' && /note delay/.test(e.name)) &&
+    fxList.some((e) => e.num === '0R' && /retrigger/.test(e.name)) &&
+    !fxList.some((e) => e.num === '0B'));
   fakeSong.tracks[0].visibleEffectColumns = 0;
-  setFx('04'); // default value 44
-  check('nano effect: picker change loads default value, readout respects FX 4-digit',
-    doc.getElementById('nano-fx-val').textContent === '040044' &&
-    doc.getElementById('nano-param-label').textContent === 'EFFECT');
-  grid()[3].click(); // empty line 19
+  check('nano effect: label EFFECT, readout shows number + full name (04 vibrato)',
+    doc.getElementById('nano-param-label').textContent === 'EFFECT' &&
+    doc.getElementById('nano-fx-val').textContent === '04 vibrato');
+  grid()[3].click(); // empty line 19: tap places last-used 04/44
   const line19 = fakeSong.patterns[0].tracks[0].lines[19];
-  check('nano effect: tap places 04/44 on empty step, no note, effect column made visible',
+  check('nano effect: tap places last-used 04/44 on empty step, no note, effect column made visible',
     line19.effectColumns[0].number === '04' && line19.effectColumns[0].value === '44' &&
     (!line19.noteColumns[0] || line19.noteColumns[0].note === '---') &&
     fakeSong.tracks[0].visibleEffectColumns >= 1);
-  grid()[3].click(); // tap again: clear
-  check('nano effect: tap again on same effect clears it',
+  grid()[3].click(); // tap again: clear whatever effect is there
+  check('nano effect: tap again clears the effect',
     line19.effectColumns[0].number === '00' && line19.effectColumns[0].value === '00');
-  grid()[0].click(); // filled line 16
+  grid()[0].click(); // filled line 16, group 2 absolute line
+  const fx16 = () => fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0];
   check('nano effect: tap places effect on filled step, note untouched',
-    line16().note === note16Before &&
-    fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0].number === '04');
-  setFx('0A'); // different effect, default 04
-  grid()[0].click();
-  check('nano effect: tap with different effect selected replaces it, note untouched',
-    fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0].number === '0A' &&
-    fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0].value === '04' &&
-    line16().note === note16Before);
-  const midFx = dragStep(0, 50); // +50px = +0x14
-  check('nano effect: drag changes value 04 -> 18, shown on step, click suppressed',
-    fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0].value === '18' &&
-    midFx.includes('0A0018') && line16().note === note16Before);
-  dragStep(0, 1000);
-  check('nano effect: drag clamps value at FF',
-    fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0].value === 'FF');
-  dragStep(0, -1000);
-  check('nano effect: drag clamps value at 00, effect number kept',
-    fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0].value === '00' &&
-    fakeSong.patterns[0].tracks[0].lines[16].effectColumns[0].number === '0A');
-  // drag on an empty step places the selected effect, then adjusts
-  setFx('EC'); // note cut, default 03
-  dragStep(4, 50); // line 20, 03 + 0x14 = 17
+    line16().note === note16Before && fx16().number === '04' && fx16().value === '44');
+  const midFx = dragStep(0, 20); // +20px = next effect in list
+  check('nano effect: drag +20px cycles 04 -> 07 tremolo at default, shown on step, click suppressed',
+    fx16().number === '07' && fx16().value === '44' &&
+    midFx.includes('07 TRM') && line16().note === note16Before);
+  dragStep(0, 40); // +2 effects: 07 -> 08 -> 09, value resets to default
+  check('nano effect: drag +40px cycles two effects to 09, value resets to its default 40',
+    fx16().number === '09' && fx16().value === '40');
+  dragStep(0, -20); // back one: 08 set panning, default 80
+  check('nano effect: drag -20px cycles back to 08 at default 80',
+    fx16().number === '08' && fx16().value === '80' &&
+    doc.getElementById('nano-fx-val').textContent === '08 set panning');
+  doc.getElementById('nano-fx-up').click();
+  check('nano effect: + button cycles selected step to next effect (09/40)',
+    fx16().number === '09' && fx16().value === '40');
+  doc.getElementById('nano-fx-down').click();
+  check('nano effect: - button cycles selected step back (08/80)',
+    fx16().number === '08' && fx16().value === '80');
+  // wrap at both ends of the 17-effect list
+  fx16().number = '0R'; fx16().value = '03';
+  dragStep(0, 20);
+  check('nano effect: drag past last effect wraps to first (0R -> 00 arpeggio/37)',
+    fx16().number === '00' && fx16().value === '37');
+  dragStep(0, -20);
+  check('nano effect: drag before first effect wraps to last (00 -> 0R/03)',
+    fx16().number === '0R' && fx16().value === '03');
+  // dragging out and back within one gesture restores original value
+  fx16().number = '04'; fx16().value = '11';
+  const btnFx = grid()[0];
+  btnFx.dispatchEvent(pointer('pointerdown', 200));
+  btnFx.dispatchEvent(pointer('pointermove', 180)); // 07
+  btnFx.dispatchEvent(pointer('pointermove', 200)); // back to 04
+  btnFx.dispatchEvent(pointer('pointerup', 200));
+  btnFx.click();
+  check('nano effect: drag out and back in one gesture restores original value 11',
+    fx16().number === '04' && fx16().value === '11');
+  // empty-step drag: starts from last-used type (04), then cycles
+  dragStep(4, 20); // line 20: 04 + 1 = 07/44, no note
   const line20 = fakeSong.patterns[0].tracks[0].lines[20];
-  check('nano effect: drag on empty step places EC then adjusts to 17, no note',
-    line20.effectColumns[0].number === 'EC' && line20.effectColumns[0].value === '17' &&
+  check('nano effect: drag on empty step places last-used then cycles to 07/44, no note',
+    line20.effectColumns[0].number === '07' && line20.effectColumns[0].value === '44' &&
     (!line20.noteColumns[0] || line20.noteColumns[0].note === '---'));
-  // alias: a step holding E9 counts as retrigger for tap-to-clear
-  const line21 = fakeSong.patterns[0].tracks[0].getOrCreateLine(21);
+
+  // ---- effect value mode ----
+  fx16().number = '0R'; fx16().value = '03';
+  setParam('effect-value');
+  const midFxVal = dragStep(0, 50); // +50px = +0x14
+  check('nano fxvalue: label EFFECT VALUE, drag raises value 03 -> 17 on line 16, shown, note untouched',
+    doc.getElementById('nano-param-label').textContent === 'EFFECT VALUE' &&
+    fx16().value === '17' && midFxVal.includes('0R0017') &&
+    line16().note === note16Before);
+  dragStep(0, 1000);
+  check('nano fxvalue: drag clamps value at FF', fx16().value === 'FF');
+  dragStep(0, -1000);
+  check('nano fxvalue: drag clamps value at 00, effect number kept',
+    fx16().value === '00' && fx16().number === '0R');
+  grid()[0].click(); grid()[0].click(); // tap-tap must not clear
+  check('nano fxvalue: tap-tap selects only, effect and note survive',
+    fx16().number === '0R' && line16().note === note16Before);
+  grid()[5].click(); // line 21, no effect: tap places last-used
+  const line21 = fakeSong.patterns[0].tracks[0].lines[21];
+  check('nano fxvalue: tap on empty-effect step places last-used 0R/03, no note',
+    line21.effectColumns[0].number === '0R' && line21.effectColumns[0].value === '03' &&
+    (!line21.noteColumns[0] || line21.noteColumns[0].note === '---'));
+  grid()[5].click();
+  check('nano fxvalue: second tap does not clear the placed effect',
+    line21.effectColumns[0].number === '0R');
+  doc.getElementById('nano-fxvalue-up').click();
+  check('nano fxvalue: + button raises selected step value to 04, readout shows it',
+    line21.effectColumns[0].value === '04' &&
+    doc.getElementById('nano-fxvalue-val').textContent === '0R0004');
+  doc.getElementById('nano-fxvalue-down').click();
+  check('nano fxvalue: - button lowers selected step value back to 03',
+    line21.effectColumns[0].value === '03');
+  // empty-step value drag places last-used, then adjusts
+  dragStep(6, 50); // line 22: 0R/03 + 0x14 = 17
+  const line22 = fakeSong.patterns[0].tracks[0].lines[22];
+  check('nano fxvalue: drag on empty step places last-used 0R then adjusts to 17, no note',
+    line22.effectColumns[0].number === '0R' && line22.effectColumns[0].value === '17' &&
+    (!line22.noteColumns[0] || line22.noteColumns[0].note === '---'));
+  // alias effect: tap in EFFECT mode clears it like any effect
   line21.effectColumns[0] = new M.EffectColumn('E9', '03');
-  setFx('0R');
+  setParam('effect');
   grid()[5].click(); // line 21 in group 2
   check('nano effect: tap clears alias effect (E9 = 0R retrigger)',
     line21.effectColumns[0].number === '00' && line21.effectColumns[0].value === '00');

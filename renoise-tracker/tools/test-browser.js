@@ -364,21 +364,28 @@ async function main() {
       const midPan = drag(0, 50);
       const pan = line16().noteColumns[0].panning;
       setParam('effect');
-      const fxSel = document.getElementById('nano-effect');
-      const fxOptions = fxSel.options.length;
-      fxSel.value = '04';
-      fxSel.dispatchEvent(new Event('change', { bubbles: true }));
-      document.querySelectorAll('.nano-step')[1].click(); // line 17, empty
+      const fxPickerGone = document.getElementById('nano-effect') === null;
+      const fxReadout0 = document.getElementById('nano-fx-val').textContent;
+      document.querySelectorAll('.nano-step')[1].click(); // line 17, empty: tap places last-used
       const line17 = app.song.patterns[0].tracks[0].lines[17];
       const fxPlaced = line17 && line17.effectColumns[0] &&
         line17.effectColumns[0].number + '/' + line17.effectColumns[0].value;
       const fxNote = line17 && line17.noteColumns[0] ? line17.noteColumns[0].note : null;
-      document.querySelectorAll('.nano-step')[1].click(); // clear
+      const fxLabelEl = document.querySelector('.nano-fx-label');
+      const fxLabelFont = fxLabelEl ? parseFloat(getComputedStyle(fxLabelEl).fontSize) : 0;
+      const midFx = drag(1, 20); // +20px cycles 04 -> 07
+      const fxDragged = line17.effectColumns[0].number + '/' + line17.effectColumns[0].value;
+      const fxValEl = document.getElementById('nano-fx-val');
+      const fxReadoutClipped = fxValEl.scrollWidth > fxValEl.clientWidth + 1;
+      document.querySelectorAll('.nano-step')[1].click(); // tap clears
       const fxCleared = line17.effectColumns[0].number + '/' + line17.effectColumns[0].value;
+      setParam('effect-value');
+      const fxValueLabel = document.getElementById('nano-param-label').textContent;
       return { scoped, pan, midPan, noteBefore,
         noteAfter: line16().noteColumns[0].note,
-        fxOptions, fxPlaced, fxNote, fxCleared,
-        fxReadout: document.getElementById('nano-fx-val').textContent };
+        fxPickerGone, fxReadout0, fxPlaced, fxNote, midFx, fxDragged,
+        fxLabelFont, fxReadoutClipped, fxCleared, fxValueLabel,
+        fxReadout: fxValEl.textContent };
     })()`);
     check('nano scope: opening scopes to cursor track 2, group 3 lines 32-47',
       nanoModes && nanoModes.scoped.trackIdx === 1 && nanoModes.scoped.group === 2 &&
@@ -388,11 +395,16 @@ async function main() {
       nanoModes && nanoModes.pan === '68' && nanoModes.midPan.includes('P68') &&
       nanoModes.noteAfter === nanoModes.noteBefore,
       JSON.stringify(nanoModes));
-    check('nano effect: picker populated, tap places 04/44 on empty step, tap clears, no note',
-      nanoModes && nanoModes.fxOptions >= 17 && nanoModes.fxPlaced === '04/44' &&
+    check('nano effect: no picker, tap places 04/44, drag cycles to 07/44 shown on step, tap clears, no note',
+      nanoModes && nanoModes.fxPickerGone && nanoModes.fxReadout0 === '04 vibrato' &&
+      nanoModes.fxPlaced === '04/44' && nanoModes.fxDragged === '07/44' &&
+      nanoModes.midFx.includes('07 TRM') && nanoModes.fxLabelFont >= 11 &&
       (nanoModes.fxNote === null || nanoModes.fxNote === '---') &&
-      nanoModes.fxCleared === '00/00',
+      nanoModes.fxCleared === '00/00' && nanoModes.fxValueLabel === 'EFFECT VALUE',
       JSON.stringify(nanoModes));
+    check('nano effect: readout shows number + name without clipping at panel width',
+      nanoModes && nanoModes.fxReadout === '07 tremolo' && !nanoModes.fxReadoutClipped,
+      JSON.stringify(nanoModes && { fxReadout: nanoModes.fxReadout, clipped: nanoModes.fxReadoutClipped }));
     await evalJs(`document.getElementById('btn-piano-close').click()`);
 
     // smoke: transport actually plays and stops
@@ -431,8 +443,10 @@ async function main() {
         footerKeysHidden: getComputedStyle(document.querySelector('.status-right span')).display === 'none',
         groupBtnH: Math.round(document.getElementById('nano-group-next').getBoundingClientRect().height),
         paramSelH: Math.round(document.getElementById('nano-param').getBoundingClientRect().height),
-        fxSelH: Math.round(document.getElementById('nano-effect').getBoundingClientRect().height),
-        fxSelW: Math.round(document.getElementById('nano-effect').getBoundingClientRect().width),
+        fxBtnH: Math.round(document.getElementById('nano-fxvalue-up').getBoundingClientRect().height),
+        fxValW: Math.round(document.getElementById('nano-fxvalue-val').getBoundingClientRect().width),
+        fxValClipped: document.getElementById('nano-fxvalue-val').scrollWidth >
+          document.getElementById('nano-fxvalue-val').clientWidth + 1,
         themeRect: (() => { const r = document.getElementById('btn-appearance').getBoundingClientRect();
           return { left: Math.round(r.left), right: Math.round(r.right), h: Math.round(r.height) }; })(),
         menuRect: (() => { const r = document.getElementById('btn-menu').getBoundingClientRect();
@@ -451,9 +465,10 @@ async function main() {
     check('mobile: footer keyboard hints hidden', mobile && mobile.footerKeysHidden);
     check('mobile: nano group buttons are 44px touch targets',
       mobile && mobile.groupBtnH >= 44, JSON.stringify(mobile && { groupBtnH: mobile.groupBtnH }));
-    check('mobile: nano mode + effect pickers are 44px touch targets within viewport',
-      mobile && mobile.paramSelH >= 44 && mobile.fxSelH >= 44 && mobile.fxSelW <= 390,
-      JSON.stringify(mobile && { paramSelH: mobile.paramSelH, fxSelH: mobile.fxSelH, fxSelW: mobile.fxSelW }));
+    check('mobile: nano mode selector + effect buttons are 44px touch targets, readout unclipped within viewport',
+      mobile && mobile.paramSelH >= 44 && mobile.fxBtnH >= 44 &&
+      mobile.fxValW <= 390 && !mobile.fxValClipped,
+      JSON.stringify(mobile && { paramSelH: mobile.paramSelH, fxBtnH: mobile.fxBtnH, fxValW: mobile.fxValW, fxValClipped: mobile.fxValClipped }));
     check('mobile: hamburger + pinned theme visible in 390px, strip scrolls',
       mobile && mobile.menuRect.left >= 0 && mobile.menuRect.w >= 44 &&
       mobile.themeRect.right <= 390 && mobile.themeRect.h >= 44 &&
