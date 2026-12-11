@@ -1,5 +1,5 @@
 /* dashboard themes — vendored from ozmos343/themes (central repo
-   ~/workspace/themes, github.com/ozmos343/themes). 13 definitions,
+   ~/workspace/themes, github.com/ozmos343/themes). 14 definitions,
    generated with the dashboard adapter. regenerate, don't hand-edit:
    python3 ~/workspace/dash-refresh/theme-reskin-2026-12-11/generate-vendored.py
    model: theme = reskin, palette = color scheme inside a theme,
@@ -1736,3 +1736,69 @@
 :root[data-theme="helm"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 :root[data-theme="helm"] h1,:root[data-theme="helm"] h2{text-transform:uppercase;letter-spacing:.11em}
 :root[data-theme="helm"] button{text-transform:uppercase;letter-spacing:.06em}
+
+/* playa theme — generated from ozmos343/themes
+   (themes/playa.json). regenerate, don't hand-edit:
+   python3 generate.py themes/playa.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: gohu). */
+
+/* playa: la.playa's current look, kept exactly: true black, pale mint text, phosphor green + teal cyan + hot pink. the default before themes existed. */
+:root[data-theme="playa"] {
+  --paper: #050505;
+  --card: #0a0a0a;
+  --pause: #111111;
+  --line: #222222;
+  --btn-line: #333333;
+  --ink: #d8ffe9;
+  --muted: #9aa79f;
+  --ok: #00ff66;
+  --warn: #ffb000;
+  --yellow: #241a02;
+  --yellow-line: #ff00c8;
+  --blue: #00e5d0;
+  --bad: #ff5d8f;
+  --blue-soft: #131a13;
+  --green-soft: #0d2b18;
+  --on-yellow: #050505;
+}
+
+/* playa structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="playa"] {
+  color-scheme: dark;
+  --theme-radius-card: 8px;
+  --theme-radius-control: 8px;
+  --theme-radius-sheet: 14px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: soft;
+  --theme-shadow-value: 0 8px 28px rgba(0,0,0,.65);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: default;
+  --theme-selection-color: default;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 8px 28px rgba(0,0,0,.65);
+  --radius: 8px;
+}
+
+:root[data-theme="playa"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}

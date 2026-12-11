@@ -49,29 +49,44 @@ export_css = m.group(1)
 # end of <body>. the dash-data block is type="application/json" and is
 # excluded by the plain-<script> pattern. identify by content, never by
 # position alone.
+# Dec 11, 2026 (unified selector adoption): the head script is the
+# casu-themes boot snippet (data-host/data-default-theme/data-fonts
+# attributes, inline, pre-paint) plus hosted selector.css/selector.js
+# tags; the bespoke localStorage theme init is gone. Identify the
+# boot script and the main script by content, never position alone.
+_boot = re.search(r'<script data-host="dashboard"[^>]*>.*?</script>\n'
+                  r'<link rel="stylesheet" href="https://themes\.casuconsulto\.click/selector\.css" />\n'
+                  r'<script src="https://themes\.casuconsulto\.click/selector\.js" defer></script>\n',
+                  export, re.S)
+assert _boot, 'casu-themes boot snippet + selector assets not found in export head'
+head_theme_script = _boot.group(0)
+head_theme_js = head_theme_script
 scripts = re.findall(r'<script>(.*?)</script>', export, re.S)
-assert len(scripts) == 2, f'expected 2 plain scripts (head theme init + main), got {len(scripts)}'
-head_theme_js, export_js = scripts
-assert 'theme/palette/font applied before first paint' in head_theme_js, 'first script is not the early theme-init — export head changed'
-assert 'var DATA = JSON.parse' in export_js, 'second script is not the main dash script — export changed'
+assert len(scripts) == 1, f'expected 1 plain script (main), got {len(scripts)}'
+export_js = scripts[0]
+assert 'casu themes — pre-paint boot snippet' in head_theme_js, 'head script is not the casu-themes boot snippet — export head changed'
+assert 'var DATA = JSON.parse' in export_js, 'plain script is not the main dash script — export changed'
 
-# ---------- theme system (Dec 10, 2026 — 13 themes + random) ----------
+# ---------- theme system (Dec 11, 2026 — unified selector, 14 themes) ----------
 # Fail loudly if the artifact's theme system regresses; the shell carries
-# it verbatim and cannot fix a broken implementation from here.
-for _tid in ['hub','phosphor','terminal','bbs','classic','gameboy','c64','vhs','paper','midnight','synthwave','studio','helm']:
-    assert "id:'%s'" % _tid in export_js, f'theme {_tid} missing from export THEMES'
-assert 'data-theme="phosphor"' in export_css and 'data-theme="helm"' in export_css, 'theme CSS missing from export'
+# it verbatim and cannot fix a broken implementation from here. The
+# bespoke selector instance is retired: theme state lives in the
+# casu-theme cookie (contract in ozmos343/themes CONTRACT.md), the
+# component mounts from themes.casuconsulto.click, and all 14
+# catalogue themes (dashboard 13 + playa) have vendored CSS.
+for _tid in ['hub','phosphor','terminal','bbs','classic','gameboy','c64','vhs','paper','midnight','synthwave','studio','helm','playa']:
+    assert 'data-theme="%s"' % _tid in export_css, f'theme {_tid} CSS missing from export'
 assert '@font-face' in export_css and 'dashboard.casuconsulto.click/assets/fonts/gohufont-regular-14px-square.woff2' in export_css, 'self-hosted font @font-face rules missing from export CSS'
-assert 'openSettings' in export_js and 'shuffleBtn' in export_js, 'settings UI missing from export JS'
-assert 'data-theme-card="random"' in export_js, 'Random theme entry missing from export settings'
-assert 'data-theme-pick' in head_theme_js and "p.theme==='random'" in head_theme_js, 'early theme init does not handle the random roll'
-assert 'lastRolled' in head_theme_js, 'early theme init does not persist the random roll (lastRolled)'
-# Reconciliation (Dec 10, 2026): the head script is the ONLY roll per load.
-# applyPrefs() never touches data-theme/data-palette/data-font, and
-# storedAppearance() reads the already-rolled concrete theme off the DOM
-# (currentAppearance), so nothing re-rolls after the head script. the
-# shell therefore copies the head script VERBATIM into both shells'
-# <head> — no second early script, no duplicate roll, no flash.
+assert 'openSettings' in export_js and 'CasuThemes.mount' in export_js, 'unified selector mount missing from export JS'
+assert "mode:mode, readonly:READONLY" in export_js, 'selector mount does not pass mode/readonly'
+assert 'casu-theme' in head_theme_js, 'boot snippet does not read the casu-theme cookie'
+assert 'data-default-theme="hub"' in head_theme_js, 'boot snippet default theme is not hub'
+assert 'var THEMES=' not in export_js, 'bespoke THEMES table is back — selector adoption regressed'
+# Reconciliation (Dec 11, 2026): the boot snippet resolves cookie ->
+# legacy -> default pre-paint and never writes; applyPrefs() never
+# touches data-theme/data-palette/data-font (layout half only). the
+# shell copies the boot snippet + selector asset tags VERBATIM into
+# both shells' <head> — no second early script, no flash.
 _ap = re.search(r'function applyPrefs\(\)\{(.*?)\n\}', export_js, re.S)
 assert _ap, 'applyPrefs not found in export JS'
 assert 'data-theme' not in _ap.group(1) and 'data-palette' not in _ap.group(1) and 'data-font' not in _ap.group(1), 'applyPrefs touches theme attrs — reconciliation broken'
@@ -346,10 +361,9 @@ document.getElementById('gateForm').addEventListener('submit', async function (e
 })();
 """
 
-# The export's early theme-init script, verbatim, for <head> in both shells.
-# It runs synchronously before first paint, so the gate and first paint
-# already show the stored theme (and the one random roll per load).
-head_theme_script = "<script>\n" + head_theme_js + "\n</script>\n"
+# head_theme_script (boot snippet + selector assets, verbatim from the
+# export head) is defined above; it runs synchronously before first
+# paint, so the gate and first paint already show the stored theme.
 
 html = """<!doctype html>
 <html lang="en">
@@ -383,9 +397,9 @@ print('wrote', SHELL, len(html), 'chars')
 
 # per-shell theme asserts (gated): early init verbatim, in <head> before
 # <style> and before <body>; theme CSS + settings UI carried through.
-assert head_theme_js in html, 'gated shell lost the early theme-init script'
-assert html.index('theme/palette/font applied before first paint') < html.index('<style>') < html.index('<body>'), 'gated early theme init is not in <head> before first paint'
-assert 'data-theme="helm"' in html and 'data-theme-card="random"' in html, 'gated shell missing theme CSS or Random entry'
+assert head_theme_script in html, 'gated shell lost the boot snippet / selector assets'
+assert html.index('casu themes — pre-paint boot snippet') < html.index('<style>') < html.index('<body>'), 'gated boot snippet is not in <head> before first paint'
+assert 'data-theme="helm"' in html and 'data-theme="playa"' in html and 'CasuThemes.mount' in html, 'gated shell missing theme CSS or selector mount'
 assert 'id="themeBtn"' in html, 'gated shell missing Theme button'
 
 # ---------- read-only view (Dec 10, 2026; public since oz's correction the same day) ----------
@@ -515,9 +529,9 @@ assert 'customizeBtn' not in view_html.split('<script>\n"use strict";')[0], 'vie
 # and the Theme button survived the toast/customizeBtn strips — the
 # customizeBtn regex requires the literal id="customizeBtn", which the
 # themeBtn markup (<button ... id="themeBtn">) does not contain.
-assert head_theme_js in view_html, 'view shell lost the early theme-init script'
-assert view_html.index('theme/palette/font applied before first paint') < view_html.index('<style>') < view_html.index('<body>'), 'view early theme init is not in <head> before first paint'
-assert 'data-theme="helm"' in view_html and 'data-theme-card="random"' in view_html, 'view shell missing theme CSS or Random entry'
+assert head_theme_script in view_html, 'view shell lost the boot snippet / selector assets'
+assert view_html.index('casu themes — pre-paint boot snippet') < view_html.index('<style>') < view_html.index('<body>'), 'view boot snippet is not in <head> before first paint'
+assert 'data-theme="helm"' in view_html and 'data-theme="playa"' in view_html and 'CasuThemes.mount' in view_html, 'view shell missing theme CSS or selector mount'
 assert 'id="themeBtn"' in view_html.split('<script>\n"use strict";')[0], 'view shell body lost the Theme button (strip regex caught it?)'
 assert 'id="themeBtn"' in view_body, 'Theme button missing from view body after strips'
 open(VIEW_SHELL, 'w', encoding='utf-8').write(view_html)

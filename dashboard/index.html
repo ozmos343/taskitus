@@ -9,35 +9,113 @@
 <link rel="icon" href="data:," />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <title>Your Muse Dash</title>
-<script>
+<script data-host="dashboard" data-default-theme="hub"
+        data-fonts="gohu,mononoki,bigblueterm,3270,hack,departuremono,daddytimemono,lekton,profont,proggyclean,fantasquesansm,shuretechmono,hurmit,monofur,monoid,mplus,iosevkatermslab,opendyslexic,terminess,heavydata,system">
+/* casu themes — pre-paint boot snippet. paste inline in <head>,
+ * before any stylesheet that cares about the theme. reads the
+ * casu-theme cookie (CONTRACT.md, ozmos343/themes) and sets
+ * data-theme / data-palette / data-font on <html> before first
+ * paint. local and synchronous on purpose: it must never wait on
+ * the network. it never writes the cookie.
+ *
+ * config rides on the script tag itself:
+ *   <script data-host="dashboard" data-default-theme="hub"
+ *           data-themes="hub,playa,terminal"
+ *           data-fonts="gohu,mononoki">...this snippet...<\/script>
+ * data-themes / data-fonts optional (default: whole catalogue).
+ * the boot map below is injected at generation time; regenerate
+ * when definitions change (build-vendored.mjs, or fetch
+ * /boot-snippet.txt from themes.casuconsulto.click and paste).
+ */
+(function () {
+  'use strict';
+  var BOOT = {"hub":{"font":"gohu","palettes":[],"defaultPalette":null},"phosphor":{"font":"gohu","palettes":["green","amber","white"],"defaultPalette":"green"},"terminal":{"font":"mononoki","palettes":["afterglow","argonaut","atom","ayu-dark","ayu-light","ayu-mirage","batman","catppuccin-frappe","catppuccin-latte","catppuccin-macchiato","catppuccin-mocha","dracula","everforest-dark","everforest-light","gruvbox-dark","gruvbox-light","kanagawa","kanagawa-lotus","monokai","night-owl","nord","one-dark","one-light","oxocarbon","rose-pine","rose-pine-dawn","rose-pine-moon","solarized-dark","solarized-light","tango-dark","tokyo-night","tomorrow-night","tomorrow-night-bright","ubuntu"],"defaultPalette":"solarized-dark"},"bbs":{"font":"bigblueterm","palettes":["ansi","teal","magenta","mono"],"defaultPalette":"ansi"},"classic":{"font":"system","palettes":[],"defaultPalette":null},"gameboy":{"font":"proggyclean","palettes":[],"defaultPalette":null},"c64":{"font":"shuretechmono","palettes":[],"defaultPalette":null},"vhs":{"font":"hack","palettes":[],"defaultPalette":null},"paper":{"font":"daddytimemono","palettes":[],"defaultPalette":null},"midnight":{"font":"lekton","palettes":[],"defaultPalette":null},"synthwave":{"font":"fantasquesansm","palettes":[],"defaultPalette":null},"studio":{"font":"hack","palettes":[],"defaultPalette":null},"helm":{"font":"3270","palettes":[],"defaultPalette":null},"playa":{"font":"gohu","palettes":[],"defaultPalette":null}};
+  if (!BOOT) return;
+  var script = document.currentScript;
+  var cfg = (script && script.dataset) || {};
+  var offered = cfg.themes
+    ? cfg.themes.split(',').filter(function (id) { return BOOT[id]; })
+    : Object.keys(BOOT);
+  var fonts = cfg.fonts ? cfg.fonts.split(',') : null;
+  var fallback = (cfg.defaultTheme && BOOT[cfg.defaultTheme])
+    ? cfg.defaultTheme : offered[0];
 
-/* theme/palette/font applied before first paint — no flash.
-   prefs live in localStorage 'muse-dash-prefs' (theme, palette, font,
-   fontManual, fontOverride, lastRolled). fontOverride locks the font
-   across theme changes, shuffle and random rolls. 'random' is itself the stored pick: each
-   load rolls a different concrete theme. Preferred fonts:
-   hub gohu, phosphor gohu, terminal mononoki, bbs bigblueterm,
-   classic system, gameboy proggyclean, c64 shuretechmono, vhs hack,
-   paper daddytimemono, midnight lekton, synthwave fantasquesansm,
-   studio hack, helm 3270. */
-(function(){
-  var PREF={hub:'gohu',phosphor:'gohu',terminal:'mononoki',bbs:'bigblueterm',classic:'system',gameboy:'proggyclean',c64:'shuretechmono',vhs:'hack',paper:'daddytimemono',midnight:'lekton',synthwave:'fantasquesansm',studio:'hack',helm:'3270'};
-  var DEF={phosphor:'green',terminal:'solarized-dark',bbs:'ansi'};
-  var IDS=Object.keys(PREF);
-  var p={}; try{ p=JSON.parse(localStorage.getItem('muse-dash-prefs')||'{}'); }catch(e){}
-  var pick=(IDS.indexOf(p.theme)>-1||p.theme==='random')?p.theme:'hub';
-  function roll(except){ var t; do{ t=IDS[Math.floor(Math.random()*IDS.length)]; }while(t===except&&IDS.length>1); return t; }
-  var concrete=pick;
-  if(pick==='random'){ concrete=roll(p.lastRolled||''); try{ p.lastRolled=concrete; localStorage.setItem('muse-dash-prefs',JSON.stringify(p)); }catch(e){} }
-  var d=document.documentElement;
-  d.setAttribute('data-theme',concrete);
-  d.setAttribute('data-theme-pick',pick);
-  d.setAttribute('data-palette',(pick!=='random'&&p.palette)?p.palette:(DEF[concrete]||''));
-  var font=(p.fontOverride&&p.font)?p.font:(pick==='random'?(PREF[concrete]||'gohu'):(p.font||PREF[concrete]||'gohu'));
-  d.setAttribute('data-font',font);
+  function readCookie() {
+    var prefix = 'casu-theme=';
+    var parts = document.cookie ? document.cookie.split(';') : [];
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i].trim();
+      if (part.indexOf(prefix) === 0) {
+        try {
+          var state = JSON.parse(
+            decodeURIComponent(part.slice(prefix.length)));
+          return (state && state.v === 1) ? state : null;
+        } catch (e) {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  // legacy dashboard prefs, applied for paint only when no cookie
+  // exists yet; the component adopts them into the cookie on mount.
+  function readLegacy() {
+    try {
+      var raw = window.localStorage &&
+        window.localStorage.getItem('muse-dash-prefs');
+      if (!raw) return null;
+      var prefs = JSON.parse(raw);
+      if (!prefs || typeof prefs !== 'object') return null;
+      var state = { theme: null, palettes: {}, font: null,
+                    fontLock: false };
+      if (typeof prefs.theme === 'string' && BOOT[prefs.theme]) {
+        state.theme = prefs.theme;
+        if (typeof prefs.palette === 'string') {
+          state.palettes[prefs.theme] = prefs.palette;
+        }
+      }
+      if (prefs.fontOverride && typeof prefs.font === 'string') {
+        state.font = prefs.font;
+        state.fontLock = true;
+      }
+      return (state.theme || state.font) ? state : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var state = readCookie() || readLegacy() ||
+    { theme: null, palettes: {}, font: null, fontLock: false };
+
+  var themeId = (state.theme && offered.indexOf(state.theme) >= 0)
+    ? state.theme : fallback;
+  var theme = BOOT[themeId];
+  var root = document.documentElement;
+  if (themeId) root.dataset.theme = themeId;
+
+  if (theme && theme.palettes.length) {
+    var wanted = state.palettes && state.palettes[themeId];
+    root.dataset.palette =
+      (theme.palettes.indexOf(wanted) >= 0)
+        ? wanted : theme.defaultPalette;
+  } else {
+    delete root.dataset.palette;
+  }
+
+  var font = null;
+  if (state.fontLock && state.font &&
+      (!fonts || fonts.indexOf(state.font) >= 0)) {
+    font = state.font;
+  } else if (theme && (!fonts || fonts.indexOf(theme.font) >= 0)) {
+    font = theme.font;
+  }
+  if (font) root.dataset.font = font;
+  else delete root.dataset.font;
 })();
-
 </script>
+<link rel="stylesheet" href="https://themes.casuconsulto.click/selector.css" />
+<script src="https://themes.casuconsulto.click/selector.js" defer></script>
 <style>
 
 :root{
@@ -613,7 +691,8 @@ button.day-head{width:100%;background:none;border:none;padding:0;font-family:inh
 }
 
 /* ============================================================
-   DASHBOARD THEMES — 13 themes + random (oh-my-zsh style).
+   DASHBOARD THEMES — 14 catalogue themes + random (oh-my-zsh style), via the unified selector component
+   (themes.casuconsulto.click; CONTRACT.md in ozmos343/themes).
    A theme is a full reskin (layout chrome, texture, motion);
    a palette is a colour scheme inside a theme.
    Preferred font per theme (picking a theme switches the font;
@@ -624,7 +703,7 @@ button.day-head{width:100%;background:none;border:none;padding:0;font-family:inh
      c64        -> shuretechmono   vhs      -> hack
      paper      -> daddytimemono   midnight -> lekton
      synthwave  -> fantasquesansm  studio   -> hack
-     helm       -> 3270
+     helm       -> 3270            playa    -> gohu (origin la.playa)
    Symbols Nerd Font is fallback-only in every stack, never a
    selectable font. Fonts are self-hosted woff2 (font-display:swap)
    at dashboard.casuconsulto.click/assets/fonts/.
@@ -699,7 +778,7 @@ body{font-family:var(--font-mono)}
 :root:not([data-theme="classic"]) .switch .tr{background:color-mix(in srgb,var(--muted) 45%,var(--card))}
 
 /* dashboard themes — vendored from ozmos343/themes (central repo
-   ~/workspace/themes, github.com/ozmos343/themes). 13 definitions,
+   ~/workspace/themes, github.com/ozmos343/themes). 14 definitions,
    generated with the dashboard adapter. regenerate, don't hand-edit:
    python3 ~/workspace/dash-refresh/theme-reskin-2026-12-11/generate-vendored.py
    model: theme = reskin, palette = color scheme inside a theme,
@@ -2437,6 +2516,72 @@ body{font-family:var(--font-mono)}
 :root[data-theme="helm"] h1,:root[data-theme="helm"] h2{text-transform:uppercase;letter-spacing:.11em}
 :root[data-theme="helm"] button{text-transform:uppercase;letter-spacing:.06em}
 
+/* playa theme — generated from ozmos343/themes
+   (themes/playa.json). regenerate, don't hand-edit:
+   python3 generate.py themes/playa.json --adapter dashboard --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: gohu). */
+
+/* playa: la.playa's current look, kept exactly: true black, pale mint text, phosphor green + teal cyan + hot pink. the default before themes existed. */
+:root[data-theme="playa"] {
+  --paper: #050505;
+  --card: #0a0a0a;
+  --pause: #111111;
+  --line: #222222;
+  --btn-line: #333333;
+  --ink: #d8ffe9;
+  --muted: #9aa79f;
+  --ok: #00ff66;
+  --warn: #ffb000;
+  --yellow: #241a02;
+  --yellow-line: #ff00c8;
+  --blue: #00e5d0;
+  --bad: #ff5d8f;
+  --blue-soft: #131a13;
+  --green-soft: #0d2b18;
+  --on-yellow: #050505;
+}
+
+/* playa structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="playa"] {
+  color-scheme: dark;
+  --theme-radius-card: 8px;
+  --theme-radius-control: 8px;
+  --theme-radius-sheet: 14px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: soft;
+  --theme-shadow-value: 0 8px 28px rgba(0,0,0,.65);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: default;
+  --theme-selection-color: default;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --shadow: 0 8px 28px rgba(0,0,0,.65);
+  --radius: 8px;
+}
+
+:root[data-theme="playa"] :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
 /* ---- token-driven language layer (dec 11 reskin pass) ----
    structure tokens from the central definitions, mapped onto dash
    components. --border/--ink-dim defined for every theme here
@@ -2562,6 +2707,15 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 :root[data-theme="helm"] .wcount::before,:root[data-theme="helm"] .gcount::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 7px var(--ok);margin-right:7px;vertical-align:1px}
 :root[data-theme="helm"] .btn{border-color:var(--blue);color:var(--blue);background:rgba(0,229,255,.05);letter-spacing:.06em;text-transform:uppercase;font-size:11.5px}
 :root[data-theme="helm"] .btn.primary{background:rgba(0,229,255,.16);color:#e8fbff}
+
+/* ---- unified selector component (Dec 11, 2026) ----
+   the component tints from canonical --theme-* color tokens; the
+   dashboard adapter maps colors to dashboard var names, so alias
+   the canonical names onto them here. selector.css itself is
+   hosted (themes.casuconsulto.click/selector.css). */
+:root{--theme-background:var(--paper);--theme-surface:var(--card);--theme-surface-raised:var(--pause);--theme-border:var(--line);--theme-border-strong:var(--btn-line);--theme-text:var(--ink);--theme-muted:var(--muted);--theme-positive:var(--ok)}
+#casuMount{margin-top:4px}
+.casu-unavailable{color:var(--muted);font-size:13.5px;margin:8px 0}
 
 /* ---- settings sheet: themes / palettes / fonts ---- */
 .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:4px}
@@ -3179,64 +3333,38 @@ function openCrossword(){
   });
   document.getElementById('xwClear').addEventListener('click',function(){ inputs.forEach(function(i2){i2.value='';i2.classList.remove('bad','good');}); saveXW([]); document.getElementById('xwMsg').textContent=''; });
 }
-/* dashboard settings, split by entry point (oz, Dec 11): the Theme
-   button opens theme settings only (themes, palettes, fonts);
-   Customize opens the other settings only (layout, sections, reset).
-   One draft/apply pipeline serves both sheets — mode scopes what
-   renders and what Apply persists. Browsing previews live in both
-   sheets; Cancel/close reverts. Layout/section toggles draft and
-   preview like the theme side; they persist only on Apply.
-   Theme model: a theme is a full reskin; a palette is a colour scheme inside
-   a theme. Picking a theme switches the font to the theme's preferred font;
-   a manual font pick after sticks until the next theme change, unless
-   fontOverride is on — then the chosen font is locked across theme
-   changes, shuffle and random rolls. 'random' is
-   itself a stored pick — each load rolls a different concrete theme.
-   Symbols Nerd Font is fallback-only, never a selectable font. */
+/* dashboard settings, split by entry point (oz, Dec 11), on the
+   unified selector component (themes.casuconsulto.click; contract
+   in ozmos343/themes CONTRACT.md): the Theme button opens theme
+   settings only (component mode 'themes': origin-grouped cards,
+   host origin first, random/shuffle, filter); Customize opens the
+   other settings (component mode 'customize': palette + font with
+   the keep-across-themes lock, then layout, sections, reset).
+   Theme state lives in the casu-theme cookie, written by the
+   component on its Apply; layout/sections stay in localStorage
+   muse-dash-prefs and persist on the layout Apply. Each Apply
+   writes only its half. Preview is live in both halves; closing
+   the sheet reverts whatever half was not applied (destroying the
+   component mount reverts its dirty draft). Read-only (/view):
+   theme sheet only, component readonly — zero buttons, inputs or
+   selects rendered. Symbols Nerd Font is fallback-only, never a
+   selectable font. */
 var PREF_KEY='muse-dash-prefs';
 var SECTIONS=[{key:'cadpems',label:'CAD / PEMS',id:'cadpemsSec'},{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'travel',label:"today's travel",id:'travelSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'digest',label:'Daily tech digest',id:'digestSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'}];
-var TERM_PALS=['afterglow','argonaut','atom','ayu-dark','ayu-light','ayu-mirage','batman','catppuccin-frappe','catppuccin-latte','catppuccin-macchiato','catppuccin-mocha','dracula','everforest-dark','everforest-light','gruvbox-dark','gruvbox-light','kanagawa','kanagawa-lotus','monokai','night-owl','nord','one-dark','one-light','oxocarbon','rose-pine','rose-pine-dawn','rose-pine-moon','solarized-dark','solarized-light','tango-dark','tokyo-night','tomorrow-night','tomorrow-night-bright','ubuntu'];
-function palName(id){ return id.split('-').map(function(w){ return w.charAt(0).toUpperCase()+w.slice(1); }).join(' '); }
-var THEMES=[
-  {id:'hub',origin:'dashboard',name:'Hub',desc:'The site language — halftone, hard shadows.',font:'gohu',sw:['#050505','#00ff66','#00e5d0'],palettes:null},
-  {id:'phosphor',origin:'dashboard',name:'Phosphor',desc:'CRT glow in green, amber or white.',font:'gohu',sw:['#020a04','#00ff66','#ffb000'],palettes:[{id:'green',name:'Green',sw:'#00ff66'},{id:'amber',name:'Amber',sw:'#ffb000'},{id:'white',name:'White',sw:'#f0f0ea'}]},
-  {id:'terminal',origin:'dashboard',name:'Terminal',desc:'Classic terminal colour schemes.',font:'mononoki',sw:['#002b36','#859900','#2aa198'],palettes:TERM_PALS.map(function(id){ return {id:id,name:palName(id),sw:''}; })},
-  {id:'bbs',origin:'dashboard',name:'BBS',desc:'Old-school ANSI board colours.',font:'bigblueterm',sw:['#00002b','#00ffff','#ff00ff'],palettes:[{id:'ansi',name:'ANSI Blue',sw:'#0000aa'},{id:'teal',name:'Teal',sw:'#00e5d0'},{id:'magenta',name:'Magenta',sw:'#ff00ff'},{id:'mono',name:'Mono',sw:'#e8e8e8'}]},
-  {id:'classic',origin:'dashboard',name:'Classic',desc:'The original dashboard look, light and dark.',font:'system',sw:['#f6f7f3','#315bea','#242722'],palettes:null},
-  {id:'gameboy',origin:'dashboard',name:'Game Boy',desc:'DMG greens, chunky pixels.',font:'proggyclean',sw:['#9bbc0f','#306230','#0f380f'],palettes:null},
-  {id:'c64',origin:'dashboard',name:'C64',desc:'Commodore blue, screen frame and all.',font:'shuretechmono',sw:['#352879','#7c70da','#b8b0e8'],palettes:null},
-  {id:'vhs',origin:'dashboard',name:'VHS',desc:'Tracking lines, neon pink and cyan.',font:'hack',sw:['#0d0d12','#ff2fb3','#00e5ff'],palettes:null},
-  {id:'paper',origin:'dashboard',name:'Paper',desc:'Typewriter ink on a ruled sheet.',font:'daddytimemono',sw:['#f7f2e7','#26221a','#2f4d8a'],palettes:null},
-  {id:'midnight',origin:'dashboard',name:'Midnight',desc:'Dark and minimal, almost no chrome.',font:'lekton',sw:['#0b0e13','#7aa2f7','#d7dde6'],palettes:null},
-  {id:'synthwave',origin:'dashboard',name:'Synthwave',desc:'Pink and cyan over a grid sunset.',font:'fantasquesansm',sw:['#160a2e','#ff2fb3','#00e5ff'],palettes:null},
-  {id:'studio',origin:'dashboard',name:'Studio',desc:'DAW / mixing console — channel strips, faders, VU meters.',font:'hack',sw:['#17181a','#ffb000','#7ac74f'],palettes:null},
-  {id:'helm',origin:'dashboard',name:'Helm',desc:'Futuristic control surface — HUD glass and glowing readouts.',font:'3270',sw:['#04090f','#00e5ff','#00ff9d'],palettes:null}
-];
-var FONTS=[{id:'gohu',name:'GohuFont'},{id:'mononoki',name:'Mononoki'},{id:'bigblueterm',name:'Big Blue Term'},{id:'3270',name:'3270'},{id:'hack',name:'Hack'},{id:'departuremono',name:'Departure Mono'},{id:'daddytimemono',name:'DaddyTime Mono'},{id:'lekton',name:'Lekton'},{id:'profont',name:'ProFont'},{id:'proggyclean',name:'Proggy Clean'},{id:'fantasquesansm',name:'Fantasque Sans'},{id:'shuretechmono',name:'Shure Tech Mono'},{id:'hurmit',name:'Hurmit'},{id:'monofur',name:'Monofur'},{id:'monoid',name:'Monoid'},{id:'mplus',name:'M+ Code'},{id:'iosevkatermslab',name:'Iosevka Term Slab'},{id:'opendyslexic',name:'Open Dyslexic'},{id:'terminess',name:'Terminess'},{id:'heavydata',name:'Heavy Data'},{id:'system',name:'System'}];
-var FONT_STACKS={gohu:"'GohuFont','Symbols Nerd Font Mono',monospace",'3270':"'3270 Nerd Font Mono','Symbols Nerd Font Mono',monospace",bigblueterm:"'BigBlueTerm437 Nerd Font Mono','Symbols Nerd Font Mono',monospace",daddytimemono:"'DaddyTimeMono Nerd Font Mono','Symbols Nerd Font Mono',monospace",departuremono:"'DepartureMono Nerd Font Mono','Symbols Nerd Font Mono',monospace",fantasquesansm:"'FantasqueSansM Nerd Font Mono','Symbols Nerd Font Mono',monospace",hack:"'Hack Nerd Font Mono','Symbols Nerd Font Mono',monospace",heavydata:"'HeavyData Nerd Font','Symbols Nerd Font Mono',monospace",hurmit:"'Hurmit Nerd Font Mono','Symbols Nerd Font Mono',monospace",iosevkatermslab:"'IosevkaTermSlab Nerd Font Mono','Symbols Nerd Font Mono',monospace",lekton:"'Lekton Nerd Font Mono','Symbols Nerd Font Mono',monospace",monofur:"'Monofur Nerd Font Mono','Symbols Nerd Font Mono',monospace",monoid:"'Monoid Nerd Font Mono','Symbols Nerd Font Mono',monospace",mononoki:"'Mononoki Nerd Font Mono','Symbols Nerd Font Mono',monospace",mplus:"'M+CodeLat60 Nerd Font Mono','Symbols Nerd Font Mono',monospace",opendyslexic:"'OpenDyslexicM Nerd Font Mono','Symbols Nerd Font Mono',monospace",profont:"'ProFontWindows Nerd Font Mono','Symbols Nerd Font Mono',monospace",proggyclean:"'ProggyClean Nerd Font Mono','Symbols Nerd Font Mono',monospace",shuretechmono:"'ShureTechMono Nerd Font Mono','Symbols Nerd Font Mono',monospace",terminess:"'Terminess Nerd Font Mono','Symbols Nerd Font Mono',monospace",system:"Arial,Helvetica,sans-serif"};
-function themeById(id){ for(var i=0;i<THEMES.length;i++){ if(THEMES[i].id===id) return THEMES[i]; } return THEMES[0]; }
+var CASU_FONTS=['gohu','mononoki','bigblueterm','3270','hack','departuremono','daddytimemono','lekton','profont','proggyclean','fantasquesansm','shuretechmono','hurmit','monofur','monoid','mplus','iosevkatermslab','opendyslexic','terminess','heavydata','system'];
 function loadPrefs(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)||'{}'); }catch(e){ return {}; } }
-function savePrefs(p){ try{ localStorage.setItem(PREF_KEY, JSON.stringify(p)); }catch(e){} }
-function rollTheme(except){ var t; do{ t=THEMES[Math.floor(Math.random()*THEMES.length)].id; }while(t===except && THEMES.length>1); return t; }
-function currentAppearance(){
-  var d=document.documentElement;
-  return {pick:d.getAttribute('data-theme-pick')||d.getAttribute('data-theme')||'hub', concrete:d.getAttribute('data-theme')||'hub', palette:d.getAttribute('data-palette')||'', font:d.getAttribute('data-font')||'gohu'};
+function savePrefs(p){
+  /* theme state is the cookie's business now: drop legacy theme
+     fields once the casu-theme cookie exists (adoption done).
+     While it does not (endpoint unreachable, adoption pending),
+     preserve them so a legacy pick is never lost silently. */
+  if(/(^|; )casu-theme=/.test(document.cookie||'')){
+    delete p.theme; delete p.palette; delete p.font;
+    delete p.fontManual; delete p.fontOverride; delete p.lastRolled;
+  }
+  try{ localStorage.setItem(PREF_KEY, JSON.stringify(p)); }catch(e){}
 }
-function setAppearance(a){
-  var d=document.documentElement;
-  d.setAttribute('data-theme',a.concrete); d.setAttribute('data-theme-pick',a.pick);
-  d.setAttribute('data-palette',a.palette||''); d.setAttribute('data-font',a.font||'gohu');
-}
-function defaultPalette(themeId){ var t=themeById(themeId); return (t.palettes && t.palettes.length) ? t.palettes[0].id : ''; }
-function storedAppearance(){
-  var p=loadPrefs();
-  var cur=currentAppearance();
-  var pick=(p.theme==='random'||themeById(p.theme).id===p.theme)?(p.theme||'hub'):'hub';
-  if(p.theme && p.theme!=='random' && themeById(p.theme).id!==p.theme) pick='hub';
-  var concrete = pick==='random' ? cur.concrete : pick;
-  return {pick:pick, concrete:concrete, palette:(p.palette!=null?p.palette:cur.palette), font:((p.fontOverride&&p.font)?p.font:(pick==='random'?themeById(concrete).font:(p.font||themeById(concrete).font))), fontManual:(pick==='random'&&!p.fontOverride)?false:(!!p.fontManual||!!p.fontOverride), fontOverride:!!p.fontOverride};
-}
-var prefsPreview=null; /* customize-sheet draft, previewed live; null = stored prefs */
+var prefsPreview=null; /* customize-sheet layout draft, previewed live; null = stored prefs */
 function applyPrefs(){
   var p=prefsPreview||loadPrefs();
   document.body.classList.toggle('compact', p.layout==='compact');
@@ -3245,126 +3373,60 @@ function applyPrefs(){
   if(!travelHasData) document.getElementById('travelSec').style.display='none';
   dispatchStartPolling();
 }
-var settingsOpen=false, settingsApplied=false, settingsSnapshot=null, draft=null;
-var settingsMode='theme', customizeDraft=null;
-function revertSettingsPreview(){
-  if(settingsMode==='customize'){ prefsPreview=null; applyPrefs(); }
-  else if(settingsSnapshot){ setAppearance(settingsSnapshot); }
-  settingsOpen=false; draft=null; customizeDraft=null;
+var settingsOpen=false, settingsMode='theme', customizeDraft=null, selectorMount=null;
+function mountSelector(el, mode){
+  if(!window.CasuThemes){
+    el.innerHTML='<p class="casu-unavailable">Theme selector unavailable right now \u2014 your current theme still applies.</p>';
+    return null;
+  }
+  return window.CasuThemes.mount(el, {
+    host:'dashboard', defaultTheme:'hub', fonts:CASU_FONTS,
+    mode:mode, readonly:READONLY,
+    /* theme sheet Apply closes the sheet (reference behaviour);
+       customize Apply must not — the layout half may still be
+       an unapplied draft in the same sheet. */
+    onApply: mode==='themes' ? function(){ closeSheet(); } : null
+  });
 }
-/* preview the customize draft (layout + sections) without persisting */
+/* adopt legacy muse-dash-prefs theme fields into the casu-theme
+   cookie on page load (the contract's one non-Apply write), via a
+   throwaway mount, so migration does not wait for the sheet to
+   open. The store survives the destroy; later mounts reuse it. */
+function adoptLegacyPrefs(){
+  if(!window.CasuThemes || selectorMount) return;
+  var tmp=document.createElement('div');
+  var m=mountSelector(tmp, 'themes');
+  if(m) m.destroy();
+}
+window.addEventListener('load', adoptLegacyPrefs);
+function revertSettingsPreview(){
+  if(selectorMount){ selectorMount.destroy(); selectorMount=null; }
+  if(settingsMode==='customize'){ prefsPreview=null; applyPrefs(); }
+  settingsOpen=false; customizeDraft=null;
+}
+/* preview the customize layout draft without persisting */
 function previewCustomize(){
   var q=loadPrefs(); q.layout=customizeDraft.layout;
   SECTIONS.forEach(function(s){ q[s.key]=customizeDraft.sections[s.key]; });
   prefsPreview=q; applyPrefs();
 }
-function previewDraft(){
-  setAppearance({pick:draft.pick, concrete:draft.concrete, palette:draft.palette, font:draft.font});
-  sheetBody.querySelectorAll('[data-theme-card]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-theme-card')===draft.pick ? 'true':'false'); });
-  var note=document.getElementById('rollNote');
-  if(note) note.textContent = draft.pick==='random' ? 'Random is on — showing '+themeById(draft.concrete).name+' this time. A different theme rolls on each load.' : '';
-  var fo=document.getElementById('fontOverride'); if(fo) fo.checked=!!draft.fontOverride;
-  var fn=document.getElementById('fontNote'); if(fn) fn.textContent = draft.fontOverride ? 'Font override is on — this font stays put when the theme changes. Pick a different font to change the locked font.' : 'Picking a theme sets its font; a font picked here sticks until the next theme change.';
-  renderPalettes(); renderFontButtons();
-}
-function renderPalettes(){
-  var host=document.getElementById('palHost'); if(!host||!draft) return;
-  var t=themeById(draft.concrete);
-  if(draft.pick==='random'){ host.innerHTML='<p class="pal-note">Palette follows whichever theme rolls.</p>'; return; }
-  if(!t.palettes){ host.innerHTML='<p class="pal-note">'+(t.id==='hub'?'Hub\u2019s palette is the site language itself — no separate palettes.':(t.id==='classic'?'Classic follows your system light / dark setting.':t.name+' has a single built-in palette.'))+'</p>'; return; }
-  host.innerHTML='<div class="pal-list">'+t.palettes.map(function(pl){ return '<button type="button" class="pal-chip" data-pal="'+esc(pl.id)+'" aria-pressed="'+(draft.palette===pl.id)+'">'+(pl.sw?'<i style="background:'+pl.sw+'"></i>':'')+esc(pl.name)+'</button>'; }).join('')+'</div>';
-  host.querySelectorAll('[data-pal]').forEach(function(b){ b.addEventListener('click',function(){ draft.palette=b.getAttribute('data-pal'); previewDraft(); }); });
-}
-function renderFontButtons(){
-  var host=document.getElementById('fontHost'); if(!host||!draft) return;
-  host.innerHTML=FONTS.map(function(f){ return '<button type="button" class="font-btn" data-font-btn="'+f.id+'" aria-pressed="'+(draft.font===f.id)+'" style="font-family:'+(FONT_STACKS[f.id]||'inherit')+'">'+esc(f.name)+'<small>'+(draft.fontOverride&&draft.font===f.id?'kept across themes':(themeById(draft.concrete).font===f.id?'theme default':''))+'</small></button>'; }).join('');
-  host.querySelectorAll('[data-font-btn]').forEach(function(b){ b.addEventListener('click',function(){ draft.font=b.getAttribute('data-font-btn'); draft.fontManual=true; previewDraft(); }); });
-}
 function openSettings(mode){
   mode=(mode==='customize' && !READONLY) ? 'customize' : 'theme';
-  settingsMode=mode;
-  var stored=storedAppearance();
-  settingsSnapshot=currentAppearance();
-  settingsOpen=true; settingsApplied=false;
-  draft={pick:stored.pick, concrete:stored.concrete, palette:stored.palette||defaultPalette(stored.concrete), font:stored.font, fontManual:stored.fontManual, fontOverride:stored.fontOverride};
-  if(!draft.palette) draft.palette=defaultPalette(draft.concrete);
+  settingsMode=mode; settingsOpen=true;
   var p=loadPrefs();
   customizeDraft={layout:(p.layout==='compact'?'compact':'comfortable'), sections:{}};
   SECTIONS.forEach(function(s){ customizeDraft.sections[s.key]=(p[s.key]!==false); });
   var h='<p class="kicker">Settings</p><h2>'+(mode==='theme'?'Theme settings':'Customize')+'</h2>';
-  if(mode==='theme'){
-  h+='<div class="dsec">Themes</div>';
-  h+='<input class="theme-filter" id="themeFilter" type="search" placeholder="Filter themes\u2026" aria-label="Filter themes" />';
-  /* segregated by origin project (oz, dec 11): random on top,
-     ungrouped, rolls across all groups; host origin first. */
-  h+='<div class="theme-grid" data-theme-group="random">';
-  h+='<button type="button" class="theme-card" data-theme-card="random" data-search="random shuffle" aria-pressed="'+(draft.pick==='random')+'"><span class="sws"><i style="background:#888"></i><i style="background:#bbb"></i><i style="background:#555"></i></span><span class="tn">Random</span><span class="td">A different theme every load, oh-my-zsh style.</span></button>';
-  h+='</div>';
-  var origins=[]; THEMES.forEach(function(t){ if(origins.indexOf(t.origin)<0) origins.push(t.origin); });
-  origins.sort(function(a,b){ return (a==='dashboard'?0:1)-(b==='dashboard'?0:1); });
-  origins.forEach(function(origin){
-    h+='<div class="theme-group" data-origin-group="'+esc(origin)+'"><div class="theme-group-head">'+esc(origin)+'</div><div class="theme-grid">';
-    THEMES.filter(function(t){ return t.origin===origin; }).forEach(function(t){ h+='<button type="button" class="theme-card" data-theme-card="'+t.id+'" data-search="'+esc((t.id+' '+t.name+' '+t.desc+' '+t.origin).toLowerCase())+'" aria-pressed="'+(draft.pick===t.id)+'"><span class="sws">'+t.sw.map(function(c){ return '<i style="background:'+c+'"></i>'; }).join('')+'</span><span class="tn">'+esc(t.name)+'</span><span class="td">'+esc(t.desc)+'</span></button>'; });
-    h+='</div></div>';
-  });
-  h+='<p class="pal-note" id="rollNote"></p><div class="shuffle-row"><button class="btn" type="button" id="shuffleBtn">Shuffle — roll a theme now</button></div>';
-  h+='<div class="dsec">Palettes</div><div id="palHost"></div>';
-  h+='<div class="dsec">Fonts</div>';
-  h+='<label class="setrow font-override-row" for="fontOverride"><span class="sl"><b>Keep this font across themes</b><span>Override the theme font \u2014 theme changes, shuffle and random rolls won\u2019t change it.</span></span><span class="switch"><input type="checkbox" id="fontOverride" '+(draft.fontOverride?'checked':'')+' aria-label="Keep this font across themes" /><span class="tr"></span></span></label>';
-  h+='<div class="font-list" id="fontHost"></div><p class="pal-note" id="fontNote"></p>';
-  }
+  h+='<div id="casuMount"></div>';
   if(mode==='customize'){
     h+='<div class="dsec">Layout</div><div class="seg" role="group" aria-label="Layout"><button type="button" id="layComf" aria-pressed="'+(p.layout!=='compact')+'">Comfortable</button><button type="button" id="layComp" aria-pressed="'+(p.layout==='compact')+'">Compact</button></div>';
     h+='<div class="dsec">Sections</div>';
     SECTIONS.forEach(function(s){ var on=p[s.key]!==false; h+='<div class="setrow"><div class="sl"><b>'+esc(s.label)+'</b></div><label class="switch"><input type="checkbox" data-sec="'+s.key+'" '+(on?'checked':'')+' aria-label="'+esc(s.label)+'" /><span class="tr"></span></label></div>'; });
+    h+='<div class="set-actions"><button class="btn" type="button" id="setCancel">Cancel</button><button class="btn primary" type="button" id="setApply">Apply layout</button><button class="btn" type="button" id="resetLayout">Reset layout</button></div>';
   }
-  h+='<div class="set-actions"><button class="btn" type="button" id="setCancel">Cancel</button><button class="btn primary" type="button" id="setApply">'+(mode==='theme'?'Apply theme':'Apply')+'</button>'+(mode==='customize'?'<button class="btn" type="button" id="resetLayout">Reset layout</button>':'')+'</div>';
   openSheet(h);
-  if(mode==='theme') previewDraft();
-  if(mode==='theme'){
-  sheetBody.querySelectorAll('[data-theme-card]').forEach(function(b){ b.addEventListener('click',function(){
-    var id=b.getAttribute('data-theme-card');
-    draft.pick=id;
-    draft.concrete = id==='random' ? rollTheme(draft.concrete) : id;
-    draft.palette = defaultPalette(draft.concrete);
-    if(!draft.fontOverride){ draft.font = themeById(draft.concrete).font; draft.fontManual=false; }
-    previewDraft();
-  }); });
-  document.getElementById('themeFilter').addEventListener('input',function(){
-    var q=this.value.trim().toLowerCase();
-    sheetBody.querySelectorAll('[data-theme-card]').forEach(function(b){
-      b.style.display=(!q || (b.getAttribute('data-search')||'').indexOf(q)>-1)?'':'none';
-    });
-    sheetBody.querySelectorAll('[data-origin-group]').forEach(function(g){
-      var any=false;
-      g.querySelectorAll('[data-theme-card]').forEach(function(b){ if(b.style.display!=='none') any=true; });
-      g.style.display=any?'':'none';
-    });
-  });
-  document.getElementById('shuffleBtn').addEventListener('click',function(){
-    if(draft.pick==='random'){ draft.concrete=rollTheme(draft.concrete); if(!draft.fontOverride){ draft.font=themeById(draft.concrete).font; draft.fontManual=false; } }
-    else { draft.concrete=rollTheme(draft.concrete); draft.pick=draft.concrete; draft.palette=defaultPalette(draft.concrete); if(!draft.fontOverride){ draft.font=themeById(draft.concrete).font; draft.fontManual=false; } }
-    previewDraft();
-  });
-  document.getElementById('fontOverride').addEventListener('change',function(){
-    draft.fontOverride=this.checked;
-    if(draft.fontOverride) draft.fontManual=true;
-    previewDraft();
-  });
-  }
-  document.getElementById('setApply').addEventListener('click',function(){
-    var q=loadPrefs();
-    if(mode==='customize'){
-      q.layout=customizeDraft.layout;
-      SECTIONS.forEach(function(s){ q[s.key]=customizeDraft.sections[s.key]; });
-      savePrefs(q); prefsPreview=null; applyPrefs();
-      settingsApplied=true; settingsOpen=false; closeSheet();
-    } else {
-      q.theme=draft.pick; q.palette=draft.palette; q.font=draft.font; q.fontManual=!!draft.fontManual; q.fontOverride=!!draft.fontOverride; if(draft.pick==='random') q.lastRolled=draft.concrete; savePrefs(q);
-      settingsApplied=true; settingsOpen=false; setAppearance({pick:draft.pick, concrete:draft.concrete, palette:draft.palette, font:draft.font}); closeSheet();
-    }
-  });
-  document.getElementById('setCancel').addEventListener('click',function(){ closeSheet(); });
+  selectorMount=mountSelector(document.getElementById('casuMount'),
+                               mode==='theme' ? 'themes' : 'customize');
   if(mode==='customize'){
     function setLayout(l){ customizeDraft.layout=l; previewCustomize();
       document.getElementById('layComf').setAttribute('aria-pressed', l!=='compact'); document.getElementById('layComp').setAttribute('aria-pressed', l==='compact'); }
@@ -3379,6 +3441,15 @@ function openSettings(mode){
       sheetBody.querySelectorAll('input[data-sec]').forEach(function(cb){ cb.checked=true; });
       previewCustomize();
     });
+    document.getElementById('setApply').addEventListener('click',function(){
+      var q=loadPrefs();
+      q.layout=customizeDraft.layout;
+      SECTIONS.forEach(function(s){ q[s.key]=customizeDraft.sections[s.key]; });
+      savePrefs(q); prefsPreview=null; applyPrefs();
+      settingsMode='theme'; /* layout half committed; closeSheet must not revert it */
+      closeSheet();
+    });
+    document.getElementById('setCancel').addEventListener('click',function(){ closeSheet(); });
   }
 }
 function openCustomize(){ openSettings('customize'); }
