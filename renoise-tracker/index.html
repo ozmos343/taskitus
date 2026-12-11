@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist">
-  <link rel="stylesheet" href="./style.css?v=player-columns-1">
-  <link rel="stylesheet" href="./fonts.css?v=player-columns-1">
-  <link rel="stylesheet" href="./themes.css?v=player-columns-1">
+  <link rel="stylesheet" href="./style.css?v=player-trackfields-1">
+  <link rel="stylesheet" href="./fonts.css?v=player-trackfields-1">
+  <link rel="stylesheet" href="./themes.css?v=player-trackfields-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -259,12 +259,16 @@
         </div>
         <div class="player-field-toggles" role="group" aria-label="Pattern fields shown">
           <span class="player-field-label">FIELDS</span>
-          <button type="button" class="player-field-auto-btn" id="btn-player-fields-auto" aria-pressed="true" title="AUTO: intelligent automatic display — fields fit the screen, empty tracks and empty columns hidden. Manual field toggles override; AUTO returns to intelligent automatic">AUTO</button>
+          <button type="button" class="player-field-auto-btn" id="btn-player-fields-auto" aria-pressed="true" title="AUTO: intelligent automatic display — fields fit the screen, shown per track only where the track uses them in this pattern, empty tracks and empty columns hidden. Manual field toggles override eligibility; AUTO returns to intelligent automatic">AUTO</button>
           <button type="button" class="player-field-btn" data-field="inst" aria-pressed="true" title="Show instrument column">INS</button>
           <button type="button" class="player-field-btn" data-field="vol" aria-pressed="true" title="Show volume column">VOL</button>
           <button type="button" class="player-field-btn" data-field="fx" aria-pressed="true" title="Show effect columns">FX</button>
           <button type="button" class="player-field-btn" data-field="pan" aria-pressed="true" title="Show panning column">PAN</button>
           <button type="button" class="player-field-btn" data-field="del" aria-pressed="true" title="Show delay column">DEL</button>
+          <!-- player FX digits (oz, Dec 11): XY 2-digit
+               default, XXYY toggle; player pref, editor
+               FX digits setting independent -->
+          <button type="button" class="player-fx-digits-btn" id="btn-player-fx-digits" aria-pressed="false" title="Player FX values: XY (2-digit) — tap for XXYY (4-digit)">XY</button>
           <button type="button" class="player-empty-btn" id="btn-player-show-empty" aria-pressed="false" title="Show empty tracks and empty columns in this pattern">EMPTY</button>
           <!-- one mixer toggle (oz, Dec 11): cycles SIDE/WRAP,
                label shows current mode; lives in the fields row
@@ -1285,13 +1289,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-columns-1"></script>
-  <script type="module" src="./js/themes.js?v=player-columns-1"></script>
-  <script type="module" src="./js/nano.js?v=player-columns-1"></script>
-  <script type="module" src="./js/chrome.js?v=player-columns-1"></script>
-  <script type="module" src="./js/piano.js?v=player-columns-1"></script>
-  <script type="module" src="./js/fields.js?v=player-columns-1"></script>
-  <script type="module" src="./js/player.js?v=player-columns-1"></script>
-  <script src="./js/hub-bg.js?v=player-columns-1"></script>
+  <script type="module" src="./js/app.js?v=player-trackfields-1"></script>
+  <script type="module" src="./js/themes.js?v=player-trackfields-1"></script>
+  <script type="module" src="./js/nano.js?v=player-trackfields-1"></script>
+  <script type="module" src="./js/chrome.js?v=player-trackfields-1"></script>
+  <script type="module" src="./js/piano.js?v=player-trackfields-1"></script>
+  <script type="module" src="./js/fields.js?v=player-trackfields-1"></script>
+  <script type="module" src="./js/player.js?v=player-trackfields-1"></script>
+  <script src="./js/hub-bg.js?v=player-trackfields-1"></script>
 </body>
 </html>

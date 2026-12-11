@@ -4508,3 +4508,58 @@ html[data-mode="player"] #player-bottom-band .player-mixer {
     height: 56px;
   }
 }
+
+/* per-track field intelligence + player FX digits (oz,
+   Dec 11): eligibility is global (hide-* on html, above),
+   display is per track -- a field a track does not use in
+   the current pattern leaves that track's cells and
+   subheaders (player-hide-* classes from js/player.js), so
+   FX all-zero on a track shows nothing there even while
+   neighbouring tracks show FX. player FX values default
+   XY (2-digit), XXYY toggleable; widths follow the player
+   pref, not the editor fx-4digits class. */
+html[data-mode="player"] .track-cell.player-hide-inst .cell-token.inst,
+html[data-mode="player"] .track-header.player-hide-inst .lbl-inst,
+html[data-mode="player"] .track-cell.player-hide-vol .cell-token.vol,
+html[data-mode="player"] .track-header.player-hide-vol .lbl-vol,
+html[data-mode="player"] .track-cell.player-hide-pan .cell-token.pan,
+html[data-mode="player"] .track-header.player-hide-pan .lbl-pan,
+html[data-mode="player"] .track-cell.player-hide-del .cell-token.del,
+html[data-mode="player"] .track-header.player-hide-del .lbl-del,
+html[data-mode="player"] .track-cell.player-hide-fx .effect-col,
+html[data-mode="player"] .track-header.player-hide-fx .fx-labels {
+  display: none !important;
+}
+.player-fx-digits-btn {
+  min-height: 36px; min-width: 40px; padding: 4px 7px;
+  font-size: 10px; font-weight: bold; justify-content: center;
+  opacity: 0.55;
+}
+.player-fx-digits-btn.active {
+  opacity: 1; background: var(--accent-amber); color: #000;
+  border-color: var(--accent-amber);
+}
+html[data-mode="player"][data-player-fx-digits="2"]
+  .cell-token.fxVal,
+html[data-mode="player"][data-player-fx-digits="2"]
+  .track-subheaders .lbl-fx-val { width: 12px; }
+html[data-mode="player"][data-player-fx-digits="4"]
+  .cell-token.fxVal,
+html[data-mode="player"][data-player-fx-digits="4"]
+  .track-subheaders .lbl-fx-val { width: 24px; }
+@media (max-width: 700px) {
+  .player-fx-digits-btn {
+    min-height: 36px; min-width: 34px; padding: 4px 5px;
+    font-size: 9px; letter-spacing: 0;
+  }
+}
+@media (max-width: 700px) {
+  /* nine controls in the fields row now (XY added): shrink
+     so SIDE is not pushed off the scrolling row */
+  .player-field-btn, .player-field-auto-btn, .player-empty-btn,
+  .player-fx-digits-btn,
+  .player-field-toggles .player-mixer-scroll-btn {
+    min-width: 30px; padding: 4px 3px;
+  }
+  .player-field-toggles { gap: 2px; }
+}

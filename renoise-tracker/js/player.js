@@ -231,11 +231,16 @@ function setMixerScroll(dir) {
 
 // AUTO is the intelligent automatic display (oz, Dec 11):
 // adaptive field fit + empty track hiding + per-column
-// empty hiding, all recomputed per pattern. manual field
-// toggles override field SELECTION only; empty hiding stays
-// sane under manual too (a field switched on shows only its
-// non-empty columns) unless EMPTY is on, which shows every
-// track and column. AUTO returns to intelligent automatic.
+// empty hiding + PER-TRACK field gating, all recomputed per
+// pattern: a field displays on a track only if that track
+// actually uses it somewhere in the pattern (FX all zero on
+// a track = no FX shown for that track, however much FX the
+// neighbouring tracks carry). manual field toggles override
+// field ELIGIBILITY only; per-track content gating stays
+// sane under manual too (a field switched on shows only on
+// tracks that use it) unless EMPTY is on, which shows every
+// track, column and eligible field. AUTO returns to
+// intelligent automatic.
 //
 // empty tracks + columns hidden in player (oz, Dec 11): a sequencer
 // track with no notes/effects/values in any line of the
@@ -335,6 +340,52 @@ export function computeEmptyColumns(song, patIdx) {
   });
   return { tracks, emptyColumns, visibleColumns };
 }
+// per-track field content (oz, Dec 11, watching dead
+// feelings): which fields does THIS track use anywhere in
+// the current pattern? meaningful = a value that does
+// something: instrument/volume/pan set at all (00 counts --
+// instrument 0, volume cut, hard-left pan are real values),
+// delay nonzero (00 = no delay), effect number or value
+// nonzero in any effect column (00/0000 throughout = the
+// track does not use FX, display nothing for it).
+function fieldSet(v) {
+  return !!v && !['..', '---'].includes(String(v).trim());
+}
+function fieldNonzero(v) {
+  return !!v && !/^[.0]+$/.test(String(v).trim());
+}
+// pure: { tracks: { i: {inst,vol,pan,del,fx} } }
+export function computeTrackFields(song, patIdx) {
+  const tracks = {};
+  if (!song || !song.patterns || !song.tracks) return { tracks };
+  const pat = song.patterns[patIdx];
+  song.tracks.forEach((track, i) => {
+    if (track.type && track.type !== 'SequencerTrack') return;
+    const pTrack = pat && pat.tracks ? pat.tracks[i] : null;
+    const rawLines = (pTrack && pTrack.lines) || [];
+    const lines = (Array.isArray(rawLines)
+      ? rawLines : Object.values(rawLines)).filter(Boolean);
+    const content = { inst: false, vol: false, pan: false,
+      del: false, fx: false };
+    for (const line of lines) {
+      for (const nc of line.noteColumns || []) {
+        if (!nc) continue;
+        if (fieldSet(nc.instrument)) content.inst = true;
+        if (fieldSet(nc.volume)) content.vol = true;
+        if (fieldSet(nc.panning)) content.pan = true;
+        if (fieldNonzero(nc.delay)) content.del = true;
+      }
+      for (const ec of line.effectColumns || []) {
+        if (ec && (fieldNonzero(ec.number) ||
+            fieldNonzero(ec.value))) content.fx = true;
+      }
+    }
+    tracks[i] = content;
+  });
+  return { tracks };
+}
+let lastTrackFieldContent = {};
+let lastShownTrackFields = {};
 // effective columns to display per track: EMPTY on = all;
 // otherwise content columns only, with a first-note-column
 // fallback so an all-empty track/pattern never renders blank
@@ -583,27 +634,99 @@ function moveNodes(toPlayer) {
 // fields while everything stays visible; as track count grows
 // fields drop off lowest-priority first, reenable manually.
 // priority: note always, then INS (which instrument), VOL
-// (dynamics), FX (effect + value), PAN, DEL (rarest). auto
-// greedily fills the per-track budget (pattern width minus
-// line numbers, divided by track count) in priority order, so
-// a narrower field can still slot in when FX cannot. track
-// width = budget clamped [min legible width for shown fields,
-// 320px cap]: few tracks flex-spread, many tracks sit at min
-// width and the pattern scrolls sideways. manual toggles
-// override auto and persist; AUTO is the intelligent
-// automatic display (this fit + empty track/column hiding):
-// it clears the override and recomputes on resize / song
-// change / mode switch. manual field selection still hides
-// empty columns unless EMPTY is on (see empty section). a saved
+// (dynamics), FX (effect + value), PAN, DEL (rarest).
+// eligibility is global, display is PER TRACK: a field is
+// eligible if it fits, and shown on a track only if that
+// track uses it in the current pattern (computeTrackFields)
+// -- so a field costs budget only on the tracks that show
+// it, and FX used by one track of six is cheap. fit greedily
+// adds eligible fields in priority order while the SUM of
+// per-track min widths (shown fields/columns only) fits the
+// display width minus line numbers; a narrower field can
+// still slot in when FX cannot. track width = its own min
+// width plus an even share of leftover, capped: few tracks
+// flex-spread, many tracks sit at min width and the pattern
+// scrolls sideways. manual toggles override eligibility and
+// persist; AUTO is the intelligent automatic display (this
+// fit + empty track/column hiding + per-track gating): it
+// clears the override and recomputes on resize / song
+// change / pattern change / mode switch. a saved
 // PRE-adaptive toggle set (unversioned key) migrates to AUTO
 // once: it was saved when fields were fixed toggles, and
 // honouring it made one track eat the phone screen (oz,
 // Dec 11). manual sets saved after adaptive live under a
 // versioned key and still override -- but intelligently:
-// fields that do not fit the per-track budget drop visually
+// fields that do not fit the display budget drop visually
 // lowest-priority first, toggle state retained and marked
 // dropped-for-fit, so manual can never produce the
-// one-track-per-screen absurdity either.
+// one-track-per-screen absurdity either. manual eligibility
+// still displays per track: on = eligible, shown only where
+// the track uses it, unless EMPTY shows everything.
+// player FX value digits (oz, Dec 11): player defaults to
+// XY (2-digit, classic) rather than XXYY (4-digit, Renoise),
+// toggleable in the fields row, persisted as a PLAYER pref
+// independent of the editor FX digits setting (nano/field
+// sheet readouts keep following the editor setting). same
+// display rule as the editor: XY shows the low byte (last
+// two hex digits), XXYY the full value; song data unchanged.
+// narrower XY also costs less budget (30px vs 42px per FX
+// column), which is part of why it is the player default.
+const PLAYER_FX_DIGITS_KEY = 'trackistPlayerFxDigits';
+let playerFxDigits = 2;
+try {
+  if (localStorage.getItem(PLAYER_FX_DIGITS_KEY) === '4') {
+    playerFxDigits = 4;
+  }
+} catch (e) {}
+function formatFxTokens() {
+  const a = app();
+  // editor tokens follow the editor setting; player tokens
+  // follow the player pref. reformatting from song data (not
+  // token text) means XY -> XXYY recovers the full value
+  // even when the editor rendered 2-digit.
+  const digits = mode() === 'player' ? playerFxDigits
+    : ((a && a.fxDigitsMode === 4) ? 4 : 2);
+  const pat = a && a.song ? a.song.patterns[a.currentPatIdx] : null;
+  document.querySelectorAll('.cell-token.fxVal').forEach((tok) => {
+    const m = /^token-(\d+)-(\d+)-fxVal-(\d+)$/.exec(tok.id || '');
+    let value = tok.textContent;
+    if (m && pat && pat.tracks[Number(m[1])]) {
+      const raw = pat.tracks[Number(m[1])].lines;
+      const line = Array.isArray(raw) ? raw[Number(m[2])]
+        : (raw || {})[m[2]];
+      const ec = line && (line.effectColumns || [])[Number(m[3])];
+      if (ec) value = ec.value || '00';
+    }
+    tok.textContent = String(value || '00')
+      .padStart(digits, '0').slice(-digits);
+  });
+}
+function applyPlayerFxDigits() {
+  document.documentElement.dataset.playerFxDigits =
+    String(playerFxDigits);
+  const btn = el('btn-player-fx-digits');
+  if (btn) {
+    btn.textContent = playerFxDigits === 4 ? 'XXYY' : 'XY';
+    btn.setAttribute('aria-pressed', String(playerFxDigits === 4));
+    btn.classList.toggle('active', playerFxDigits === 4);
+    btn.title = playerFxDigits === 4
+      ? 'Player FX values: XXYY (4-digit) — tap for XY (2-digit)'
+      : 'Player FX values: XY (2-digit) — tap for XXYY (4-digit)';
+  }
+  formatFxTokens();
+}
+function setPlayerFxDigits(digits) {
+  playerFxDigits = digits === 4 ? 4 : 2;
+  try {
+    localStorage.setItem(PLAYER_FX_DIGITS_KEY, String(playerFxDigits));
+  } catch (e) {}
+  applyPlayerFxDigits();
+  applyPlayerFields(); // FX column width feeds the budget
+}
+function togglePlayerFxDigits() {
+  setPlayerFxDigits(playerFxDigits === 4 ? 2 : 4);
+}
+
 const FIELD_GROUPS = ['inst', 'vol', 'fx', 'pan', 'del'];
 const PLAYER_TRACK_MAX = 320;
 let playerFields = null;      // effective (shown) fields
@@ -627,40 +750,84 @@ function playerTrackMinWidth(fields, noteCols = 1, fxCols = 1, fxDigits = 2) {
   return 5 + noteCols * noteW + fxCols * fxW; // cell padding+border
 }
 
-// pure auto fit: which fields fit a per-track budget
-export function computeAutoFields({ width, trackCount, noteCols = 1,
-    fxCols = 1, fxDigits = 2, lineWidth = 36 }) {
-  const count = Math.max(1, trackCount || 1);
-  const budget = Math.max(0, (width || 0) - lineWidth) / count;
-  const fields = Object.fromEntries(FIELD_GROUPS.map((f) => [f, false]));
+// fields shown on one track: eligible AND used by that
+// track in this pattern (EMPTY on: every eligible field)
+function shownFieldsFor(eligible, track, showEmpty) {
+  const shown = {};
   for (const f of FIELD_GROUPS) {
-    const trial = { ...fields, [f]: true };
-    if (playerTrackMinWidth(trial, noteCols, fxCols, fxDigits) <= budget) {
-      fields[f] = true;
-    }
+    shown[f] = !!eligible[f] &&
+      (showEmpty || !!(track.content && track.content[f]));
   }
-  return { fields, budget,
-    minWidth: playerTrackMinWidth(fields, noteCols, fxCols, fxDigits) };
+  return shown;
+}
+function trackMinWidth(shown, track, fxDigits) {
+  return playerTrackMinWidth(shown, track.noteCols || 1,
+    shown.fx ? (track.fxCols || 1) : 0, fxDigits);
 }
 
-// pure manual fit: desired fields, greedily kept in priority
-// order while they fit the per-track budget; the rest are
-// dropped-for-fit (desired state retained by the caller)
+// pure field fit (oz, Dec 11): eligibility global, display
+// per track. desired=null means AUTO (every field a
+// candidate; a field no visible track uses is not eligible,
+// so its button reads off). desired=object means manual:
+// only desired fields are candidates, ones that do not fit
+// come back dropped-for-fit (desired state retained by the
+// caller). a candidate is kept while the sum of per-track
+// min widths -- shown fields/columns only, so a field costs
+// only on tracks that use it -- fits the display width.
+export function computeFieldFit({ width, lineWidth = 36,
+    fxDigits = 2, tracks = [], desired = null,
+    showEmpty = false }) {
+  const available = Math.max(0, (width || 0) - lineWidth);
+  const eligible = Object.fromEntries(
+    FIELD_GROUPS.map((f) => [f, false]));
+  const dropped = [];
+  const totalFor = (trial) => tracks.reduce((sum, t) =>
+    sum + trackMinWidth(shownFieldsFor(trial, t, showEmpty),
+      t, fxDigits), 0);
+  for (const f of FIELD_GROUPS) {
+    if (desired && !desired[f]) continue;
+    const used = showEmpty ||
+      tracks.some((t) => t.content && t.content[f]);
+    if (!used && !desired) continue; // auto: reads off
+    const trial = { ...eligible, [f]: true };
+    if (!tracks.length || totalFor(trial) <= available) {
+      eligible[f] = true;
+    } else if (desired) dropped.push(f);
+  }
+  const shown = tracks.map((t) =>
+    shownFieldsFor(eligible, t, showEmpty));
+  return { fields: eligible, dropped, shown, available,
+    budget: available / Math.max(1, tracks.length),
+    minWidths: tracks.map((t, i) =>
+      trackMinWidth(shown[i], t, fxDigits)) };
+}
+
+function uniformTracks(trackCount, noteCols, fxCols) {
+  const content = Object.fromEntries(
+    FIELD_GROUPS.map((f) => [f, true]));
+  return Array.from({ length: Math.max(1, trackCount || 1) },
+    () => ({ noteCols, fxCols, content }));
+}
+
+// pure auto fit, uniform tracks (kept for the fit cases):
+// which fields fit when every track uses every field
+export function computeAutoFields({ width, trackCount, noteCols = 1,
+    fxCols = 1, fxDigits = 2, lineWidth = 36 }) {
+  const fit = computeFieldFit({ width, lineWidth, fxDigits,
+    tracks: uniformTracks(trackCount, noteCols, fxCols) });
+  return { fields: fit.fields, budget: fit.budget,
+    minWidth: fit.minWidths[0] };
+}
+
+// pure manual fit, uniform tracks: desired fields greedily
+// kept in priority order while they fit; the rest dropped
 export function computeManualFields(manual, { width, trackCount,
     noteCols = 1, fxCols = 1, fxDigits = 2, lineWidth = 36 }) {
-  const count = Math.max(1, trackCount || 1);
-  const budget = Math.max(0, (width || 0) - lineWidth) / count;
-  const fields = Object.fromEntries(FIELD_GROUPS.map((f) => [f, false]));
-  const dropped = [];
-  for (const f of FIELD_GROUPS) {
-    if (!manual || !manual[f]) continue;
-    const trial = { ...fields, [f]: true };
-    if (playerTrackMinWidth(trial, noteCols, fxCols, fxDigits) <= budget) {
-      fields[f] = true;
-    } else dropped.push(f);
-  }
-  return { fields, dropped, budget,
-    minWidth: playerTrackMinWidth(fields, noteCols, fxCols, fxDigits) };
+  const fit = computeFieldFit({ width, lineWidth, fxDigits,
+    tracks: uniformTracks(trackCount, noteCols, fxCols),
+    desired: manual || {} });
+  return { fields: fit.fields, dropped: fit.dropped,
+    budget: fit.budget, minWidth: fit.minWidths[0] };
 }
 
 function playerPatternMetrics() {
@@ -676,12 +843,15 @@ function playerPatternMetrics() {
     const vis = visibleTrackIndices();
     const visSet = vis ? new Set(vis) : null;
     trackCount = vis ? vis.length : sequencerTracks(a).length;
+    lastTrackFieldContent =
+      computeTrackFields(a.song, a.currentPatIdx).tracks;
     for (const { track: t, index } of sequencerTracks(a)) {
       if (visSet && !visSet.has(index)) continue;
       const d = lastColumnDisplay[index];
       perTrack.push({ index,
         noteCols: d ? d.note.length : (t.visibleNoteColumns || 1),
-        fxCols: d ? d.fx.length : (t.visibleEffectColumns || 1) });
+        fxCols: d ? d.fx.length : (t.visibleEffectColumns || 1),
+        content: lastTrackFieldContent[index] || {} });
     }
   }
   const avg = (key) => perTrack.length
@@ -691,22 +861,36 @@ function playerPatternMetrics() {
   const lineWidth = window.innerWidth <= 700 ? 30 : 36;
   return { width, trackCount: Math.max(1, trackCount),
     noteCols: avg('noteCols'), fxCols: avg('fxCols'), perTrack,
-    fxDigits: (a && a.fxDigitsMode === 4) ? 4 : 2, lineWidth };
+    // player FX digits pref (XY default), NOT the editor
+    // setting: budget follows what the player displays
+    fxDigits: playerFxDigits, lineWidth };
 }
 
 function applyPlayerFields() {
   const m = playerPatternMetrics();
-  const auto = computeAutoFields(m);
-  const fit = playerFieldsManual
-    ? computeManualFields(playerFieldsManual, m) : null;
-  playerFields = fit ? fit.fields : auto.fields;
-  // no visible columns of a kind: its field reads off in auto
-  // (manual desired state is retained on the buttons)
-  if (!m.fxCols) playerFields.fx = false;
-  if (!m.noteCols) {
-    for (const f of ['inst', 'vol', 'pan', 'del']) playerFields[f] = false;
-  }
-  playerFieldsDropped = fit ? fit.dropped : [];
+  const fit = computeFieldFit({ width: m.width,
+    lineWidth: m.lineWidth, fxDigits: m.fxDigits,
+    tracks: m.perTrack, desired: playerFieldsManual,
+    showEmpty: showEmptyTracks });
+  playerFields = fit.fields;
+  playerFieldsDropped = fit.dropped;
+  lastShownTrackFields = {};
+  m.perTrack.forEach((t, i) => {
+    lastShownTrackFields[t.index] = fit.shown[i];
+  });
+  // per-track gating classes: eligible-but-unused fields
+  // leave that track's cells + subheaders (global hide-*
+  // below covers ineligible fields on every track)
+  document.querySelectorAll(
+    '.track-header[data-track-index], .track-cell[data-track-index]')
+    .forEach((node) => {
+      const shown = lastShownTrackFields[node.dataset.trackIndex];
+      for (const f of FIELD_GROUPS) {
+        node.classList.toggle('player-hide-' + f,
+          !!playerFields[f] && !(shown && shown[f]));
+      }
+    });
+  formatFxTokens();
   const hidden = FIELD_GROUPS.filter((f) => !playerFields[f])
     .map((f) => 'hide-' + f).join(' ');
   document.documentElement.dataset.playerFields = hidden;
@@ -747,9 +931,8 @@ function applyPlayerFields() {
     : (m.trackCount <= 2 ? 480 : PLAYER_TRACK_MAX);
   const widths = {};
   if (m.perTrack.length) {
-    const mins = m.perTrack.map((t) => Math.max(40,
-      playerTrackMinWidth(playerFields,
-        t.noteCols, playerFields.fx ? t.fxCols : 0, m.fxDigits)));
+    const mins = m.perTrack.map((t, i) => Math.max(40,
+      fit.minWidths[i]));
     const available = Math.max(0, m.width - m.lineWidth);
     const grown = [...mins];
     let leftover = available - mins.reduce((a, b) => a + b, 0);
@@ -769,8 +952,7 @@ function applyPlayerFields() {
     m.perTrack.forEach((t, i) => { widths[t.index] = Math.round(grown[i]); });
   }
   const fallbackW = Math.round(Math.min(cap,
-    Math.max(playerTrackMinWidth(playerFields, m.noteCols,
-      playerFields.fx ? m.fxCols : 0, m.fxDigits), auto.budget)));
+    Math.max(40, fit.budget)));
   document.documentElement.style.setProperty(
     '--player-track-width', fallbackW + 'px');
   document.querySelectorAll(
@@ -1207,6 +1389,11 @@ function init() {
     btnMixerToggle.addEventListener('click', toggleMixerScroll);
   }
   applyMixerScroll();
+  const btnFxDigits = el('btn-player-fx-digits');
+  if (btnFxDigits) {
+    btnFxDigits.addEventListener('click', togglePlayerFxDigits);
+  }
+  applyPlayerFxDigits();
   const btnShowEmpty = el('btn-player-show-empty');
   if (btnShowEmpty) {
     btnShowEmpty.addEventListener('click',
@@ -1297,7 +1484,11 @@ window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   parseSongId, canonicalSongUrl, shareSong, nextSong, previousSong,
   pickNextItem, setShuffle, cycleRepeat, setPlayerField,
   setPlayerFieldsAuto, applyPlayerFields, computeAutoFields,
-  computeManualFields,
+  computeManualFields, computeFieldFit, computeTrackFields,
+  getTrackFields: () => lastShownTrackFields,
+  getTrackFieldContent: () => lastTrackFieldContent,
+  setPlayerFxDigits, togglePlayerFxDigits,
+  getPlayerFxDigits: () => playerFxDigits,
   getPlayerFields: () => ({ ...playerFields }),
   getPlayerFieldsMode: () => playerFieldsManual ? 'manual' : 'auto',
   getPlayerFieldsManual: () => playerFieldsManual
