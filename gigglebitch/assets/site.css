@@ -26,12 +26,12 @@
       button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
         outline: 2px solid var(--focus); outline-offset: 1px;
       }
-      button.primary { background: var(--green); border-color: var(--green); color: #050505; }
+      button.primary { background: var(--green); border-color: var(--green); color: var(--accent-ink); }
       /* the add-effect button is the front door to the whole tool — it
          has to read as one, not as a small panel-head action. bigger,
          green, unmissable. (feedback from @oksauce.art, dec 10, 2026:
          the button was hard to find.) */
-      #btnAddFx { font-size: 1rem; padding: 0.55rem 1.1rem; background: var(--green); border-color: var(--green); color: #050505; }
+      #btnAddFx { font-size: 1rem; padding: 0.55rem 1.1rem; background: var(--green); border-color: var(--green); color: var(--accent-ink); }
       #btnAddFx:hover { border-color: var(--green); filter: brightness(1.08); }
       button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
       select, input[type="number"], input[type="text"], textarea {
@@ -201,7 +201,9 @@ a{color:var(--green)} a:hover{color:var(--pink)}
 @keyframes bandtear{0%,91.9%,96.1%,100%{transform:translateX(0);opacity:0}92%{transform:translateX(-9px);opacity:.9}94%{transform:translateX(7px);opacity:.9}96%{transform:translateX(-4px);opacity:.7}}
 /* glyph shrapnel in panel headings */
 .panel-head h2::after{content:" ▓▒";color:var(--faint);letter-spacing:.1em}
-:root[data-theme="light"] body::after{background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(84,72,28,.08) 3px 4px)}
+/* (the old light-variant scanline rule retired with the global
+   theme set: body::after is tinted from --ink in index.html, so
+   it reads on every theme ground.) */
 
 /* ---- account panel (community step 1: identity) ---- */
 .auth-panel {

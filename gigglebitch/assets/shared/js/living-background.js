@@ -44,8 +44,10 @@
     toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
     toggle.textContent = enabled ? "Living background · on" : "Living background · off";
     if(enabled){
-      toggle.style.background = "#eceade"; toggle.style.borderColor = "#eceade";
-      toggle.style.color = "#050505"; toggle.style.fontWeight = "600";
+      /* tokenized for the global theme set: ink ground, bg text,
+         readable on light themes as well as dark */
+      toggle.style.background = "var(--ink)"; toggle.style.borderColor = "var(--ink)";
+      toggle.style.color = "var(--bg)"; toggle.style.fontWeight = "600";
       body.classList.remove("bg-off");
     } else {
       toggle.style.background = ""; toggle.style.borderColor = "";

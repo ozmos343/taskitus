@@ -1,7 +1,150 @@
 <!doctype html>
 <html lang="en">
   <head>
-<script>(function(){var t="dark";try{var s=window.localStorage.getItem("casuconsulto-theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<!-- casu themes boot snippet: paste inline in <head>, before theme css. contract: CONTRACT.md in ozmos343/themes. regenerate when definitions change. -->
+<script data-host="gigglebitch" data-default-theme="hub" data-fonts="gohu,bigblueterm,shuretechmono,system,proggyclean,3270,lekton,daddytimemono,hack,fantasquesansm,mononoki">
+/* casu themes — pre-paint boot snippet. paste inline in <head>,
+ * before any stylesheet that cares about the theme. reads the
+ * casu-theme cookie (CONTRACT.md, ozmos343/themes) and sets
+ * data-theme / data-palette / data-font on <html> before first
+ * paint. local and synchronous on purpose: it must never wait on
+ * the network. it never writes the cookie.
+ *
+ * config rides on the script tag itself:
+ *   <script data-host="dashboard" data-default-theme="hub"
+ *           data-themes="hub,playa,terminal"
+ *           data-fonts="gohu,mononoki"> ...this snippet...
+ * (no closing tag in this comment on purpose: a literal one would
+ * terminate the script element the snippet is pasted into.)
+ * data-themes / data-fonts optional (default: whole catalogue).
+ * the boot map below is injected at generation time; regenerate
+ * when definitions change (build-vendored.mjs, or fetch
+ * /boot-snippet.txt from themes.casuconsulto.click and paste).
+ */
+(function () {
+  'use strict';
+  var BOOT = {"hub":{"font":"gohu","palettes":[],"defaultPalette":null},"phosphor":{"font":"gohu","palettes":["green","amber","white"],"defaultPalette":"green"},"terminal":{"font":"mononoki","palettes":["afterglow","argonaut","atom","ayu-dark","ayu-light","ayu-mirage","batman","catppuccin-frappe","catppuccin-latte","catppuccin-macchiato","catppuccin-mocha","dracula","everforest-dark","everforest-light","gruvbox-dark","gruvbox-light","kanagawa","kanagawa-lotus","monokai","night-owl","nord","one-dark","one-light","oxocarbon","rose-pine","rose-pine-dawn","rose-pine-moon","solarized-dark","solarized-light","tango-dark","tokyo-night","tomorrow-night","tomorrow-night-bright","ubuntu"],"defaultPalette":"solarized-dark"},"bbs":{"font":"bigblueterm","palettes":["ansi","teal","magenta","mono","amber","green","white","c64"],"defaultPalette":"ansi"},"classic":{"font":"system","palettes":[],"defaultPalette":null},"gameboy":{"font":"proggyclean","palettes":[],"defaultPalette":null},"c64":{"font":"shuretechmono","palettes":[],"defaultPalette":null},"vhs":{"font":"hack","palettes":[],"defaultPalette":null},"paper":{"font":"daddytimemono","palettes":[],"defaultPalette":null},"midnight":{"font":"lekton","palettes":[],"defaultPalette":null},"synthwave":{"font":"fantasquesansm","palettes":[],"defaultPalette":null},"studio":{"font":"hack","palettes":[],"defaultPalette":null},"helm":{"font":"3270","palettes":[],"defaultPalette":null},"playa":{"font":"gohu","palettes":[],"defaultPalette":null}};
+  if (!BOOT) return;
+  var script = document.currentScript;
+  var cfg = (script && script.dataset) || {};
+  var offered = cfg.themes
+    ? cfg.themes.split(',').filter(function (id) { return BOOT[id]; })
+    : Object.keys(BOOT);
+  var fonts = cfg.fonts ? cfg.fonts.split(',') : null;
+  var fallback = (cfg.defaultTheme && BOOT[cfg.defaultTheme])
+    ? cfg.defaultTheme : offered[0];
+
+  var cookiePresent = false;
+  function readCookie() {
+    var prefix = 'casu-theme=';
+    var parts = document.cookie ? document.cookie.split(';') : [];
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i].trim();
+      if (part.indexOf(prefix) === 0) {
+        cookiePresent = true;
+        try {
+          var state = JSON.parse(
+            decodeURIComponent(part.slice(prefix.length)));
+          return (state && state.v === 1) ? state : null;
+        } catch (e) {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  // legacy prefs, applied for paint only when no cookie exists
+  // yet; the component adopts them into the cookie on mount. two
+  // shapes exist in the wild: dashboard localStorage
+  // muse-dash-prefs, and the older site-wide toggle key
+  // casuconsulto-theme ("light" / "dark" — gigglebitch and the
+  // hub-language properties; light maps to paper, dark to hub).
+  // the host's own shape wins: dashboard reads its prefs first,
+  // everyone else reads the toggle key first.
+  function readLegacyDash() {
+    try {
+      var raw = window.localStorage &&
+        window.localStorage.getItem('muse-dash-prefs');
+      if (!raw) return null;
+      var prefs = JSON.parse(raw);
+      if (!prefs || typeof prefs !== 'object') return null;
+      var state = { theme: null, palettes: {}, font: null,
+                    fontLock: false };
+      if (prefs.theme === 'random') {
+        // legacy random has no recorded roll: roll one for paint.
+        // the component adopts this same painted theme on mount,
+        // so paint and adopted state agree (no flash, no switch).
+        state.theme = offered[Math.floor(
+          Math.random() * offered.length)];
+      } else if (typeof prefs.theme === 'string' && BOOT[prefs.theme]) {
+        state.theme = prefs.theme;
+        if (typeof prefs.palette === 'string') {
+          state.palettes[prefs.theme] = prefs.palette;
+        }
+      }
+      if (prefs.fontOverride && typeof prefs.font === 'string') {
+        state.font = prefs.font;
+        state.fontLock = true;
+      }
+      return (state.theme || state.font) ? state : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function readLegacyCasu() {
+    try {
+      var raw = window.localStorage &&
+        window.localStorage.getItem('casuconsulto-theme');
+      var theme = raw === 'light' ? 'paper'
+        : raw === 'dark' ? 'hub' : null;
+      if (!theme || offered.indexOf(theme) < 0) return null;
+      return { theme: theme, palettes: {}, font: null,
+               fontLock: false };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function readLegacy() {
+    return cfg.host === 'dashboard'
+      ? (readLegacyDash() || readLegacyCasu())
+      : (readLegacyCasu() || readLegacyDash());
+  }
+
+  var cookieState = readCookie();
+  var state = cookieState ||
+    (cookiePresent ? null : readLegacy()) ||
+    { theme: null, palettes: {}, font: null, fontLock: false };
+
+  var themeId = (state.theme && offered.indexOf(state.theme) >= 0)
+    ? state.theme : fallback;
+  var theme = BOOT[themeId];
+  var root = document.documentElement;
+  if (themeId) root.dataset.theme = themeId;
+
+  if (theme && theme.palettes.length) {
+    var wanted = state.palettes && state.palettes[themeId];
+    root.dataset.palette =
+      (theme.palettes.indexOf(wanted) >= 0)
+        ? wanted : theme.defaultPalette;
+  } else {
+    delete root.dataset.palette;
+  }
+
+  var font = null;
+  if (state.fontLock && state.font &&
+      (!fonts || fonts.indexOf(state.font) >= 0)) {
+    font = state.font;
+  } else if (theme && (!fonts || fonts.indexOf(theme.font) >= 0)) {
+    font = theme.font;
+  }
+  if (font) root.dataset.font = font;
+  else delete root.dataset.font;
+})();
+
+</script>
 <!-- layout bootstrap: mirrors layoutInitial() in the main script so
      the first paint is already the right layout (mobile on a phone,
      desktop otherwise) — the main script re-applies the same value
@@ -14,6 +157,17 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <link rel="stylesheet" href="/assets/shared/css/living-background.css" />
     <link rel="stylesheet" href="/assets/site.css" />
+    <!-- global theme set (oz, Dec 11, 2026): vendored theme css,
+         generated from ozmos343/themes with the gigglebitch adapter
+         (build-themes.py regenerates it). first paint never waits
+         on the network; the selector component below is hosted and
+         always fresh, and is progressive enhancement — if the
+         endpoint is down the selector is absent, the theme still
+         applies, and the page is fully usable. contract:
+         CONTRACT.md in ozmos343/themes. -->
+    <link rel="stylesheet" href="/assets/themes-gigglebitch.css" />
+    <link rel="stylesheet" href="https://themes.casuconsulto.click/selector.css" />
+    <script src="https://themes.casuconsulto.click/selector.js" defer></script>
     <title>Gigglebitch — glitch layer composer</title>
     <meta name="description" content="A layer composer over the gigglebitch engine: renders run through the Python API — the same 21 effects, 20 blend modes and .glitch format as the pipeline." />
     <meta property="og:type" content="website" />
@@ -31,35 +185,51 @@
     <meta name="twitter:image" content="https://glitch.casuconsulto.click/assets/og-image.png" />
     <style>
 :root{
+  /* fallback tokens = the hub theme, for the no-css / pre-theme
+     paint. the vendored themes-gigglebitch.css carries every
+     theme under :root[data-theme="..."] and wins on specificity;
+     these only speak when it does not. gigglebitch already spoke
+     the hub language, which is why adopting the global set was a
+     mapping exercise, not a redesign (oz, Dec 11, 2026). */
   color-scheme: dark;
-  /* direction 04 tokens */
-  --black:#050505; --panel:#0b0b0a; --line:#26261f; --ink:#eceade; --dim:#a3a294; --faint:#6d6d60;
-  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00; --gold:#E8A020; --blue:#2A6BFF;
-  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#F3EFE3; --glyph-opacity:.16;
+  --black:#050505; --panel:#0b0b0a; --line:#33332a; --ink:#eceade; --dim:#a3a294; --faint:#a3a294;
+  --green:#00FF66; --magenta:#E8A020; --cyan:#00E5D0; --red:#FF5D5D; --gold:#E8A020; --blue:#00E5D0;
+  --cream:#0e0e0c; --pale:#eceade; --paper:#050505; --glyph-opacity:.16;
   --acc:var(--green);
-  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#111110; --surface-3:#1c1c17;
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0b0b0a; --surface-2:#0e0e0c; --surface-3:#0d2b18;
   --ink-dim:#a3a294; --muted:#a3a294;
-  --line-strong:#4d4d40;
-  --green-soft:#8dffb0; --green-bg:#0a2412;
-  --pink:#FF00C8; --amber:#E8A020; --amber-bg:#2b1f04;
-  --chip:#12120e; --accent-ink:#050505;
-  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --line-strong:#3d3d33;
+  --green-soft:#8dffb0; --green-bg:#0d2b18;
+  --pink:#E8A020; --amber:#FFB000; --amber-bg:#3a2c07;
+  --chip:#12120e; --accent-ink:#050505; --on-cyan:#050505; --on-pink:#eceade;
+  --chroma-p:rgba(232,160,32,.38); --chroma-c:rgba(0,229,208,.38);
   --scan:rgba(255,255,255,.030); --halftone:rgba(0,255,102,.07);
-  --shadow:6px 6px 0 rgba(0,0,0,.55); --border:2px solid var(--line-strong);
-  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --font-display:"Anton",Impact,sans-serif;
+  --shadow:6px 6px 0 rgba(0,0,0,.9);
+  --radius:3px; --radius-control:2px; --radius-sheet:3px;
+  --border:2px solid var(--line-strong);
+  /* gohu is the site default font; data-font (set by the boot
+     snippet / selector) remaps both stacks per slug below. */
+  --font-mono:"GohuFont","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;
+  --font-display:"GohuFont","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;
 }
-:root[data-theme="light"]{
-  color-scheme: light;
-  --bg:#F3EFE3; --bg-2:#EFE6CF; --surface:#F6F1DF; --surface-2:#EFE6CF; --surface-3:#E2D8B4;
-  --ink:#1e281b; --ink-dim:#3c4a33; --muted:#5f6d52; --dim:#5f6d52; --faint:#8a8468;
-  --line:#b0a37f; --line-strong:#4d5f3a;
-  --green:#0a7a30; --green-soft:#0a7a30; --green-bg:#d9e7c2;
-  --pink:#bc145c; --magenta:#bc145c; --cyan:#0b7285; --amber:#96600a; --amber-bg:#f2e2b6; --gold:#96600a; --red:#c22a00;
-  --chip:#e4dcbc; --accent-ink:#f4efdb;
-  --chroma-p:rgba(188,20,92,.28); --chroma-c:rgba(11,114,133,.28);
-  --scan:rgba(84,72,28,.08); --halftone:rgba(30,40,27,.06);
-  --shadow:6px 6px 0 rgba(74,66,30,.28);
+/* canonical --theme-* aliases: selector.css tints itself from
+   canonical tokens only, and the gigglebitch adapter speaks IDE
+   var names, so alias the canonical names onto them (the
+   dashboard-adoption lesson, CONTRACT.md). structure tokens
+   (--theme-radius-card etc.) already arrive canonical in the
+   vendored css. */
+:root{
+  --theme-background:var(--bg); --theme-surface:var(--surface);
+  --theme-surface-raised:var(--surface-2); --theme-separator:var(--line);
+  --theme-border:var(--line); --theme-border-strong:var(--line-strong);
+  --theme-dim:var(--dim); --theme-text:var(--ink);
+  --theme-muted:var(--muted); --theme-positive:var(--green);
+  --theme-warning:var(--amber); --theme-attention:var(--amber-bg);
+  --theme-highlight:var(--magenta); --theme-info:var(--cyan);
+  --theme-danger:var(--red); --theme-tint:var(--green-bg);
+  --theme-tint-active:var(--surface-3);
+  --theme-on-positive:var(--accent-ink); --theme-on-info:var(--on-cyan);
+  --theme-on-highlight:var(--on-pink);
 }
 :root{--panel:var(--surface);--panel2:var(--surface-2);--ink-dim:var(--dim);--focus:var(--cyan);--stage-a:var(--surface-2);--stage-b:var(--bg-2);}
 /* living-background overrides: ALL ambient layers at z-index 0 (verified
@@ -91,13 +261,80 @@ body.vhs-flash .layout, body.vhs-flash .topbar{ animation:vhsjump .34s steps(2,e
   src:url("assets/fonts/gohufont-uni-14.woff2") format("woff2"),
       url("assets/fonts/gohufont-uni-14.ttf") format("truetype");
 }
+/* the rest of the vendored set: each theme's preferred font,
+   copied from the dashboard's font set (assets/fonts/FONTS.md
+   has the slug table + provenance). self-hosted woff2 only, no
+   CDN fonts ever. Symbols Nerd Font is fallback-only in every
+   stack, never a selectable slug. */
+@font-face{font-family:"BigBlueTerm437 Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/bigblueterm-regular.woff2") format("woff2");}
+@font-face{font-family:"ShureTechMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/shuretechmono-regular.woff2") format("woff2");}
+@font-face{font-family:"ProggyClean Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/proggyclean-regular.woff2") format("woff2");}
+@font-face{font-family:"3270 Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/3270-regular.woff2") format("woff2");}
+@font-face{font-family:"Lekton Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/lekton-regular.woff2") format("woff2");}
+@font-face{font-family:"Lekton Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/lekton-bold.woff2") format("woff2");}
+@font-face{font-family:"DaddyTimeMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/daddytimemono-regular.woff2") format("woff2");}
+@font-face{font-family:"Hack Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/hack-regular.woff2") format("woff2");}
+@font-face{font-family:"Hack Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/hack-bold.woff2") format("woff2");}
+@font-face{font-family:"FantasqueSansM Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/fantasquesansm-regular.woff2") format("woff2");}
+@font-face{font-family:"FantasqueSansM Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/fantasquesansm-bold.woff2") format("woff2");}
+@font-face{font-family:"Mononoki Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/mononoki-regular.woff2") format("woff2");}
+@font-face{font-family:"Mononoki Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/mononoki-bold.woff2") format("woff2");}
+@font-face{font-family:"Symbols Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/symbols-regular.woff2") format("woff2");}
+/* font follows theme: data-font is the resolved slug (locked
+   cookie font, else the theme's preferred — CONTRACT.md
+   resolution order); each slug maps to a stack here. the DSL
+   editor is the one exception, pinned to gohu below. */
+:root[data-font="gohu"]{--font-mono:"GohuFont","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"GohuFont","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="bigblueterm"]{--font-mono:"BigBlueTerm437 Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"BigBlueTerm437 Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="shuretechmono"]{--font-mono:"ShureTechMono Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"ShureTechMono Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="proggyclean"]{--font-mono:"ProggyClean Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"ProggyClean Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="3270"]{--font-mono:"3270 Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"3270 Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="lekton"]{--font-mono:"Lekton Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"Lekton Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="daddytimemono"]{--font-mono:"DaddyTimeMono Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"DaddyTimeMono Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="hack"]{--font-mono:"Hack Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"Hack Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="fantasquesansm"]{--font-mono:"FantasqueSansM Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"FantasqueSansM Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="mononoki"]{--font-mono:"Mononoki Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;--font-display:"Mononoki Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;}
+:root[data-font="system"]{--font-mono:Arial,Helvetica,sans-serif;--font-display:Arial,Helvetica,sans-serif;}
+/* ---- theme language layer: structure tokens onto components ----
+   a theme is a reskin, not a recolor, so the vendored structure
+   tokens (--theme-radius-*, border, shadow, typography, density)
+   have to land on the IDE's chrome, not just its colors. this is
+   gigglebitch's mapping; the tokens are the contract. */
+:root{--border:var(--theme-border-width,2px) var(--theme-border-style,solid) var(--line-strong);}
+body{line-height:var(--theme-typography-line-height,1.45);}
+.panel,.stage-wrap,.auth-panel{border-radius:var(--radius);box-shadow:var(--shadow);}
+button,select,input:not([type="range"]),textarea,.layer,.dsl-editor{border-radius:var(--radius-control);}
+.panel-head h2,.auth-head h2{
+  text-transform:var(--theme-typography-heading-case,uppercase);
+  letter-spacing:var(--theme-typography-heading-letter-spacing,.09em);
+}
+.layer-head{padding-top:calc(var(--theme-density-row-padding-y,12px)*.35);padding-bottom:calc(var(--theme-density-row-padding-y,12px)*.35);}
+.topbar{border-bottom:var(--theme-border-width,2px) var(--theme-border-style,solid) var(--line);}
+/* living background, tinted from theme tokens so it reads on
+   light themes too: the scanline grain and edge vignette were
+   white/black constants that vanish (or glare) off the dark
+   ground. glyph colors themselves come from computed --ink /
+   --green / --magenta / --cyan in glyph-field.js. */
+body::after{background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ink) 5%,transparent) 0 1px,transparent 1px 3px);}
+.edge-noise{box-shadow:inset 0 0 190px color-mix(in srgb,var(--ink) 22%,transparent);}
+/* theme selector panel: the account panel's shape, wider, with
+   its own scroll so the catalogue fits a phone. */
+#themePanel{max-width:44rem;max-height:calc(100dvh - 6rem);overflow:auto;}
+#themePanel .casu-unavailable{color:var(--ink-dim);font-size:.9rem;margin:.6rem 0;}
+#themePanel button{min-height:2.75rem;}
+html[data-layout="mobile"] #themePanel{margin:.5rem;max-width:none;max-height:calc(100dvh - 8rem);}
 /* DSL studio: the text box is an editor, not a plain textarea. the
    highlight layer sits under a transparent textarea with identical
    font metrics, so the colours line up with the caret. */
 .dsl-editor{ position:relative; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
 .dsl-editor:focus-within{ outline:2px solid var(--focus); outline-offset:-1px; }
 /* the editor runs in GohuFont at exactly 14px — the size the font
-   is drawn for. a bitmap font at any other size blurs, so the
+   is drawn for, and it stays gohu under every theme: the
+   highlight layer and the gutter share these exact metrics, and
+   a theme font with different advances would drift the colours
+   off the caret and the numbers off their lines. font follows
+   theme everywhere else; the editor is an alignment surface,
+   not chrome. a bitmap font at any other size blurs, so the
    editor, its highlight layer and its gutter all use 14px, not the
    .85rem the rest of the page uses, and all three share the same
    line-height so the rows line up. the text's left padding clears
@@ -281,7 +518,7 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
     <header class="topbar">
       <div class="brand banded" data-text="gigglebitch"><span class="r">giggle</span><span class="c">bitch</span><span class="cursor">_</span></div>
       <div class="top-actions">
-        <button id="themeToggle" type="button" aria-pressed="false" aria-label="Theme: dark is the default; switch to the light paper variant">◐ paper</button>
+        <button id="btnTheme" type="button" aria-haspopup="true" aria-expanded="false" title="theme, palette and font — remembered across casuconsulto.click">◐ theme</button>
         <button id="bgToggle" type="button" aria-pressed="true" aria-label="Toggle the living background">living bg · on</button>
         <button id="btnOpen" type="button" title="Open an image — or drag &amp; drop one onto the preview">Open image</button>
         <button id="btnDemo" type="button">Demo image</button>
@@ -322,7 +559,7 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
         <p class="auth-note">optional — the engine, the demo and your local restore all work signed out. signing in is only for the extras: your own library, publishing, commenting.</p>
         <div class="auth-row">
           <label for="authHandle">handle</label>
-          <input id="authHandle" type="text" placeholder="your handle" autocomplete="off" maxlength="64" />
+          <input id="authHandle" type="text" placeholder="your handle" maxlength="64" />
         </div>
         <div class="auth-row">
           <button id="btnAuthPasskeyLogin" type="button">sign in with passkey</button>
@@ -355,7 +592,7 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
         <p class="auth-note" id="authEmailNow" hidden></p>
         <div class="auth-row">
           <label for="authNewHandle">new handle</label>
-          <input id="authNewHandle" type="text" placeholder="new handle" autocomplete="off" maxlength="64" />
+          <input id="authNewHandle" type="text" placeholder="new handle" maxlength="64" />
           <button id="btnAuthHandle" type="button">change handle</button>
         </div>
         <h3>ways in</h3>
@@ -392,17 +629,34 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
       <textarea id="feedbackMessage" rows="5" maxlength="5000" placeholder="tell us what you think…"></textarea>
       <div class="auth-row">
         <label for="feedbackName">name</label>
-        <input id="feedbackName" type="text" placeholder="optional" autocomplete="off" maxlength="100" />
+        <input id="feedbackName" type="text" placeholder="optional" maxlength="100" />
       </div>
       <div class="auth-row">
         <label for="feedbackContact">contact</label>
-        <input id="feedbackContact" type="text" placeholder="optional — email or handle" autocomplete="off" maxlength="200" />
+        <input id="feedbackContact" type="text" placeholder="optional — email or handle" maxlength="200" />
       </div>
       <div class="auth-row">
         <button id="btnFeedbackSend" type="button" class="primary">send feedback</button>
       </div>
       <p id="feedbackStatus" class="auth-status" role="status"></p>
       <p class="auth-note" id="feedbackMailto" hidden>couldn't reach the server — you can <a id="feedbackMailtoLink" href="mailto:oz@fbi.systems">email it instead</a>.</p>
+    </section>
+
+
+    <!-- theme selector (Dec 11, 2026): the shared component from
+         themes.casuconsulto.click, mounted on open and destroyed
+         on close (destroying reverts an unapplied draft — the
+         contract). same panel shape as account/feedback, so it
+         inherits the mobile full-width rule; on mobile it is
+         reached from the ☰ drawer like the other header actions. -->
+    <section id="themePanel" class="auth-panel" hidden aria-label="theme">
+      <div class="auth-head">
+        <h2>theme</h2>
+        <span class="spacer"></span>
+        <button id="btnThemeClose" type="button" title="close the theme selector">× close</button>
+      </div>
+      <p class="auth-note">a theme is a reskin, a palette is a color scheme inside it, and the font follows the theme unless you lock it. your pick is remembered across casuconsulto.click.</p>
+      <div id="themeSelector"></div>
     </section>
 
     <main class="layout">
@@ -416,7 +670,7 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
         <div class="transport">
           <div class="grp">
             <label for="seedInput">Seed</label>
-            <input id="seedInput" type="number" value="343" step="1" autocomplete="off" />
+            <input id="seedInput" type="number" value="343" step="1" />
             <button id="btnReroll" type="button" title="Re-roll the seed: ranges and random choices resolve again">⟳ re-roll</button>
           </div>
           <div class="grp">
@@ -430,7 +684,7 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
           <div class="panel-head">
             <h2>Preset · .glitch</h2>
             <span class="spacer"></span>
-            <input id="dslName" type="text" value="untitled" aria-label="Preset name" autocomplete="off" />
+            <input id="dslName" type="text" value="untitled" aria-label="Preset name" />
             <button id="btnSavePreset" type="button">Save .glitch</button>
             <button id="btnLoadPreset" type="button" title="Load a .glitch preset — or drag &amp; drop one onto this panel">Load .glitch…</button>
           </div>
@@ -439,7 +693,7 @@ html[data-layout="mobile"] .param, html[data-layout="mobile"] .blend-row{ grid-t
             <div class="dsl-editor" id="dslEditorWrap">
               <div id="dslGutter" aria-hidden="true"></div>
               <pre id="dslHighlight" aria-hidden="true"></pre>
-              <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text" autocomplete="off"></textarea>
+              <textarea id="dslText" spellcheck="false" aria-label="Pipeline as glitch DSL text"></textarea>
               <div id="dslComplete" role="listbox" aria-label="DSL completions"></div>
               <div id="dslSpinner" hidden aria-label="Step number">
                 <button type="button" id="dslSpinUp" tabindex="-1" aria-label="Step number up — or use the arrow keys while the caret is in a number">▲</button>
@@ -3339,6 +3593,78 @@ function initFeedback() {
   $("btnFeedbackClose").addEventListener("click", () => feedbackTogglePanel(false));
   $("btnFeedbackSend").addEventListener("click", feedbackSend);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") feedbackTogglePanel(false); });
+}
+
+/* ---- theme selector (global set adoption, Dec 11, 2026) ----
+   the shared component from themes.casuconsulto.click; the
+   contract is CONTRACT.md in ozmos343/themes. gigglebitch offers
+   the whole catalogue, defaults to hub, and vendors the fonts
+   below (assets/fonts/FONTS.md). the component is progressive
+   enhancement: if the endpoint is down, CasuThemes never defines
+   itself, the panel says so, and the theme from the boot snippet
+   + vendored css still applies. */
+const CASU_FONTS = ["gohu", "bigblueterm", "shuretechmono", "system",
+  "proggyclean", "3270", "lekton", "daddytimemono", "hack",
+  "fantasquesansm", "mononoki"];
+function casuMountConfig() {
+  return { host: "gigglebitch", defaultTheme: "hub",
+           fonts: CASU_FONTS.slice(), mode: "both" };
+}
+let themeSelectorMount = null;
+function mountThemeSelector(el) {
+  if (!window.CasuThemes) {
+    el.innerHTML = '<p class="casu-unavailable">theme selector ' +
+      'unavailable right now — your current theme still applies.</p>';
+    return null;
+  }
+  return window.CasuThemes.mount(el, Object.assign(
+    casuMountConfig(),
+    // the single Apply closes the panel (dashboard reference
+    // behaviour); palette + font live in the same interface.
+    { onApply: () => themeTogglePanel(false) }));
+}
+function themeTogglePanel(force) {
+  const panel = $("themePanel");
+  const open = (typeof force === "boolean") ? force : panel.hidden;
+  if (open && panel.hidden) {
+    panel.hidden = false;
+    if (!themeSelectorMount) {
+      themeSelectorMount = mountThemeSelector($("themeSelector"));
+    }
+  } else if (!open && !panel.hidden) {
+    panel.hidden = true;
+    // destroying the mount reverts any unapplied draft preview
+    // (contract: preview writes nothing, Apply persists).
+    if (themeSelectorMount) {
+      themeSelectorMount.destroy();
+      themeSelectorMount = null;
+    }
+  }
+  $("btnTheme").setAttribute("aria-expanded", String(open));
+}
+/* adopt a legacy casuconsulto-theme pick into the casu-theme
+   cookie on page load (the contract's one non-Apply write), via
+   a throwaway mount, so migration does not wait for the panel to
+   open. the component's store survives the destroy; the panel
+   mount reuses it. if the endpoint is down this is a no-op and
+   the legacy pick keeps painting from the boot snippet. */
+function adoptLegacyTheme() {
+  if (!window.CasuThemes || themeSelectorMount) return;
+  const tmp = document.createElement("div");
+  const m = window.CasuThemes.mount(tmp, Object.assign(
+    casuMountConfig(), { mode: "themes" }));
+  if (m) m.destroy();
+}
+function initThemeSelector() {
+  $("btnTheme").addEventListener("click", () => themeTogglePanel());
+  $("btnThemeClose").addEventListener("click", () => themeTogglePanel(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") themeTogglePanel(false);
+  });
+  // the hosted script is deferred, so it has run by load; adopt
+  // then, not during parse.
+  if (document.readyState === "complete") adoptLegacyTheme();
+  else window.addEventListener("load", adoptLegacyTheme);
 }
 
 /* ---------------- app state ---------------- */
@@ -7147,6 +7473,7 @@ loadApiData();
 initLayout(); // mobile / desktop kind: stored choice, else auto-detect
 initAuth(); // optional sign-in; the engine and the restore don't wait on it
 initFeedback(); // feedback panel; posts to the api, mailto fallback when it can't
+initThemeSelector(); // global theme set: selector panel + legacy adoption
 restoreIdeState().then((restored) => {
   if (restored) return;
   loadDemo();
@@ -7181,8 +7508,7 @@ restoreIdeState().then((restored) => {
 })();
 
 </script>
-<script src="/assets/shared/js/glyph-field.js" data-quiet-sel=".topbar, .panel, .transport, .stage-wrap, footer, #toast" data-pale-light="30,40,27"></script>
+<script src="/assets/shared/js/glyph-field.js" data-quiet-sel=".topbar, .panel, .transport, .stage-wrap, footer, #toast"></script>
 <script src="/assets/shared/js/living-background.js"></script>
-<script src="/assets/shared/js/theme-toggle.js"></script>
 </body>
 </html>

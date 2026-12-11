@@ -37,6 +37,29 @@
     magenta: "255,0,200",
     cyan:    "0,229,208"
   };
+  /* gigglebitch global-theme adoption (Dec 11, 2026): glyph
+     colors come from the theme tokens, not constants — pale
+     glyphs are the theme's ink, the trio its green/magenta/cyan.
+     constants above are only the fallback when a token does not
+     resolve to a plain hex. (this copy diverges from the shared
+     canonical here; a sync-shared run would need the same change
+     upstream or it reverts the tinting.) */
+  function tokenRgb(name, fallback){
+    try {
+      var v = getComputedStyle(document.documentElement)
+        .getPropertyValue(name).trim();
+      var m = v.match(/^#([0-9a-f]{6})$/i);
+      if (!m) return fallback;
+      var n = parseInt(m[1], 16);
+      return ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," +
+        (n & 255);
+    } catch (e) { return fallback; }
+  }
+  function refreshTrio(){
+    TRIO.green = tokenRgb("--green", TRIO.green);
+    TRIO.magenta = tokenRgb("--magenta", TRIO.magenta);
+    TRIO.cyan = tokenRgb("--cyan", TRIO.cyan);
+  }
   var TRIO_KEYS = ["green", "magenta", "cyan"];
 
   function hash(x, y, s){
@@ -92,9 +115,11 @@
     document.documentElement.style.setProperty("--glyph-opacity", (0.05 + density * 0.30).toFixed(2));
 
     var mode = document.body.getAttribute("data-mode") || "trio";
-    /* hub: on the light paper theme the pale glyphs run dark, so the
-       texture still reads on paper instead of washing out */
-    var pale = document.documentElement.getAttribute("data-theme") === "light" ? ((document.currentScript && document.currentScript.getAttribute("data-pale-light")) || "23,23,19") : ((document.currentScript && document.currentScript.getAttribute("data-pale-dark")) || "233,231,218");
+    /* pale glyphs run in the theme's ink, so the texture reads
+       on light grounds (paper, classic) instead of washing out,
+       and follows every other theme's text color too */
+    refreshTrio();
+    var pale = tokenRgb("--ink", "233,231,218");
     var cw = cellW, ch = cellH;
     var cols = Math.ceil(W / cw), rows = Math.ceil(H / ch);
     gridCols = cols; gridRows = rows;
@@ -234,4 +259,15 @@
 
   draw();
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ draw(); });
+  /* theme/palette switches repaint the field in the new tokens
+     (the selector previews live, so this fires during preview
+     too — the field reskins with the rest of the page) */
+  if(window.MutationObserver){
+    var themeTimer = null;
+    new MutationObserver(function(){
+      clearTimeout(themeTimer);
+      themeTimer = setTimeout(draw, 60);
+    }).observe(document.documentElement,
+      { attributes:true, attributeFilter:["data-theme","data-palette"] });
+  }
 })();
