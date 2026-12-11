@@ -242,6 +242,10 @@ class WebTrackerApp {
     this.vfsFilterFmt = 'ALL';
     this.vfsSearchQuery = '';
     this.selectedVfsItem = null;
+    // loaded library/demo item (permanent song id), distinct from
+    // the merely-selected explorer row. null for local/user/new/
+    // autosave songs, which have no permanent URL.
+    this.currentLibraryItem = null;
     this.vfsCollapsedFolders = new Set();
     this.bindEvents();
     this.initSynthLab();
@@ -443,6 +447,7 @@ class WebTrackerApp {
     if (this.dom.btnNew) {
       this.dom.btnNew.addEventListener('click', async () => {
         if (confirm('Start a new empty module?')) {
+          this.currentLibraryItem = null;
           await this.initDefaultSong();
         }
       });
@@ -483,6 +488,7 @@ class WebTrackerApp {
       const file = e.target.files[0];
       if (file) {
         const buf = await file.arrayBuffer();
+        this.currentLibraryItem = null;
         this.loadXrnsData(new Uint8Array(buf), file.name);
       }
     });
@@ -633,6 +639,7 @@ class WebTrackerApp {
         const file = e.dataTransfer.files[0];
         const buf = await file.arrayBuffer();
         if (file.name.match(/\.(xrns|mod|xm|s3m)$/i)) {
+          this.currentLibraryItem = null;
           this.loadXrnsData(new Uint8Array(buf), file.name);
         } else if (file.name.match(/\.(wav|flac|ogg|mp3)$/i)) {
           this.loadSampleBuffer(buf, file.name);
@@ -1781,9 +1788,11 @@ class WebTrackerApp {
 
       this.renderAll();
       this.saveToStorage();
+      return true;
     } catch (err) {
       alert(`Error loading .xrns file: ${err.message}`);
       console.error(err);
+      return false;
     }
   }
 
@@ -2782,6 +2791,83 @@ class WebTrackerApp {
 
   // --- Virtual Filesystem & Library Tree Browser ---
 
+  // --- permanent song ids + playback context (oz, Dec 11 2026) ---
+  // id space: chiptunes.json ids (xm-138, mod-0, ...) plus the
+  // synthetic demo-xrns. RESERVED for future server-side project
+  // storage: p-<id> / proj-<id> — when projects people made live
+  // on a server (EC2 etc.) instead of only IndexedDB/local, they
+  // slot into the same /player?song= and /?song= URLs under that
+  // namespace, so today's links never break. no backend yet.
+  libraryItemsAll() {
+    const raw = Array.isArray(this.vfsLibrary) ? this.vfsLibrary
+      : (this.vfsLibrary ? this.vfsLibrary.items || [] : []);
+    return raw
+      .filter((f) => (f.format || '').toUpperCase() !== 'SPC')
+      .map((f) => {
+        const sub = f.subpath || f.name;
+        return { ...f, path: f.path || ('/chiptunes/' + sub),
+          url: f.url || ('chiptunes/' + sub), source: 'library' };
+      });
+  }
+
+  demoItemsAll() {
+    const all = this.libraryItemsAll();
+    const order = [];
+    const dead = all.find((i) => i.id === 'xm-138');
+    if (dead) order.push(dead);
+    order.push({ ...DEMO_XRNS_ITEM });
+    DEMO_LIBRARY_IDS.slice(1).forEach((id) => {
+      const hit = all.find((i) => i.id === id);
+      if (hit) order.push(hit);
+    });
+    return order.map((item) => ({ ...item, source: 'demo', demo: true }));
+  }
+
+  findItemById(id) {
+    if (!id) return null;
+    if (id === DEMO_XRNS_ITEM.id) return { ...DEMO_XRNS_ITEM, demo: true };
+    return this.libraryItemsAll().find((i) => i.id === id) || null;
+  }
+
+  // shuffle/repeat context: the explorer's current filter pill,
+  // narrowed by search text when present. DEMO shuffles the six
+  // demos, ALL the whole library (+ demo.xrns), a format pill
+  // that format, USER the device-local user files.
+  playbackContextItems() {
+    const filterFmt = this.vfsFilterFmt || 'ALL';
+    const query = (this.vfsSearchQuery || '').toLowerCase().trim();
+    const matchesQuery = (item) => !query ||
+      [item.title, item.name, item.artist, item.path]
+        .some((v) => (v || '').toLowerCase().includes(query));
+    let items;
+    if (filterFmt === 'DEMO') items = this.demoItemsAll();
+    else if (filterFmt === 'USER') {
+      items = (this.vfsUserFiles || []).map((f) => ({ ...f, source: 'user' }));
+    } else if (filterFmt === 'ALL') {
+      items = [...this.libraryItemsAll(),
+        { ...DEMO_XRNS_ITEM, demo: true }];
+    } else {
+      items = this.libraryItemsAll()
+        .filter((i) => (i.format || '').toUpperCase() === filterFmt);
+    }
+    return items.filter(matchesQuery);
+  }
+
+  async loadItemById(id) {
+    if (!this.vfsLibrary) await this.loadVfsTree(false);
+    const item = this.findItemById(id);
+    if (!item) return null;
+    this.selectVfsItem(item);
+    const ok = await this.loadSelectedVfsItem();
+    return ok ? item : null;
+  }
+
+  async loadVfsItem(item) {
+    if (!item) return false;
+    this.selectVfsItem(item);
+    return this.loadSelectedVfsItem();
+  }
+
   async loadVfsTree(forceReload = false) {
     if (!this.dom.vfsTreeContainer) return;
     try {
@@ -3196,7 +3282,7 @@ class WebTrackerApp {
 
   async loadSelectedVfsItem() {
     const item = this.selectedVfsItem;
-    if (!item) return;
+    if (!item) return false;
 
     if (this.dom.btnVfsLoad) {
       this.dom.btnVfsLoad.textContent = '⏳ LOADING...';
@@ -3223,10 +3309,20 @@ class WebTrackerApp {
         uint8Data = new Uint8Array(buf);
       }
 
-      await this.loadXrnsData(uint8Data, item.name);
+      const ok = await this.loadXrnsData(uint8Data, item.name);
+      if (ok) {
+        // permanent identity only for library/demo items; user
+        // files are device-local and get no shareable URL.
+        this.currentLibraryItem =
+          (item.source === 'library' || item.source === 'demo') ? item : null;
+        window.dispatchEvent(new CustomEvent('trackist:song-loaded',
+          { detail: { item, permanentId: this.currentLibraryItem?.id || null } }));
+      }
+      return !!ok;
     } catch (err) {
       alert(`Error loading module: ${err.message}`);
       console.error('loadSelectedVfsItem error:', err);
+      return false;
     } finally {
       if (this.dom.btnVfsLoad) {
         this.dom.btnVfsLoad.textContent = '▶ OPEN MODULE';

@@ -3962,3 +3962,37 @@ html[data-mode="player"] #player-view { flex-basis: 54vh; }
   .logo-section { flex: 0 1 auto; }
   .song-title-box { max-width: min(560px, 40vw); }
 }
+
+/* permanent song urls + shuffle/repeat (oz, Dec 11 2026):
+   queue controls are player-only; repeat replaces LOOP there
+   (repeat-one == LOOP: SONG). tracker keeps its loop control. */
+.player-queue-btn { display: none; }
+html[data-mode="player"] .player-queue-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; white-space: nowrap;
+}
+html[data-mode="player"] #btn-loop-mode { display: none !important; }
+#btn-shuffle.active, #btn-repeat.active {
+  background: var(--accent-amber); color: #000;
+  border-color: var(--accent-amber); font-weight: bold;
+}
+.player-song-actions {
+  display: flex; align-items: center; gap: 8px; padding-top: 6px;
+  flex-wrap: wrap;
+}
+.player-share-btn { min-height: 44px; padding: 8px 14px; }
+.player-share-status { font-size: 11px; color: var(--accent-cyan); }
+.song-link-notice {
+  padding: 8px 12px; font-size: 12px;
+  background: var(--bg-panel-header); color: var(--accent-amber);
+  border-bottom: 1px solid var(--border-color);
+  position: relative; z-index: 3;
+}
+.song-link-notice[hidden] { display: none; }
+@media (max-width: 700px) {
+  html[data-mode="player"] footer .transport-section { gap: 6px; }
+  html[data-mode="player"] footer .transport-section button {
+    padding: 8px 10px; font-size: 11px;
+  }
+  .player-share-btn { min-height: 44px; }
+}

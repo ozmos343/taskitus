@@ -61,6 +61,18 @@ export class AudioEngine {
 
     // Loop modes: 'song' | 'pattern' | 'range'
     this.loopMode = 'song';
+    // song-end behaviour (player shuffle/repeat, oz Dec 11):
+    // 'loop' wraps the sequence (tracker LOOP: SONG, repeat-one);
+    // 'stop' ends at the sequence end and fires onSongEnd once,
+    // timed to when the last scheduled line finishes sounding.
+    this.songEndMode = 'loop';
+    this.onSongEnd = null;
+    this._songEnded = false;
+    this._songEndTimer = null;
+    // player queue hooks for lock-screen next/previous; when set
+    // (player mode) they win over sequence jumps.
+    this.onNextTrack = null;
+    this.onPreviousTrack = null;
     this.loopRange = { start: 0, end: 0 };
 
     // Pattern loop (0E6x / ZL) & Pattern delay (0EEx / ZE) states
@@ -166,10 +178,15 @@ export class AudioEngine {
     set('play', () => { this.play(); });
     set('pause', () => { this.pause(); });
     set('stop', () => { this.stop(); });
-    // next/previous = sequence position (pattern order), the
-    // tracker-native unit; there is no library queue yet.
-    set('nexttrack', () => this.jumpSequence(1));
-    set('previoustrack', () => this.jumpSequence(-1));
+    // next/previous: player queue (shuffle-aware) when player
+    // mode installed hooks, else sequence position jumps.
+    set('nexttrack', () => {
+      if (this.onNextTrack) this.onNextTrack(); else this.jumpSequence(1);
+    });
+    set('previoustrack', () => {
+      if (this.onPreviousTrack) this.onPreviousTrack();
+      else this.jumpSequence(-1);
+    });
     set('seekforward', () => this.jumpSequence(1));
     set('seekbackward', () => this.jumpSequence(-1));
     set('seekto', (details) => {
@@ -346,6 +363,8 @@ export class AudioEngine {
 
   async loadSong(song) {
     this.stop();
+    this._songEnded = false;
+    if (this._songEndTimer) { clearTimeout(this._songEndTimer); this._songEndTimer = null; }
     this.song = song;
     this.mutedTracks.clear();
     this.soloTracks.clear();
@@ -517,6 +536,7 @@ export class AudioEngine {
     }
     await this.decodeAllSamples();
 
+    this._songEnded = false;
     this.isPlaying = true;
     this.nextNoteTime = this.ctx.currentTime + 0.05;
     this.scheduleLoop();
@@ -583,7 +603,7 @@ export class AudioEngine {
     const ahead = (typeof document !== 'undefined' && document.hidden)
       ? 2.5 : this.scheduleAheadTime;
     try {
-      while (this.nextNoteTime < this.ctx.currentTime + ahead) {
+      while (!this._songEnded && this.nextNoteTime < this.ctx.currentTime + ahead) {
         this.scheduleCurrentLine(this.nextNoteTime);
         this.advanceLine();
       }
@@ -1333,8 +1353,20 @@ export class AudioEngine {
 
       this.currentSeqIndex++;
       if (this.currentSeqIndex >= this.song.sequence.length) {
-        // Loop song from beginning
         this.currentSeqIndex = 0;
+        if (this.songEndMode === 'stop' && !this._songEnded) {
+          // sequence end: stop scheduling past the end and fire
+          // onSongEnd when the last line finishes sounding
+          // (nextNoteTime is that moment; we schedule ahead).
+          this._songEnded = true;
+          const delayMs = Math.max(0,
+            (this.nextNoteTime - (this.ctx ? this.ctx.currentTime : 0)) * 1000);
+          if (this._songEndTimer) clearTimeout(this._songEndTimer);
+          this._songEndTimer = setTimeout(() => {
+            this._songEndTimer = null;
+            if (this.isPlaying && this.onSongEnd) this.onSongEnd();
+          }, delayMs);
+        }
       }
     }
   }

@@ -7,10 +7,14 @@
     // player mode, ?mode=player works too. set before css paints so
     // editing chrome never flashes. js/player.js owns the toggle.
     if (location.pathname === '/player' ||
+        location.pathname.startsWith('/player/') ||
         new URLSearchParams(location.search).get('mode') === 'player') {
       document.documentElement.dataset.mode = 'player';
     }
   </script>
+  <!-- base / so pretty song paths (/player/xm-138) resolve assets
+     and fetches from the site root, not the song-id segment -->
+  <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tracker</title>
   <meta name="description" content="A Renoise-style tracker in the browser — pattern editor, sampler, mixer and synth lab, loading .xrns, .mod, .xm, .s3m and .it modules, with a built-in chiptune library." />
@@ -37,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist">
-  <link rel="stylesheet" href="./style.css?v=bgplay-1">
-  <link rel="stylesheet" href="./fonts.css?v=bgplay-1">
-  <link rel="stylesheet" href="./themes.css?v=bgplay-1">
+  <link rel="stylesheet" href="./style.css?v=share-1">
+  <link rel="stylesheet" href="./fonts.css?v=share-1">
+  <link rel="stylesheet" href="./themes.css?v=share-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -70,12 +74,18 @@
         <button id="btn-edit" class="edit-btn" title="Toggle Record / Edit Mode (Esc)">REC OFF</button>
         <button id="btn-follow" class="active" title="Toggle Follow Playback">FOLLOW</button>
         <button id="btn-loop-mode" class="loop-btn" title="Toggle Loop Mode: SONG / PATTERN / RANGE (L)">LOOP: SONG</button>
+        <button id="btn-prev-song" class="player-queue-btn" title="Previous song in current filter">⏮ PREV</button>
+        <button id="btn-next-song" class="player-queue-btn" title="Next song in current filter (shuffle-aware)">⏭ NEXT</button>
+        <button id="btn-shuffle" class="player-queue-btn" title="Shuffle: next song is random from the current filter" aria-pressed="false">🔀 SHUFFLE</button>
+        <button id="btn-repeat" class="player-queue-btn" title="Repeat: off / one song / all in current filter">🔁 REPEAT OFF</button>
         <div class="pos-indicator" id="pos-indicator">00.00</div>
       </div>
     </div>
     <button id="btn-mode-toggle" class="chrome-btn mode-pinned" title="Player mode: listen, no editing" aria-pressed="false">▶ PLAYER</button>
     <button id="btn-appearance" class="chrome-btn theme-pinned" title="Appearance: theme, palette, font" aria-expanded="false">🎨 THEME</button>
   </header>
+
+  <div id="song-link-notice" class="song-link-notice" role="status" hidden></div>
 
   <!-- Left slide-in menu: song/edit settings on top, file explorer underneath (oz, Dec 11) -->
   <div id="menu-backdrop" hidden></div>
@@ -130,6 +140,7 @@
             <button id="btn-open" class="vfs-tool-btn vfs-tool-primary" title="Load a module file from this device">📂 LOAD LOCAL</button>
             <button id="btn-new" class="vfs-tool-btn" title="Start a new empty module">📄 NEW</button>
             <button id="btn-save" class="vfs-tool-btn" title="Export the current module as a file, with format choice">⬇ EXPORT</button>
+            <button class="vfs-tool-btn btn-share-song" title="Copy a permanent link to the loaded library/demo song">🔗 SHARE</button>
           </div>
           <div class="file-drop-hint" id="file-drop-hint">drop a module file here, or load local from this device</div>
           <div class="panel-toolbar vfs-toolbar">
@@ -232,6 +243,10 @@
         <div class="player-song-meta" id="player-song-meta"></div>
         <pre class="player-song-message" id="player-song-message" hidden></pre>
         <div class="player-song-instruments" id="player-song-instruments"></div>
+        <div class="player-song-actions">
+          <button class="btn-share-song player-share-btn" title="Share a permanent link to this song">🔗 SHARE SONG</button>
+          <span class="player-share-status" id="player-share-status" role="status"></span>
+        </div>
       </div>
       <div class="player-viz-wrap">
         <canvas id="player-viz" aria-label="Master waveform visualizer"></canvas>
@@ -1236,13 +1251,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=bgplay-1"></script>
-  <script type="module" src="./js/themes.js?v=bgplay-1"></script>
-  <script type="module" src="./js/nano.js?v=bgplay-1"></script>
-  <script type="module" src="./js/chrome.js?v=bgplay-1"></script>
-  <script type="module" src="./js/piano.js?v=bgplay-1"></script>
-  <script type="module" src="./js/fields.js?v=bgplay-1"></script>
-  <script type="module" src="./js/player.js?v=bgplay-1"></script>
-  <script src="./js/hub-bg.js?v=bgplay-1"></script>
+  <script type="module" src="./js/app.js?v=share-1"></script>
+  <script type="module" src="./js/themes.js?v=share-1"></script>
+  <script type="module" src="./js/nano.js?v=share-1"></script>
+  <script type="module" src="./js/chrome.js?v=share-1"></script>
+  <script type="module" src="./js/piano.js?v=share-1"></script>
+  <script type="module" src="./js/fields.js?v=share-1"></script>
+  <script type="module" src="./js/player.js?v=share-1"></script>
+  <script src="./js/hub-bg.js?v=share-1"></script>
 </body>
 </html>

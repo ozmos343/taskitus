@@ -24,6 +24,39 @@
 //
 // rendering pauses when the tab is hidden or playback is stopped
 // (one idle frame is drawn, then a slow poll notices play).
+//
+// permanent song urls + shuffle/repeat (oz, Dec 11 2026):
+// every library/demo song has a stable id (chiptunes.json ids,
+// demo-xrns) that links directly to it in BOTH modes:
+//   player:  /player?song=xm-138   (dead feelings)
+//   editor:  /?song=xm-138
+// pretty inbound paths /player/xm-138 and /tracker/xm-138 are
+// parsed here and rewritten in vercel.json, but canonical/share
+// urls use the query form: the /player rewrite 404'd live with
+// rootDirectory=dist (static player.html is what serves /player),
+// so query links are the form guaranteed to work on static
+// hosting. ?song=, #xm-138 and #song=xm-138 also resolve.
+// RESERVED id namespace for future server-side project storage
+// (projects stored beyond IndexedDB/local, e.g. EC2): p-<id> and
+// proj-<id> will resolve through the same urls; no backend yet,
+// unknown ids (incl. reserved ones) fail gracefully below.
+// local/user/new songs have no permanent url and say so.
+//
+// shuffle/repeat semantics (player transport; repeat replaces
+// the tracker LOOP control in player mode, repeat-one is exactly
+// LOOP: SONG; tracker loop mode is restored on toggle back):
+//   context = explorer filter pill (+ search narrowing):
+//     DEMO = six demos, ALL = library + demo.xrns, format pill =
+//     that format, USER = device-local user files.
+//   repeat off: play through context in order, stop at the end.
+//   repeat all: advance through context, wrap forever.
+//   repeat one: loop the current song (manual next still moves).
+//   shuffle: next is random from context, never the current song
+//     when alternatives exist; with repeat off each context song
+//     plays once before stopping, with repeat all it is endless.
+//   manual next/prev wrap; prev first walks play history.
+// prefs persist in localStorage; mediaSession next/previous use
+// the queue in player mode, sequence jumps in tracker mode.
 
 function el(id) { return document.getElementById(id); }
 function app() { return window.trackerApp || null; }
@@ -309,16 +342,272 @@ export function setMode(next, opts = {}) {
       : 'Player mode: listen, no editing';
     btn.setAttribute('aria-pressed', String(toPlayer));
   }
-  document.title = toPlayer ? 'Trackist — player' : 'Tracker';
+  syncCurrentId();
+  updateTitle();
+  updateQueueButtons();
+  applyRepeatToAudio();
 
   if (opts.push !== false && window.history && history.pushState) {
-    const url = toPlayer ? '/player' : '/';
-    if (location.pathname !== url) {
-      try { history.pushState({ mode: next }, '', url); } catch (e) { /* file:// */ }
+    // mode toggle preserves the permanent song id across modes
+    const url = canonicalSongUrl(currentSongId, next);
+    if (location.pathname + location.search !== url) {
+      try { history.pushState({ mode: next, song: currentSongId }, '', url); }
+      catch (e) { /* file:// */ }
     }
   }
   return mode();
 }
+
+// ---- permanent song urls, share, shuffle/repeat ----
+let shuffleOn = false;
+let repeatMode = 'off'; // 'off' | 'one' | 'all'
+let playHistory = [];   // items, for previous-song
+let playedKeys = new Set(); // shuffle + repeat-off exhaustion
+let currentSongId = null;
+let randomFn = () => Math.random();
+try {
+  shuffleOn = localStorage.getItem('trackistShuffle') === 'true';
+  const r = localStorage.getItem('trackistRepeat');
+  if (['off', 'one', 'all'].includes(r)) repeatMode = r;
+} catch (e) {}
+
+export function parseSongId(loc = location) {
+  const path = loc.pathname || '/';
+  const pretty = path.match(/^\/(?:player|tracker)\/([^/]+)\/?$/);
+  if (pretty) return decodeURIComponent(pretty[1]);
+  const q = new URLSearchParams(loc.search || '');
+  if (q.get('song')) return q.get('song');
+  const hash = (loc.hash || '').replace(/^#/, '');
+  if (hash.startsWith('song=')) return decodeURIComponent(hash.slice(5));
+  if (/^[a-z]+-\d+$/.test(hash) || hash === 'demo-xrns') return hash;
+  return null;
+}
+
+export function canonicalSongUrl(id, forMode = mode()) {
+  const base = forMode === 'player' ? '/player' : '/';
+  return id ? `${base}?song=${encodeURIComponent(id)}` : base;
+}
+
+function notice(msg) {
+  const n = el('song-link-notice');
+  if (!n) return;
+  n.textContent = msg || '';
+  n.hidden = !msg;
+}
+
+function shareStatus(msg) {
+  const s = el('player-share-status');
+  if (s) s.textContent = msg || '';
+  if (msg) notice(msg);
+}
+
+function syncCurrentId() {
+  const a = app();
+  currentSongId = (a && a.currentLibraryItem && a.currentLibraryItem.id) || null;
+  return currentSongId;
+}
+
+function updateUrlForSong(id, replace = false) {
+  const url = canonicalSongUrl(id);
+  if (location.pathname + location.search === url) return;
+  try {
+    history[replace ? 'replaceState' : 'pushState'](
+      { mode: mode(), song: id }, '', url);
+  } catch (e) { /* file:// */ }
+}
+
+function updateTitle() {
+  const a = app();
+  const g = a && a.song ? a.song.global : null;
+  const name = g && g.songName && g.songName !== 'Untitled Song'
+    ? `${g.songName} — ${g.artist || 'Unknown'} · ` : '';
+  document.title = name + (mode() === 'player' ? 'Trackist — player' : 'Trackist');
+}
+
+async function shareSong() {
+  const id = syncCurrentId();
+  if (!id) {
+    shareStatus('no permanent link for local/user songs — library and demo songs have shareable urls');
+    return false;
+  }
+  const url = new URL(canonicalSongUrl(id), location.origin).href;
+  const a = app();
+  const g = a && a.song ? a.song.global : {};
+  const title = `${g.songName || id} — ${g.artist || 'Unknown'} · Trackist`;
+  if (navigator.share) {
+    try { await navigator.share({ title, text: title, url }); return true; }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    shareStatus(`link copied: ${url}`);
+    return true;
+  } catch (e) {
+    shareStatus(`share link: ${url}`);
+    return false;
+  }
+}
+
+function contextItems() {
+  const a = app();
+  return a && a.playbackContextItems ? a.playbackContextItems() : [];
+}
+function itemKey(item) { return item ? (item.id || item.path || item.name) : null; }
+function currentItem() {
+  const a = app();
+  return a ? (a.currentLibraryItem || a.selectedVfsItem || null) : null;
+}
+
+// pick the next context item. returns null at end-of-context
+// (repeat off). manual next wraps; auto advance does not.
+export function pickNextItem({ manual = false } = {}) {
+  const items = contextItems();
+  if (!items.length) return null;
+  const curKey = itemKey(currentItem()) || currentSongId;
+  if (shuffleOn) {
+    let pool = items.filter((i) => itemKey(i) !== curKey);
+    if (!pool.length) return manual ? items[0] : null;
+    if (repeatMode === 'off') {
+      const fresh = pool.filter((i) => !playedKeys.has(itemKey(i)));
+      if (!fresh.length) return manual ? pool[Math.floor(randomFn() * pool.length)] : null;
+      pool = fresh;
+    }
+    return pool[Math.min(pool.length - 1, Math.floor(randomFn() * pool.length))];
+  }
+  const idx = items.findIndex((i) => itemKey(i) === curKey);
+  if (idx < 0) return items[0];
+  if (idx + 1 < items.length) return items[idx + 1];
+  return (manual || repeatMode === 'all') ? items[0] : null;
+}
+
+async function loadQueueItem(item, { autoplay = false, pushHistory = true } = {}) {
+  const a = app();
+  if (!a || !item) return false;
+  const prev = currentItem();
+  if (pushHistory && prev && itemKey(prev) !== itemKey(item)) {
+    playHistory.push(prev);
+    if (playHistory.length > 100) playHistory.shift();
+  }
+  playedKeys.add(itemKey(item));
+  const ok = await a.loadVfsItem(item);
+  if (!ok) { notice(`could not load ${item.title || item.name || 'song'}`); return false; }
+  notice('');
+  if (autoplay) { try { await a.audio.play(); } catch (e) {} }
+  updateSongInfo(); buildMixer(); updateTitle();
+  return true;
+}
+
+export async function nextSong({ manual = true } = {}) {
+  const a = app();
+  const wasPlaying = !!(a && a.audio && a.audio.isPlaying);
+  const item = pickNextItem({ manual });
+  if (!item) return false;
+  return loadQueueItem(item, { autoplay: wasPlaying || !manual });
+}
+
+export async function previousSong() {
+  const a = app();
+  const wasPlaying = !!(a && a.audio && a.audio.isPlaying);
+  const prev = playHistory.pop();
+  if (prev) return loadQueueItem(prev, { autoplay: wasPlaying, pushHistory: false });
+  const items = contextItems();
+  if (!items.length) return false;
+  const curKey = itemKey(currentItem()) || currentSongId;
+  const idx = items.findIndex((i) => itemKey(i) === curKey);
+  const item = items[(idx <= 0 ? items.length : idx) - 1];
+  return loadQueueItem(item, { autoplay: wasPlaying, pushHistory: false });
+}
+
+async function handleSongEnd() {
+  if (mode() !== 'player') return;
+  if (repeatMode === 'one') return; // audio loops; should not fire
+  const advanced = await nextSong({ manual: false });
+  if (!advanced) {
+    const a = app();
+    if (a && a.audio) a.audio.stop();
+    notice(shuffleOn
+      ? 'shuffle played everything in this filter — repeat all for endless shuffle'
+      : 'end of this filter — repeat all to keep going');
+  }
+}
+
+function applyRepeatToAudio() {
+  const a = app();
+  if (!a || !a.audio) return;
+  if (mode() === 'player') {
+    a.audio.setLoopMode('song'); // repeat replaces tracker LOOP here
+    a.audio.songEndMode = repeatMode === 'one' ? 'loop' : 'stop';
+    a.audio.onSongEnd = handleSongEnd;
+    a.audio.onNextTrack = () => { nextSong({ manual: true }); };
+    a.audio.onPreviousTrack = () => { previousSong(); };
+  } else {
+    a.audio.songEndMode = 'loop';
+    a.audio.onSongEnd = null;
+    a.audio.onNextTrack = null;
+    a.audio.onPreviousTrack = null;
+    a.audio.setLoopMode(a.loopMode || 'song');
+  }
+}
+
+function updateQueueButtons() {
+  const sh = el('btn-shuffle');
+  if (sh) {
+    sh.classList.toggle('active', shuffleOn);
+    sh.setAttribute('aria-pressed', String(shuffleOn));
+  }
+  const rp = el('btn-repeat');
+  if (rp) {
+    rp.textContent = `🔁 REPEAT ${repeatMode.toUpperCase()}`;
+    rp.classList.toggle('active', repeatMode !== 'off');
+    rp.setAttribute('aria-pressed', String(repeatMode !== 'off'));
+  }
+}
+
+function setShuffle(on) {
+  shuffleOn = !!on;
+  playedKeys = new Set();
+  const cur = currentItem();
+  if (cur) playedKeys.add(itemKey(cur));
+  try { localStorage.setItem('trackistShuffle', String(shuffleOn)); } catch (e) {}
+  updateQueueButtons();
+}
+function cycleRepeat() {
+  repeatMode = repeatMode === 'off' ? 'one' : repeatMode === 'one' ? 'all' : 'off';
+  try { localStorage.setItem('trackistRepeat', repeatMode); } catch (e) {}
+  updateQueueButtons();
+  applyRepeatToAudio();
+}
+
+async function bootSongFromUrl() {
+  const id = parseSongId();
+  if (!id) return;
+  // wait for app + initial song so autosave/default cannot
+  // overwrite the linked song after we load it
+  for (let tries = 0; tries < 60; tries++) {
+    const a = app();
+    if (a && a.song) {
+      const item = await a.loadItemById(id);
+      if (item) {
+        currentSongId = id;
+        playedKeys.add(id);
+        updateUrlForSong(id, true); // canonical query form
+        notice('');
+        updateSongInfo(); buildMixer(); updateTitle();
+      } else {
+        notice(`song "${id}" not found in the library — pick one below` +
+          (/^(p|proj)-/.test(id) ? ' (server project links are not live yet)' : ''));
+        if (mode() === 'player') {
+          if (typeof a.loadVfsTree === 'function') a.loadVfsTree(false);
+        } else if (window.TrackistChrome) {
+          window.TrackistChrome.openMenu();
+        }
+      }
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
 
 function init() {
   const btn = el('btn-mode-toggle');
@@ -327,9 +616,39 @@ function init() {
       setMode(mode() === 'player' ? 'tracker' : 'player');
     });
   }
-  window.addEventListener('popstate', () => {
-    setMode(location.pathname === '/player' ? 'player' : 'tracker',
-      { push: false });
+  const btnNext = el('btn-next-song');
+  if (btnNext) btnNext.addEventListener('click', () => nextSong({ manual: true }));
+  const btnPrev = el('btn-prev-song');
+  if (btnPrev) btnPrev.addEventListener('click', () => previousSong());
+  const btnShuffle = el('btn-shuffle');
+  if (btnShuffle) btnShuffle.addEventListener('click', () => setShuffle(!shuffleOn));
+  const btnRepeat = el('btn-repeat');
+  if (btnRepeat) btnRepeat.addEventListener('click', cycleRepeat);
+  document.querySelectorAll('.btn-share-song').forEach((b) =>
+    b.addEventListener('click', shareSong));
+  // loading a library/demo song anywhere updates the permanent
+  // url in whichever mode you are in; local/user loads clear it
+  window.addEventListener('trackist:song-loaded', (e) => {
+    currentSongId = (e.detail && e.detail.permanentId) || null;
+    if (currentSongId) playedKeys.add(currentSongId);
+    updateUrlForSong(currentSongId);
+    shareStatus('');
+    updateSongInfo(); updateTitle();
+  });
+  updateQueueButtons();
+  window.addEventListener('popstate', async () => {
+    const toPlayer = location.pathname === '/player' ||
+      location.pathname.startsWith('/player/') ||
+      new URLSearchParams(location.search).get('mode') === 'player';
+    setMode(toPlayer ? 'player' : 'tracker', { push: false });
+    const id = parseSongId();
+    if (id && id !== syncCurrentId()) {
+      const a = app();
+      if (a) {
+        const item = await a.loadItemById(id);
+        if (!item) notice(`song "${id}" not found in the library`);
+      }
+    }
   });
   // keyboard: player mode is listening only. space (play/pause)
   // and L (loop) pass through to app.js; editing keys are
@@ -363,7 +682,14 @@ function init() {
   } else {
     setMode('tracker', { push: false });
   }
+  bootSongFromUrl();
 }
 
-window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo };
+window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
+  parseSongId, canonicalSongUrl, shareSong, nextSong, previousSong,
+  pickNextItem, setShuffle, cycleRepeat,
+  getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
+    currentSongId, history: playHistory.length }),
+  setRandomForTest: (fn) => { randomFn = fn || (() => Math.random()); },
+  handleSongEnd };
 init();
