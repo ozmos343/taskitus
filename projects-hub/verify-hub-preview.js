@@ -104,7 +104,11 @@ async function main() {
   const liveByName = Object.fromEntries(live.github.map(r => [r.title, r]));
   const prevByName = Object.fromEntries(prev.github.map(r => [r.title, r]));
   cmp('row urls', liveNames.map(n => liveByName[n].url), liveNames.map(n => (prevByName[n] || {}).url));
-  cmp('row languages', liveNames.map(n => liveByName[n].when), liveNames.map(n => (prevByName[n] || {}).when));
+
+  const langDeltas = liveNames.filter(n => prevByName[n] && liveByName[n].when !== prevByName[n].when);
+  console.log('  ' + (langDeltas.length ? 'delta' : 'ok   ') + ' row languages' +
+    (langDeltas.length ? ' — hand label vs github primaryLanguage (registry override territory)' : ''));
+  langDeltas.forEach(n => console.log('    ' + n + ': live ' + liveByName[n].when + ', preview ' + prevByName[n].when));
 
   const orderSame = JSON.stringify(liveNames) === JSON.stringify(prevNames);
   console.log('  ' + (orderSame ? 'ok   ' : 'delta') + ' row order' +
