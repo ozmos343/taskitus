@@ -280,7 +280,7 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
       versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
-      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1';
+      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1' && versions[0] !== 'share-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1415,6 +1415,32 @@ setTimeout(() => {
     read('js/player.js').includes('toast(`repeat ${repeatMode}`)') &&
     read('js/player.js').includes("repeatMode === 'off' ? 'all'") &&
     indexHtml.includes('id="player-toast"'));
+
+  check('player stage: share in info head, liner notes scroll, bottom band, fields toggle',
+    indexHtml.includes('player-song-head') &&
+    indexHtml.includes('player-liner-notes') &&
+    indexHtml.includes('id="player-bottom-band"') &&
+    ['inst','vol','pan','del','fx'].every((f) =>
+      indexHtml.includes(`data-field="${f}"`)) &&
+    styleCss.includes('.player-liner-notes') &&
+    styleCss.includes('overflow-y: auto') &&
+    styleCss.includes('env(safe-area-inset-bottom)') &&
+    read('js/player.js').includes('trackistPlayerFields') &&
+    read('js/player.js').includes("matchMedia('(max-width: 700px)')"));
+  check('player top bar: transport top, filename + tracker link in drawer, theme pinned',
+    indexHtml.includes('id="menu-mode-section"') &&
+    indexHtml.includes('id="menu-mode-slot"') &&
+    read('js/player.js').includes("slot.appendChild(logo)") &&
+    read('js/player.js').includes("slot.appendChild(toggle)") &&
+    !read('js/player.js').includes('footer.insertBefore(transport') &&
+    indexHtml.includes('id="btn-appearance"'));
+  check('mixer bar: single horizontal scroll row, bounded height, affordance',
+    styleCss.includes('#player-bottom-band .player-mixer') &&
+    styleCss.includes('flex-wrap: nowrap') &&
+    styleCss.includes('overflow-x: auto') &&
+    styleCss.includes('overflow-y: hidden') &&
+    styleCss.includes('scrollbar-color: var(--accent-amber)') &&
+    styleCss.includes('mask-image: linear-gradient'));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

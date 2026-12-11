@@ -4026,3 +4026,252 @@ html[data-mode="player"] .menu-settings-section { display: none !important; }
   html[data-mode="player"] .player-mixer { flex: 0 0 auto; }
 }
 html[data-mode="player"] .player-mixer { grid-auto-rows: max-content; }
+
+/* player stage layout fix (live check Dec 11 2026, 1920x959
+   /player/xm-138): the stage was capped at 54vh while the info
+   panel clipped at 104px (message cut, instruments half-line,
+   SHARE SONG below the clip), the mixer flex-grew around one
+   row of cards leaving a blank third, and .main-workspace had
+   no min-height:0 so the pattern overflowed under the bottom
+   transport. now: info is a full-height column with share in
+   its header and liner notes in their own scroll region, viz
+   flexes, mixer cards stretch to fill their band, and the
+   pattern workspace is a proper flex child with internal
+   scroll above the transport. supersedes the allocation
+   overrides above. */
+html[data-mode="player"] .main-workspace {
+  flex: 1 1 0; min-height: 0;
+}
+html[data-mode="player"] .pattern-view-container { min-height: 0; }
+html[data-mode="player"] .pattern-grid-scroll { min-height: 0; }
+.player-song-info {
+  display: flex; flex-direction: column; min-height: 0;
+  max-height: none; overflow: visible;
+}
+.player-song-head {
+  display: flex; align-items: flex-start; gap: 10px;
+  flex: 0 0 auto; min-width: 0;
+}
+.player-song-heading { flex: 1 1 auto; min-width: 0; }
+.player-song-actions {
+  flex: 0 0 auto; padding-top: 0; justify-content: flex-end;
+}
+.player-share-btn { white-space: nowrap; }
+.player-liner-notes {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  margin-top: 6px; padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-panel-dark);
+  -webkit-overflow-scrolling: touch;
+}
+.player-liner-notes:focus-visible {
+  outline: 2px solid var(--accent-cyan); outline-offset: -2px;
+}
+.player-song-message {
+  max-height: none; overflow: visible; padding-top: 0;
+  line-height: 1.5; margin-bottom: 8px;
+}
+.player-song-instruments {
+  max-height: none; overflow: visible; padding-top: 0;
+  white-space: pre-wrap; line-height: 1.5;
+}
+html[data-mode="player"] .player-mixer {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  align-content: stretch;
+}
+html[data-mode="player"] .player-chan { min-height: 0; }
+html[data-mode="player"] .player-chan-wave {
+  flex: 1 1 auto; height: auto; min-height: 24px;
+}
+@media (min-width: 701px) {
+  html[data-mode="player"] #player-view {
+    flex: 0 1 clamp(340px, 52vh, 560px); min-height: 300px;
+  }
+  html[data-mode="player"] .player-stage {
+    display: grid; height: 100%;
+    grid-template-columns: minmax(340px, 30%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "info viz" "info mixer";
+  }
+  .player-song-info { grid-area: info; }
+  .player-viz-wrap { grid-area: viz; flex: none; min-height: 96px; }
+  html[data-mode="player"] .player-mixer {
+    grid-area: mixer; flex: none; min-height: 118px;
+    max-height: 176px; overflow-y: auto;
+  }
+  .player-song-instruments { column-count: 2; column-gap: 18px; }
+}
+@media (max-width: 700px) {
+  html[data-mode="player"] #player-view { flex: 0 1 auto; }
+  html[data-mode="player"] .player-stage {
+    display: flex; flex-direction: column;
+  }
+  .player-song-head { flex-wrap: wrap; }
+  .player-liner-notes { flex: none; max-height: 92px; }
+  .player-song-message { display: block; }
+  .player-song-message[hidden] { display: none; }
+  .player-song-instruments { display: block; }
+  .player-viz-wrap { flex: 0 0 64px; }
+  html[data-mode="player"] .player-mixer {
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    flex: none; max-height: 196px; min-height: 0; overflow-y: auto;
+  }
+  html[data-mode="player"] .player-chan-wave { min-height: 16px; }
+}
+
+/* player redesign (oz, Dec 11, mobile screenshot): transport at
+   TOP like the editor, viz + mixer anchored BOTTOM, song info
+   compact, most track fields hidden + toggleable on mobile.
+   layout: header(transport) / info / pattern(flex) /
+   bottom band(viz+mixer, safe-area) ; editor unchanged. */
+#player-bottom-band[hidden] { display: none; }
+html[data-mode="player"] footer { display: none; }
+html[data-mode="player"] header .transport-section button {
+  min-height: 44px;
+}
+.player-field-toggles {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  flex: 0 0 auto; padding-top: 6px;
+}
+.player-field-label {
+  font-size: 10px; letter-spacing: 2px; color: var(--text-dim);
+  padding-right: 2px;
+}
+.player-field-btn {
+  min-height: 32px; min-width: 44px; padding: 4px 8px;
+  font-size: 11px; font-weight: bold; justify-content: center;
+  opacity: 0.55;
+}
+.player-field-btn.active {
+  opacity: 1; background: var(--accent-amber); color: #000;
+  border-color: var(--accent-amber);
+}
+/* hidden field groups reclaim their width */
+html[data-mode="player"][data-player-fields~="hide-inst"] .cell-token.inst,
+html[data-mode="player"][data-player-fields~="hide-inst"] .lbl-inst,
+html[data-mode="player"][data-player-fields~="hide-vol"] .cell-token.vol,
+html[data-mode="player"][data-player-fields~="hide-vol"] .lbl-vol,
+html[data-mode="player"][data-player-fields~="hide-pan"] .cell-token.pan,
+html[data-mode="player"][data-player-fields~="hide-pan"] .lbl-pan,
+html[data-mode="player"][data-player-fields~="hide-del"] .cell-token.del,
+html[data-mode="player"][data-player-fields~="hide-del"] .lbl-del,
+html[data-mode="player"][data-player-fields~="hide-fx"] .effect-col,
+html[data-mode="player"][data-player-fields~="hide-fx"] .fx-labels {
+  display: none !important;
+}
+html[data-mode="player"] .track-cell,
+html[data-mode="player"] .track-header {
+  width: var(--player-track-width, 172px) !important;
+  min-width: var(--player-track-width, 172px) !important;
+}
+html[data-mode="player"] .track-title {
+  max-width: calc(var(--player-track-width, 172px) - 10px);
+}
+/* info band on top, compact; liner notes scroll inside it */
+html[data-mode="player"] #player-view {
+  flex: 0 1 auto; min-height: 0;
+}
+html[data-mode="player"] .player-stage {
+  display: flex; flex-direction: column; height: auto;
+  padding: 8px 10px; gap: 0;
+}
+html[data-mode="player"] .player-liner-notes {
+  flex: none; max-height: 128px;
+}
+/* bottom band: viz + mixer anchored above the safe area */
+html[data-mode="player"] #player-bottom-band {
+  flex: 0 0 auto; display: grid; gap: 8px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg-panel);
+  border-top: 2px solid var(--border-color);
+  position: relative; z-index: 2;
+}
+html[data-mode="player"] #player-bottom-band .player-viz-wrap {
+  flex: none; min-height: 0; height: 148px;
+}
+html[data-mode="player"] #player-bottom-band .player-mixer {
+  flex: none; min-height: 0; max-height: 148px; overflow-y: auto;
+}
+[data-theme="hub"] #player-bottom-band {
+  margin: 0 14px; border: 2px solid var(--accent-pink);
+  box-shadow: 8px 8px 0 rgba(0,0,0,.65);
+  background-color: color-mix(in srgb, var(--bg-panel) 84%, transparent);
+}
+@media (max-width: 700px) {
+  html[data-mode="player"] .player-stage { padding: 6px 8px; }
+  html[data-mode="player"] .player-song-title { font-size: 15px; }
+  html[data-mode="player"] .player-liner-notes { max-height: 64px; }
+  .player-field-btn { min-height: 36px; }
+  html[data-mode="player"] #player-bottom-band {
+    grid-template-columns: minmax(0, 1fr); gap: 6px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  html[data-mode="player"] #player-bottom-band .player-viz-wrap {
+    height: 56px;
+  }
+  html[data-mode="player"] #player-bottom-band .player-mixer {
+    max-height: 118px;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  }
+  [data-theme="hub"] #player-bottom-band { margin: 0 8px; }
+}
+
+/* bottom band grid areas must not inherit stage area names */
+html[data-mode="player"] #player-bottom-band .player-viz-wrap,
+html[data-mode="player"] #player-bottom-band .player-mixer {
+  grid-area: auto;
+}
+#menu-mode-slot {
+  display: flex; flex-direction: column; gap: 8px;
+  align-items: flex-start;
+}
+#menu-mode-slot .logo-section { max-width: 100%; }
+#menu-mode-slot .song-title-box {
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+#menu-mode-slot #btn-mode-toggle { min-height: 44px; }
+@media (min-width: 701px) {
+  html[data-mode="player"] .player-liner-notes {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 18px; align-items: start;
+  }
+  html[data-mode="player"] .player-song-message { margin-bottom: 0; }
+}
+
+/* mixer is a scrollable bar, never spills downwards (oz,
+   Dec 11): one horizontal row of channel strips, overflow-x
+   auto, fixed-height bottom band; 64 channels scroll sideways,
+   mute/solo stay reachable in the row. thin themed scrollbar
+   + right-edge fade as scroll affordance. */
+html[data-mode="player"] #player-bottom-band { align-items: stretch; }
+html[data-mode="player"] #player-bottom-band .player-mixer {
+  display: flex; flex-wrap: nowrap; align-items: stretch;
+  overflow-x: auto; overflow-y: hidden;
+  height: 148px; max-height: 148px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-amber) var(--bg-panel-dark);
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+html[data-mode="player"] #player-bottom-band .player-mixer::-webkit-scrollbar {
+  height: 8px;
+}
+html[data-mode="player"] #player-bottom-band .player-mixer::-webkit-scrollbar-thumb {
+  background: var(--accent-amber);
+}
+html[data-mode="player"] #player-bottom-band .player-mixer::-webkit-scrollbar-track {
+  background: var(--bg-panel-dark);
+}
+html[data-mode="player"] #player-bottom-band .player-chan {
+  flex: 0 0 118px; min-width: 118px;
+}
+@media (max-width: 700px) {
+  html[data-mode="player"] #player-bottom-band .player-mixer {
+    height: 118px; max-height: 118px;
+  }
+  html[data-mode="player"] #player-bottom-band .player-chan {
+    flex-basis: 104px; min-width: 104px;
+  }
+}

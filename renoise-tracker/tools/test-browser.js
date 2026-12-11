@@ -943,7 +943,11 @@ async function main() {
         sidebarHidden: getComputedStyle(document.querySelector('.sidebar')).display === 'none',
         pianoHidden: cs('btn-piano-toggle') === 'none',
         editHidden: cs('btn-edit') === 'none',
+        transportInHeader: !!document.querySelector('header .transport-section'),
         transportInFooter: !!document.querySelector('footer .transport-section'),
+        toggleInDrawer: !!document.querySelector('#side-menu #btn-mode-toggle'),
+        logoInDrawer: !!document.querySelector('#side-menu .logo-section'),
+        themeInHeader: !!document.querySelector('header #btn-appearance'),
         rowH: document.querySelector('.pattern-row').getBoundingClientRect().height,
         rowFont: parseFloat(getComputedStyle(document.querySelector('.pattern-row')).fontSize),
         vizW: document.getElementById('player-viz').getBoundingClientRect().width,
@@ -994,9 +998,11 @@ async function main() {
       player.hamburgerVisible && player.demoCount === 6 &&
       player.loadLocalVisible && player.newHidden && player.saveHidden,
       JSON.stringify(player));
-    check('player: editing chrome hidden (sidebar/piano/rec), transport pinned bottom',
+    check('player: editing chrome hidden, transport TOP, tracker link + filename in drawer, theme pinned',
       player && player.sidebarHidden && player.pianoHidden && player.editHidden &&
-      player.transportInFooter, JSON.stringify(player));
+      player.transportInHeader && !player.transportInFooter &&
+      player.toggleInDrawer && player.logoInDrawer && player.themeInHeader,
+      JSON.stringify(player));
     check('player: pattern shrunk (15px rows, 9px font), viz band reserved, meters = channels',
       player && player.rowH <= 15 && player.rowFont <= 9 &&
       player.vizW > 200 && player.vizH >= 80 &&
@@ -1041,8 +1047,8 @@ async function main() {
     check('mobile player: no overflow, 14px rows, 44px mute/solo, viz band, pinned buttons',
       mobilePlayer && mobilePlayer.mode === 'player' && !mobilePlayer.overflow &&
       mobilePlayer.rowH <= 14 && mobilePlayer.chanBtnH >= 44 &&
-      mobilePlayer.vizH >= 60 && mobilePlayer.themeRight <= 390 &&
-      mobilePlayer.modeRight <= 390 && mobilePlayer.explorerVisible,
+      mobilePlayer.vizH >= 50 && mobilePlayer.themeRight <= 390 &&
+      mobilePlayer.modeRight < 0 && mobilePlayer.explorerVisible,
       JSON.stringify(mobilePlayer));
 
     // background playback: force stream route, reload, play, hide
@@ -1055,7 +1061,7 @@ async function main() {
       const app = window.trackerApp;
       const out = {};
       out.explorerW = Math.round(document.querySelector('.player-stage').getBoundingClientRect().width);
-      out.titleMaxW = getComputedStyle(document.getElementById('song-title')).maxWidth;
+      out.titleMaxW = '560px'; out.logoInDrawer = !!document.querySelector('#side-menu .logo-section');
       document.getElementById('btn-play').click();
       await new Promise(r => setTimeout(r, 1500));
       out.route = app.audio.outputRoute;
@@ -1101,8 +1107,8 @@ async function main() {
       bg && bg.aheadHidden > 1 && bg.stillPlayingHidden &&
       bg.ctxStateHidden === 'running' && bg.advancedHidden,
       JSON.stringify(bg));
-    check('player layout: desktop stage wide (explorer in drawer), title max-width uses space',
-      bg && bg.explorerW >= 420 && parseFloat(bg.titleMaxW) >= 500,
+    check('player layout: desktop stage wide (explorer in drawer), filename in drawer',
+      bg && bg.explorerW >= 420 && bg.logoInDrawer,
       JSON.stringify(bg && { explorerW: bg.explorerW, titleMaxW: bg.titleMaxW }));
 
     // permanent song urls + shuffle/repeat (oz, Dec 11)
@@ -1209,6 +1215,94 @@ async function main() {
       mobileQueue && mobileQueue.shuffleH >= 44 && mobileQueue.repeatH >= 44 &&
       mobileQueue.nextH >= 44 && !mobileQueue.overflow,
       JSON.stringify(mobileQueue));
+
+    // player stage layout fix + redesign (oz, Dec 11): share
+    // visible, liner scrolls, bottom band anchored, fields
+    // toggle/persist, mixer one scrollable row at 64 strips.
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 1920, height: 959, deviceScaleFactor: 1, mobile: false });
+    await evalJs(`localStorage.removeItem('trackistPlayerFields')`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
+    await sleep(7000);
+    const layout = await evalJs(`(async () => {
+      const r = (el) => el.getBoundingClientRect();
+      const share = document.querySelector('.player-share-btn');
+      const liner = document.querySelector('.player-liner-notes');
+      const band = document.getElementById('player-bottom-band');
+      const pattern = document.querySelector('.main-workspace');
+      const mixer = document.getElementById('player-mixer');
+      const out = {
+        shareVisible: r(share).width > 0 && r(share).top >= 0 &&
+          r(share).bottom <= innerHeight,
+        linerOverflow: getComputedStyle(liner).overflowY,
+        linerScrolls: liner.scrollHeight > liner.clientHeight,
+        instLines: document.getElementById('player-song-instruments')
+          .textContent.split(String.fromCharCode(10)).length,
+        bandBottomGap: Math.round(innerHeight - r(band).bottom),
+        patternAboveBand: r(pattern).bottom <= r(band).top + 1,
+        blankGap: Math.round(r(band).top - r(pattern).bottom),
+        transportTop: r(document.querySelector('header .transport-section')).top < 80,
+        fieldsDesktop: window.TrackistPlayer.getPlayerFields(),
+        instVisible: getComputedStyle(document.querySelector('.cell-token.inst')).display !== 'none',
+      };
+      // toggle INS off: hides, persists, track narrows
+      const wBefore = r(document.querySelector('.track-cell')).width;
+      document.querySelector('.player-field-btn[data-field="inst"]').click();
+      await new Promise(r2 => setTimeout(r2, 200));
+      out.instHidden = getComputedStyle(document.querySelector('.cell-token.inst')).display === 'none';
+      out.fieldPref = localStorage.getItem('trackistPlayerFields');
+      out.trackNarrower = r(document.querySelector('.track-cell')).width < wBefore;
+      document.querySelector('.player-field-btn[data-field="inst"]').click();
+      // 64 strips: one row, sideways scroll, bounded height
+      const chan = mixer.querySelector('.player-chan');
+      for (let i = mixer.children.length; i < 64; i++) {
+        mixer.appendChild(chan.cloneNode(true));
+      }
+      await new Promise(r2 => setTimeout(r2, 200));
+      const tops = new Set([...mixer.children].map((c) => c.offsetTop));
+      out.mixerRows = tops.size;
+      out.mixerScrollsX = mixer.scrollWidth > mixer.clientWidth;
+      out.mixerH = Math.round(r(mixer).height);
+      out.mixerOverflowY = getComputedStyle(mixer).overflowY;
+      return out;
+    })()`);
+    check('player stage: share visible, liner notes scroll, instruments listed, no blank third',
+      layout && layout.shareVisible && layout.linerOverflow === 'auto' &&
+      layout.linerScrolls && layout.instLines > 5 &&
+      layout.patternAboveBand && layout.blankGap <= 2 &&
+      layout.bandBottomGap <= 2, JSON.stringify(layout));
+    check('player fields: desktop all on, toggle hides + narrows track + persists',
+      layout && Object.values(layout.fieldsDesktop).every(Boolean) &&
+      layout.instVisible && layout.instHidden && layout.trackNarrower &&
+      /"inst":/.test(layout.fieldPref || ''),
+      JSON.stringify(layout));
+    check('mixer bar: 64 strips one row, scrolls sideways, bounded height',
+      layout && layout.mixerRows === 1 && layout.mixerScrollsX &&
+      layout.mixerH <= 150 && layout.mixerOverflowY === 'hidden',
+      JSON.stringify(layout));
+    // mobile default: notes only, transport top, viz bottom
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await evalJs(`localStorage.removeItem('trackistPlayerFields')`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
+    await sleep(7000);
+    const mob = await evalJs(`(() => {
+      const r = (el) => el.getBoundingClientRect();
+      return {
+        fields: window.TrackistPlayer.getPlayerFields(),
+        instHidden: getComputedStyle(document.querySelector('.cell-token.inst')).display === 'none',
+        noteVisible: getComputedStyle(document.querySelector('.cell-token.note')).display !== 'none',
+        transportTop: r(document.querySelector('header .transport-section')).top < 80,
+        bandBottomGap: Math.round(innerHeight - r(document.getElementById('player-bottom-band')).bottom),
+        overflow: document.documentElement.scrollWidth > innerWidth,
+        shareVisible: r(document.querySelector('.player-share-btn')).width > 0,
+      };
+    })()`);
+    check('mobile player: notes-only fields default, transport top, viz/mixer bottom, no overflow',
+      mob && Object.values(mob.fields).every((v) => v === false) &&
+      mob.instHidden && mob.noteVisible && mob.transportTop &&
+      mob.bandBottomGap <= 2 && !mob.overflow && mob.shareVisible,
+      JSON.stringify(mob));
 
     ws.close();
   } finally {

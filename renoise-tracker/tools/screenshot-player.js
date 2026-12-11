@@ -19,7 +19,7 @@ const PROFILE = fs.mkdtempSync('/home/hatch/workspace/.trackist-chrome-profile-'
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xrns': 'application/zip' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
-  const p = path.join(DIR, (url === '/' || url === '/player') ? 'index.html' : url);
+  const p = path.join(DIR, (url === '/' || url === '/player' || url.startsWith('/player/')) ? 'index.html' : url);
   if (!p.startsWith(DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
@@ -35,8 +35,8 @@ async function main() {
   const chrome = spawn(CHROME, [
     '--headless=new', '--no-sandbox', '--disable-gpu',
     `--user-data-dir=${PROFILE}`, '--remote-debugging-port=9225',
-    '--window-size=1280,900', '--autoplay-policy=no-user-gesture-required',
-    `http://127.0.0.1:${PORT}/player?song=xm-138`,
+    '--window-size=1920,959', '--autoplay-policy=no-user-gesture-required',
+    `http://127.0.0.1:${PORT}/player/xm-138`,
   ], { stdio: 'ignore' });
   try {
     let targets;
@@ -95,6 +95,21 @@ async function main() {
     }
     await evalJs(`window.TrackistThemes.applyTheme('renoise')`);
     await sleep(400);
+    // 64-channel song: mixer must stay one scrollable row
+    await evalJs(`location.href = '/player/it-578'`);
+    await sleep(7000);
+    await evalJs(`document.getElementById('btn-play').click()`);
+    await sleep(1500);
+    await shot('desktop-player-64ch.png');
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await sleep(1000);
+    await shot('mobile-player-64ch.png');
+    await send('Emulation.clearDeviceMetricsOverride');
+    await evalJs(`location.href = '/player/xm-138'`);
+    await sleep(7000);
+    await evalJs(`document.getElementById('btn-play').click()`);
+    await sleep(1000);
     // drawer file component in tracker mode (EXPORT / SAVE TO USER FILES)
     await evalJs(`document.getElementById('btn-mode-toggle').click();
       document.getElementById('btn-menu').click();`);

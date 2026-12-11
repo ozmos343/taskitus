@@ -110,7 +110,9 @@ function updateSongInfo() {
   const names = a.song.instruments
     .map((inst, i) => `${String(i).padStart(2, '0')} ${inst.name || ''}`.trim())
     .filter((s) => s.length > 3);
-  el('player-song-instruments').textContent = names.join('  ·  ');
+  // one instrument per line: the liner-notes region scrolls, so
+  // the list reads as a list instead of a clipped single line
+  el('player-song-instruments').textContent = names.join('\n');
 }
 
 function buildMixer() {
@@ -294,15 +296,98 @@ function loop() {
 }
 
 function moveNodes(toPlayer) {
-  // file component lives in the hamburger drawer in BOTH modes
-  // (oz, Dec 11: main-surface explorer crowded mobile player).
+  // transport stays in the TOP strip in both modes (oz, Dec 11:
+  // like the editor, scrolling strip); viz + mixer anchor to
+  // the bottom band instead. file ui stays in the drawer.
+  // player top bar is just hamburger + transport (+ theme,
+  // pinned per standing rule): filename display and the link
+  // to tracker move into the drawer top section.
   const transport = document.querySelector('.transport-section');
-  const footer = document.querySelector('footer');
   const strip = el('transport-scroll');
-  if (transport && footer && strip) {
-    if (toPlayer) footer.insertBefore(transport, footer.firstChild);
-    else strip.appendChild(transport);
+  if (transport && strip && transport.parentElement !== strip) {
+    strip.appendChild(transport);
   }
+  const logo = document.querySelector('.logo-section');
+  const toggle = el('btn-mode-toggle');
+  const slot = el('menu-mode-slot');
+  const section = el('menu-mode-section');
+  const header = document.querySelector('header');
+  const theme = el('btn-appearance');
+  if (section) section.hidden = !toPlayer;
+  if (toPlayer && slot) {
+    if (logo) slot.appendChild(logo);
+    if (toggle) slot.appendChild(toggle);
+  } else {
+    if (logo && strip && transport) strip.insertBefore(logo, transport);
+    if (toggle && header && theme) header.insertBefore(toggle, theme);
+  }
+}
+
+// ---- pattern field visibility (oz, Dec 11: mobile player was
+// crowded; most track fields hidden + toggleable, note column
+// primary). default: notes only on narrow screens, all fields
+// on desktop; explicit toggles persist across modes/sessions.
+const FIELD_GROUPS = ['inst', 'vol', 'pan', 'del', 'fx'];
+let playerFields = null;
+let playerFieldsExplicit = false;
+try {
+  const saved = JSON.parse(localStorage.getItem('trackistPlayerFields') || 'null');
+  if (saved && typeof saved === 'object') {
+    playerFields = saved; playerFieldsExplicit = true;
+  }
+} catch (e) {}
+function defaultPlayerFields() {
+  const narrow = typeof matchMedia === 'function' &&
+    matchMedia('(max-width: 700px)').matches;
+  return Object.fromEntries(FIELD_GROUPS.map((f) => [f, !narrow]));
+}
+if (!playerFields) playerFields = defaultPlayerFields();
+if (typeof matchMedia === 'function') {
+  const mq = matchMedia('(max-width: 700px)');
+  const onChange = () => {
+    if (!playerFieldsExplicit) {
+      playerFields = defaultPlayerFields();
+      applyPlayerFields();
+    }
+  };
+  if (mq.addEventListener) mq.addEventListener('change', onChange);
+}
+function applyPlayerFields() {
+  const hidden = FIELD_GROUPS.filter((f) => !playerFields[f])
+    .map((f) => 'hide-' + f).join(' ');
+  document.documentElement.dataset.playerFields = hidden;
+  document.querySelectorAll('.player-field-btn').forEach((b) => {
+    const on = !!playerFields[b.dataset.field];
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('active', on);
+  });
+  // track column width follows visible fields so hidden fields
+  // actually reclaim space (headers + cells share the var)
+  const a = app();
+  let noteCols = 1, fxCols = 1;
+  if (a && a.song) {
+    for (const t of a.song.tracks) {
+      noteCols = Math.max(noteCols, t.visibleNoteColumns || 1);
+      fxCols = Math.max(fxCols, t.visibleEffectColumns || 1);
+    }
+  }
+  const noteW = 24 + ['inst', 'vol', 'pan', 'del']
+    .filter((f) => playerFields[f]).length * 14;
+  const fxW = playerFields.fx
+    ? 16 + ((a && a.fxDigitsMode === 4) ? 26 : 14) : 0;
+  const w = 14 + noteCols * noteW + fxCols * fxW;
+  document.documentElement.style.setProperty(
+    '--player-track-width', w + 'px');
+}
+function setPlayerField(field, on) {
+  if (!FIELD_GROUPS.includes(field)) return;
+  playerFields[field] = !!on;
+  playerFieldsExplicit = true;
+  try {
+    localStorage.setItem('trackistPlayerFields',
+      JSON.stringify(playerFields));
+  } catch (e) {}
+  applyPlayerFields();
 }
 
 export function setMode(next, opts = {}) {
@@ -311,7 +396,10 @@ export function setMode(next, opts = {}) {
   document.documentElement.dataset.mode = toPlayer ? 'player' : 'tracker';
   const view = el('player-view');
   if (view) view.hidden = !toPlayer;
+  const band = el('player-bottom-band');
+  if (band) band.hidden = !toPlayer;
   moveNodes(toPlayer);
+  applyPlayerFields();
 
   // editing surfaces close and stay closed in player mode
   if (toPlayer) {
@@ -633,6 +721,10 @@ function init() {
   if (btnRepeat) btnRepeat.addEventListener('click', cycleRepeat);
   document.querySelectorAll('.btn-share-song').forEach((b) =>
     b.addEventListener('click', shareSong));
+  document.querySelectorAll('.player-field-btn').forEach((b) =>
+    b.addEventListener('click', () =>
+      setPlayerField(b.dataset.field, !playerFields[b.dataset.field])));
+  applyPlayerFields();
   // loading a library/demo song anywhere updates the permanent
   // url in whichever mode you are in; local/user loads clear it
   window.addEventListener('trackist:song-loaded', (e) => {
@@ -643,7 +735,7 @@ function init() {
       window.TrackistChrome.closeMenu();
     }
     shareStatus('');
-    updateSongInfo(); updateTitle();
+    updateSongInfo(); updateTitle(); applyPlayerFields();
   });
   updateQueueButtons();
   window.addEventListener('popstate', async () => {
@@ -697,7 +789,8 @@ function init() {
 
 window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   parseSongId, canonicalSongUrl, shareSong, nextSong, previousSong,
-  pickNextItem, setShuffle, cycleRepeat,
+  pickNextItem, setShuffle, cycleRepeat, setPlayerField,
+  getPlayerFields: () => ({ ...playerFields }),
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
     currentSongId, history: playHistory.length }),
   setRandomForTest: (fn) => { randomFn = fn || (() => Math.random()); },

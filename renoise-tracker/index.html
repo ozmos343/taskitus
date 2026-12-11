@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist">
-  <link rel="stylesheet" href="./style.css?v=share-1">
-  <link rel="stylesheet" href="./fonts.css?v=share-1">
-  <link rel="stylesheet" href="./themes.css?v=share-1">
+  <link rel="stylesheet" href="./style.css?v=player-layout-1">
+  <link rel="stylesheet" href="./fonts.css?v=player-layout-1">
+  <link rel="stylesheet" href="./themes.css?v=player-layout-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -96,6 +96,13 @@
       <button id="btn-menu-close" class="chrome-btn" title="Close menu" aria-label="Close menu">✕</button>
     </div>
     <div class="side-menu-content">
+      <!-- player mode: filename + link to tracker live here so
+           the top bar is just hamburger + transport (+ theme,
+           pinned per standing rule) -->
+      <section class="menu-section" id="menu-mode-section" hidden>
+        <h3>PLAYER</h3>
+        <div id="menu-mode-slot"></div>
+      </section>
       <section class="menu-section menu-settings-section">
         <h3>SONG / EDIT</h3>
         <div class="numeric-box" title="Beats Per Minute">
@@ -237,19 +244,29 @@
   <section id="player-view" hidden aria-label="Player">
     <div class="player-stage">
       <div class="player-song-info" id="player-song-info">
-        <div class="player-song-title" id="player-song-title">—</div>
-        <div class="player-song-meta" id="player-song-meta"></div>
-        <pre class="player-song-message" id="player-song-message" hidden></pre>
-        <div class="player-song-instruments" id="player-song-instruments"></div>
-        <div class="player-song-actions">
-          <button class="btn-share-song player-share-btn" title="Share a permanent link to this song">🔗 SHARE SONG</button>
-          <span class="player-share-status" id="player-share-status" role="status"></span>
+        <div class="player-song-head">
+          <div class="player-song-heading">
+            <div class="player-song-title" id="player-song-title">—</div>
+            <div class="player-song-meta" id="player-song-meta"></div>
+          </div>
+          <div class="player-song-actions">
+            <button class="btn-share-song player-share-btn" title="Share a permanent link to this song">🔗 SHARE SONG</button>
+            <span class="player-share-status" id="player-share-status" role="status"></span>
+          </div>
+        </div>
+        <div class="player-field-toggles" role="group" aria-label="Pattern fields shown">
+          <span class="player-field-label">FIELDS</span>
+          <button type="button" class="player-field-btn" data-field="inst" aria-pressed="true" title="Show instrument column">INS</button>
+          <button type="button" class="player-field-btn" data-field="vol" aria-pressed="true" title="Show volume column">VOL</button>
+          <button type="button" class="player-field-btn" data-field="pan" aria-pressed="true" title="Show panning column">PAN</button>
+          <button type="button" class="player-field-btn" data-field="del" aria-pressed="true" title="Show delay column">DEL</button>
+          <button type="button" class="player-field-btn" data-field="fx" aria-pressed="true" title="Show effect columns">FX</button>
+        </div>
+        <div class="player-liner-notes" tabindex="0" aria-label="Song message and instruments">
+          <pre class="player-song-message" id="player-song-message" hidden></pre>
+          <div class="player-song-instruments" id="player-song-instruments"></div>
         </div>
       </div>
-      <div class="player-viz-wrap">
-        <canvas id="player-viz" aria-label="Master waveform visualizer"></canvas>
-      </div>
-      <div class="player-mixer" id="player-mixer" aria-label="Channel mixer"></div>
     </div>
   </section>
 
@@ -477,6 +494,16 @@
       </div>
     </main>
   </div>
+
+  <!-- Player bottom band (oz, Dec 11): visualizer + channel
+       mixer anchored to the bottom above the safe area;
+       transport lives in the top strip like the editor. -->
+  <section id="player-bottom-band" hidden aria-label="Visualizer and channel mixer">
+    <div class="player-viz-wrap">
+      <canvas id="player-viz" aria-label="Master waveform visualizer"></canvas>
+    </div>
+    <div class="player-mixer" id="player-mixer" aria-label="Channel mixer"></div>
+  </section>
 
   <!-- On-screen piano (js/piano.js + js/scales.js): audition
        always; writes only in REC mode (pattern cursor) or onto a
@@ -1249,13 +1276,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=share-1"></script>
-  <script type="module" src="./js/themes.js?v=share-1"></script>
-  <script type="module" src="./js/nano.js?v=share-1"></script>
-  <script type="module" src="./js/chrome.js?v=share-1"></script>
-  <script type="module" src="./js/piano.js?v=share-1"></script>
-  <script type="module" src="./js/fields.js?v=share-1"></script>
-  <script type="module" src="./js/player.js?v=share-1"></script>
-  <script src="./js/hub-bg.js?v=share-1"></script>
+  <script type="module" src="./js/app.js?v=player-layout-1"></script>
+  <script type="module" src="./js/themes.js?v=player-layout-1"></script>
+  <script type="module" src="./js/nano.js?v=player-layout-1"></script>
+  <script type="module" src="./js/chrome.js?v=player-layout-1"></script>
+  <script type="module" src="./js/piano.js?v=player-layout-1"></script>
+  <script type="module" src="./js/fields.js?v=player-layout-1"></script>
+  <script type="module" src="./js/player.js?v=player-layout-1"></script>
+  <script src="./js/hub-bg.js?v=player-layout-1"></script>
 </body>
 </html>
