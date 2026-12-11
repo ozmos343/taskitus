@@ -59,6 +59,32 @@ const seed = {
   now: data.now,
 };
 
+// The pre-rendered "right now" rows carry more than HUB_DATA.now:
+// rich link markup and a mirror (second reading) line, hand-added
+// in the HTML. Lift those into the seed records as html/mirror so
+// the registry render loses nothing the live page has.
+(function enrichNow() {
+  const mount = html.indexOf('<div class="rows" id="nowMount">');
+  if (mount === -1) { console.error('nowMount not found'); process.exit(1); }
+  const end = html.indexOf('\n    </div>\n  </section>', mount);
+  const region = html.slice(mount, end);
+  const rowRe = /<div class="when">([^<]*)<\/div>\s*<div>\s*<h3>([^<]*)<\/h3>\s*<p>([\s\S]*?)<\/p>(?:\s*<p class="mirror-line"><span class="mirror-tag">◐ second reading<\/span>([\s\S]*?)<\/p>)?/g;
+  const rows = [...region.matchAll(rowRe)];
+  if (rows.length !== seed.now.length) {
+    console.error(`now enrichment: ${rows.length} html rows vs ${seed.now.length} seed rows`);
+    process.exit(1);
+  }
+  rows.forEach(function (m, idx) {
+    const rec = seed.now[idx];
+    if (m[1] !== rec.label || m[2] !== rec.title) {
+      console.error(`now enrichment: row ${idx} label/title mismatch (${m[1]}/${m[2]} vs ${rec.label}/${rec.title})`);
+      process.exit(1);
+    }
+    if (m[3] !== rec.text) rec.html = m[3];
+    if (m[4]) rec.mirror = m[4];
+  });
+})();
+
 // --- validation: the seed must describe the live page ---
 const problems = [];
 const ids = seed.projects.map(p => p.id);

@@ -882,7 +882,9 @@
     {
       "label": "PRESERVATION",
       "title": "The Kayos music collection is published",
-      "text": "The collection of Kayos's music is now on the Internet Archive, a free public library for digital files, so that it stays available and anyone can download it — 193 tracks, free to download at https://archive.org/details/yung-innanet-archive. The songs are also going up as videos on the ri% YouTube channel (https://www.youtube.com/@ripkayos), a work in progress, with more tracks still to be uploaded."
+      "text": "The collection of Kayos's music is now on the Internet Archive, a free public library for digital files, so that it stays available and anyone can download it — 193 tracks, free to download at https://archive.org/details/yung-innanet-archive. The songs are also going up as videos on the ri% YouTube channel (https://www.youtube.com/@ripkayos), a work in progress, with more tracks still to be uploaded.",
+      "html": "The collection of Kayos's music is now on the Internet Archive, a free public library for digital files, so that it stays available and anyone can download it — <a href=\"https://archive.org/details/yung-innanet-archive\" target=\"_blank\" rel=\"noopener\">193 tracks, free to download</a>. The songs are also going up as videos on the <a href=\"https://www.youtube.com/@ripkayos\" target=\"_blank\" rel=\"noopener\">ri% YouTube channel</a>, a work in progress, with more tracks still to be uploaded.",
+      "mirror": "So that it stays available and anyone can download it — the collection of Kayos&rsquo;s music is now on the Internet Archive, a free public library for digital files, and going up as videos on the ri% YouTube channel, a work in progress."
     },
     {
       "label": "NEXT STEP",
