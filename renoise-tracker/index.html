@@ -292,7 +292,7 @@
         </div>
 
         <!-- Nanoloop View: 16-step 4x4 grid for one track + pattern.
-             Maps onto the real song data (first 16 lines of the
+             Maps onto the real song data (16-line groups of the
              pattern, first note column). See js/nano.js. -->
         <div class="sidebar-panel nano-panel" id="panel-nano" style="display: none;">
           <div class="nano-corner">
@@ -310,6 +310,11 @@
               <option value="volume">Volume</option>
             </select>
           </div>
+          <div class="nano-group">
+            <button id="nano-group-prev" type="button" title="Previous 16 lines" aria-label="Previous group">‹</button>
+            <span class="nano-group-label" id="nano-group-label">1/4 · lines 00-15</span>
+            <button id="nano-group-next" type="button" title="Next 16 lines" aria-label="Next group">›</button>
+          </div>
           <div class="nano-grid" id="nano-grid"></div>
           <div class="nano-edit">
             <div class="nano-edit-row">
@@ -326,8 +331,10 @@
           <div class="nano-hint">
             <b>Tap</b> an empty square to place a note. <b>Tap a filled
             square</b> once to select it, again to remove it, then tune
-            pitch / volume above. Steps are lines 00–15 of the pattern —
-            the same notes the pattern editor shows. Loops with the song.
+            pitch / volume above. Steps are 16 lines of the pattern —
+            use ‹ › to cycle groups (a 64-line pattern is 4 groups, a
+            40-line one is 2½, last group partial). Same notes the
+            pattern editor shows. Loops with the song.
           </div>
         </div>
       </div>

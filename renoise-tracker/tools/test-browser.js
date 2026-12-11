@@ -6,7 +6,9 @@
 //      song loads (new module), pattern grid renders;
 //  (2) theme switching works in the real browser (lsdj -> heavydata
 //      font, gameboy palette, computed colors change);
-//  (3) the NANO tab + grid work and a tap edits the real song data;
+//  (3) the NANO tab + grid work, a tap edits the real song data,
+//      and group paging cycles 16-line groups (next -> group 2,
+//      tap lands on line 16);
 //  (4) at 390px wide there is no horizontal page overflow, the title
 //      is on one truncated line, transport is on its own row, and the
 //      sidebar stacks above the pattern editor.
@@ -172,6 +174,27 @@ async function main() {
     check('nano tab opens the panel', nano && nano.panelVisible === 'flex', JSON.stringify(nano));
     check('nano tap places C-4 in the song', nano && nano.note === 'C-4' && nano.vol === '80' && nano.filled,
       JSON.stringify(nano));
+
+    // nano group paging in the real browser: group 2 = lines 16-31
+    const nanoGroup = await evalJs(`(() => {
+      document.getElementById('nano-group-next').click();
+      const label = document.getElementById('nano-group-label').textContent;
+      const steps = document.querySelectorAll('.nano-step');
+      steps[0].click();
+      const line = window.trackerApp.song.patterns[0].tracks[0].lines[16];
+      const fresh = document.querySelectorAll('.nano-step');
+      return {
+        label,
+        note: line && line.noteColumns[0].note,
+        filled: fresh[0].classList.contains('filled'),
+        prevDisabled: document.getElementById('nano-group-prev').disabled,
+        nextDisabled: document.getElementById('nano-group-next').disabled,
+      };
+    })()`);
+    check('nano group paging: next group 2/4 lines 16-31, tap lands on line 16',
+      nanoGroup && nanoGroup.label === '2/4 · lines 16-31' && nanoGroup.note && nanoGroup.note !== '---' &&
+      nanoGroup.filled && nanoGroup.prevDisabled === false && nanoGroup.nextDisabled === false,
+      JSON.stringify(nanoGroup));
     await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
       fs.writeFileSync('/tmp/trackist-desktop.png', Buffer.from(r.result.data, 'base64'));
     });
@@ -198,6 +221,7 @@ async function main() {
         sidebarW: Math.round(sr.width),
         patternW: Math.round(pr.width),
         footerKeysHidden: getComputedStyle(document.querySelector('.status-right span')).display === 'none',
+        groupBtnH: Math.round(document.getElementById('nano-group-next').getBoundingClientRect().height),
       };
     })()`);
     check('mobile 390px: no horizontal page overflow', mobile && mobile.scrollW <= mobile.innerW,
@@ -209,6 +233,8 @@ async function main() {
       mobile && mobile.stacked && mobile.sidebarW === 390 && mobile.patternW === 390,
       JSON.stringify(mobile && { stacked: mobile.stacked, sw: mobile.sidebarW, pw: mobile.patternW }));
     check('mobile: footer keyboard hints hidden', mobile && mobile.footerKeysHidden);
+    check('mobile: nano group buttons are 44px touch targets',
+      mobile && mobile.groupBtnH >= 44, JSON.stringify(mobile && { groupBtnH: mobile.groupBtnH }));
     await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
       fs.writeFileSync('/tmp/trackist-mobile.png', Buffer.from(r.result.data, 'base64'));
     });

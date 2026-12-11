@@ -18,7 +18,10 @@
 //      the real model.js — the 4x4 grid renders, tapping places a
 //      note in the real song data, tap-select then tap-again removes
 //      it, pitch/volume +/- edit the selected step, track/pattern
-//      pickers switch, the playing step highlights.
+//      pickers switch, the playing step highlights, and 16-step
+//      group paging cycles a 64-line pattern as 4 groups (48 as 3,
+//      40 as 2.5 with a partial last group), mapping taps to the
+//      right absolute lines and clamping when a pattern shortens.
 // usage: node tools/test-themes.js   (exit 0 = all pass)
 // run from anywhere; jsdom is resolved from ~/workspace/jsdom-test.
 const fs = require('fs');
@@ -90,6 +93,12 @@ check('themes.js: palette list matches palettes.json',
   palettes.palettes.every((p) => themesJs.includes(`slug: '${p.slug}'`)));
 check('themes.js: 11 themes with preferred fonts',
   themeSlugs.every((t) => themesJs.includes(`slug: '${t}'`)));
+check('index.html: nano group controls present',
+  ['nano-group-prev', 'nano-group-next', 'nano-group-label'].every((id) => indexHtml.includes(id)));
+check('style.css: nano group buttons 44px touch targets',
+  /\.nano-group button \{[^}]*min-height: 44px/.test(styleCss));
+check('nano.js: group paging maps steps to absolute lines',
+  nanoJs.includes('lineForStep') && nanoJs.includes('groupCount') && nanoJs.includes('groupLabel'));
 check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
 for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs]]) {
   const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
@@ -261,6 +270,91 @@ setTimeout(() => {
   fakeApp.audio.isPlaying = false;
   fakeApp.highlightPlayingLine(5);
   check('nano: playing highlight clears when stopped', !grid()[5].classList.contains('playing'));
+
+  // ---- group paging: 64-line pattern = 4 groups of 16 ----
+  const groupLabel = () => doc.getElementById('nano-group-label').textContent;
+  const groupPrev = () => doc.getElementById('nano-group-prev');
+  const groupNext = () => doc.getElementById('nano-group-next');
+  check('nano groups: 64-line pattern starts 1/4 lines 00-15, prev disabled',
+    groupLabel() === '1/4 · lines 00-15' && groupPrev().disabled && !groupNext().disabled);
+  groupNext().click();
+  check('nano groups: next -> 2/4 lines 16-31, prev enabled',
+    groupLabel() === '2/4 · lines 16-31' && !groupPrev().disabled);
+  check('nano groups: empty squares show absolute line numbers (17 in group 2)',
+    grid()[1].textContent === '17');
+
+  // playing highlight follows the shown group only
+  fakeApp.audio.isPlaying = true;
+  fakeApp.highlightPlayingLine(20);
+  check('nano groups: playing line 20 highlights step 4 in group 2',
+    grid()[4].classList.contains('playing'));
+  fakeApp.highlightPlayingLine(5);
+  check('nano groups: playing line 5 (other group) highlights nothing',
+    !grid().some((b) => b.classList.contains('playing')));
+  fakeApp.audio.isPlaying = false;
+  fakeApp.highlightPlayingLine(20);
+  check('nano groups: playing highlight clears when stopped',
+    !grid().some((b) => b.classList.contains('playing')));
+
+  // tap step 0 in group 2 -> lands on absolute line 16, not line 0
+  grid()[0].click();
+  check('nano groups: tap in group 2 places note on line 16 in real data',
+    fakeSong.patterns[0].tracks[0].lines[16] &&
+    fakeSong.patterns[0].tracks[0].lines[16].noteColumns[0].note !== '---');
+  check('nano groups: line 0 untouched by the group-2 tap',
+    !fakeSong.patterns[0].tracks[0].lines[0] ||
+    fakeSong.patterns[0].tracks[0].lines[0].noteColumns[0].note === '---');
+  check('nano groups: tapped step shows as filled', grid()[0].classList.contains('filled'));
+
+  // group resets to 0 on pattern change
+  patSel.value = '1';
+  patSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  check('nano groups: pattern change resets to 1/4 lines 00-15',
+    groupLabel() === '1/4 · lines 00-15');
+  patSel.value = '0';
+  patSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+  // stops at the ends, no wrapping
+  groupNext().click(); groupNext().click(); groupNext().click();
+  check('nano groups: last group is 4/4 lines 48-63, next disabled',
+    groupLabel() === '4/4 · lines 48-63' && groupNext().disabled);
+  groupNext().click();
+  check('nano groups: clicking disabled next stays on 4/4',
+    groupLabel() === '4/4 · lines 48-63');
+  groupPrev().click();
+  check('nano groups: prev from last -> 3/4 lines 32-47',
+    groupLabel() === '3/4 · lines 32-47');
+
+  // partial last group: a 40-line pattern is 2.5 groups
+  const pat40 = new M.Pattern(40, 2);
+  fakeSong.tracks.forEach((trk, ti) => {
+    pat40.tracks.push(new M.PatternTrack(ti, trk.type === 'SequencerMasterTrack' ? 'PatternMasterTrack' : 'PatternTrack'));
+  });
+  fakeSong.patterns.push(pat40);
+  fakeApp.renderPattern(); // nano wrapper rebuilds the pattern picker
+  check('nano groups: picker lists the added 40-line pattern',
+    doc.getElementById('nano-pattern').options.length === 3);
+  patSel.value = '2';
+  patSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  check('nano groups: 40-line pattern starts 1/3 lines 00-15',
+    groupLabel() === '1/3 · lines 00-15');
+  groupNext().click(); groupNext().click();
+  check('nano groups: 40-line last group is 3/3 lines 32-39 (partial)',
+    groupLabel() === '3/3 · lines 32-39' && groupNext().disabled);
+  check('nano groups: steps beyond the pattern length are disabled in a partial group',
+    grid()[7].disabled === false && grid()[8].disabled === true && grid()[15].disabled === true);
+
+  // 48 lines = 3 full groups
+  fakeSong.patterns[2].numberOfLines = 48;
+  fakeApp.renderPattern();
+  check('nano groups: 48-line pattern last group is 3/3 lines 32-47, all steps live',
+    groupLabel() === '3/3 · lines 32-47' && grid()[15].disabled === false);
+
+  // clamp: pattern shortens below the current group
+  fakeSong.patterns[2].numberOfLines = 16;
+  fakeApp.renderPattern();
+  check('nano groups: shortening to 16 lines clamps back to 1/1 lines 00-15',
+    groupLabel() === '1/1 · lines 00-15' && groupNext().disabled && groupPrev().disabled);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

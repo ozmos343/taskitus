@@ -5,12 +5,16 @@
 // marked darker. channel upper left, edit parameter upper right.
 //
 // here the grid maps onto the real song data: one sequencer track,
-// one pattern, steps = lines 00-15 of that pattern, first note
+// one pattern, steps = 16 lines of that pattern, first note
 // column. tapping a square places / removes a note in the pattern
 // (the same note the pattern editor shows), so nothing lives in a
 // separate format — it is the song. patterns longer than 16 lines
-// only expose their first 16 lines here; the rest stays in the
-// pattern editor.
+// are paged in 16-line groups: group 0 is lines 00-15, group 1 is
+// lines 16-31, and so on; the last group may be partial (a 40-line
+// pattern has groups 00-15, 16-31, 32-39, so 2.5 groups). paging
+// stops at the ends — the prev/next buttons disable at the first /
+// last group — instead of wrapping, so the group you are looking at
+// never changes under you while editing or playing.
 //
 // integration: this module does not touch app.js. it waits for
 // window.trackerApp, wraps switchSidebarTab / renderPattern /
@@ -23,7 +27,8 @@ const state = {
   app: null,
   trackIdx: 0,
   patIdx: 0,
-  selectedStep: null,
+  group: 0, // 16-line group within the pattern: 0 = lines 00-15, 1 = 16-31, ...
+  selectedStep: null, // step within the shown group, not an absolute line
   pitch: 48, // C-4
   volume: '80',
   param: 'pitch',
@@ -42,17 +47,46 @@ function patternTrack() {
   return pat.tracks[state.trackIdx] || null;
 }
 
+function patternLength() {
+  const s = song();
+  const pat = s ? s.patterns[state.patIdx] : null;
+  return pat ? pat.numberOfLines : 0;
+}
+
+function groupCount() {
+  return Math.max(1, Math.ceil(patternLength() / STEPS));
+}
+
+function clampGroup() {
+  const n = groupCount();
+  if (state.group >= n) state.group = n - 1;
+  if (state.group < 0) state.group = 0;
+}
+
+function groupStart() { return state.group * STEPS; }
+
+// absolute line a grid step maps to in the shown group
+function lineForStep(step) { return groupStart() + step; }
+
+function groupLabel() {
+  const len = patternLength();
+  if (!len) return '–/–';
+  const start = groupStart();
+  const end = Math.min(start + STEPS - 1, len - 1);
+  return `${state.group + 1}/${groupCount()} · lines ${String(start).padStart(2, '0')}-${String(end).padStart(2, '0')}`;
+}
+
 function stepColumn(step) {
   const pt = patternTrack();
   if (!pt) return null;
-  const line = pt.lines[step];
+  const line = pt.lines[lineForStep(step)];
   return line && line.noteColumns ? line.noteColumns[0] || null : null;
 }
 
 function ensureColumn(step) {
   const pt = patternTrack();
   if (!pt) return null;
-  const line = pt.getOrCreateLine(step);
+  const line = pt.getOrCreateLine(lineForStep(step));
   if (!line.noteColumns[0]) line.noteColumns[0] = new NoteColumn();
   return line.noteColumns[0];
 }
@@ -94,11 +128,23 @@ function refreshPickers() {
   patSel.value = String(state.patIdx);
 }
 
+function updateGroupUI() {
+  const prev = el('nano-group-prev');
+  const next = el('nano-group-next');
+  const label = el('nano-group-label');
+  const n = groupCount();
+  if (label) label.textContent = groupLabel();
+  // stop at the ends: disabled, never wrapping
+  if (prev) prev.disabled = !song() || state.group <= 0;
+  if (next) next.disabled = !song() || state.group >= n - 1;
+}
+
 function renderGrid() {
   const grid = el('nano-grid');
   const chanLabel = el('nano-chan-label');
   const paramLabel = el('nano-param-label');
   if (!grid) return;
+  clampGroup();
   const s = song();
   const pat = s ? s.patterns[state.patIdx] : null;
   const track = s ? s.tracks[state.trackIdx] : null;
@@ -116,7 +162,7 @@ function renderGrid() {
     btn.dataset.step = String(i);
     const col = stepColumn(i);
     const filled = !!(col && col.note && col.note !== '---');
-    const beyond = !pat || i >= pat.numberOfLines;
+    const beyond = !pat || lineForStep(i) >= pat.numberOfLines;
     if (filled) {
       btn.classList.add('filled');
       const note = document.createElement('span');
@@ -127,7 +173,9 @@ function renderGrid() {
       vol.textContent = col.volume && col.volume !== '..' ? col.volume : '--';
       btn.append(note, vol);
     } else {
-      btn.textContent = String(i).padStart(2, '0');
+      // empty squares show their absolute line number, so the group
+      // you are looking at is obvious (16-31 in group 2, not 00-15)
+      btn.textContent = String(lineForStep(i)).padStart(2, '0');
     }
     if (i === state.selectedStep) btn.classList.add('selected');
     if (i === state.playingStep) btn.classList.add('playing');
@@ -135,6 +183,7 @@ function renderGrid() {
     btn.addEventListener('click', () => onStepTap(i));
     grid.appendChild(btn);
   }
+  updateGroupUI();
   updateEditDisplays();
 }
 
@@ -216,8 +265,10 @@ function updatePlaying(lineIndex) {
   let step = -1;
   if (a && a.audio && a.audio.isPlaying && song()) {
     const playingPat = song().getSequencePattern(a.audio.currentSeqIndex);
-    if (playingPat === state.patIdx && lineIndex >= 0 && lineIndex < STEPS) {
-      step = lineIndex;
+    // only highlight when the playing line is in the shown group;
+    // the group never auto-follows playback
+    if (playingPat === state.patIdx && lineIndex >= groupStart() && lineIndex < groupStart() + STEPS) {
+      step = lineIndex - groupStart();
     }
   }
   if (step === state.playingStep) return;
@@ -225,6 +276,13 @@ function updatePlaying(lineIndex) {
   document.querySelectorAll('.nano-step').forEach((btn) => {
     btn.classList.toggle('playing', Number(btn.dataset.step) === step);
   });
+}
+
+function setGroup(g) {
+  clampGroup();
+  state.group = Math.max(0, Math.min(groupCount() - 1, g));
+  state.selectedStep = null; // selection is a step within the shown group
+  renderGrid();
 }
 
 function wire(appInstance) {
@@ -270,6 +328,7 @@ function wire(appInstance) {
     if (state.songSig !== sigBefore) {
       // a new song loaded: follow the main editor's pattern
       state.patIdx = appInstance.currentPatIdx || 0;
+      state.group = 0;
       state.selectedStep = null;
     }
     renderGrid();
@@ -289,6 +348,7 @@ function wire(appInstance) {
   if (trackSel) {
     trackSel.addEventListener('change', () => {
       state.trackIdx = Number(trackSel.value);
+      state.group = 0;
       state.selectedStep = null;
       renderGrid();
     });
@@ -296,6 +356,7 @@ function wire(appInstance) {
   if (patSel) {
     patSel.addEventListener('change', () => {
       state.patIdx = Number(patSel.value);
+      state.group = 0;
       state.selectedStep = null;
       renderGrid();
     });
@@ -314,6 +375,10 @@ function wire(appInstance) {
   if (pu) pu.addEventListener('click', () => adjustPitch(1));
   if (vd) vd.addEventListener('click', () => adjustVolume(-0x10));
   if (vu) vu.addEventListener('click', () => adjustVolume(0x10));
+  const gp = el('nano-group-prev');
+  const gn = el('nano-group-next');
+  if (gp) gp.addEventListener('click', () => setGroup(state.group - 1));
+  if (gn) gn.addEventListener('click', () => setGroup(state.group + 1));
 
   refreshPickers();
   renderGrid();
