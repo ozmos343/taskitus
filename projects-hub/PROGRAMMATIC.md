@@ -1,7 +1,8 @@
 # the programmatic hub — design
 
 status: design, dec 11, 2026. seed extracted (`registry-seed.json`),
-renderer not built. open decisions at the bottom need oz's call.
+renderer not built. registry scope settled dec 11 (oz): site-wide,
+not hub-local — see below. remaining open decisions at the bottom.
 this file is the draft source for the hub chapter of the operators
 manual (docs.casuconsulto.click/projects/hub/); when the manual
 chapter lands, it links here rather than forking the text.
@@ -32,17 +33,28 @@ documentation are the other two legs of the same rule.
 
 ## shape
 
+the registry is **site-wide, not the hub's** (oz, dec 11, 2026).
+any property on the site can pull content and components from any
+other project through it. that is the point of the ssr path:
+embedding another project's component becomes a backend
+structuring choice, not a new integration layer built per pair of
+projects. the hub is the first consumer, not the owner — its cards
+are one view over registry data every other property can also read.
+
 ```
-registry ──┐
-           ├──> renderer (serverless fn) ──> /            html
-github api ┘        │                        /index.json  json twin
-                    │                        /index.txt   txt twin
-                    └──> last-good snapshot (fallback on error)
+                 ┌─> hub renderer ────────> /  html + json/txt twins
+registry ────────┼─> docs chapter ────────> /projects/<id>/
+(site-wide)      ├─> any property's ssr ──> embedded cards/fragments
+github api ──────┘        │
+                          └──> last-good snapshot per consumer
 ```
 
 ### registry
 
-one record per project, carrying the editorial fields cards need:
+a shared service (api.casuconsulto.click is the natural home — the
+api root already exists) holding one record per project, plus
+categories, stats, and `now` rows. the project record carries the
+editorial fields cards need:
 
 ```json
 {
@@ -64,11 +76,27 @@ one record per project, carrying the editorial fields cards need:
 
 plus `categories`, `stats`, and `now` (the "right now" rows) as
 registry records of their own. `registry-seed.json` is the current
-page lifted verbatim (31 projects, 21 with repo links) — the seed,
-whatever home the registry lands in.
+hub page lifted verbatim (31 projects, 21 with repo links) — the
+seed, whatever home the registry lands in.
 
 adding a project = adding a record. no git commit, no deploy, no
-count bump: counts are computed.
+count bump: counts are computed. and the record is immediately
+available to every property, not just the hub: the docs manual's
+project chapters, a "related projects" strip on any subdomain, a
+card embedded in an essay — all read the same registry.
+
+**write model**: a project writes its own records and reads
+everyone's. that boundary is what keeps a shared registry from
+becoming a junk drawer: schema is governed centrally (record shape,
+component contract), content is owned per project. component
+fragments are the same idea one level up — a project publishes a
+server-rendered fragment (card, player strip, stat block) under
+its own namespace, other properties embed it at render time, and
+the fragment's markup is the contract. its css/js travel the way
+themes and fonts already do: shared, versioned, no per-integration
+layer. always-fresh vs pinned is the themes-endpoint question
+again; the answer there (fresh, ci-gated, versioned urls as the
+escape hatch) is the precedent.
 
 ### renderer
 
@@ -126,12 +154,19 @@ about the hub's face.
 ### failure mode
 
 server-rendered fails when the data source is down; committed files
-don't. that tradeoff was named dec 10 and it's still real.
-mitigation: on registry/api error the function serves the last-good
-rendered snapshot, refreshed on each successful render. a database
-outage degrades to yesterday's page, not a blank one. the snapshot
-is generated, never hand-edited — it is a cache with a file's
-manners, not a second source of truth.
+don't. that tradeoff was named dec 10 and it's still real — and a
+site-wide registry widens it: registry down means every embedding
+property degrades at once, not just the hub. mitigation, per
+consumer: on registry/api error the renderer serves its last-good
+rendered snapshot, refreshed on each successful render, and edge
+cache with stale-while-revalidate absorbs short outages before
+anyone sees them. a registry outage degrades every property to
+yesterday's page, not a blank one. snapshots are generated, never
+hand-edited — caches with a file's manners, not second sources of
+truth. shared dependency, shared blast radius, per-consumer
+shock absorbers: that is the honest price of any-project-pulls-
+from-any-project, and it is worth paying only because the
+snapshots make the failure boring.
 
 ## migration
 
@@ -164,21 +199,28 @@ this file is the design record. when the renderer lands:
 - the standing rule itself is recorded in AGENTS.md (dec 11, 2026)
   and belongs in the manual's doctrine chapter when that exists.
 
-## open decisions (oz's call)
+## decisions
 
-1. **registry home**: the shared database (dec 11 direction;
-   cads-api/tasks-api suggest the layer exists) vs a json file in a
-   repo read at request time. recommendation: database — edits
-   without commits is the point; the seed file is the migration
-   input either way, and a periodic registry export back to git
-   keeps history without making git the write path.
-2. **who writes entries**: tacitus, on oz's word, straight into the
-   registry — vs a small admin surface oz can poke himself.
-   recommendation: tacitus-writes first (zero new ui), admin
-   surface only if oz finds himself wanting it.
-3. **ssr-kit sequencing**: wait for ssr-kit's contract (route
-   registration, registry table, write auth) vs build the hub
-   function standalone and converge later. recommendation:
-   coordinate first — one renderer is the whole point of ssr-kit —
-   but the seed + preview renderer (steps 1–3) don't block on it,
-   since the preview can render from the seed file.
+settled dec 11, 2026 (oz): **the registry is site-wide.** any
+property can pull content and components from any other project;
+the hub is one consumer, not the owner. that resolves the old
+"shared database vs json-in-repo" question in favour of shared —
+a json file in the hub repo would make every other property a
+guest in the hub's house. a periodic registry export back to git
+keeps history without making git the write path.
+
+still open:
+
+1. **who writes entries**: tacitus, on oz's word, straight into the
+   registry — vs a small admin surface oz can poke himself — vs
+   projects self-registering through the api. recommendation:
+   tacitus-writes first (zero new ui, schema stays governed),
+   self-registration when a second property actually embeds
+   something and the write path becomes the bottleneck.
+2. **ssr-kit sequencing**: the registry + fragment embedding is
+   exactly the shared backend ssr-kit exists to be. coordinate on
+   its contract (route registration, registry table, write auth,
+   fragment namespaces) rather than building a hub-local function
+   that later has to be un-built. the seed + preview renderer
+   (migration steps 1–3) don't block on it, since the preview can
+   render from the seed file.
