@@ -29,13 +29,23 @@
 // remains for per-step changes.
 //
 // input modes, nanoloop-style: EDIT selects a parameter (pitch /
-// volume / instrument, shown upper right), and dragging up/down on
-// a step alters that parameter for that step. a tap (under the
-// 8px drag threshold) keeps the tap semantics below; a drag never
-// also counts as a tap. dragging an empty step places a note
-// first, then adjusts it. pitch moves a semitone per 12px, volume
-// 0x08 per 10px, instrument one per 16px, all from the value the
-// step had when the drag started.
+// volume / instrument / pan / delay, shown upper right), and
+// dragging up/down on a step alters that parameter for that step.
+// a tap (under the 8px drag threshold) keeps the tap semantics
+// below; a drag never also counts as a tap. dragging an empty
+// step places a note first, then adjusts it — except pan/delay,
+// which set the note-column value without placing a note (renoise
+// allows pan/delay on an empty note column, and a note the user
+// only meant to pan should not appear or vanish). in pan/delay
+// mode a tap selects the step and toggles just that value: first
+// tap writes the current readout if the step has none, tapping the
+// selected step again clears the value back to '..'. the note is
+// never touched in pan/delay mode. pitch moves a semitone per
+// 12px, volume and pan 0x08 per 10px, delay 0x10 per 10px,
+// instrument one per 16px, all from the value the step had when
+// the drag started. pan is 00 (left) .. 40 (centre) .. 80
+// (right), matching audio.js (hex-64)/64; delay is 00..FF, a
+// fraction of a line (hex/256 in audio.js).
 //
 // integration: this module does not touch app.js. it waits for
 // window.trackerApp, wraps switchSidebarTab / renderPattern /
@@ -53,7 +63,9 @@ const state = {
   pitch: 48, // C-4
   volume: '80',
   instrument: 0,
-  param: 'pitch', // 'pitch' | 'volume' | 'instrument'
+  pan: '40', // centre; 00 left .. 80 right
+  delay: '00', // 00..FF, fraction of a line
+  param: 'pitch', // 'pitch' | 'volume' | 'instrument' | 'pan' | 'delay'
   playingStep: -1,
   songSig: '',
 };
@@ -247,12 +259,32 @@ function renderGrid() {
       vol.className = 'nano-vol';
       vol.textContent = state.param === 'instrument'
         ? `I${col.instrument && col.instrument !== '..' ? col.instrument : '--'}`
-        : (col.volume && col.volume !== '..' ? col.volume : '--');
+        : state.param === 'pan'
+          ? `P${col.panning && col.panning !== '..' ? col.panning : '--'}`
+          : state.param === 'delay'
+            ? `D${col.delay && col.delay !== '..' ? col.delay : '--'}`
+            : (col.volume && col.volume !== '..' ? col.volume : '--');
       btn.append(note, vol);
     } else {
       // empty squares show their absolute line number, so the group
-      // you are looking at is obvious (16-31 in group 2, not 00-15)
-      btn.textContent = String(lineForStep(i)).padStart(2, '0');
+      // you are looking at is obvious (16-31 in group 2, not 00-15).
+      // a pan/delay value with no note still shows, in its mode.
+      const paramVal = col && state.param === 'pan' && col.panning && col.panning !== '..'
+        ? `P${col.panning}`
+        : col && state.param === 'delay' && col.delay && col.delay !== '..'
+          ? `D${col.delay}` : null;
+      if (paramVal) {
+        btn.classList.add('has-param');
+        const line = document.createElement('span');
+        line.className = 'nano-note';
+        line.textContent = String(lineForStep(i)).padStart(2, '0');
+        const val = document.createElement('span');
+        val.className = 'nano-vol';
+        val.textContent = paramVal;
+        btn.append(line, val);
+      } else {
+        btn.textContent = String(lineForStep(i)).padStart(2, '0');
+      }
     }
     if (i === state.selectedStep) btn.classList.add('selected');
     if (i === state.playingStep) btn.classList.add('playing');
@@ -272,9 +304,18 @@ function updateEditDisplays() {
   const pitchVal = el('nano-pitch-val');
   const volVal = el('nano-vol-val');
   const instVal = el('nano-inst-val');
+  const panVal = el('nano-pan-val');
+  const delayVal = el('nano-delay-val');
   if (pitchVal) pitchVal.textContent = midiNoteToString(state.pitch);
   if (volVal) volVal.textContent = state.volume;
   if (instVal) instVal.textContent = hex2(state.instrument);
+  if (panVal) panVal.textContent = state.pan;
+  if (delayVal) delayVal.textContent = state.delay;
+  // only the active mode's +/- row shows, so the panel stays
+  // usable at phone width as modes are added
+  document.querySelectorAll('.nano-edit-row[data-param]').forEach((row) => {
+    row.style.display = row.dataset.param === state.param ? 'flex' : 'none';
+  });
 }
 
 function afterEdit() {
@@ -285,7 +326,35 @@ function afterEdit() {
   renderGrid();
 }
 
+// pan/delay tap: select + toggle just that column value. the note
+// on the line is never placed or removed in these modes.
+function onStepTapPanDelay(step) {
+  const field = state.param; // 'pan' -> panning, 'delay' -> delay
+  const key = field === 'pan' ? 'panning' : 'delay';
+  const col = ensureColumn(step);
+  if (!col) return;
+  const has = col[key] && col[key] !== '..';
+  if (state.selectedStep === step && has) {
+    col[key] = '..';
+    state.selectedStep = null;
+    afterEdit();
+    return;
+  }
+  state.selectedStep = step;
+  if (has) {
+    state[field] = col[key].toUpperCase();
+    renderGrid();
+  } else {
+    col[key] = state[field];
+    afterEdit();
+  }
+}
+
 function onStepTap(step) {
+  if (state.param === 'pan' || state.param === 'delay') {
+    onStepTapPanDelay(step);
+    return;
+  }
   const col = stepColumn(step);
   const filled = !!(col && col.note && col.note !== '---');
   if (filled) {
@@ -306,6 +375,8 @@ function onStepTap(step) {
       if (col.volume && col.volume !== '..') state.volume = col.volume.toUpperCase();
       const inst = parseInt(col.instrument, 16);
       if (!Number.isNaN(inst)) state.instrument = inst;
+      if (col.panning && col.panning !== '..') state.pan = col.panning.toUpperCase();
+      if (col.delay && col.delay !== '..') state.delay = col.delay.toUpperCase();
       renderGrid();
     }
     return;
@@ -364,27 +435,46 @@ function adjustInstrument(delta) {
   }
 }
 
+function adjustPan(delta) {
+  const v = Math.max(0, Math.min(0x80, parseInt(state.pan, 16) + delta));
+  state.pan = hex2(v);
+  const col = state.selectedStep !== null ? stepColumn(state.selectedStep) : null;
+  if (col) { col.panning = state.pan; afterEdit(); } else updateEditDisplays();
+}
+
+function adjustDelay(delta) {
+  const v = Math.max(0, Math.min(0xFF, parseInt(state.delay, 16) + delta));
+  state.delay = hex2(v);
+  const col = state.selectedStep !== null ? stepColumn(state.selectedStep) : null;
+  if (col) { col.delay = state.delay; afterEdit(); } else updateEditDisplays();
+}
+
 // ---- drag input: pointerdown records, move past 8px becomes a
 // drag (tap semantics are suppressed for that gesture), up commits
 // with one render + autosave. data is updated in place during the
 // drag and the button label is patched directly — re-rendering the
 // grid mid-drag would destroy the element holding pointer capture.
 const DRAG_THRESHOLD_PX = 8;
-let drag = null; // {step, startY, dragging, startPitch, startVolume, startInstrument}
+let drag = null; // {step, startY, dragging, startPitch, startVolume, startInstrument, startPan, startDelay}
 let suppressClick = null; // {step, at} — the click after a drag
 
 function paramDisplay(col) {
   if (state.param === 'pitch') return col.note;
   if (state.param === 'volume') return col.volume;
+  if (state.param === 'pan') return `P${col.panning}`;
+  if (state.param === 'delay') return `D${col.delay}`;
   return `I${col.instrument}`;
 }
 
-function paintDragButton(btn, col) {
-  btn.classList.add('filled', 'selected', 'dragging');
+function paintDragButton(btn, col, step) {
+  const filled = !!(col.note && col.note !== '---');
+  btn.classList.add('selected', 'dragging');
+  btn.classList.toggle('filled', filled);
+  btn.classList.toggle('has-param', !filled);
   btn.textContent = '';
   const note = document.createElement('span');
   note.className = 'nano-note';
-  note.textContent = col.note;
+  note.textContent = filled ? col.note : String(lineForStep(step)).padStart(2, '0');
   const val = document.createElement('span');
   val.className = 'nano-drag-val';
   val.textContent = paramDisplay(col);
@@ -397,6 +487,8 @@ function onStepPointerDown(e, step, btn) {
     step, startY: e.clientY || 0, dragging: false,
     startPitch: state.pitch, startVolume: parseInt(state.volume, 16) || 0,
     startInstrument: state.instrument,
+    startPan: parseInt(state.pan, 16) || 0,
+    startDelay: parseInt(state.delay, 16) || 0,
   };
   try { if (btn.setPointerCapture && e.pointerId !== undefined) btn.setPointerCapture(e.pointerId); } catch { /* jsdom */ }
 }
@@ -412,7 +504,15 @@ function onStepPointerMove(e, step, btn) {
     let col = stepColumn(step);
     const filled = !!(col && col.note && col.note !== '---');
     state.selectedStep = step;
-    if (filled) {
+    if (state.param === 'pan' || state.param === 'delay') {
+      // set the column value without placing a note
+      col = ensureColumn(step);
+      if (!col) { drag = null; return; }
+      const pan = parseInt(col.panning, 16);
+      if (!Number.isNaN(pan)) drag.startPan = pan;
+      const del = parseInt(col.delay, 16);
+      if (!Number.isNaN(del)) drag.startDelay = del;
+    } else if (filled) {
       const midi = stringToMidiNote(col.note);
       if (midi >= 0 && midi <= 119) drag.startPitch = midi;
       const vol = parseInt(col.volume, 16);
@@ -448,8 +548,16 @@ function onStepPointerMove(e, step, btn) {
     col.instrument = hex2(inst);
     state.instrument = inst;
     if (app()) app().currentInstrumentIdx = inst;
+  } else if (state.param === 'pan') {
+    const pan = Math.max(0, Math.min(0x80, drag.startPan + Math.round(dy / 10) * 0x08));
+    col.panning = hex2(pan);
+    state.pan = col.panning;
+  } else if (state.param === 'delay') {
+    const del = Math.max(0, Math.min(0xFF, drag.startDelay + Math.round(dy / 10) * 0x10));
+    col.delay = hex2(del);
+    state.delay = col.delay;
   }
-  paintDragButton(btn, col);
+  paintDragButton(btn, col, step);
   updateEditDisplays();
 }
 
@@ -499,6 +607,7 @@ function getNanoState() {
     trackIdx: state.trackIdx, patIdx: state.patIdx, group: state.group,
     selectedStep: state.selectedStep, param: state.param,
     pitch: state.pitch, volume: state.volume, instrument: state.instrument,
+    pan: state.pan, delay: state.delay,
   };
 }
 
@@ -622,6 +731,14 @@ function wire(appInstance) {
   const iup = el('nano-inst-up');
   if (idown) idown.addEventListener('click', () => adjustInstrument(-1));
   if (iup) iup.addEventListener('click', () => adjustInstrument(1));
+  const pand = el('nano-pan-down');
+  const panu = el('nano-pan-up');
+  if (pand) pand.addEventListener('click', () => adjustPan(-0x08));
+  if (panu) panu.addEventListener('click', () => adjustPan(0x08));
+  const dd = el('nano-delay-down');
+  const du = el('nano-delay-up');
+  if (dd) dd.addEventListener('click', () => adjustDelay(-0x10));
+  if (du) du.addEventListener('click', () => adjustDelay(0x10));
   const gp = el('nano-group-prev');
   const gn = el('nano-group-next');
   if (gp) gp.addEventListener('click', () => setGroup(state.group - 1));

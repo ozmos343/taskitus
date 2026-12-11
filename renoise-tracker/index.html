@@ -20,9 +20,9 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=nano-scope-1">
-  <link rel="stylesheet" href="./fonts.css?v=nano-scope-1">
-  <link rel="stylesheet" href="./themes.css?v=nano-scope-1">
+  <link rel="stylesheet" href="./style.css?v=nano-pan-delay-1">
+  <link rel="stylesheet" href="./fonts.css?v=nano-pan-delay-1">
+  <link rel="stylesheet" href="./themes.css?v=nano-pan-delay-1">
 </head>
 <body>
   <!-- Header / Transport Bar: hamburger (pinned) + horizontally
@@ -323,6 +323,8 @@
               <option value="pitch">Pitch</option>
               <option value="volume">Volume</option>
               <option value="instrument">Instrument</option>
+              <option value="pan">Pan</option>
+              <option value="delay">Delay</option>
             </select>
           </div>
           <div class="nano-group">
@@ -332,27 +334,46 @@
           </div>
           <div class="nano-grid" id="nano-grid"></div>
           <div class="nano-edit">
-            <div class="nano-edit-row">
+            <div class="nano-edit-row" data-param="pitch">
+              <span class="nano-edit-label">PITCH</span>
               <button id="nano-pitch-down" title="Lower pitch one semitone">−</button>
               <div class="nano-val" id="nano-pitch-val">C-4</div>
               <button id="nano-pitch-up" title="Raise pitch one semitone">+</button>
             </div>
-            <div class="nano-edit-row">
+            <div class="nano-edit-row" data-param="volume">
+              <span class="nano-edit-label">VOL</span>
               <button id="nano-vol-down" title="Lower volume">−</button>
               <div class="nano-val" id="nano-vol-val">80</div>
               <button id="nano-vol-up" title="Raise volume">+</button>
             </div>
-            <div class="nano-edit-row">
+            <div class="nano-edit-row" data-param="instrument">
+              <span class="nano-edit-label">INST</span>
               <button id="nano-inst-down" title="Previous instrument">−</button>
               <div class="nano-val" id="nano-inst-val">00</div>
               <button id="nano-inst-up" title="Next instrument">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="pan">
+              <span class="nano-edit-label">PAN</span>
+              <button id="nano-pan-down" title="Pan left">−</button>
+              <div class="nano-val" id="nano-pan-val">40</div>
+              <button id="nano-pan-up" title="Pan right">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="delay">
+              <span class="nano-edit-label">DELAY</span>
+              <button id="nano-delay-down" title="Less delay">−</button>
+              <div class="nano-val" id="nano-delay-val">00</div>
+              <button id="nano-delay-up" title="More delay">+</button>
             </div>
           </div>
           <div class="nano-hint">
             <b>Tap</b> an empty square to place a note. <b>Tap a filled
             square</b> once to select it, again to remove it. <b>Drag
             up/down</b> on a square to change the EDIT parameter
-            (pitch / volume / instrument) for that step, nanoloop-style;
+            (pitch / volume / instrument / pan / delay) for that step,
+            nanoloop-style. In pan/delay mode a tap selects and
+            toggles just that value — it never removes the note —
+            and dragging an empty square sets pan/delay without
+            placing a note;
             dragging an empty square places a note first, then adjusts
             it. Steps are 16 lines of the pattern —
             use ‹ › to cycle groups (a 64-line pattern is 4 groups, a
@@ -1115,10 +1136,10 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=nano-scope-1"></script>
-  <script type="module" src="./js/themes.js?v=nano-scope-1"></script>
-  <script type="module" src="./js/nano.js?v=nano-scope-1"></script>
-  <script type="module" src="./js/chrome.js?v=nano-scope-1"></script>
-  <script type="module" src="./js/piano.js?v=nano-scope-1"></script>
+  <script type="module" src="./js/app.js?v=nano-pan-delay-1"></script>
+  <script type="module" src="./js/themes.js?v=nano-pan-delay-1"></script>
+  <script type="module" src="./js/nano.js?v=nano-pan-delay-1"></script>
+  <script type="module" src="./js/chrome.js?v=nano-pan-delay-1"></script>
+  <script type="module" src="./js/piano.js?v=nano-pan-delay-1"></script>
 </body>
 </html>
