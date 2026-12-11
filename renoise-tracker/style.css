@@ -1715,6 +1715,118 @@ footer {
 .piano-pad.root .piano-pad-degree { color: var(--accent-amber); }
 .piano-pad.active .piano-pad-degree { color: #000; }
 
+
+/* ============================================================
+   FIELD CONTROLS + BOTTOM-BAR PIANO + FILE ACTIONS (chrome pass)
+   grid drag navigates, field sheet edits (js/fields.js). piano
+   toggle lives in the footer right of REC, thumb-reachable.
+   file actions are part of the drawer file explorer, not a
+   separate module section. colours from palette tokens only;
+   per-theme treatments are in the chrome-pass theme block
+   after the deep themes, before mobile.
+   ============================================================ */
+.footer-piano-btn {
+  min-width: 44px; min-height: 44px; justify-content: center;
+  padding: 8px 12px; font-size: 12px; font-weight: bold;
+  white-space: nowrap; flex: 0 0 auto;
+}
+.footer-piano-btn.active {
+  background: var(--accent-amber); color: #000;
+  border-color: var(--accent-amber);
+}
+.status-left { align-items: center; min-width: 0; }
+#status-pos { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.edit-mode-badge { flex: 0 0 auto; }
+
+.file-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.file-actions .menu-btn { justify-content: center; text-align: center; }
+.file-actions .file-action-primary {
+  grid-column: 1 / -1; background: var(--bg-selected);
+  border-color: var(--accent-amber); color: var(--text-bright);
+  font-weight: bold;
+}
+.file-drop-hint {
+  border: 1px dashed var(--border-color); border-radius: 3px;
+  padding: 8px; text-align: center; font-size: 11px;
+  color: var(--text-dim);
+}
+#panel-files.drag-over .file-drop-hint,
+#side-menu.drag-over .file-drop-hint {
+  border-color: var(--accent-amber); color: var(--accent-amber);
+  background: var(--bg-selected);
+}
+
+/* grid scrub: while dragging, cursor steering owns the gesture */
+.pattern-grid { touch-action: pan-x pan-y; }
+.pattern-grid.scrubbing { touch-action: none; cursor: grabbing; }
+body.grid-scrubbing { user-select: none; -webkit-user-select: none; }
+.cell-token { cursor: pointer; }
+
+#field-sheet {
+  flex: 0 0 auto; background: var(--bg-panel);
+  border-top: 2px solid var(--border-color);
+  padding: 6px 8px 8px; max-height: 52vh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#field-sheet[hidden] { display: none; }
+.field-header {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+.field-title { font-weight: bold; letter-spacing: 2px; font-size: 11px; }
+.field-context { font-size: 11px; color: var(--accent-amber); white-space: nowrap; }
+.field-hint { flex: 1 1 200px; font-size: 11px; color: var(--text-dim); }
+#btn-field-close { min-width: 44px; min-height: 44px; justify-content: center; font-size: 16px; }
+.field-body { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.field-main {
+  display: flex; flex-direction: column; gap: 6px;
+  flex: 1 1 220px; min-width: 0;
+}
+.field-readout {
+  flex: 1; min-height: 96px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px;
+  background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-radius: 3px; cursor: ns-resize;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  padding: 10px;
+}
+.field-readout-value {
+  font-size: 40px; font-weight: bold; color: var(--text-bright);
+  line-height: 1; letter-spacing: 2px;
+}
+.field-readout-fx { font-size: 24px; text-align: center; }
+.field-readout-sub { font-size: 11px; color: var(--text-dim); }
+.field-steppers { display: flex; gap: 6px; }
+.field-step-btn { flex: 1; min-height: 44px; justify-content: center; font-size: 13px; }
+.field-hexpad {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  flex: 1 1 220px; max-width: 340px;
+}
+.field-hex-btn { min-height: 44px; justify-content: center; font-size: 15px; font-weight: bold; }
+.field-hex-util { grid-column: span 2; font-size: 12px; letter-spacing: 1px; }
+.field-actions { display: flex; gap: 6px; }
+.field-clear-btn {
+  flex: 1; min-height: 44px; justify-content: center;
+  color: var(--accent-red); border-color: var(--accent-red);
+  font-weight: bold; letter-spacing: 1px;
+}
+.field-fx-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px; flex: 2 1 320px; min-width: 0;
+}
+.field-fx-btn {
+  min-height: 44px; justify-content: flex-start; gap: 8px;
+  padding: 8px 10px; font-size: 12px; text-align: left;
+}
+.field-fx-num { font-weight: bold; color: var(--fx-color); flex: 0 0 auto; }
+.field-fx-name { color: var(--text-main); }
+.field-fx-btn.active {
+  background: var(--bg-selected); border-color: var(--accent-amber);
+}
+.field-fx-btn.active .field-fx-name { color: var(--text-bright); font-weight: bold; }
+
 /* ============================================================
    DEEP THEMES — reskins, not palette swaps.
    oz's critique (Dec 11, 2026) was correct: each theme used to be
@@ -3391,6 +3503,53 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
 }
 
 
+
+/* ============================================================
+   CHROME-PASS THEME TREATMENTS — field sheet, footer piano
+   button, file actions. one delimited block per theme, each
+   mirroring that theme's piano-sheet language above so the new
+   sheet reads as the same environment. tokens only.
+   ============================================================ */
+[data-theme="hub"] #field-sheet { position: relative; z-index: 2; margin: 0 14px 14px; background-color: color-mix(in srgb, var(--bg-panel) 84%, transparent); border: 2px solid var(--accent-pink); box-shadow: 8px 8px 0 rgba(0,0,0,.65); }
+[data-theme="hub"] .field-readout { background: color-mix(in srgb, var(--bg-surface) 86%, transparent); border: 2px solid var(--border-color); box-shadow: 4px 4px 0 rgba(0,0,0,.6); }
+[data-theme="hub"] .footer-piano-btn { border: 2px solid var(--border-color); box-shadow: 3px 3px 0 rgba(0,0,0,.6); }
+[data-theme="hub"] .field-fx-btn.active { background: var(--accent-amber); color: #000; }
+[data-theme="fasttracker2"] #field-sheet { border-top: 3px double var(--accent-amber); background: var(--bg-panel); }
+[data-theme="fasttracker2"] .field-readout { border: 2px solid var(--border-color); background: var(--bg-panel-dark); border-radius: 0; }
+[data-theme="fasttracker2"] .field-hex-btn, [data-theme="fasttracker2"] .footer-piano-btn { border-radius: 0; text-transform: uppercase; }
+[data-theme="impulse"] #field-sheet { background: var(--bg-panel); border-top: 3px solid var(--bg-dark); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-main) 28%, transparent); }
+[data-theme="impulse"] .field-readout { box-shadow: inset 2px 2px 0 rgba(0,0,0,.55), inset -1px -1px 0 color-mix(in srgb, var(--text-main) 30%, transparent); border-radius: 0; }
+[data-theme="impulse"] .field-hex-btn, [data-theme="impulse"] .footer-piano-btn { border-radius: 0; }
+[data-theme="protracker"] #field-sheet { background: repeating-conic-gradient(color-mix(in srgb, var(--bg-panel) 90%, var(--text-main)) 0% 25%, var(--bg-panel) 0% 50%) 0 0 / 4px 4px; border-top: 3px solid var(--accent-cyan); }
+[data-theme="protracker"] .field-readout { border: 2px solid var(--accent-cyan); border-radius: 0; background: var(--bg-panel); }
+[data-theme="protracker"] .field-fx-btn.active { background: var(--accent-cyan); color: #000; }
+[data-theme="lsdj"] #field-sheet { background: var(--bg-panel); border-top: 4px solid var(--bg-dark); outline: 2px solid var(--text-main); outline-offset: -6px; }
+[data-theme="lsdj"] .field-readout { border: 3px solid var(--bg-dark); border-radius: 0; background: var(--bg-surface); box-shadow: none; }
+[data-theme="lsdj"] .field-hex-btn, [data-theme="lsdj"] .footer-piano-btn { border-radius: 0; box-shadow: none; text-transform: uppercase; }
+[data-theme="lsdj"] .field-fx-btn.active { background: var(--text-main); color: var(--bg-panel); }
+[data-theme="lsdj"] .field-fx-btn.active .field-fx-name, [data-theme="lsdj"] .field-fx-btn.active .field-fx-num { color: var(--bg-panel); }
+[data-theme="famitracker"] #field-sheet { background: var(--bg-panel); border-top: 4px solid var(--accent-red); }
+[data-theme="famitracker"] .field-readout { border: 2px solid var(--border-color); border-radius: 0; background: var(--bg-panel-dark); box-shadow: 0 4px 0 rgba(0,0,0,.6); }
+[data-theme="famitracker"] .field-hex-btn { border-radius: 0; box-shadow: 0 3px 0 rgba(0,0,0,.6); }
+[data-theme="renoise"] #field-sheet { background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-dark)); border-top: 1px solid var(--border-color); box-shadow: 0 -4px 18px rgba(0,0,0,.5); }
+[data-theme="renoise"] .field-readout { border-radius: 6px; background: linear-gradient(180deg, var(--bg-surface), var(--bg-panel-dark)); }
+[data-theme="milky"] #field-sheet { background: var(--bg-panel); border-top: 1px solid var(--border-color); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.45); padding: 10px 12px 12px; }
+[data-theme="milky"] .field-readout { border-radius: 12px; }
+[data-theme="milky"] .field-hex-btn, [data-theme="milky"] .footer-piano-btn { border-radius: 999px; }
+[data-theme="deflemask"] #field-sheet { background: var(--bg-panel); border-top: 3px solid var(--accent-cyan); padding: 10px 12px 12px; }
+[data-theme="deflemask"] .field-readout { border: 2px solid var(--accent-cyan); border-radius: 9px; }
+[data-theme="deflemask"] .field-fx-btn.active { background: var(--accent-cyan); color: #000; border-color: var(--accent-cyan); }
+[data-theme="deflemask"] .field-fx-btn.active .field-fx-name, [data-theme="deflemask"] .field-fx-btn.active .field-fx-num { color: #000; }
+[data-theme="sunvox"] #field-sheet { background-color: color-mix(in srgb, var(--bg-panel) 95%, transparent); background-image: radial-gradient(color-mix(in srgb, var(--border-color) 75%, transparent) 1.1px, transparent 1.5px); background-size: 14px 14px; border-top: 1px dashed var(--accent-pink); }
+[data-theme="sunvox"] .field-readout { border: 1px dashed var(--accent-pink); border-radius: 8px; box-shadow: 0 0 12px color-mix(in srgb, var(--accent-pink) 35%, transparent); }
+[data-theme="sunvox"] .field-fx-btn.active { border-style: dashed; box-shadow: 0 0 10px color-mix(in srgb, var(--accent-pink) 40%, transparent); }
+[data-theme="nanoloop"] #field-sheet { background: var(--bg-dark); border-top: 1px solid var(--border-color); padding: 12px; }
+[data-theme="nanoloop"] .field-title { letter-spacing: 4px; font-size: 10px; font-weight: normal; }
+[data-theme="nanoloop"] .field-readout { border: none; border-bottom: 1px solid var(--border-color); border-radius: 0; background: transparent; }
+[data-theme="nanoloop"] .field-hex-btn, [data-theme="nanoloop"] .footer-piano-btn { border-radius: 0; background: transparent; }
+[data-theme="nanoloop"] .field-fx-btn.active { background: var(--text-main); color: var(--bg-dark); }
+[data-theme="nanoloop"] .field-fx-btn.active .field-fx-name, [data-theme="nanoloop"] .field-fx-btn.active .field-fx-num { color: var(--bg-dark); }
+
 /* ============================================================
    MOBILE LAYOUT — phone width. the old layout forced the desktop
    two-pane workspace side-by-side into 390px: header title wrapped
@@ -3475,4 +3634,22 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
   .piano-pad-note { font-size: 10px; }
   .piano-pad-degree { font-size: 9px; }
   .piano-degree-toggle { min-width: 36px; }
+
+  /* chrome pass mobile: bottom bar + field sheet at 390px */
+  footer { flex-wrap: nowrap; gap: 6px; padding: 6px 8px; }
+  .status-left { flex: 1 1 auto; gap: 8px; }
+  .status-right { display: none; } /* key hints + format list are desktop info */
+  #status-pos { font-size: 11px; }
+  .footer-piano-btn { min-height: 44px; padding: 8px 10px; }
+  [data-theme="hub"] #field-sheet { margin: 0 8px 8px; }
+  #field-sheet { max-height: 58vh; padding: 6px 8px 8px; }
+  .field-hint { flex-basis: 100%; order: 3; }
+  .field-body { gap: 8px; }
+  .field-main { flex-basis: 100%; }
+  .field-readout { min-height: 84px; }
+  .field-readout-value { font-size: 34px; }
+  .field-hexpad { flex-basis: 100%; max-width: none; }
+  .field-hex-btn { min-height: 48px; }
+  .field-fx-list { grid-template-columns: 1fr 1fr; flex-basis: 100%; }
+  .file-actions .menu-btn { min-height: 48px; }
 }

@@ -3,10 +3,14 @@
 // the transport bar is now a horizontally scrolling strip (title,
 // play/stop/rec/follow/loop, position) with the hamburger pinned on
 // the left and the theme button pinned on the right, always on
-// screen. everything else that used to crowd the bar — files (the
-// whole vfs browser), open/new/save/demo, bpm/lpb/lines/octave/step,
-// fx digits, seq-nav — lives in this drawer, moved as DOM in
-// index.html with the same ids, so app.js wiring is unchanged.
+// screen. everything else that used to crowd the bar lives in
+// this drawer: the file explorer (chiptune library + load local
+// file / new / save-export / demo consolidated into it, oz
+// Dec 11 2026) and below it bpm/lpb/lines/octave/step, fx
+// digits, seq-nav. ids unchanged, so app.js wiring is unchanged.
+// dropping a module file on the drawer loads it (app.js owns the
+// window drop handler; this module only paints the drag-over
+// state on the file surface).
 //
 // this module only owns opening/closing the drawer. opening it asks
 // the app to (re)load the files tree, which is what the old FILES
@@ -63,6 +67,23 @@ function init() {
   if (btn) btn.addEventListener('click', toggleMenu);
   if (closeBtn) closeBtn.addEventListener('click', closeMenu);
   if (backdrop) backdrop.addEventListener('click', closeMenu);
+  // drag-and-drop onto the drawer file surface: highlight while a
+  // file drag is over it. the drop itself bubbles to app.js's
+  // window handler, which loads modules / samples — do not
+  // stopPropagation here or the load never happens.
+  const menu = el('side-menu');
+  const files = el('panel-files');
+  if (menu) {
+    const setDrag = (on) => {
+      menu.classList.toggle('drag-over', on);
+      if (files) files.classList.toggle('drag-over', on);
+    };
+    menu.addEventListener('dragover', (e) => { e.preventDefault(); setDrag(true); });
+    menu.addEventListener('dragleave', (e) => {
+      if (!menu.contains(e.relatedTarget)) setDrag(false);
+    });
+    menu.addEventListener('drop', (e) => { e.preventDefault(); setDrag(false); });
+  }
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && open) {
       // drawer wins over app.js escape (which toggles rec mode)
