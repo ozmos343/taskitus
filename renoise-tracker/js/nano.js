@@ -16,6 +16,18 @@
 // last group — instead of wrapping, so the group you are looking at
 // never changes under you while editing or playing.
 //
+// opening NANO scopes to the track / pattern / 16-line group the
+// pattern-editor cursor is on at open time; the track + pattern
+// pickers remain as options to change scope afterwards, but every
+// open re-scopes. oz thinks of individual track lanes as belonging
+// to one instrument, knowing that is not the tracker format
+// standard — nanoloop itself has no channel / instrument settings,
+// all parameters are step-wise. so placing a note uses the lane's
+// instrument: the most-used instrument among notes in that track in
+// the current pattern (ties go to the latest line), falling back to
+// the current instrument when the lane is empty. instrument mode
+// remains for per-step changes.
+//
 // input modes, nanoloop-style: EDIT selects a parameter (pitch /
 // volume / instrument, shown upper right), and dragging up/down on
 // a step alters that parameter for that step. a tap (under the
@@ -107,13 +119,66 @@ function hex2(n) {
 
 function el(id) { return document.getElementById(id); }
 
+// the instrument a track lane "belongs to": most-used among notes in
+// this track in the current pattern, ties to the latest line.
+// falls back to the current instrument for an empty lane.
+function laneInstrument() {
+  const pt = patternTrack();
+  const counts = new Map(); // inst -> {count, lastLine}
+  if (pt && pt.lines) {
+    for (const [lineIdx, line] of Object.entries(pt.lines)) {
+      const col = line && line.noteColumns ? line.noteColumns[0] : null;
+      if (!col || !col.note || col.note === '---') continue;
+      const inst = parseInt(col.instrument, 16);
+      if (Number.isNaN(inst)) continue;
+      const prev = counts.get(inst) || { count: 0, lastLine: -1 };
+      counts.set(inst, { count: prev.count + 1, lastLine: Math.max(prev.lastLine, Number(lineIdx)) });
+    }
+  }
+  let best = null;
+  for (const [inst, info] of counts) {
+    if (!best || info.count > best.info.count ||
+        (info.count === best.info.count && info.lastLine > best.info.lastLine)) {
+      best = { inst, info };
+    }
+  }
+  const s = song();
+  if (best && s && best.inst < s.instruments.length) return best.inst;
+  return app() ? (app().currentInstrumentIdx || 0) : 0;
+}
+
+// scope to the pattern-editor cursor at open time. a cursor on a
+// non-sequencer track (master/group/send) keeps the previous nano
+// track, since the grid only edits sequencer lanes; pattern and
+// group still follow the cursor. selection clears: the cursor step
+// is not pre-selected, so a first tap can never remove its note.
+function scopeToCursor() {
+  const a = app(); const s = song();
+  if (!a || !s) return;
+  const cursor = a.cursor || {};
+  const track = s.tracks[cursor.trackIdx];
+  if (track && track.type === 'SequencerTrack') state.trackIdx = cursor.trackIdx;
+  if (Number.isInteger(a.currentPatIdx) && s.patterns[a.currentPatIdx]) {
+    state.patIdx = a.currentPatIdx;
+  }
+  state.group = Math.floor(Math.max(0, cursor.lineIdx || 0) / STEPS);
+  clampGroup();
+  state.selectedStep = null;
+  state.instrument = laneInstrument();
+}
+
 function refreshPickers() {
   const s = song();
   const trackSel = el('nano-track');
   const patSel = el('nano-pattern');
   if (!s || !trackSel || !patSel) return;
   const sig = `${s.tracks.length}/${s.patterns.length}`;
-  if (sig === state.songSig) return;
+  if (sig === state.songSig) {
+    // pickers already built; still sync them to the scoped state
+    trackSel.value = String(state.trackIdx);
+    patSel.value = String(state.patIdx);
+    return;
+  }
   state.songSig = sig;
   const seqTracks = s.tracks
     .map((t, i) => ({ t, i }))
@@ -249,7 +314,7 @@ function onStepTap(step) {
   const nc = ensureColumn(step);
   if (!nc) return;
   nc.note = midiNoteToString(state.pitch);
-  state.instrument = app().currentInstrumentIdx || 0;
+  state.instrument = laneInstrument();
   nc.instrument = hex2(state.instrument);
   nc.volume = state.volume;
   nc.panning = '..';
@@ -357,7 +422,7 @@ function onStepPointerMove(e, step, btn) {
     } else {
       col = ensureColumn(step);
       if (!col) { drag = null; return; }
-      state.instrument = app().currentInstrumentIdx || 0;
+      state.instrument = laneInstrument();
       drag.startInstrument = state.instrument;
       col.note = midiNoteToString(drag.startPitch);
       col.instrument = hex2(state.instrument);
@@ -416,8 +481,9 @@ function placeNoteOnSelected(midi) {
   if (state.selectedStep === null || !song()) return false;
   const nc = ensureColumn(state.selectedStep);
   if (!nc) return false;
+  const hadNote = !!(nc.note && nc.note !== '---' && nc.instrument && nc.instrument !== '..');
   nc.note = midiNoteToString(midi);
-  nc.instrument = hex2(app().currentInstrumentIdx || 0);
+  if (!hadNote) nc.instrument = hex2(laneInstrument());
   if (!nc.volume || nc.volume === '..') nc.volume = state.volume;
   nc.panning = nc.panning || '..';
   nc.delay = nc.delay || '..';
@@ -485,6 +551,7 @@ function wire(appInstance) {
       }
       if (tabNano) tabNano.classList.add('active');
       if (panelNano) panelNano.style.display = 'flex';
+      scopeToCursor(); // every open re-scopes to the cursor lane
       refreshPickers();
       renderGrid();
       return;
