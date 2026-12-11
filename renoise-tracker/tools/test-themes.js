@@ -46,6 +46,7 @@ const themesJs = read('js/themes.js');
 const nanoJs = read('js/nano.js');
 const chromeJs = read('js/chrome.js');
 const pianoJs = read('js/piano.js');
+const scalesJs = read('js/scales.js');
 const modelJs = read('js/model.js');
 const palettes = JSON.parse(read('tools/palettes.json'));
 
@@ -148,12 +149,22 @@ check('nano modes: pan/delay/effect/effect-value options + controls, no effect p
    'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
     .every((id) => indexHtml.includes(id)) &&
   !indexHtml.includes('id="nano-effect"'));
-check('cache: css/js version bumped from nano-effect-1 and consistent',
+check('cache: css/js version bumped from nano-effect-2 and consistent',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
     return versions.length >= 8 && new Set(versions).size === 1 &&
-      versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1';
+      versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
+      versions[0] !== 'nano-effect-2';
   })());
+check('piano scales: root/scale/custom controls in sheet, no autocomplete=off',
+  ['piano-root', 'piano-scale', 'piano-custom', 'piano-custom-degrees',
+   'piano-custom-name', 'btn-piano-custom-save', 'btn-piano-custom-delete']
+    .every((id) => indexHtml.includes(id)) &&
+  !/id="piano-custom-name"[^>]*autocomplete/.test(indexHtml) &&
+  /\.piano-pad \{[^}]*min-height: 44px/.test(styleCss));
+check('piano scales: scales.js is cents-based, microtonal-later documented',
+  scalesJs.includes('cents') && /microtonal/.test(scalesJs) &&
+  pianoJs.includes("from './scales.js'"));
 check('nano effect: readout wraps (no clipping), step fx label readable, help text short',
   /\.nano-edit-row \.nano-fx-val \{[^}]*white-space: normal/.test(styleCss) &&
   /\.nano-step \.nano-fx-label \{[^}]*font-size: 11px/.test(styleCss) &&
@@ -162,7 +173,7 @@ check('nano drag: pointer handlers + threshold + touch-action none',
   nanoJs.includes('onStepPointerDown') && nanoJs.includes('DRAG_THRESHOLD_PX') &&
   /\.nano-step \{[^}]*touch-action: none/.test(styleCss));
 check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
-for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs]]) {
+for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs], ['scales.js', scalesJs]]) {
   const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
   check(`${name}: all ${imports.length} imports resolve`,
     imports.every((i) => fs.existsSync(path.join(DIR, 'js', i.slice(2)))));
@@ -291,7 +302,8 @@ const nanoSrc = nanoJs
   .replace(/\bstringToMidiNote\b/g, 'window.__model.stringToMidiNote');
 inject(nanoSrc);
 inject(stripExports(chromeJs));
-inject(stripExports(pianoJs.replace(/^import.*$/m, '')
+inject(stripExports(scalesJs));
+inject(stripExports(pianoJs.replace(/^import.*$/gm, '')
   .replace(/\bmidiNoteToString\b/g, 'window.__model.midiNoteToString')));
 
 setTimeout(() => {
@@ -547,6 +559,135 @@ setTimeout(() => {
   doc.getElementById('btn-piano-close').click();
   check('piano: close button hides sheet',
     doc.getElementById('piano-sheet').hidden === true);
+
+  // ---- piano scales: library, board, custom, persistence ----
+  const scaleLib = window.TrackistPiano.scales;
+  const byId = (id) => scaleLib.find((s) => s.id === id);
+  const degreesOf = (id) => byId(id).notes.map((n) => n.degree).join(' ');
+  const centsOf = (id) => byId(id).notes.map((n) => n.cents).join(',');
+  check('piano scales: library is chromatic + 48 named scales, ids unique, all cents 12-tone',
+    scaleLib.length === 49 && scaleLib[0].id === 'chromatic' &&
+    new Set(scaleLib.map((s) => s.id)).size === 49 &&
+    scaleLib.every((s) => s.notes.every((n) => n.cents % 100 === 0)));
+  check('piano scales: spot-check degree/cents sets (phrygian, hungarian minor, whole tone, bebop dominant)',
+    degreesOf('phrygian') === '1 b2 b3 4 5 b6 b7' &&
+    centsOf('phrygian') === '0,100,300,500,700,800,1000' &&
+    degreesOf('hungarian-minor') === '1 2 b3 #4 5 b6 7' &&
+    centsOf('hungarian-minor') === '0,200,300,600,700,800,1100' &&
+    degreesOf('whole-tone') === '1 2 3 #4 #5 b7' &&
+    centsOf('whole-tone') === '0,200,400,600,800,1000' &&
+    byId('bebop-dominant').notes.length === 8 &&
+    degreesOf('bebop-dominant') === '1 2 3 4 5 6 b7 7');
+  doc.getElementById('btn-piano-toggle').click();
+  const rootSel = doc.getElementById('piano-root');
+  const scaleSel = doc.getElementById('piano-scale');
+  const pads = () => [...doc.querySelectorAll('.piano-pad')];
+  const pressPad = (midi) => {
+    const pad = pads().find((k) => k.dataset.midi === String(midi));
+    pad.dispatchEvent(new window.Event('pointerdown', { bubbles: true, cancelable: true }));
+    pad.dispatchEvent(new window.Event('pointerup', { bubbles: true }));
+    return pad;
+  };
+  const setSelect = (sel, value) => {
+    sel.value = value;
+    sel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  };
+  check('piano scales: dropdowns built (12 roots, 49 scales + new custom, optgroups), chromatic default, root disabled',
+    rootSel.options.length === 12 &&
+    scaleSel.options.length === 50 &&
+    scaleSel.querySelectorAll('optgroup').length >= 6 &&
+    scaleSel.value === 'chromatic' && rootSel.disabled === true &&
+    pianoKeys().length === 13);
+  // F# phrygian: pads are exactly the scale, two octaves + top root
+  setSelect(scaleSel, 'phrygian');
+  setSelect(rootSel, '6'); // F#
+  check('piano scales: F# phrygian board is 15 pads F# G A B C# D E x2 + top root, labelled by degree',
+    pads().length === 15 &&
+    pads().slice(0, 7).map((p) => p.querySelector('.piano-pad-note').textContent).join(' ') ===
+      'F# G A B C# D E' &&
+    pads().slice(0, 7).map((p) => p.dataset.degree).join(' ') === '1 b2 b3 4 5 b6 b7' &&
+    pads().map((p) => p.dataset.midi).join(',') ===
+      '54,55,57,59,61,62,64,66,67,69,71,73,74,76,78' &&
+    pads()[14].dataset.degree === '1' &&
+    pads().filter((p) => p.classList.contains('root')).length === 3 &&
+    rootSel.disabled === false);
+  // pad tap writes under the existing REC rule
+  fakeApp.switchSidebarTab('matrix');
+  fakeApp.editMode = true;
+  fakeApp.cursor = { trackIdx: 0, lineIdx: 30, colType: 'note', colIndex: 0, subCol: 0 };
+  pressPad(57); // A, the b3 of F# phrygian
+  check('piano scales: pad tap writes A-4 at cursor with REC on and advances',
+    fakeSong.patterns[0].tracks[0].lines[30].noteColumns[0].note === 'A-4' &&
+    fakeApp.cursor.lineIdx === 31);
+  fakeApp.editMode = false;
+  // pad tap writes onto a selected NANO step
+  fakeApp.cursor = { trackIdx: 0, lineIdx: 2, colType: 'note', colIndex: 0, subCol: 0 };
+  fakeApp.currentPatIdx = 0;
+  doc.getElementById('tab-nano').click();
+  grid()[2].click(); // select the filled step on line 2
+  pressPad(59); // B, the 4
+  check('piano scales: pad tap writes B-4 onto selected NANO step',
+    fakeSong.patterns[0].tracks[0].lines[2].noteColumns[0].note === 'B-4');
+  // chromatic layout unchanged when reselected
+  setSelect(scaleSel, 'chromatic');
+  check('piano scales: chromatic reselect restores 13-key piano, root disabled again',
+    pianoKeys().length === 13 && pads().length === 0 && rootSel.disabled === true);
+  // custom scale: draft from chromatic, toggle down to minor pentatonic
+  setSelect(scaleSel, '__new_custom__');
+  const toggles = () => [...doc.querySelectorAll('.piano-degree-toggle')];
+  check('piano custom: editor shows 12 degree toggles, root locked on, board live from draft',
+    doc.getElementById('piano-custom').hidden === false &&
+    toggles().length === 12 &&
+    toggles()[0].disabled === true && toggles()[0].classList.contains('active') &&
+    pads().length === 25);
+  for (const degree of ['b2', '2', '3', 'b5', 'b6', '6', '7']) {
+    toggles().find((t) => t.dataset.degree === degree).click();
+  }
+  check('piano custom: toggling degrees live-updates board (1 b3 4 5 b7 = 11 pads)',
+    pads().length === 11 &&
+    pads().slice(0, 5).map((p) => p.dataset.degree).join(' ') === '1 b3 4 5 b7');
+  const nameInput = doc.getElementById('piano-custom-name');
+  nameInput.value = 'test minor';
+  nameInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  doc.getElementById('btn-piano-custom-save').click();
+  check('piano custom: save persists to localStorage and dropdown under Custom',
+    JSON.parse(window.localStorage.getItem('trackistPianoCustomScales'))
+      .some((c) => c.name === 'test minor' &&
+        c.degrees.join(' ') === '1 b3 4 5 b7') &&
+    [...scaleSel.options].some((o) => o.value === 'custom:test minor') &&
+    scaleSel.value === 'custom:test minor' &&
+    window.localStorage.getItem('trackistPianoRoot') === '6' &&
+    window.localStorage.getItem('trackistPianoScale') === 'custom:test minor');
+  // persistence: a fresh DOM with the same localStorage restores
+  // root + custom scale selection and board.
+  const dom2 = new JSDOM(indexHtml, { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'dangerously' });
+  dom2.window.localStorage.setItem('trackistPianoRoot',
+    window.localStorage.getItem('trackistPianoRoot'));
+  dom2.window.localStorage.setItem('trackistPianoScale',
+    window.localStorage.getItem('trackistPianoScale'));
+  dom2.window.localStorage.setItem('trackistPianoCustomScales',
+    window.localStorage.getItem('trackistPianoCustomScales'));
+  const inject2 = (code) => {
+    const s = dom2.window.document.createElement('script');
+    s.textContent = code;
+    dom2.window.document.body.appendChild(s);
+  };
+  inject2(stripExports(modelJs));
+  inject2(stripExports(scalesJs));
+  inject2(stripExports(pianoJs.replace(/^import.*$/gm, '')));
+  check('piano scales: root + custom scale persist and restore on load (F#, 11 pads)',
+    dom2.window.document.getElementById('piano-root').value === '6' &&
+    dom2.window.document.getElementById('piano-scale').value === 'custom:test minor' &&
+    dom2.window.document.querySelectorAll('.piano-pad').length === 11 &&
+    dom2.window.TrackistPiano.getScaleState().rootName === 'F#');
+  // delete returns to chromatic and clears storage
+  doc.getElementById('btn-piano-custom-delete').click();
+  check('piano custom: delete removes it, back to chromatic, editor hidden',
+    !JSON.parse(window.localStorage.getItem('trackistPianoCustomScales') || '[]')
+      .some((c) => c.name === 'test minor') &&
+    scaleSel.value === 'chromatic' && pianoKeys().length === 13 &&
+    doc.getElementById('piano-custom').hidden === true);
+  doc.getElementById('btn-piano-close').click();
 
 
   // ---- nanoloop drag input modes ----

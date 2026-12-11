@@ -295,6 +295,51 @@ async function main() {
     check('piano: REC on writes E-4 at cursor and advances',
       piano && piano.note === 'E-4' && piano.cursorAfter === 11, JSON.stringify(piano));
 
+    // piano scales in the real browser: F# phrygian pads, pad tap
+    // writes under REC, bebop board is 17 pads
+    const pianoScales = await evalJs(`(() => {
+      const app = window.trackerApp;
+      const setSelect = (id, value) => {
+        const sel = document.getElementById(id);
+        sel.value = value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const pressPad = (midi) => {
+        const pad = [...document.querySelectorAll('.piano-pad')]
+          .find(k => k.dataset.midi === String(midi));
+        pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7 }));
+        pad.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 }));
+      };
+      const scaleOptions = document.getElementById('piano-scale').options.length;
+      setSelect('piano-scale', 'phrygian');
+      setSelect('piano-root', '6'); // F#
+      const pads = [...document.querySelectorAll('.piano-pad')];
+      const firstOctave = pads.slice(0, 7).map(p =>
+        p.querySelector('.piano-pad-note').textContent + '/' + p.dataset.degree);
+      const padRect = pads[0].getBoundingClientRect();
+      app.cursor = { trackIdx: 0, lineIdx: 12, colType: 'note', colIndex: 0, subCol: 0 };
+      document.getElementById('btn-edit').click(); // REC on
+      pressPad(57); // A, b3 of F# phrygian
+      const line12 = app.song.patterns[0].tracks[0].lines[12];
+      const written = line12 && line12.noteColumns[0].note;
+      const cursorAfter = app.cursor.lineIdx;
+      document.getElementById('btn-edit').click(); // REC off
+      setSelect('piano-scale', 'bebop-dominant');
+      const bebopPads = document.querySelectorAll('.piano-pad').length;
+      return { scaleOptions, padCount: pads.length, firstOctave,
+        padH: Math.round(padRect.height), written, cursorAfter, bebopPads,
+        rootDisabled: document.getElementById('piano-root').disabled };
+    })()`);
+    check('piano scales: F# phrygian renders 15 labelled pads, pad tap writes A-4 with REC',
+      pianoScales && pianoScales.scaleOptions === 50 &&
+      pianoScales.padCount === 15 &&
+      pianoScales.firstOctave.join(' ') === 'F#/1 G/b2 A/b3 B/4 C#/5 D/b6 E/b7' &&
+      pianoScales.padH >= 44 && pianoScales.written === 'A-4' &&
+      pianoScales.cursorAfter === 13 && !pianoScales.rootDisabled,
+      JSON.stringify(pianoScales));
+    check('piano scales: bebop dominant board is 17 pads (8-note scale x2 + top root)',
+      pianoScales && pianoScales.bebopPads === 17, JSON.stringify(pianoScales));
+
     // nano drag in the real browser: opening NANO scopes to the
     // cursor, so put the cursor on line 16 to land in group 2
     const nanoDrag = await evalJs(`(() => {
@@ -493,6 +538,34 @@ async function main() {
       mobileDrawer.left >= 0 && mobileDrawer.filesInDrawer &&
       !mobileDrawer.pageOverflow && mobileDrawer.closed,
       JSON.stringify(mobileDrawer));
+    // scale board at phone width: bebop 17 pads, no overflow,
+    // pads and pickers are touch targets
+    const mobilePiano = await evalJs(`(() => {
+      document.getElementById('btn-piano-toggle').click();
+      const pads = [...document.querySelectorAll('.piano-pad')];
+      const rects = pads.map(p => p.getBoundingClientRect());
+      const rootSel = document.getElementById('piano-root').getBoundingClientRect();
+      const scaleSel = document.getElementById('piano-scale').getBoundingClientRect();
+      const out = {
+        padCount: pads.length,
+        minPadH: Math.round(Math.min(...rects.map(r => r.height))),
+        minPadW: Math.round(Math.min(...rects.map(r => r.width))),
+        padsInViewport: rects.every(r => r.left >= 0 && r.right <= window.innerWidth),
+        rootSelH: Math.round(rootSel.height),
+        scaleSelH: Math.round(scaleSel.height),
+        scaleSelRight: Math.round(scaleSel.right),
+        pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+      document.getElementById('btn-piano-close').click();
+      return out;
+    })()`);
+    check('mobile: bebop scale board 17 pads in viewport, touch-height pads + pickers, no overflow',
+      mobilePiano && mobilePiano.padCount === 17 &&
+      mobilePiano.minPadH >= 44 && mobilePiano.minPadW > 0 &&
+      mobilePiano.padsInViewport && mobilePiano.rootSelH >= 44 &&
+      mobilePiano.scaleSelH >= 44 && mobilePiano.scaleSelRight <= 390 &&
+      !mobilePiano.pageOverflow,
+      JSON.stringify(mobilePiano));
     await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
       fs.writeFileSync('/tmp/trackist-mobile.png', Buffer.from(r.result.data, 'base64'));
     });
