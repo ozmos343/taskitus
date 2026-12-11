@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+/**
+ * Test suite for the hub preview renderer (api/_hub-render.js).
+ *
+ * Run: node test-hub-render.js
+ * Exits non-zero on any failure. No dependencies.
+ *
+ * The bar is parity with the live hand-edited page: the seed must
+ * render the same cards, counts, and rows the page carries today.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const R = require('./api/_hub-render');
+
+const here = __dirname;
+const seed = JSON.parse(fs.readFileSync(path.join(here, 'registry-seed.json'), 'utf8'));
+const indexHtml = fs.readFileSync(path.join(here, 'index.html'), 'utf8');
+
+let passed = 0, failed = 0;
+function check(name, cond, detail) {
+  if (cond) { passed++; }
+  else { failed++; console.error('FAIL: ' + name + (detail ? ' — ' + detail : '')); }
+}
+function eq(name, got, want) {
+  check(name, got === want, 'got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want));
+}
+
+// --- escaping ---
+eq('escHtml', R.escHtml('<a & b>'), '&lt;a &amp; b&gt;');
+eq('escAttr', R.escAttr('a "b" <c>'), 'a &quot;b&quot; &lt;c&gt;');
+
+// --- search text matches the live pre-rendered convention ---
+const trackist = seed.projects.find(p => p.id === 'trackist');
+check('searchText repo tail', R.searchText(seed, trackist).endsWith('open trackist source github'),
+  R.searchText(seed, trackist).slice(-60));
+const noRepo = seed.projects.find(p => !p.repo && p.link);
+check('searchText no-repo has no source tail', !R.searchText(seed, noRepo).includes('source github'));
+
+// --- badge tones ---
+check('badge green', R.badgeFor({ tone: 'green', status: 'Live' }, '').includes('class="badge">● Live'));
+check('badge amber', R.badgeFor({ tone: 'amber', status: 'WIP' }, '').includes('class="badge amber">◆ WIP'));
+check('badge plain', R.badgeFor({ tone: 'plain', status: 'Idea' }, '').includes('class="badge plain">◇ Idea'));
+
+// --- cards from the real seed ---
+eq('seed project count', seed.projects.length, 31);
+const featured = seed.projects.find(p => p.featured);
+check('featured exists', !!featured);
+const featHtml = R.renderFeatured(seed, featured);
+check('featured has fact list', featHtml.includes('fact-list') && featHtml.includes('<b>Filed under</b>'));
+check('featured has no num', !featHtml.includes('class="num"'));
+const firstCard = R.renderCard(seed, seed.projects[1], 2);
+check('card num zero-padded', firstCard.includes('<span class="num">02</span>'));
+check('card data-cat', firstCard.includes('data-cat="' + seed.projects[1].categories.join(' ') + '"'));
+const repoCard = R.renderCard(seed, trackist, 19);
+check('repo card links repo', repoCard.includes('https://github.com/ozmos343/trackist'));
+check('repo card link label', repoCard.includes('Source on GitHub</a>'));
+
+// --- stats / chips / count ---
+check('stats computes project count', R.renderStats(seed).includes('<b>31</b>'));
+check('stats keeps other values', R.renderStats(seed).includes('<b>252</b>'));
+const chips = R.renderChips(seed);
+eq('chip count (all + 6 categories)', (chips.match(/chip-btn/g) || []).length, 7);
+check('first chip pressed', chips.includes('data-filter="all" aria-pressed="true"'));
+
+// --- now rows: html/mirror pass through, plain text escapes ---
+const nowHtml = R.renderNow({ now: [
+  { label: 'A', title: 'T', text: 'plain <text>' },
+  { label: 'B', title: 'U', text: 'x', html: 'rich <a href="https://e.example">link</a>', mirror: 'second' },
+]});
+check('now plain text escaped', nowHtml.includes('plain &lt;text&gt;'));
+check('now html passes through', nowHtml.includes('rich <a href="https://e.example">link</a>'));
+check('now mirror renders', nowHtml.includes('mirror-line') && nowHtml.includes('second'));
+
+// --- computed github rows ---
+const syntheticRepos = [
+  { name: 'trackist', description: 'card-linked, must drop', language: 'JavaScript', url: 'https://github.com/ozmos343/trackist', pushedAt: '2026-12-11T00:00:00Z', visibility: 'PUBLIC' },
+  { name: 'ozmos-343', description: 'excluded', language: 'Rust', url: 'u', pushedAt: '2026-12-11T00:00:00Z', visibility: 'PUBLIC' },
+  { name: 'ozmos343', description: 'excluded', language: null, url: 'u', pushedAt: '2026-12-11T00:00:00Z', visibility: 'PUBLIC' },
+  { name: 'secret-thing', description: 'private, must drop', language: 'Python', url: 'u', pushedAt: '2026-12-11T00:00:00Z', visibility: 'PRIVATE' },
+  { name: 'older-repo', description: 'older', language: 'Python', url: 'https://github.com/ozmos343/older-repo', pushedAt: '2026-12-01T00:00:00Z', visibility: 'PUBLIC' },
+  { name: 'newer-repo', description: '', language: 'Rust', url: 'https://github.com/ozmos343/newer-repo', pushedAt: '2026-12-10T00:00:00Z', visibility: 'PUBLIC' },
+];
+const rows = R.computeGithubRows(seed, syntheticRepos);
+eq('computed rows keep only unlinked public', rows.map(r => r.name).join(','), 'newer-repo,older-repo');
+eq('language uppercased', rows[0].language, 'RUST');
+eq('empty description stays empty', rows[0].description, '');
+check('rows markup', R.renderGithubRows(rows).includes('<div class="when">RUST</div>'));
+
+// --- template extraction from the real page ---
+let template = null;
+try { template = R.extractTemplate(indexHtml); } catch (e) { check('extractTemplate runs', false, e.message); }
+if (template) {
+  check('template drops hand cards', !template.includes('data-search="essays'));
+  check('template keeps shell', template.includes('id="gridMount"') && template.includes('glyph-field.js'));
+  check('template drops baked HUB_DATA', !template.includes('"featured": true') && !template.includes('featured: true'));
+}
+
+// --- full page render from seed + synthetic repos ---
+if (template) {
+  const page = R.renderPage(template, seed, syntheticRepos);
+  eq('rendered card articles', (page.match(/<article class="card"/g) || []).length, 30);
+  eq('rendered featured articles', (page.match(/<article class="featured"/g) || []).length, 1);
+  check('count line computed', page.includes('Showing all 31 projects'));
+  eq('meta count computed x3', (page.match(/— 31 projects and works in progress/g) || []).length, 3);
+  check('updated tag filled', page.includes('updated ' + seed.updated));
+  check('now tag filled', page.includes('as of ' + seed.updated));
+  check('github rows computed in page', page.includes('>newer-repo</a>') && !page.includes('secret-thing'));
+  check('no placeholder tokens left', !page.includes('<!--hub:') && !page.includes('{{hub:'));
+  check('HUB_DATA injected as json', page.includes('var HUB_DATA = {"updated"'));
+  // injected JS must parse: extract the HUB_DATA script's first statement
+  const m = page.match(/var HUB_DATA = (\{.*?\});\n/s);
+  check('injected HUB_DATA parses', !!m && JSON.parse(m[1]).projects.length === 31);
+  // structural balance of the rendered grid region
+  const gridStart = page.indexOf('id="gridMount"');
+  const gridEnd = page.indexOf('id="emptyState"');
+  const grid = page.slice(gridStart, gridEnd);
+  eq('grid articles balanced', (grid.match(/<article/g) || []).length, (grid.match(/<\/article>/g) || []).length);
+}
+
+console.log(passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);
