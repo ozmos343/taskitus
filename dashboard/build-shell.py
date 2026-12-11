@@ -37,6 +37,42 @@ export = open(EXPORT, encoding='utf-8').read()
 m = re.search(r'<style>(.*?)</style>', export, re.S)
 assert m, 'no <style> in export'
 export_css = m.group(1)
+
+# ---------- theme overlay hardening (Dec 11, 2026) ----------
+# Real-browser check on the device browser: VHS applied page was dense
+# black/white scanlines with no legible text, Studio CAD/PEMS header had
+# a white band (white-on-white), Paper page title/headers dark-on-black.
+# Headless Chrome renders all three legibly (light/dark, 1280/390, seeded
+# prefs and the settings Apply flow), so the defects are engine-specific
+# to the device browser. Common thread: translucent gradient constructs
+# painted over/under text — fixed body::after scanline overlays above
+# content (vhs/phosphor), a translucent white gradient strip across card
+# tops (studio), and a double-position ruled gradient as the page
+# background (paper). Fix at the painted construct, not the alpha knob:
+# scanlines become body background-image (behind everything, like hub /
+# synthwave already do), the studio strip is removed, paper gets
+# explicit gradient stops + explicit page background. If the artifact
+# source is fixed to match, these asserts fail loudly and this block
+# should be removed.
+_theme_fixes = [
+    # phosphor: fixed overlay above content -> body background
+    (':root[data-theme="phosphor"] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 4px)}',
+     ':root[data-theme="phosphor"] body{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0,rgba(0,0,0,.35) 1px,transparent 1px,transparent 4px)}'),
+    # vhs: fixed overlay above content -> body background
+    (':root[data-theme="vhs"] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 7px)}',
+     ':root[data-theme="vhs"] body{background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0,rgba(255,255,255,.06) 1px,transparent 1px,transparent 7px)}'),
+    # studio: translucent white strip across card tops -> removed
+    (':root[data-theme="studio"] .gcard,:root[data-theme="studio"] .wcard,:root[data-theme="studio"] .rcard{border-left:6px solid var(--blue);background-image:linear-gradient(180deg,rgba(255,255,255,.05),transparent 34px)}',
+     ':root[data-theme="studio"] .gcard,:root[data-theme="studio"] .wcard,:root[data-theme="studio"] .rcard{border-left:6px solid var(--blue);background-image:none}'),
+    # paper: double-position ruled gradient -> explicit stops + bg color
+    (':root[data-theme="paper"] body{background-image:repeating-linear-gradient(0deg,transparent 0 27px,rgba(38,34,26,.045) 27px 28px)}',
+     ':root[data-theme="paper"] body{background-color:var(--paper);background-image:repeating-linear-gradient(0deg,transparent 0,transparent 27px,rgba(38,34,26,.06) 27px,rgba(38,34,26,.06) 28px)}'),
+]
+for _old, _new in _theme_fixes:
+    assert export_css.count(_old) == 1, f'theme overlay fix target not found exactly once: {_old[:80]}'
+    export_css = export_css.replace(_old, _new)
+# page background always agrees with the theme; paper page-level text explicit
+export_css += '\nhtml{background:var(--paper)}\n:root[data-theme="paper"] h1,:root[data-theme="paper"] h2.sec{color:var(--ink)}\n'
 # Dec 10, 2026: the export now carries TWO plain <script> blocks — the early
 # theme/palette/font init in <head> (runs before first paint, so the gate
 # and first paint already show the stored theme) and the main script at the
