@@ -10,6 +10,19 @@ import { vfs } from './vfs.js';
 const AUTOSAVE_DB_NAME = 'TrackerAutosaveDB';
 const AUTOSAVE_STORE = 'autosave';
 
+// Demo files (oz, Dec 11, 2026): demos are files in the explorer,
+// not a button. Library demos resolve by chiptunes.json id — the
+// reliable key, titles repeat ('monday' is also an XM). One per
+// format plus era/channel spread. The bundled demo.xrns is listed
+// alongside them as a synthetic entry.
+const DEMO_LIBRARY_IDS = ['xm-138', 'mod-0', 'xm-278', 's3m-573', 'it-578'];
+const DEMO_XRNS_ITEM = {
+  id: 'demo-xrns', title: 'I Understand Now', artist: 'Sunjammer',
+  name: 'DemoSong - Sunjammer - I Understand Now.xrns',
+  format: 'xrns', channels: null, patterns: null, instruments: null,
+  size: 123494, path: '/demo.xrns', url: './demo.xrns', source: 'demo'
+};
+
 function openAutosaveDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
@@ -136,7 +149,6 @@ class WebTrackerApp {
       btnOpen: document.getElementById('btn-open'),
       btnNew: document.getElementById('btn-new'),
       btnSave: document.getElementById('btn-save'),
-      btnDemo: document.getElementById('btn-demo'),
       btnExport: document.getElementById('btn-export'),
       saveModal: document.getElementById('save-modal'),
       btnCloseSave: document.getElementById('btn-close-save'),
@@ -439,14 +451,6 @@ class WebTrackerApp {
     if (this.dom.btnSave) {
       this.dom.btnSave.addEventListener('click', () => {
         this.openSaveModal();
-      });
-    }
-
-    if (this.dom.btnDemo) {
-      this.dom.btnDemo.addEventListener('click', () => {
-        if (confirm('Load Sunjammer demo song? Any unsaved edits will be replaced.')) {
-          this.loadDemoSong();
-        }
       });
     }
 
@@ -2859,6 +2863,25 @@ class WebTrackerApp {
       })
       .filter(item => (filterFmt === 'USER' ? false : matchesFmt(item) && matchesQuery(item)));
 
+    // Demo files: curated entries at the top of the explorer.
+    // Search matches by title/artist like everything else; format
+    // filters apply (USER hides them, XRNS demo shows under ALL).
+    const demoItems = [];
+    const deadFeelings = libItems.find(i => i.id === 'xm-138');
+    const demoOrder = [];
+    if (deadFeelings) demoOrder.push(deadFeelings);
+    demoOrder.push({ ...DEMO_XRNS_ITEM });
+    DEMO_LIBRARY_IDS.slice(1).forEach(id => {
+      const hit = libItems.find(i => i.id === id);
+      if (hit) demoOrder.push(hit);
+    });
+    demoOrder.forEach(item => {
+      const demoItem = { ...item, source: 'demo', demo: true };
+      if (filterFmt !== 'USER' && matchesFmt(demoItem) && matchesQuery(demoItem)) {
+        demoItems.push(demoItem);
+      }
+    });
+
     const formatBytes = (bytes) => {
       if (!bytes || bytes <= 0) return '0 B';
       if (bytes < 1024) return bytes + ' B';
@@ -2868,7 +2891,9 @@ class WebTrackerApp {
 
     const createFileNode = (item) => {
       const node = document.createElement('div');
-      node.className = 'vfs-tree-item vfs-file-node';
+      node.className = 'vfs-tree-item vfs-file-node' + (item.demo ? ' vfs-demo-node' : '');
+      if (item.id) node.dataset.vfsId = item.id;
+      if (item.demo) node.dataset.demo = '1';
       if (this.selectedVfsItem && this.selectedVfsItem.path === item.path && this.selectedVfsItem.source === item.source) {
         node.classList.add('selected');
       }
@@ -2911,11 +2936,20 @@ class WebTrackerApp {
 
       node.appendChild(icon);
       node.appendChild(textContainer);
+      if (item.demo) {
+        const demoBadge = document.createElement('span');
+        demoBadge.className = 'vfs-badge vfs-badge-demo';
+        demoBadge.textContent = 'DEMO';
+        node.appendChild(demoBadge);
+      }
       node.appendChild(badge);
       node.appendChild(size);
 
       node.addEventListener('click', () => {
         this.selectVfsItem(item, node);
+        // Demos are quick-start files: one tap/click loads. Library
+        // and user files keep select-then-open (details card).
+        if (item.demo) this.loadSelectedVfsItem();
       });
 
       node.addEventListener('dblclick', () => {
@@ -2925,6 +2959,39 @@ class WebTrackerApp {
 
       return node;
     };
+
+    // 0. Demo Files (curated; hidden only when filter/search excludes all)
+    if (demoItems.length > 0) {
+      const demoFolder = document.createElement('div');
+      demoFolder.className = 'vfs-tree-group vfs-demo-group';
+      const header = document.createElement('div');
+      header.className = 'vfs-tree-item vfs-folder-header vfs-demo-header';
+      const isCollapsed = this.vfsCollapsedFolders.has('demo_root');
+      if (isCollapsed) header.classList.add('collapsed');
+      header.innerHTML = `
+        <span class="vfs-folder-toggle">${isCollapsed ? '▶' : '▼'}</span>
+        <span class="vfs-icon">🎵</span>
+        <span class="vfs-name">Demo Files</span>
+        <span class="vfs-badge vfs-badge-demo">DEMO</span>
+        <span class="vfs-meta">${demoItems.length}</span>
+      `;
+      header.addEventListener('click', () => {
+        if (this.vfsCollapsedFolders.has('demo_root')) {
+          this.vfsCollapsedFolders.delete('demo_root');
+        } else {
+          this.vfsCollapsedFolders.add('demo_root');
+        }
+        this.renderVfsTree();
+      });
+      demoFolder.appendChild(header);
+      if (!isCollapsed) {
+        const body = document.createElement('div');
+        body.className = 'vfs-folder-contents';
+        demoItems.forEach(item => body.appendChild(createFileNode(item)));
+        demoFolder.appendChild(body);
+      }
+      container.appendChild(demoFolder);
+    }
 
     // 1. User Files Folder (unless format filter hides it)
     if (filterFmt === 'ALL' || filterFmt === 'USER') {
@@ -3115,7 +3182,7 @@ class WebTrackerApp {
           if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
           return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         };
-        const srcTag = item.source === 'user' ? 'User Files (IndexedDB)' : 'Chiptune Library';
+        const srcTag = item.source === 'user' ? 'User Files (IndexedDB)' : (item.demo ? 'Demo Files' : 'Chiptune Library');
         this.dom.vfsDetailStorage.textContent = `${formatBytes(item.size)} • ${srcTag}`;
       }
       if (this.dom.vfsDetailMsgBox && this.dom.vfsDetailMessage) {

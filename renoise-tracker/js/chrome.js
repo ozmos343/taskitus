@@ -4,10 +4,11 @@
 // play/stop/rec/follow/loop, position) with the hamburger pinned on
 // the left and the theme button pinned on the right, always on
 // screen. everything else that used to crowd the bar lives in
-// this drawer: the file explorer (chiptune library + load local
-// file / new / save-export / demo consolidated into it, oz
-// Dec 11 2026) and below it bpm/lpb/lines/octave/step, fx
-// digits, seq-nav. ids unchanged, so app.js wiring is unchanged.
+// this drawer: bpm/lpb/lines/octave/step, fx digits, seq-nav on
+// top, file explorer underneath (oz, Dec 11 2026). load local /
+// new / save-export are toolbar controls inside the explorer;
+// demos are files in its list, no demo button. ids unchanged,
+// so app.js wiring is unchanged.
 // dropping a module file on the drawer loads it (app.js owns the
 // window drop handler; this module only paints the drag-over
 // state on the file surface).

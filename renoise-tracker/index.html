@@ -20,9 +20,9 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=chrome-2">
-  <link rel="stylesheet" href="./fonts.css?v=chrome-2">
-  <link rel="stylesheet" href="./themes.css?v=chrome-2">
+  <link rel="stylesheet" href="./style.css?v=file-ui-1">
+  <link rel="stylesheet" href="./fonts.css?v=file-ui-1">
+  <link rel="stylesheet" href="./themes.css?v=file-ui-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -59,7 +59,7 @@
     <button id="btn-appearance" class="chrome-btn theme-pinned" title="Appearance: theme, palette, font" aria-expanded="false">🎨 THEME</button>
   </header>
 
-  <!-- Left slide-in menu: files + module actions + song/edit settings -->
+  <!-- Left slide-in menu: song/edit settings on top, file explorer underneath (oz, Dec 11) -->
   <div id="menu-backdrop" hidden></div>
   <aside id="side-menu" aria-hidden="true" aria-label="Menu">
     <div class="side-menu-header">
@@ -67,18 +67,48 @@
       <button id="btn-menu-close" class="chrome-btn" title="Close menu" aria-label="Close menu">✕</button>
     </div>
     <div class="side-menu-content">
+      <section class="menu-section">
+        <h3>SONG / EDIT</h3>
+        <div class="numeric-box" title="Beats Per Minute">
+          <label for="input-bpm">BPM</label>
+          <input type="number" id="input-bpm" value="126" min="32" max="999">
+        </div>
+        <div class="numeric-box" title="Lines Per Beat">
+          <label for="input-lpb">LPB</label>
+          <input type="number" id="input-lpb" value="4" min="1" max="64">
+        </div>
+        <div class="numeric-box" title="Current Pattern Number of Lines">
+          <label for="input-lines">LINES</label>
+          <input type="number" id="input-lines" value="64" min="1" max="512">
+        </div>
+        <div class="numeric-box" title="Keyboard Note Octave">
+          <label for="input-octave">OCT</label>
+          <input type="number" id="input-octave" value="4" min="0" max="8">
+        </div>
+        <div class="numeric-box" title="Edit Step / Lines Per Edit (lines to advance on edit)">
+          <label for="input-step">STEP</label>
+          <input type="number" id="input-step" value="1" min="0" max="64">
+        </div>
+        <button id="btn-fx-digits" class="loop-btn active menu-btn" title="Toggle Effect Value Digits: 4-Digit XXYY (Renoise) / 2-Digit XY (Classic)">FX: 4-DIGIT</button>
+        <label class="checkbox-box" id="label-seq-nav" title="Auto-navigate across patterns in sequence when moving past edges">
+          <input type="checkbox" id="chk-seq-nav" checked>
+          <span>SEQ NAV</span>
+        </label>
+      </section>
       <section class="menu-section menu-files-section">
         <h3>FILES</h3>
         <!-- Virtual Filesystem & Chiptune Library Browser -->
         <div class="menu-files-panel" id="panel-files">
-          <div class="file-actions" id="file-actions">
+          <!-- File actions are controls of the explorer itself (oz,
+               Dec 11): one compact toolbar row, no stacked buttons,
+               no demo button — demos are files in the list below. -->
+          <div class="vfs-explorer-bar" id="file-actions" role="toolbar" aria-label="File actions">
             <input type="file" id="file-input" accept=".xrns,.mod,.xm,.s3m,.it,.spc" style="display: none;">
-            <button id="btn-open" class="menu-btn file-action-primary" title="Load a module file from this device">📂 LOAD LOCAL FILE</button>
-            <button id="btn-new" class="menu-btn">📄 NEW MODULE</button>
-            <button id="btn-save" class="menu-btn" title="Save / export with format choice">💾 SAVE / EXPORT</button>
-            <button id="btn-demo" class="menu-btn" title="Load Sunjammer Demo Song">🎵 DEMO</button>
+            <button id="btn-open" class="vfs-tool-btn vfs-tool-primary" title="Load a module file from this device">📂 LOAD LOCAL</button>
+            <button id="btn-new" class="vfs-tool-btn" title="Start a new empty module">📄 NEW</button>
+            <button id="btn-save" class="vfs-tool-btn" title="Save / export the current module, with format choice">💾 SAVE / EXPORT</button>
           </div>
-          <div class="file-drop-hint" id="file-drop-hint">drop a module file here to load it</div>
+          <div class="file-drop-hint" id="file-drop-hint">drop a module file here, or load local from this device</div>
           <div class="panel-toolbar vfs-toolbar">
             <input type="text" id="vfs-search" placeholder="Search chiptunes / user files..." class="vfs-search-input">
             <button id="btn-vfs-refresh" class="btn-mini" title="Refresh Tree">🔄</button>
@@ -140,34 +170,6 @@
             </div>
           </div>
         </div>
-      </section>
-      <section class="menu-section">
-        <h3>SONG / EDIT</h3>
-        <div class="numeric-box" title="Beats Per Minute">
-          <label for="input-bpm">BPM</label>
-          <input type="number" id="input-bpm" value="126" min="32" max="999">
-        </div>
-        <div class="numeric-box" title="Lines Per Beat">
-          <label for="input-lpb">LPB</label>
-          <input type="number" id="input-lpb" value="4" min="1" max="64">
-        </div>
-        <div class="numeric-box" title="Current Pattern Number of Lines">
-          <label for="input-lines">LINES</label>
-          <input type="number" id="input-lines" value="64" min="1" max="512">
-        </div>
-        <div class="numeric-box" title="Keyboard Note Octave">
-          <label for="input-octave">OCT</label>
-          <input type="number" id="input-octave" value="4" min="0" max="8">
-        </div>
-        <div class="numeric-box" title="Edit Step / Lines Per Edit (lines to advance on edit)">
-          <label for="input-step">STEP</label>
-          <input type="number" id="input-step" value="1" min="0" max="64">
-        </div>
-        <button id="btn-fx-digits" class="loop-btn active menu-btn" title="Toggle Effect Value Digits: 4-Digit XXYY (Renoise) / 2-Digit XY (Classic)">FX: 4-DIGIT</button>
-        <label class="checkbox-box" id="label-seq-nav" title="Auto-navigate across patterns in sequence when moving past edges">
-          <input type="checkbox" id="chk-seq-nav" checked>
-          <span>SEQ NAV</span>
-        </label>
       </section>
     </div>
   </aside>
@@ -1185,12 +1187,12 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=chrome-2"></script>
-  <script type="module" src="./js/themes.js?v=chrome-2"></script>
-  <script type="module" src="./js/nano.js?v=chrome-2"></script>
-  <script type="module" src="./js/chrome.js?v=chrome-2"></script>
-  <script type="module" src="./js/piano.js?v=chrome-2"></script>
-  <script type="module" src="./js/fields.js?v=chrome-2"></script>
-  <script src="./js/hub-bg.js?v=chrome-2"></script>
+  <script type="module" src="./js/app.js?v=file-ui-1"></script>
+  <script type="module" src="./js/themes.js?v=file-ui-1"></script>
+  <script type="module" src="./js/nano.js?v=file-ui-1"></script>
+  <script type="module" src="./js/chrome.js?v=file-ui-1"></script>
+  <script type="module" src="./js/piano.js?v=file-ui-1"></script>
+  <script type="module" src="./js/fields.js?v=file-ui-1"></script>
+  <script src="./js/hub-bg.js?v=file-ui-1"></script>
 </body>
 </html>
