@@ -64,6 +64,24 @@ check('canonical --theme-* aliases present for selector.css tint',
 check('settings panel phone-usable width + internal scroll',
   styleCss.includes('width: min(560px, calc(100vw - 32px))') &&
   styleCss.includes('overflow-y: auto'));
+// phone layout (oz, dec 11 screenshot): whole app one viewport tall,
+// composer reachable without page scroll, header controls (refresh
+// included) on one shrunk line, placeholder is just "message…".
+const mobileCss = styleCss.slice(styleCss.indexOf('@media (max-width: 700px)'));
+check('phone: app clamped to viewport, no page scroll',
+  mobileCss.includes('height: 100dvh') &&
+  mobileCss.includes('overflow: hidden') &&
+  !mobileCss.includes('height: auto'));
+check('phone: header controls one nowrap line incl. refresh',
+  mobileCss.includes('.top-right { flex-wrap: nowrap') &&
+  mobileCss.includes('.top-right #settingsBtn, .top-right .refresh'));
+check('phone: log flexes (no min-height floor pushing composer out)',
+  !styleCss.includes('min-height: 280px') &&
+  !styleCss.includes('min-height: 300px') &&
+  mobileCss.includes('.log { max-height: none; }'));
+check('composer placeholder is plain, no instructions',
+  indexHtml.includes('placeholder="message…"') &&
+  !indexHtml.includes('/msg nick hi'));
 check('app.js theme machinery removed',
   !appJs.includes('hardchatsFont') && !appJs.includes('applyTheme') &&
   !appJs.includes('fontSelect'));

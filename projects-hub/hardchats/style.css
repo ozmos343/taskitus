@@ -142,7 +142,7 @@ code { font-family: var(--mono); color: var(--amber); font-size: 12px; }
 .app { display: grid; grid-template-columns: 210px 1fr; grid-template-rows: minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
 .channels {
   border: 1px solid var(--line); border-radius: 6px; background: var(--pane);
-  display: flex; flex-direction: column; overflow: hidden; min-height: 300px;
+  display: flex; flex-direction: column; overflow: hidden; min-height: 0;
 }
 .chan-head {
   font-family: var(--mono); font-size: 12px; color: var(--muted);
@@ -204,7 +204,7 @@ code { font-family: var(--mono); color: var(--amber); font-size: 12px; }
 
 .chat {
   border: 1px solid var(--line); border-radius: 6px; background: var(--pane);
-  display: flex; flex-direction: column; min-height: 300px; overflow: hidden;
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
 }
 /* the log and the user list share one row inside the chat pane: the
    log takes the space, the list takes a fixed 200px on the right.
@@ -215,7 +215,7 @@ code { font-family: var(--mono); color: var(--amber); font-size: 12px; }
 .log {
   /* was max-height: 62vh — on a tall window the log stopped growing
      while the pane kept going, leaving a dead gap above the composer. */
-  flex: 1; overflow-y: auto; padding: 10px 12px; min-height: 280px; max-height: 100vh;
+  flex: 1; overflow-y: auto; padding: 10px 12px; min-height: 0;
   font-family: var(--mono); font-size: 13.5px; line-height: 1.55;
 }
 .msg { padding: 1px 0; overflow-wrap: anywhere; cursor: pointer; }
@@ -414,20 +414,67 @@ code { font-family: var(--mono); color: var(--amber); font-size: 12px; }
 }
 
 @media (max-width: 700px) {
-  /* stacked layout: no clamped row, no definite height — the page
-     scrolls like before, the panels stack instead of fitting. */
-  .wrap { height: auto; }
-  .app { grid-template-columns: 1fr; grid-template-rows: none; }
-  .chat-main { flex-direction: column; }
-  .users { width: auto; border-left: 0; border-top: 1px solid var(--line); }
-  .users.collapsed { width: auto; }
-  .users.collapsed .users-head { flex-direction: row; padding: 10px 12px; }
-  .users.collapsed .users-toggle { writing-mode: horizontal-tb; }
-  .channels { min-height: 0; }
-  .chan-list { display: flex; overflow-x: auto; padding: 4px; }
-  .chan-list li { flex: 0 0 auto; }
-  .chan-list li button { width: auto; }
-  .chan-list li.active button { border-left: 0; border-bottom: 2px solid var(--green); }
-  .log { max-height: 55vh; }
+  /* phone: the whole app is one viewport tall, exactly like desktop —
+     header, conversations strip, log (the only thing that flexes and
+     scrolls), users strip, composer pinned at the bottom. no page
+     scroll to reach the input (oz, dec 11: the old stacked layout
+     unclamped the height, so the composer lived below the fold). */
+  html, body { height: 100dvh; overflow: hidden; }
+  .wrap {
+    height: 100vh; height: 100dvh;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  }
   .sub { display: none; }
+  .top { flex-direction: column; gap: 6px; padding-bottom: 8px; margin-bottom: 8px; }
+  .title h1 { font-size: 18px; }
+  /* one line, everything shrunk to fit: pill, notifications, log out,
+     settings, refresh — refresh used to wrap onto its own line.
+     the status meta ("oz · ircd.chat · seen 3s ago") is the one
+     casualty; the pill still says online/stale/offline. */
+  .top-right { flex-wrap: nowrap; gap: 6px; width: 100%; }
+  .top-right .meta { display: none; }
+  .top-right .pill { font-size: 11px; padding: 2px 7px; flex: 0 0 auto; }
+  .top-right button.ghost {
+    font-size: 12px; padding: 4px 7px; white-space: nowrap;
+    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  }
+  .top-right #settingsBtn, .top-right .refresh { flex: 0 0 auto; }
+  .refresh { padding: 4px 6px; }
+  .settings { top: 96px; right: 10px; width: calc(100vw - 20px); }
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  /* conversations become a strip: channel tabs scrolling sideways,
+     join box on the right, no "conversations" head eating a row. */
+  .channels { flex-direction: row; align-items: stretch; min-height: 0; }
+  .chan-head { display: none; }
+  .chan-list { display: flex; overflow-x: auto; overflow-y: hidden; padding: 4px; min-width: 0; }
+  .chan-list li { flex: 0 0 auto; }
+  .chan-list li button { width: auto; padding: 6px 10px; }
+  .chan-list li.active button { border-left: 0; border-bottom: 2px solid var(--green); }
+  .join {
+    border-top: 0; border-left: 1px solid var(--line);
+    padding: 6px; flex: 0 0 42%; max-width: 170px;
+  }
+  .join input { font-size: 12px; padding: 6px 8px; }
+  .join button { padding: 6px 10px; }
+  .chat-main { flex-direction: column; }
+  .log { max-height: none; }
+  /* users become a capped strip under the log, scrolling inside
+     itself; collapsed it's just the head row. */
+  .users {
+    width: auto; flex: 0 1 auto; max-height: 96px;
+    border-left: 0; border-top: 1px solid var(--line);
+  }
+  .users-head { padding: 6px 12px; }
+  .users.collapsed { width: auto; }
+  .users.collapsed .users-head { flex-direction: row; padding: 6px 12px; }
+  .users.collapsed .users-toggle { writing-mode: horizontal-tb; }
+  .composer { gap: 4px; padding: 8px; }
+  /* 16px keeps ios from zooming the viewport on focus, which would
+     shove the composer around mid-type. */
+  .composer textarea { font-size: 16px; padding: 7px 40px 7px 10px; }
+  .login { margin-top: 24px; }
 }
