@@ -1063,6 +1063,90 @@
   --on-yellow: #e8e8e8;
 }
 
+/* bbs / Amber Phosphor */
+:root[data-theme="bbs"][data-palette="amber"] {
+  color-scheme: dark;
+  --paper: #120b00;
+  --card: #231700;
+  --pause: #312000;
+  --line: #6b4a00;
+  --btn-line: #412c00;
+  --ink: #ffb000;
+  --muted: #b87e00;
+  --ok: #ffc21a;
+  --warn: #ffb000;
+  --yellow: #3a2805;
+  --yellow-line: #ff8c00;
+  --blue: #ffe08a;
+  --bad: #ff5c00;
+  --blue-soft: #312000;
+  --green-soft: #2e2103;
+  --on-yellow: #ffb000;
+}
+
+/* bbs / Green Phosphor */
+:root[data-theme="bbs"][data-palette="green"] {
+  color-scheme: dark;
+  --paper: #001203;
+  --card: #04230a;
+  --pause: #073110;
+  --line: #145c22;
+  --btn-line: #0a4117;
+  --ink: #33ff66;
+  --muted: #24b848;
+  --ok: #33ff66;
+  --warn: #b6ff5c;
+  --yellow: #0a2b12;
+  --yellow-line: #7dffb0;
+  --blue: #a8ffce;
+  --bad: #ff6b4a;
+  --blue-soft: #073110;
+  --green-soft: #062e0f;
+  --on-yellow: #33ff66;
+}
+
+/* bbs / White Phosphor */
+:root[data-theme="bbs"][data-palette="white"] {
+  color-scheme: dark;
+  --paper: #0a0a0a;
+  --card: #1a1a1a;
+  --pause: #282827;
+  --line: #4a4a4a;
+  --btn-line: #383836;
+  --ink: #f2f2e8;
+  --muted: #acaca5;
+  --ok: #e8e8d0;
+  --warn: #fff2b0;
+  --yellow: #2b2b24;
+  --yellow-line: #ffffff;
+  --blue: #d8d8d8;
+  --bad: #ff9a8a;
+  --blue-soft: #282827;
+  --green-soft: #252522;
+  --on-yellow: #f2f2e8;
+}
+
+/* bbs / Commodore 64 */
+:root[data-theme="bbs"][data-palette="c64"] {
+  color-scheme: dark;
+  --paper: #40318d;
+  --card: #473995;
+  --pause: #4e3f9c;
+  --line: #505050;
+  --btn-line: #5547a4;
+  --ink: #ccc4ff;
+  --muted: #b8afff;
+  --ok: #55a049;
+  --warn: #bfce72;
+  --yellow: #5547a4;
+  --yellow-line: #8b3f96;
+  --blue: #67b6bd;
+  --bad: #883932;
+  --blue-soft: #4e3f9c;
+  --green-soft: #433e85;
+  --on-yellow: #f8f8f2;
+}
+
 /* bbs structure tokens (the reskin layer; projects map these onto their components) */
 :root[data-theme="bbs"] {
   color-scheme: dark;

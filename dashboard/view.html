@@ -1842,6 +1842,90 @@ body{font-family:var(--font-mono)}
   --on-yellow: #e8e8e8;
 }
 
+/* bbs / Amber Phosphor */
+:root[data-theme="bbs"][data-palette="amber"] {
+  color-scheme: dark;
+  --paper: #120b00;
+  --card: #231700;
+  --pause: #312000;
+  --line: #6b4a00;
+  --btn-line: #412c00;
+  --ink: #ffb000;
+  --muted: #b87e00;
+  --ok: #ffc21a;
+  --warn: #ffb000;
+  --yellow: #3a2805;
+  --yellow-line: #ff8c00;
+  --blue: #ffe08a;
+  --bad: #ff5c00;
+  --blue-soft: #312000;
+  --green-soft: #2e2103;
+  --on-yellow: #ffb000;
+}
+
+/* bbs / Green Phosphor */
+:root[data-theme="bbs"][data-palette="green"] {
+  color-scheme: dark;
+  --paper: #001203;
+  --card: #04230a;
+  --pause: #073110;
+  --line: #145c22;
+  --btn-line: #0a4117;
+  --ink: #33ff66;
+  --muted: #24b848;
+  --ok: #33ff66;
+  --warn: #b6ff5c;
+  --yellow: #0a2b12;
+  --yellow-line: #7dffb0;
+  --blue: #a8ffce;
+  --bad: #ff6b4a;
+  --blue-soft: #073110;
+  --green-soft: #062e0f;
+  --on-yellow: #33ff66;
+}
+
+/* bbs / White Phosphor */
+:root[data-theme="bbs"][data-palette="white"] {
+  color-scheme: dark;
+  --paper: #0a0a0a;
+  --card: #1a1a1a;
+  --pause: #282827;
+  --line: #4a4a4a;
+  --btn-line: #383836;
+  --ink: #f2f2e8;
+  --muted: #acaca5;
+  --ok: #e8e8d0;
+  --warn: #fff2b0;
+  --yellow: #2b2b24;
+  --yellow-line: #ffffff;
+  --blue: #d8d8d8;
+  --bad: #ff9a8a;
+  --blue-soft: #282827;
+  --green-soft: #252522;
+  --on-yellow: #f2f2e8;
+}
+
+/* bbs / Commodore 64 */
+:root[data-theme="bbs"][data-palette="c64"] {
+  color-scheme: dark;
+  --paper: #40318d;
+  --card: #473995;
+  --pause: #4e3f9c;
+  --line: #505050;
+  --btn-line: #5547a4;
+  --ink: #ccc4ff;
+  --muted: #b8afff;
+  --ok: #55a049;
+  --warn: #bfce72;
+  --yellow: #5547a4;
+  --yellow-line: #8b3f96;
+  --blue: #67b6bd;
+  --bad: #883932;
+  --blue-soft: #4e3f9c;
+  --green-soft: #433e85;
+  --on-yellow: #f8f8f2;
+}
+
 /* bbs structure tokens (the reskin layer; projects map these onto their components) */
 :root[data-theme="bbs"] {
   color-scheme: dark;
@@ -3316,20 +3400,20 @@ function openCrossword(){
 }
 /* dashboard settings, split by entry point (oz, Dec 11), on the
    unified selector component (themes.casuconsulto.click; contract
-   in ozmos343/themes CONTRACT.md): the Theme button opens theme
-   settings only (component mode 'themes': origin-grouped cards,
-   host origin first, random/shuffle, filter); Customize opens the
-   other settings (component mode 'customize': palette + font with
-   the keep-across-themes lock, then layout, sections, reset).
-   Theme state lives in the casu-theme cookie, written by the
-   component on its Apply; layout/sections stay in localStorage
-   muse-dash-prefs and persist on the layout Apply. Each Apply
-   writes only its half. Preview is live in both halves; closing
-   the sheet reverts whatever half was not applied (destroying the
-   component mount reverts its dirty draft). Read-only (/view):
-   theme sheet only, component readonly — zero buttons, inputs or
-   selects rendered. Symbols Nerd Font is fallback-only, never a
-   selectable font. */
+   in ozmos343/themes CONTRACT.md): appearance is one decision, so
+   the Theme button opens the whole appearance interface (component
+   mode 'both': origin-grouped cards, host origin first,
+   random/shuffle, filter, palette, font with the
+   keep-across-themes lock) behind a single Apply; Customize opens
+   the other settings only (layout, sections, reset) with its own
+   single Apply and no component mount. Theme state lives in the
+   casu-theme cookie, written by the component on Apply;
+   layout/sections stay in localStorage muse-dash-prefs. Preview
+   is live in both sheets; closing a sheet reverts whatever was
+   not applied (destroying the component mount reverts its dirty
+   draft). Read-only (/view): theme sheet only, component
+   readonly — zero buttons, inputs or selects rendered. Symbols
+   Nerd Font is fallback-only, never a selectable font. */
 var PREF_KEY='muse-dash-prefs';
 var SECTIONS=[{key:'cadpems',label:'CAD / PEMS',id:'cadpemsSec'},{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'travel',label:"today's travel",id:'travelSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'digest',label:'Daily tech digest',id:'digestSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'}];
 var CASU_FONTS=['gohu','mononoki','bigblueterm','3270','hack','departuremono','daddytimemono','lekton','profont','proggyclean','fantasquesansm','shuretechmono','hurmit','monofur','monoid','mplus','iosevkatermslab','opendyslexic','terminess','heavydata','system'];
@@ -3363,10 +3447,9 @@ function mountSelector(el, mode){
   return window.CasuThemes.mount(el, {
     host:'dashboard', defaultTheme:'hub', fonts:CASU_FONTS,
     mode:mode, readonly:READONLY,
-    /* theme sheet Apply closes the sheet (reference behaviour);
-       customize Apply must not — the layout half may still be
-       an unapplied draft in the same sheet. */
-    onApply: mode==='themes' ? function(){ closeSheet(); } : null
+    /* the theme sheet's single Apply closes the sheet
+       (reference behaviour); Customize has no component mount. */
+    onApply: mode==='both' ? function(){ closeSheet(); } : null
   });
 }
 /* adopt legacy muse-dash-prefs theme fields into the casu-theme
@@ -3398,16 +3481,16 @@ function openSettings(mode){
   customizeDraft={layout:(p.layout==='compact'?'compact':'comfortable'), sections:{}};
   SECTIONS.forEach(function(s){ customizeDraft.sections[s.key]=(p[s.key]!==false); });
   var h='<p class="kicker">Settings</p><h2>'+(mode==='theme'?'Theme settings':'Customize')+'</h2>';
-  h+='<div id="casuMount"></div>';
+  if(mode==='theme') h+='<div id="casuMount"></div>';
   if(mode==='customize'){
     h+='<div class="dsec">Layout</div><div class="seg" role="group" aria-label="Layout"><button type="button" id="layComf" aria-pressed="'+(p.layout!=='compact')+'">Comfortable</button><button type="button" id="layComp" aria-pressed="'+(p.layout==='compact')+'">Compact</button></div>';
     h+='<div class="dsec">Sections</div>';
     SECTIONS.forEach(function(s){ var on=p[s.key]!==false; h+='<div class="setrow"><div class="sl"><b>'+esc(s.label)+'</b></div><label class="switch"><input type="checkbox" data-sec="'+s.key+'" '+(on?'checked':'')+' aria-label="'+esc(s.label)+'" /><span class="tr"></span></label></div>'; });
-    h+='<div class="set-actions"><button class="btn" type="button" id="setCancel">Cancel</button><button class="btn primary" type="button" id="setApply">Apply layout</button><button class="btn" type="button" id="resetLayout">Reset layout</button></div>';
+    h+='<div class="set-actions"><button class="btn" type="button" id="setCancel">Cancel</button><button class="btn primary" type="button" id="setApply">Apply</button><button class="btn" type="button" id="resetLayout">Reset layout</button></div>';
   }
   openSheet(h);
-  selectorMount=mountSelector(document.getElementById('casuMount'),
-                               mode==='theme' ? 'themes' : 'customize');
+  if(mode==='theme')
+    selectorMount=mountSelector(document.getElementById('casuMount'), 'both');
   if(mode==='customize'){
     function setLayout(l){ customizeDraft.layout=l; previewCustomize();
       document.getElementById('layComf').setAttribute('aria-pressed', l!=='compact'); document.getElementById('layComp').setAttribute('aria-pressed', l==='compact'); }
