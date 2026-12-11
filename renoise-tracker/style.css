@@ -4352,3 +4352,105 @@ html[data-mode="player"] .track-subheaders .col-lbl {
   font-size: 7px; letter-spacing: 0; overflow: hidden;
   text-align: center;
 }
+
+/* mixer scroll direction option (oz, Dec 11): SIDE = one row
+   scrolling sideways (default), WRAP = strips wrap into rows
+   and the footer band scrolls vertically. either way the
+   mixer is constrained to the bottom band: fixed/capped
+   height, internal scroll, no page spill, viz stays anchored.
+   the header row shares the viz row on mobile (grid areas,
+   mixer-col is display:contents) so the toggle costs no
+   extra band height there. */
+html[data-mode="player"] #player-bottom-band {
+  grid-template-areas: "viz mixer-head" "viz mixer";
+  grid-template-rows: auto auto;
+}
+html[data-mode="player"] #player-bottom-band .player-viz-wrap {
+  grid-area: viz; height: auto; min-height: 148px;
+}
+.player-mixer-col { display: contents; }
+.player-mixer-head {
+  grid-area: mixer-head;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; min-height: 44px; min-width: 0;
+}
+html[data-mode="player"] #player-bottom-band .player-mixer {
+  grid-area: mixer;
+}
+.player-mixer-label {
+  font-size: 10px; letter-spacing: 2px; color: var(--text-dim);
+}
+.player-mixer-scroll-toggle {
+  display: flex; gap: 4px; flex: 0 0 auto;
+}
+.player-mixer-scroll-btn {
+  min-height: 44px; min-width: 64px; padding: 4px 10px;
+  font-size: 11px; font-weight: bold; justify-content: center;
+  opacity: 0.55;
+}
+.player-mixer-scroll-btn.active {
+  opacity: 1; background: var(--accent-amber); color: #000;
+  border-color: var(--accent-amber);
+}
+/* WRAP: strips wrap, band scrolls down, capped by viewport */
+html[data-mode="player"][data-player-mixer-scroll="vertical"]
+  #player-bottom-band .player-mixer {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  align-content: start;
+  overflow-x: hidden; overflow-y: auto;
+  height: min(36vh, 236px); max-height: min(36vh, 236px);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+}
+html[data-mode="player"][data-player-mixer-scroll="vertical"]
+  #player-bottom-band .player-mixer::-webkit-scrollbar {
+  width: 8px; height: auto;
+}
+html[data-mode="player"][data-player-mixer-scroll="vertical"]
+  #player-bottom-band .player-chan {
+  flex: none; min-width: 0;
+}
+@media (max-width: 700px) {
+  html[data-mode="player"] #player-bottom-band {
+    grid-template-areas: "viz mixer-head" "mixer mixer";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  html[data-mode="player"] #player-bottom-band .player-viz-wrap {
+    min-height: 0; height: 56px;
+  }
+  .player-mixer-label { display: none; }
+  .player-mixer-scroll-btn { min-width: 58px; padding: 4px 6px; }
+  html[data-mode="player"][data-player-mixer-scroll="vertical"]
+    #player-bottom-band .player-mixer {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    height: min(32vh, 224px); max-height: min(32vh, 224px);
+  }
+}
+
+/* empty tracks hidden in player (oz, Dec 11): tracks empty
+   in the current pattern leave the pattern + mixer (strips
+   hidden, not removed; mute/solo preserved, stateful strips
+   stay visible via js). EMPTY toggle shows them; all-empty
+   pattern falls back to showing everything. editor exempt:
+   every rule is scoped to player mode + hide-empty state. */
+html[data-mode="player"][data-player-show-empty="false"][data-player-all-empty="false"]
+  .track-header.player-track-empty,
+html[data-mode="player"][data-player-show-empty="false"][data-player-all-empty="false"]
+  .track-cell.player-track-empty,
+html[data-mode="player"][data-player-show-empty="false"][data-player-all-empty="false"]
+  .player-chan.player-track-empty {
+  display: none !important;
+}
+.player-empty-btn {
+  min-height: 32px; min-width: 44px; padding: 4px 8px;
+  font-size: 11px; font-weight: bold; justify-content: center;
+  opacity: 0.55;
+}
+.player-empty-btn.active {
+  opacity: 1; background: var(--accent-amber); color: #000;
+  border-color: var(--accent-amber);
+}
+@media (max-width: 700px) {
+  .player-empty-btn { min-height: 36px; }
+}

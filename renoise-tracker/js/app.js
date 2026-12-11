@@ -1912,6 +1912,7 @@ class WebTrackerApp {
       const header = document.createElement('div');
       header.className = 'track-header';
       header.dataset.trackType = track.type || 'SequencerTrack';
+      header.dataset.trackIndex = String(i);
       const widthPx = this.getTrackWidth(track) + 'px';
       header.style.width = widthPx;
       header.style.minWidth = widthPx;
@@ -2243,6 +2244,7 @@ class WebTrackerApp {
         const trackCell = document.createElement('div');
         trackCell.className = 'track-cell';
         trackCell.dataset.trackType = track.type || 'SequencerTrack';
+        trackCell.dataset.trackIndex = String(tIdx);
         const widthPx = this.getTrackWidth(track) + 'px';
         trackCell.style.width = widthPx;
         trackCell.style.minWidth = widthPx;

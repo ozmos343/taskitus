@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist Player">
-  <link rel="stylesheet" href="./style.css?v=player-adaptive-2">
-  <link rel="stylesheet" href="./fonts.css?v=player-adaptive-2">
-  <link rel="stylesheet" href="./themes.css?v=player-adaptive-2">
+  <link rel="stylesheet" href="./style.css?v=player-mixer-empty-1">
+  <link rel="stylesheet" href="./fonts.css?v=player-mixer-empty-1">
+  <link rel="stylesheet" href="./themes.css?v=player-mixer-empty-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -265,6 +265,7 @@
           <button type="button" class="player-field-btn" data-field="fx" aria-pressed="true" title="Show effect columns">FX</button>
           <button type="button" class="player-field-btn" data-field="pan" aria-pressed="true" title="Show panning column">PAN</button>
           <button type="button" class="player-field-btn" data-field="del" aria-pressed="true" title="Show delay column">DEL</button>
+          <button type="button" class="player-empty-btn" id="btn-player-show-empty" aria-pressed="false" title="Show tracks that are empty in this pattern">EMPTY</button>
         </div>
         <div class="player-liner-notes" tabindex="0" aria-label="Song message and instruments">
           <pre class="player-song-message" id="player-song-message" hidden></pre>
@@ -506,7 +507,23 @@
     <div class="player-viz-wrap">
       <canvas id="player-viz" aria-label="Master waveform visualizer"></canvas>
     </div>
-    <div class="player-mixer" id="player-mixer" aria-label="Channel mixer"></div>
+    <div class="player-mixer-col">
+      <div class="player-mixer-head">
+        <span class="player-mixer-label">MIXER</span>
+        <div class="player-mixer-scroll-toggle" role="group"
+             aria-label="Mixer scroll direction">
+          <button id="btn-mixer-scroll-horizontal"
+                  class="player-mixer-scroll-btn active" type="button"
+                  aria-pressed="true"
+                  title="Mixer: one row, scrolls sideways">↔ SIDE</button>
+          <button id="btn-mixer-scroll-vertical"
+                  class="player-mixer-scroll-btn" type="button"
+                  aria-pressed="false"
+                  title="Mixer: strips wrap, scrolls down inside the footer">↕ WRAP</button>
+        </div>
+      </div>
+      <div class="player-mixer" id="player-mixer" aria-label="Channel mixer"></div>
+    </div>
   </section>
 
   <!-- On-screen piano (js/piano.js + js/scales.js): audition
@@ -1280,13 +1297,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-adaptive-2"></script>
-  <script type="module" src="./js/themes.js?v=player-adaptive-2"></script>
-  <script type="module" src="./js/nano.js?v=player-adaptive-2"></script>
-  <script type="module" src="./js/chrome.js?v=player-adaptive-2"></script>
-  <script type="module" src="./js/piano.js?v=player-adaptive-2"></script>
-  <script type="module" src="./js/fields.js?v=player-adaptive-2"></script>
-  <script type="module" src="./js/player.js?v=player-adaptive-2"></script>
-  <script src="./js/hub-bg.js?v=player-adaptive-2"></script>
+  <script type="module" src="./js/app.js?v=player-mixer-empty-1"></script>
+  <script type="module" src="./js/themes.js?v=player-mixer-empty-1"></script>
+  <script type="module" src="./js/nano.js?v=player-mixer-empty-1"></script>
+  <script type="module" src="./js/chrome.js?v=player-mixer-empty-1"></script>
+  <script type="module" src="./js/piano.js?v=player-mixer-empty-1"></script>
+  <script type="module" src="./js/fields.js?v=player-mixer-empty-1"></script>
+  <script type="module" src="./js/player.js?v=player-mixer-empty-1"></script>
+  <script src="./js/hub-bg.js?v=player-mixer-empty-1"></script>
 </body>
 </html>

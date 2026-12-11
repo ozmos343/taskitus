@@ -189,6 +189,150 @@ function buildMixer() {
   lastTrackCount = a.song.tracks.length;
 }
 
+// mixer scroll direction (oz, Dec 11): since the mixer bars
+// live in the bottom band now, strips may either stay one
+// sideways-scrolling row (horizontal, the default) or wrap
+// into rows and scroll vertically -- either way constrained
+// to the footer band, never spilling down the page. the
+// choice persists; css keys off data-player-mixer-scroll.
+const MIXER_SCROLL_KEY = 'trackistPlayerMixerScroll';
+let mixerScroll = 'horizontal';
+try {
+  if (localStorage.getItem(MIXER_SCROLL_KEY) === 'vertical') {
+    mixerScroll = 'vertical';
+  }
+} catch (e) {}
+function applyMixerScroll() {
+  document.documentElement.dataset.playerMixerScroll = mixerScroll;
+  for (const dir of ['horizontal', 'vertical']) {
+    const btn = el('btn-mixer-scroll-' + dir);
+    if (!btn) continue;
+    btn.setAttribute('aria-pressed', String(mixerScroll === dir));
+    btn.classList.toggle('active', mixerScroll === dir);
+  }
+}
+function setMixerScroll(dir) {
+  if (dir !== 'horizontal' && dir !== 'vertical') return;
+  mixerScroll = dir;
+  try { localStorage.setItem(MIXER_SCROLL_KEY, dir); } catch (e) {}
+  applyMixerScroll();
+  const wrap = el('player-mixer');
+  if (wrap) { wrap.scrollLeft = 0; wrap.scrollTop = 0; }
+}
+
+// empty tracks hidden in player (oz, Dec 11): a sequencer
+// track with no notes/effects/values in any line of the
+// CURRENT pattern is hidden from the player pattern, so the
+// display budget goes to tracks that are actually playing.
+// recomputed on pattern change / playback advance / pattern
+// re-render; adaptive field fit budgets by visible count.
+// SHOW EMPTY toggle (persisted, default hide) brings them
+// back. mixer strips follow the same toggle for coherence --
+// hidden, not removed, so mute/solo state is preserved; a
+// strip with mute/solo active stays visible so its state is
+// always reachable. an all-empty pattern shows everything
+// (hiding all tracks would leave a blank player). editor
+// unchanged: classes only bite under data-mode="player".
+const SHOW_EMPTY_KEY = 'trackistPlayerShowEmpty';
+let showEmptyTracks = false;
+try {
+  showEmptyTracks = localStorage.getItem(SHOW_EMPTY_KEY) === 'true';
+} catch (e) {}
+let lastEmptyPatIdx = -1;
+let lastEmptySongRef = null;
+
+function noteColumnEmpty(nc) {
+  if (!nc) return true;
+  const blank = (v, empties) => !v || empties.includes(String(v).trim());
+  return blank(nc.note, ['---', '..']) &&
+    blank(nc.instrument, ['..']) && blank(nc.volume, ['..']) &&
+    blank(nc.panning, ['..']) && blank(nc.delay, ['..']);
+}
+function effectColumnEmpty(ec) {
+  if (!ec) return true;
+  const blank = (v) => !v || /^[.0]+$/.test(String(v).trim());
+  return blank(ec.number) && blank(ec.value);
+}
+// pure: which sequencer tracks are empty in one pattern
+export function computeEmptyTracks(song, patIdx) {
+  const empty = [], visible = [];
+  if (!song || !song.patterns || !song.tracks) return { empty, visible };
+  const pat = song.patterns[patIdx];
+  song.tracks.forEach((track, i) => {
+    if (track.type && track.type !== 'SequencerTrack') return;
+    const pTrack = pat && pat.tracks ? pat.tracks[i] : null;
+    // model stores lines keyed by lineIndex (sparse object),
+    // not an array; plain-object fixtures may use either
+    const rawLines = (pTrack && pTrack.lines) || [];
+    const lines = Array.isArray(rawLines)
+      ? rawLines : Object.values(rawLines);
+    const isEmpty = lines.every((line) => !line ||
+      (line.noteColumns || []).every(noteColumnEmpty) &&
+      (line.effectColumns || []).every(effectColumnEmpty));
+    (isEmpty ? empty : visible).push(i);
+  });
+  return { empty, visible };
+}
+function visibleTrackIndices() {
+  const a = app();
+  if (!a || !a.song) return null;
+  const { empty, visible } = computeEmptyTracks(a.song, a.currentPatIdx);
+  // hide-empty on + something to show: budget by visible only
+  if (!showEmptyTracks && visible.length) return visible;
+  return [...visible, ...empty].sort((x, y) => x - y);
+}
+function applyEmptyTracks() {
+  const a = app();
+  const btn = el('btn-player-show-empty');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(showEmptyTracks));
+    btn.classList.toggle('active', showEmptyTracks);
+  }
+  document.documentElement.dataset.playerShowEmpty =
+    showEmptyTracks ? 'true' : 'false';
+  if (!a || !a.song) { applyPlayerFields(); return; }
+  const { empty, visible } = computeEmptyTracks(a.song, a.currentPatIdx);
+  const allEmpty = visible.length === 0 && empty.length > 0;
+  document.documentElement.dataset.playerAllEmpty =
+    allEmpty ? 'true' : 'false';
+  document.documentElement.dataset.playerEmptyTracks =
+    String(empty.length);
+  document.documentElement.dataset.playerVisibleTracks =
+    String(showEmptyTracks || allEmpty ? empty.length + visible.length
+      : visible.length);
+  if (btn) {
+    btn.title = empty.length
+      ? `${empty.length} empty track${empty.length === 1 ? '' : 's'} ` +
+        `in this pattern — ${showEmptyTracks ? 'shown' : 'hidden'}`
+      : 'No empty tracks in this pattern';
+  }
+  const emptySet = new Set(empty);
+  document.querySelectorAll(
+    '.track-header[data-track-index], .track-cell[data-track-index]')
+    .forEach((node) => {
+      node.classList.toggle('player-track-empty',
+        emptySet.has(Number(node.dataset.trackIndex)));
+    });
+  document.querySelectorAll('.player-chan[data-track-index]')
+    .forEach((strip) => {
+      const i = Number(strip.dataset.trackIndex);
+      // mute/solo active: strip stays reachable (see above)
+      const stateful = a.audio &&
+        (a.audio.mutedTracks.has(i) || a.audio.soloTracks.has(i));
+      strip.classList.toggle('player-track-empty',
+        emptySet.has(i) && !stateful);
+    });
+  lastEmptyPatIdx = a.currentPatIdx;
+  lastEmptySongRef = a.song;
+  applyPlayerFields(); // visible count feeds the field budget
+}
+function setShowEmptyTracks(on) {
+  showEmptyTracks = !!on;
+  try { localStorage.setItem(SHOW_EMPTY_KEY, String(showEmptyTracks)); }
+  catch (e) {}
+  applyEmptyTracks();
+}
+
 function tokenColor(name, fallback) {
   const v = getComputedStyle(document.documentElement)
     .getPropertyValue(name).trim();
@@ -239,7 +383,11 @@ function drawMeters() {
       (a.song && a.song.tracks.length !== lastTrackCount)) {
     buildMixer();
     updateSongInfo();
-    applyPlayerFields(); // track count may have changed: refit
+    applyEmptyTracks(); // refit + empty set for the new song
+  } else if (a.song && (a.currentPatIdx !== lastEmptyPatIdx ||
+      a.song !== lastEmptySongRef)) {
+    // playback advanced to another pattern: empty set changes
+    applyEmptyTracks();
   }
   const levels = a.audio.getChannelLevels();
   const accent = tokenColor('--accent-amber', '#ea0');
@@ -410,19 +558,18 @@ function playerPatternMetrics() {
   const a = app();
   let noteCols = 1, fxCols = 1, trackCount = 0;
   if (a && a.song) {
-    trackCount = sequencerTracks(a).length;
-    // sequencer tracks only: master/group/send columns are
-    // hidden in player and must not inflate the min width
-    for (const { track: t } of sequencerTracks(a)) {
+    // budget by VISIBLE tracks: sequencer only (master/group/
+    // send hidden in player), minus empty-in-this-pattern
+    // tracks while hide-empty is on (all-empty falls back)
+    const vis = visibleTrackIndices();
+    const visSet = vis ? new Set(vis) : null;
+    trackCount = vis ? vis.length : sequencerTracks(a).length;
+    for (const { track: t, index } of sequencerTracks(a)) {
+      if (visSet && !visSet.has(index)) continue;
       noteCols = Math.max(noteCols, t.visibleNoteColumns || 1);
       fxCols = Math.max(fxCols, t.visibleEffectColumns || 1);
     }
   }
-  // player shows sequencer tracks only (master/group/send
-  // columns are hidden by css and must not eat the budget)
-  const rendered = document.querySelectorAll(
-    '.track-header[data-track-type="SequencerTrack"]').length;
-  if (rendered) trackCount = rendered;
   const scroll = document.querySelector('.pattern-grid-scroll');
   const width = (scroll && scroll.clientWidth) || window.innerWidth || 0;
   const lineWidth = window.innerWidth <= 700 ? 30 : 36;
@@ -512,7 +659,7 @@ export function setMode(next, opts = {}) {
   const band = el('player-bottom-band');
   if (band) band.hidden = !toPlayer;
   moveNodes(toPlayer);
-  applyPlayerFields();
+  applyEmptyTracks();
 
   // editing surfaces close and stay closed in player mode
   if (toPlayer) {
@@ -828,6 +975,47 @@ async function bootSongFromUrl() {
 }
 
 
+// cold-boot player landing (oz, Dec 11): /player with no
+// song id in the link opens straight to the file selector,
+// DEMO section selected -- the player is for picking something
+// to hear. a song link (?song= / pretty path) boots closed
+// with the song loaded, and toggling tracker->player
+// mid-session never forces the drawer: this runs only from
+// init, only when the initial mode is player with no id.
+// selecting a demo closes the drawer + updates the url via
+// the song-loaded handler, as before.
+export function bootOpensDemoDrawer(loc = location,
+    initialMode = mode()) {
+  return initialMode === 'player' && !parseSongId(loc);
+}
+let bootDemoPending = false;
+function openDemoDrawerOnBoot() {
+  bootDemoPending = true;
+  // user grabbing the drawer themselves cancels the forced open
+  const cancel = () => { bootDemoPending = false; };
+  for (const id of ['btn-menu', 'btn-menu-close', 'menu-backdrop']) {
+    const node = el(id);
+    if (node) node.addEventListener('pointerdown', cancel, { once: true });
+  }
+  let tries = 0;
+  const wait = setInterval(() => {
+    tries++;
+    if (!bootDemoPending || tries > 40) { clearInterval(wait); return; }
+    const a = app();
+    if (!a || !window.TrackistChrome) return;
+    clearInterval(wait);
+    bootDemoPending = false;
+    document.querySelectorAll('.vfs-pill').forEach((pill) => {
+      pill.classList.toggle('active', pill.dataset.fmt === 'DEMO');
+    });
+    a.vfsFilterFmt = 'DEMO';
+    // openMenu refreshes the tree; render now too if the
+    // library is already in memory so DEMO shows immediately
+    window.TrackistChrome.openMenu();
+    if (typeof a.renderVfsTree === 'function') a.renderVfsTree();
+  }, 250);
+}
+
 function init() {
   const btn = el('btn-mode-toggle');
   if (btn) {
@@ -853,7 +1041,30 @@ function init() {
   if (btnFieldsAuto) {
     btnFieldsAuto.addEventListener('click', setPlayerFieldsAuto);
   }
-  applyPlayerFields();
+  for (const dir of ['horizontal', 'vertical']) {
+    const btn = el('btn-mixer-scroll-' + dir);
+    if (btn) btn.addEventListener('click', () => setMixerScroll(dir));
+  }
+  applyMixerScroll();
+  const btnShowEmpty = el('btn-player-show-empty');
+  if (btnShowEmpty) {
+    btnShowEmpty.addEventListener('click',
+      () => setShowEmptyTracks(!showEmptyTracks));
+  }
+  // pattern re-renders (pattern change, song load) recreate
+  // header/cell nodes: re-tag empty tracks on the new nodes
+  let emptyRaf = null;
+  const emptyObserver = new MutationObserver(() => {
+    if (mode() !== 'player' || emptyRaf) return;
+    emptyRaf = requestAnimationFrame(() => {
+      emptyRaf = null; applyEmptyTracks();
+    });
+  });
+  for (const id of ['pattern-grid', 'track-headers']) {
+    const node = el(id);
+    if (node) emptyObserver.observe(node, { childList: true });
+  }
+  applyEmptyTracks();
   // loading a library/demo song anywhere updates the permanent
   // url in whichever mode you are in; local/user loads clear it
   window.addEventListener('trackist:song-loaded', (e) => {
@@ -864,7 +1075,7 @@ function init() {
       window.TrackistChrome.closeMenu();
     }
     shareStatus('');
-    updateSongInfo(); updateTitle(); applyPlayerFields();
+    updateSongInfo(); updateTitle(); buildMixer(); applyEmptyTracks();
   });
   updateQueueButtons();
   window.addEventListener('popstate', async () => {
@@ -900,7 +1111,9 @@ function init() {
   // initial mode from pre-paint script; app may boot after us, so
   // retry mixer/info until trackerApp exists
   if (mode() === 'player') {
+    const coldBootNoSong = bootOpensDemoDrawer();
     setMode('player', { push: false });
+    if (coldBootNoSong) openDemoDrawerOnBoot();
     let tries = 0;
     const wait = setInterval(() => {
       tries++;
@@ -909,7 +1122,7 @@ function init() {
         // refit now the real track count exists: the boot-time
         // fit ran with no song (count 1, one giant track) and
         // default/autosave loads fire no song-loaded event
-        buildMixer(); updateSongInfo(); applyPlayerFields(); loop();
+        buildMixer(); updateSongInfo(); applyEmptyTracks(); loop();
         clearInterval(wait);
       } else if (tries > 40) clearInterval(wait);
     }, 250);
@@ -929,6 +1142,10 @@ window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   getPlayerFieldsManual: () => playerFieldsManual
     ? { ...playerFieldsManual } : null,
   getPlayerFieldsDropped: () => [...playerFieldsDropped],
+  setMixerScroll, getMixerScroll: () => mixerScroll,
+  computeEmptyTracks, setShowEmptyTracks, applyEmptyTracks,
+  bootOpensDemoDrawer,
+  getShowEmptyTracks: () => showEmptyTracks,
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
     currentSongId, history: playHistory.length }),
   setRandomForTest: (fn) => { randomFn = fn || (() => Math.random()); },
