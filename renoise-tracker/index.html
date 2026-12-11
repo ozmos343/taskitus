@@ -20,11 +20,22 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=piano-scales-1">
-  <link rel="stylesheet" href="./fonts.css?v=piano-scales-1">
-  <link rel="stylesheet" href="./themes.css?v=piano-scales-1">
+  <link rel="stylesheet" href="./style.css?v=deep-themes-1">
+  <link rel="stylesheet" href="./fonts.css?v=deep-themes-1">
+  <link rel="stylesheet" href="./themes.css?v=deep-themes-1">
 </head>
 <body>
+  <!-- hub living-background layers (js/hub-bg.js): paint only under
+       the hub theme, below drawer/appearance/modals. -->
+  <canvas id="glyphField" aria-hidden="true"></canvas>
+  <div class="hub-pulse" aria-hidden="true"></div>
+  <div id="matrixLayer" aria-hidden="true"></div>
+  <div id="pockets" aria-hidden="true"></div>
+  <div id="scanSweep" aria-hidden="true"></div>
+  <canvas id="vhsStatic" aria-hidden="true"></canvas>
+  <div class="hub-edge" aria-hidden="true"></div>
+  <div class="hub-tracking" aria-hidden="true"></div>
+  <div id="fx" aria-hidden="true"></div>
   <!-- Header / Transport Bar: hamburger (pinned) + horizontally
        scrolling transport strip + theme button (pinned, always on
        screen). Everything else lives in the left slide-in menu so
@@ -1160,10 +1171,11 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=piano-scales-1"></script>
-  <script type="module" src="./js/themes.js?v=piano-scales-1"></script>
-  <script type="module" src="./js/nano.js?v=piano-scales-1"></script>
-  <script type="module" src="./js/chrome.js?v=piano-scales-1"></script>
-  <script type="module" src="./js/piano.js?v=piano-scales-1"></script>
+  <script type="module" src="./js/app.js?v=deep-themes-1"></script>
+  <script type="module" src="./js/themes.js?v=deep-themes-1"></script>
+  <script type="module" src="./js/nano.js?v=deep-themes-1"></script>
+  <script type="module" src="./js/chrome.js?v=deep-themes-1"></script>
+  <script type="module" src="./js/piano.js?v=deep-themes-1"></script>
+  <script src="./js/hub-bg.js?v=deep-themes-1"></script>
 </body>
 </html>

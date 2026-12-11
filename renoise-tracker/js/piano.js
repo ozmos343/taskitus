@@ -324,12 +324,19 @@ function buildRootOptions() {
     const opt = document.createElement('option');
     opt.value = String(semi);
     opt.textContent = name;
+    opt.disabled = false;
     sel.appendChild(opt);
   });
   sel.value = String(rootSemi);
   // root does nothing on the chromatic board, which always
   // starts on c — say so by disabling rather than ignoring.
   sel.disabled = scaleId === 'chromatic';
+  // explicit attribute sync: a stale disabled attribute leaves the
+  // options marked disabled in the accessibility tree even when the
+  // select is visually enabled and working.
+  if (sel.disabled) sel.setAttribute('disabled', '');
+  else sel.removeAttribute('disabled');
+  sel.setAttribute('aria-disabled', String(sel.disabled));
   sel.title = sel.disabled
     ? 'Root applies to scales; the chromatic board starts on C'
     : 'Scale root note';
