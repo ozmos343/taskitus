@@ -322,6 +322,7 @@
             <select id="nano-param">
               <option value="pitch">Pitch</option>
               <option value="volume">Volume</option>
+              <option value="instrument">Instrument</option>
             </select>
           </div>
           <div class="nano-group">
@@ -341,11 +342,19 @@
               <div class="nano-val" id="nano-vol-val">80</div>
               <button id="nano-vol-up" title="Raise volume">+</button>
             </div>
+            <div class="nano-edit-row">
+              <button id="nano-inst-down" title="Previous instrument">−</button>
+              <div class="nano-val" id="nano-inst-val">00</div>
+              <button id="nano-inst-up" title="Next instrument">+</button>
+            </div>
           </div>
           <div class="nano-hint">
             <b>Tap</b> an empty square to place a note. <b>Tap a filled
-            square</b> once to select it, again to remove it, then tune
-            pitch / volume above. Steps are 16 lines of the pattern —
+            square</b> once to select it, again to remove it. <b>Drag
+            up/down</b> on a square to change the EDIT parameter
+            (pitch / volume / instrument) for that step, nanoloop-style;
+            dragging an empty square places a note first, then adjusts
+            it. Steps are 16 lines of the pattern —
             use ‹ › to cycle groups (a 64-line pattern is 4 groups, a
             40-line one is 2½, last group partial). Same notes the
             pattern editor shows. Loops with the song.

@@ -137,6 +137,13 @@ check('piano: sheet hidden CSS + touch keys, piano.js loaded after chrome.js',
   /#piano-sheet\[hidden\] \{ display: none; \}/.test(styleCss) &&
   /\.piano-keys \{[^}]*touch-action: none/.test(styleCss) &&
   indexHtml.indexOf('src="./js/chrome.js"') < indexHtml.indexOf('src="./js/piano.js"'));
+
+check('nano drag: instrument mode + inst controls in markup',
+  indexHtml.includes('value="instrument"') &&
+  ['nano-inst-down', 'nano-inst-up', 'nano-inst-val'].every((id) => indexHtml.includes(id)));
+check('nano drag: pointer handlers + threshold + touch-action none',
+  nanoJs.includes('onStepPointerDown') && nanoJs.includes('DRAG_THRESHOLD_PX') &&
+  /\.nano-step \{[^}]*touch-action: none/.test(styleCss));
 check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
 for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs]]) {
   const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
@@ -522,6 +529,82 @@ setTimeout(() => {
   doc.getElementById('btn-piano-close').click();
   check('piano: close button hides sheet',
     doc.getElementById('piano-sheet').hidden === true);
+
+
+  // ---- nanoloop drag input modes ----
+  const pointer = (type, clientY) => {
+    const e = new window.Event(type, { bubbles: true, cancelable: true });
+    e.clientY = clientY; e.pointerId = 1;
+    return e;
+  };
+  const dragStep = (step, dy) => {
+    const btn = grid()[step];
+    btn.dispatchEvent(pointer('pointerdown', 200));
+    btn.dispatchEvent(pointer('pointermove', 200 - dy));
+    const midLabel = btn.textContent;
+    btn.dispatchEvent(pointer('pointerup', 200 - dy));
+    btn.click(); // the click after a drag must be suppressed
+    return midLabel;
+  };
+  const setParam = (v) => {
+    const sel = doc.getElementById('nano-param');
+    sel.value = v;
+    sel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  };
+  // back to pattern 0, group 2: line 16 has the note from group tests
+  patSel.value = '0';
+  patSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  doc.getElementById('nano-group-next').click();
+  const line16 = () => fakeSong.patterns[0].tracks[0].lines[16].noteColumns[0];
+  const beforePitch = line16().note;
+  setParam('pitch');
+  check('nano drag: mode label shows PITCH',
+    doc.getElementById('nano-param-label').textContent === 'PITCH');
+  const midPitch = dragStep(0, 24); // +24px = +2 semitones
+  check('nano drag: pitch drag +24px raises line 16 by 2 semitones, click suppressed',
+    line16().note !== '---' && line16().note !== beforePitch &&
+    window.__model.stringToMidiNote(line16().note) ===
+      window.__model.stringToMidiNote(beforePitch) + 2);
+  check('nano drag: value shown on the step while dragging', midPitch.includes(line16().note));
+
+  setParam('volume');
+  const beforeVol = parseInt(line16().volume, 16);
+  dragStep(0, 50); // +50px = +5 * 0x08 = +0x28
+  check('nano drag: volume mode label + drag raises volume by 0x28 on line 16',
+    doc.getElementById('nano-param-label').textContent === 'VOLUME' &&
+    parseInt(line16().volume, 16) === Math.min(0x80, beforeVol + 0x28));
+
+  fakeSong.instruments.push(new M.Instrument('Bass', 1));
+  setParam('instrument');
+  dragStep(0, 32); // +2 instruments, clamped to the 2 that exist
+  check('nano drag: instrument mode drag cycles instrument (clamped), label shows',
+    doc.getElementById('nano-param-label').textContent === 'INSTRUMENT' &&
+    line16().instrument === '01' && fakeApp.currentInstrumentIdx === 1);
+  doc.getElementById('nano-inst-down').click();
+  check('nano drag: instrument - button edits selected step back to 00',
+    line16().instrument === '00');
+
+  // tap threshold: a 4px move is still a tap (select, then remove)
+  setParam('pitch');
+  doc.getElementById('nano-group-prev').click(); // group 1
+  grid()[5].click(); // place + select line 5
+  const placed5 = fakeSong.patterns[0].tracks[0].lines[5].noteColumns[0].note;
+  const btn5 = grid()[5];
+  btn5.dispatchEvent(pointer('pointerdown', 200));
+  btn5.dispatchEvent(pointer('pointermove', 196)); // 4px, under threshold
+  btn5.dispatchEvent(pointer('pointerup', 196));
+  btn5.click(); // tap on selected filled step = remove
+  check('nano drag: sub-threshold move is still a tap (removes selected)',
+    placed5 !== '---' &&
+    fakeSong.patterns[0].tracks[0].lines[5].noteColumns[0].note === '---');
+
+  // empty-step drag: place-then-adjust
+  const beforeEmptyPitch = window.TrackistNano.getState().pitch;
+  dragStep(6, 12); // empty line 6, +1 semitone
+  check('nano drag: dragging an empty step places then adjusts it',
+    fakeSong.patterns[0].tracks[0].lines[6] &&
+    window.__model.stringToMidiNote(
+      fakeSong.patterns[0].tracks[0].lines[6].noteColumns[0].note) === beforeEmptyPitch + 1);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -16,6 +16,15 @@
 // last group — instead of wrapping, so the group you are looking at
 // never changes under you while editing or playing.
 //
+// input modes, nanoloop-style: EDIT selects a parameter (pitch /
+// volume / instrument, shown upper right), and dragging up/down on
+// a step alters that parameter for that step. a tap (under the
+// 8px drag threshold) keeps the tap semantics below; a drag never
+// also counts as a tap. dragging an empty step places a note
+// first, then adjusts it. pitch moves a semitone per 12px, volume
+// 0x08 per 10px, instrument one per 16px, all from the value the
+// step had when the drag started.
+//
 // integration: this module does not touch app.js. it waits for
 // window.trackerApp, wraps switchSidebarTab / renderPattern /
 // highlightPlayingLine, and owns the NANO tab + panel.
@@ -31,7 +40,8 @@ const state = {
   selectedStep: null, // step within the shown group, not an absolute line
   pitch: 48, // C-4
   volume: '80',
-  param: 'pitch',
+  instrument: 0,
+  param: 'pitch', // 'pitch' | 'volume' | 'instrument'
   playingStep: -1,
   songSig: '',
 };
@@ -153,7 +163,7 @@ function renderGrid() {
       ? `CH ${String(state.trackIdx + 1).padStart(2, '0')} ${track.name}`.slice(0, 24)
       : 'CH --';
   }
-  if (paramLabel) paramLabel.textContent = state.param === 'pitch' ? 'PITCH' : 'VOLUME';
+  if (paramLabel) paramLabel.textContent = state.param.toUpperCase();
   grid.textContent = '';
   for (let i = 0; i < STEPS; i++) {
     const btn = document.createElement('button');
@@ -170,7 +180,9 @@ function renderGrid() {
       note.textContent = col.note;
       const vol = document.createElement('span');
       vol.className = 'nano-vol';
-      vol.textContent = col.volume && col.volume !== '..' ? col.volume : '--';
+      vol.textContent = state.param === 'instrument'
+        ? `I${col.instrument && col.instrument !== '..' ? col.instrument : '--'}`
+        : (col.volume && col.volume !== '..' ? col.volume : '--');
       btn.append(note, vol);
     } else {
       // empty squares show their absolute line number, so the group
@@ -180,7 +192,11 @@ function renderGrid() {
     if (i === state.selectedStep) btn.classList.add('selected');
     if (i === state.playingStep) btn.classList.add('playing');
     btn.disabled = beyond || !s;
-    btn.addEventListener('click', () => onStepTap(i));
+    btn.addEventListener('pointerdown', (e) => onStepPointerDown(e, i, btn));
+    btn.addEventListener('pointermove', (e) => onStepPointerMove(e, i, btn));
+    btn.addEventListener('pointerup', (e) => onStepPointerUp(e, i, btn));
+    btn.addEventListener('pointercancel', (e) => onStepPointerUp(e, i, btn));
+    btn.addEventListener('click', () => onStepClick(i));
     grid.appendChild(btn);
   }
   updateGroupUI();
@@ -190,8 +206,10 @@ function renderGrid() {
 function updateEditDisplays() {
   const pitchVal = el('nano-pitch-val');
   const volVal = el('nano-vol-val');
+  const instVal = el('nano-inst-val');
   if (pitchVal) pitchVal.textContent = midiNoteToString(state.pitch);
   if (volVal) volVal.textContent = state.volume;
+  if (instVal) instVal.textContent = hex2(state.instrument);
 }
 
 function afterEdit() {
@@ -221,6 +239,8 @@ function onStepTap(step) {
       const midi = stringToMidiNote(col.note);
       if (midi >= 0 && midi <= 119) state.pitch = midi;
       if (col.volume && col.volume !== '..') state.volume = col.volume.toUpperCase();
+      const inst = parseInt(col.instrument, 16);
+      if (!Number.isNaN(inst)) state.instrument = inst;
       renderGrid();
     }
     return;
@@ -229,7 +249,8 @@ function onStepTap(step) {
   const nc = ensureColumn(step);
   if (!nc) return;
   nc.note = midiNoteToString(state.pitch);
-  nc.instrument = hex2(app().currentInstrumentIdx || 0);
+  state.instrument = app().currentInstrumentIdx || 0;
+  nc.instrument = hex2(state.instrument);
   nc.volume = state.volume;
   nc.panning = '..';
   nc.delay = '..';
@@ -261,6 +282,133 @@ function adjustVolume(delta) {
 }
 
 
+function maxInstrument() {
+  const s = song();
+  return s && s.instruments.length ? s.instruments.length - 1 : 0;
+}
+
+function adjustInstrument(delta) {
+  state.instrument = Math.max(0, Math.min(maxInstrument(), state.instrument + delta));
+  if (app()) app().currentInstrumentIdx = state.instrument;
+  const col = state.selectedStep !== null ? stepColumn(state.selectedStep) : null;
+  if (col && col.note && col.note !== '---') {
+    col.instrument = hex2(state.instrument);
+    afterEdit();
+  } else {
+    updateEditDisplays();
+  }
+}
+
+// ---- drag input: pointerdown records, move past 8px becomes a
+// drag (tap semantics are suppressed for that gesture), up commits
+// with one render + autosave. data is updated in place during the
+// drag and the button label is patched directly — re-rendering the
+// grid mid-drag would destroy the element holding pointer capture.
+const DRAG_THRESHOLD_PX = 8;
+let drag = null; // {step, startY, dragging, startPitch, startVolume, startInstrument}
+let suppressClick = null; // {step, at} — the click after a drag
+
+function paramDisplay(col) {
+  if (state.param === 'pitch') return col.note;
+  if (state.param === 'volume') return col.volume;
+  return `I${col.instrument}`;
+}
+
+function paintDragButton(btn, col) {
+  btn.classList.add('filled', 'selected', 'dragging');
+  btn.textContent = '';
+  const note = document.createElement('span');
+  note.className = 'nano-note';
+  note.textContent = col.note;
+  const val = document.createElement('span');
+  val.className = 'nano-drag-val';
+  val.textContent = paramDisplay(col);
+  btn.append(note, val);
+}
+
+function onStepPointerDown(e, step, btn) {
+  if (btn.disabled) return;
+  drag = {
+    step, startY: e.clientY || 0, dragging: false,
+    startPitch: state.pitch, startVolume: parseInt(state.volume, 16) || 0,
+    startInstrument: state.instrument,
+  };
+  try { if (btn.setPointerCapture && e.pointerId !== undefined) btn.setPointerCapture(e.pointerId); } catch { /* jsdom */ }
+}
+
+function onStepPointerMove(e, step, btn) {
+  if (!drag || drag.step !== step) return;
+  const dy = drag.startY - (e.clientY || 0); // up is positive
+  if (!drag.dragging) {
+    if (Math.abs(dy) < DRAG_THRESHOLD_PX) return;
+    drag.dragging = true;
+    // select the step, loading its current values as the drag base;
+    // an empty step gets a note placed first, then adjusted.
+    let col = stepColumn(step);
+    const filled = !!(col && col.note && col.note !== '---');
+    state.selectedStep = step;
+    if (filled) {
+      const midi = stringToMidiNote(col.note);
+      if (midi >= 0 && midi <= 119) drag.startPitch = midi;
+      const vol = parseInt(col.volume, 16);
+      if (!Number.isNaN(vol)) drag.startVolume = vol;
+      const inst = parseInt(col.instrument, 16);
+      if (!Number.isNaN(inst)) drag.startInstrument = inst;
+    } else {
+      col = ensureColumn(step);
+      if (!col) { drag = null; return; }
+      state.instrument = app().currentInstrumentIdx || 0;
+      drag.startInstrument = state.instrument;
+      col.note = midiNoteToString(drag.startPitch);
+      col.instrument = hex2(state.instrument);
+      col.volume = hex2(drag.startVolume);
+      col.panning = '..';
+      col.delay = '..';
+    }
+  }
+  if (e.preventDefault) e.preventDefault();
+  const col = stepColumn(step);
+  if (!col) return;
+  if (state.param === 'pitch') {
+    const midi = Math.max(0, Math.min(119, drag.startPitch + Math.round(dy / 12)));
+    col.note = midiNoteToString(midi);
+    state.pitch = midi;
+  } else if (state.param === 'volume') {
+    const vol = Math.max(0, Math.min(0x80, drag.startVolume + Math.round(dy / 10) * 0x08));
+    col.volume = hex2(vol);
+    state.volume = col.volume;
+  } else if (state.param === 'instrument') {
+    const inst = Math.max(0, Math.min(maxInstrument(),
+      drag.startInstrument + Math.round(dy / 16)));
+    col.instrument = hex2(inst);
+    state.instrument = inst;
+    if (app()) app().currentInstrumentIdx = inst;
+  }
+  paintDragButton(btn, col);
+  updateEditDisplays();
+}
+
+function onStepPointerUp(e, step, btn) {
+  if (!drag || drag.step !== step) return;
+  const wasDragging = drag.dragging;
+  drag = null;
+  if (wasDragging) {
+    suppressClick = { step, at: Date.now() };
+    btn.classList.remove('dragging');
+    afterEdit(); // one render + autosave for the whole drag
+  }
+  // not dragging: fall through to the click event = tap semantics
+}
+
+function onStepClick(step) {
+  if (suppressClick && suppressClick.step === step &&
+      Date.now() - suppressClick.at < 500) {
+    suppressClick = null;
+    return; // that gesture was a drag, not a tap
+  }
+  onStepTap(step);
+}
+
 // api for the on-screen piano (js/piano.js): write a note onto the
 // selected step. returns false when no step is selected, so the
 // piano can stay audition-only instead of guessing a step.
@@ -274,6 +422,8 @@ function placeNoteOnSelected(midi) {
   nc.panning = nc.panning || '..';
   nc.delay = nc.delay || '..';
   state.pitch = midi;
+  const inst = parseInt(nc.instrument, 16);
+  if (!Number.isNaN(inst)) state.instrument = inst;
   afterEdit();
   return true;
 }
@@ -282,7 +432,7 @@ function getNanoState() {
   return {
     trackIdx: state.trackIdx, patIdx: state.patIdx, group: state.group,
     selectedStep: state.selectedStep, param: state.param,
-    pitch: state.pitch, volume: state.volume,
+    pitch: state.pitch, volume: state.volume, instrument: state.instrument,
   };
 }
 
@@ -401,6 +551,10 @@ function wire(appInstance) {
   if (pu) pu.addEventListener('click', () => adjustPitch(1));
   if (vd) vd.addEventListener('click', () => adjustVolume(-0x10));
   if (vu) vu.addEventListener('click', () => adjustVolume(0x10));
+  const idown = el('nano-inst-down');
+  const iup = el('nano-inst-up');
+  if (idown) idown.addEventListener('click', () => adjustInstrument(-1));
+  if (iup) iup.addEventListener('click', () => adjustInstrument(1));
   const gp = el('nano-group-prev');
   const gn = el('nano-group-next');
   if (gp) gp.addEventListener('click', () => setGroup(state.group - 1));

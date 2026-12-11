@@ -1598,13 +1598,19 @@ footer {
   gap: 2px;
   border-radius: 3px;
   padding: 0;
-  touch-action: manipulation;
+  touch-action: none; /* vertical drag edits the step, not scrolls */
 }
 .nano-step .nano-note { font-size: 13px; color: var(--note-color); }
 .nano-step .nano-vol { font-size: 9px; color: var(--vol-color); }
 .nano-step.filled { background: var(--bg-selected); border-color: var(--accent-amber); }
 .nano-step.selected { outline: 2px solid var(--accent-cyan); outline-offset: -2px; }
 .nano-step.playing { filter: brightness(0.6); }
+.nano-step.dragging { outline: 2px solid var(--accent-amber); outline-offset: -2px; }
+.nano-step .nano-drag-val {
+  font-size: 11px; font-weight: bold; color: var(--accent-amber);
+  background: var(--bg-panel-dark); border: 1px solid var(--accent-amber);
+  border-radius: 3px; padding: 1px 6px;
+}
 .nano-step:disabled { opacity: 0.35; cursor: default; }
 .nano-edit { display: flex; flex-direction: column; gap: 6px; }
 .nano-edit-row { display: flex; align-items: center; gap: 6px; }
