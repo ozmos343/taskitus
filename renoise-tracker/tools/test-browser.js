@@ -295,8 +295,13 @@ async function main() {
     check('piano: REC on writes E-4 at cursor and advances',
       piano && piano.note === 'E-4' && piano.cursorAfter === 11, JSON.stringify(piano));
 
-    // nano drag in the real browser (still on group 2 from paging test)
+    // nano drag in the real browser: opening NANO scopes to the
+    // cursor, so put the cursor on line 16 to land in group 2
     const nanoDrag = await evalJs(`(() => {
+      const app = window.trackerApp;
+      app.cursor = { trackIdx: 0, lineIdx: 16, colType: 'note', colIndex: 0, subCol: 0 };
+      app.currentPatIdx = 0;
+      document.getElementById('tab-matrix').click();
       document.getElementById('tab-nano').click();
       const sel = document.getElementById('nano-param');
       sel.value = 'pitch';
@@ -317,8 +322,77 @@ async function main() {
     })()`);
     check('nano drag: pitch drag in group 2 raises line 16, click suppressed',
       nanoDrag && nanoDrag.after !== '---' && nanoDrag.after !== nanoDrag.before &&
-      nanoDrag.label === 'PITCH' && nanoDrag.midText.includes(nanoDrag.after),
+      nanoDrag.label === 'PITCH' && nanoDrag.midText.includes(nanoDrag.after) &&
+      nanoDrag.group === '2/4 · lines 16-31',
       JSON.stringify(nanoDrag));
+
+    // nano scoping + pan + effect in the real browser
+    const nanoModes = await evalJs(`(() => {
+      const app = window.trackerApp;
+      const pe = (type, y) => new PointerEvent(type,
+        { bubbles: true, cancelable: true, pointerId: 3, clientY: y });
+      const drag = (step, dy) => {
+        const btn = document.querySelectorAll('.nano-step')[step];
+        btn.dispatchEvent(pe('pointerdown', 300));
+        btn.dispatchEvent(pe('pointermove', 300 - dy));
+        const mid = btn.textContent;
+        btn.dispatchEvent(pe('pointerup', 300 - dy));
+        btn.click();
+        return mid;
+      };
+      const setParam = (v) => {
+        const sel = document.getElementById('nano-param');
+        sel.value = v;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      // scope: cursor on track 2, line 40 -> group 3 (lines 32-47)
+      app.cursor = { trackIdx: 1, lineIdx: 40, colType: 'note', colIndex: 0, subCol: 0 };
+      app.currentPatIdx = 0;
+      document.getElementById('tab-matrix').click();
+      document.getElementById('tab-nano').click();
+      const scoped = { ...window.TrackistNano.getState(),
+        label: document.getElementById('nano-group-label').textContent,
+        trackPicker: document.getElementById('nano-track').value };
+      // back to track 1, line 16 for pan/effect on known data
+      app.cursor = { trackIdx: 0, lineIdx: 16, colType: 'note', colIndex: 0, subCol: 0 };
+      document.getElementById('tab-matrix').click();
+      document.getElementById('tab-nano').click();
+      const line16 = () => app.song.patterns[0].tracks[0].lines[16];
+      line16().noteColumns[0].panning = '40';
+      const noteBefore = line16().noteColumns[0].note;
+      setParam('pan');
+      const midPan = drag(0, 50);
+      const pan = line16().noteColumns[0].panning;
+      setParam('effect');
+      const fxSel = document.getElementById('nano-effect');
+      const fxOptions = fxSel.options.length;
+      fxSel.value = '04';
+      fxSel.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelectorAll('.nano-step')[1].click(); // line 17, empty
+      const line17 = app.song.patterns[0].tracks[0].lines[17];
+      const fxPlaced = line17 && line17.effectColumns[0] &&
+        line17.effectColumns[0].number + '/' + line17.effectColumns[0].value;
+      const fxNote = line17 && line17.noteColumns[0] ? line17.noteColumns[0].note : null;
+      document.querySelectorAll('.nano-step')[1].click(); // clear
+      const fxCleared = line17.effectColumns[0].number + '/' + line17.effectColumns[0].value;
+      return { scoped, pan, midPan, noteBefore,
+        noteAfter: line16().noteColumns[0].note,
+        fxOptions, fxPlaced, fxNote, fxCleared,
+        fxReadout: document.getElementById('nano-fx-val').textContent };
+    })()`);
+    check('nano scope: opening scopes to cursor track 2, group 3 lines 32-47',
+      nanoModes && nanoModes.scoped.trackIdx === 1 && nanoModes.scoped.group === 2 &&
+      nanoModes.scoped.label === '3/4 · lines 32-47' && nanoModes.scoped.trackPicker === '1',
+      JSON.stringify(nanoModes && nanoModes.scoped));
+    check('nano pan: drag pans line 16 to 68 in real browser, note untouched',
+      nanoModes && nanoModes.pan === '68' && nanoModes.midPan.includes('P68') &&
+      nanoModes.noteAfter === nanoModes.noteBefore,
+      JSON.stringify(nanoModes));
+    check('nano effect: picker populated, tap places 04/44 on empty step, tap clears, no note',
+      nanoModes && nanoModes.fxOptions >= 17 && nanoModes.fxPlaced === '04/44' &&
+      (nanoModes.fxNote === null || nanoModes.fxNote === '---') &&
+      nanoModes.fxCleared === '00/00',
+      JSON.stringify(nanoModes));
     await evalJs(`document.getElementById('btn-piano-close').click()`);
 
     // smoke: transport actually plays and stops
@@ -356,6 +430,9 @@ async function main() {
         patternW: Math.round(pr.width),
         footerKeysHidden: getComputedStyle(document.querySelector('.status-right span')).display === 'none',
         groupBtnH: Math.round(document.getElementById('nano-group-next').getBoundingClientRect().height),
+        paramSelH: Math.round(document.getElementById('nano-param').getBoundingClientRect().height),
+        fxSelH: Math.round(document.getElementById('nano-effect').getBoundingClientRect().height),
+        fxSelW: Math.round(document.getElementById('nano-effect').getBoundingClientRect().width),
         themeRect: (() => { const r = document.getElementById('btn-appearance').getBoundingClientRect();
           return { left: Math.round(r.left), right: Math.round(r.right), h: Math.round(r.height) }; })(),
         menuRect: (() => { const r = document.getElementById('btn-menu').getBoundingClientRect();
@@ -374,6 +451,9 @@ async function main() {
     check('mobile: footer keyboard hints hidden', mobile && mobile.footerKeysHidden);
     check('mobile: nano group buttons are 44px touch targets',
       mobile && mobile.groupBtnH >= 44, JSON.stringify(mobile && { groupBtnH: mobile.groupBtnH }));
+    check('mobile: nano mode + effect pickers are 44px touch targets within viewport',
+      mobile && mobile.paramSelH >= 44 && mobile.fxSelH >= 44 && mobile.fxSelW <= 390,
+      JSON.stringify(mobile && { paramSelH: mobile.paramSelH, fxSelH: mobile.fxSelH, fxSelW: mobile.fxSelW }));
     check('mobile: hamburger + pinned theme visible in 390px, strip scrolls',
       mobile && mobile.menuRect.left >= 0 && mobile.menuRect.w >= 44 &&
       mobile.themeRect.right <= 390 && mobile.themeRect.h >= 44 &&
