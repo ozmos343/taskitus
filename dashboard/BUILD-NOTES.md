@@ -78,6 +78,14 @@ data ships in the page source. After auth the shell fetches data from
 ## Files
 
 - `index.html` — the shell (self-contained, no external css/js/fonts).
+- `view.html` — the read-only shell (`/view` rewrite in `vercel.json`).
+  Same export, `window.DASH_READONLY = true`, no passcode gate, data
+  from `GET /api/dashboard/view-data` — PUBLIC since oz's Dec 10, 2026
+  correction: no token, no 401, no session. The route serves a minimal
+  subset only (see `api/dashboard/view-data.js`); the full data stays
+  behind the passcode gate. The Dec 10 token-gated design (KV key
+  `dashboard:view-token`, `?token=` links) is retired — do not re-add
+  a token to `/view`.
 - `data-seed.json` — real data for the ingest push ONLY (see warning).
 - `BUILD-NOTES.md` — this file.
 - `build-shell.py` — rebuilds `index.html` from a fresh export of

@@ -46,6 +46,7 @@ h2.sec{font-size:24px;font-weight:500;letter-spacing:-.4px;margin:0}
 .sec-sub{color:var(--muted);margin:4px 0 16px;font-size:13.5px}
 .banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:16px;padding:14px 16px;margin-bottom:16px}
 .banner.attn{background:var(--yellow);border:1px solid var(--yellow-line);color:#3d381c}
+@media (prefers-color-scheme: dark){.banner.attn{color:#f2e6a8}}
 .banner.calm{background:var(--green-soft);border:1px solid var(--line)}
 .banner .bt{font-weight:700;font-size:14.5px}
 .banner .bd{font-size:12.5px;opacity:.85}
@@ -135,6 +136,15 @@ button.ghead{display:flex;align-items:center;gap:11px;width:100%;background:none
 .chipbtn:hover{border-color:var(--blue);color:var(--blue)}
 .wide-sec{margin-top:18px}
 .wcard{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px;min-width:0;overflow:hidden}
+.sober-hero{margin-top:0}
+.sober-card{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;padding:20px 22px}
+.sober-main{display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:wrap}
+.sober-num{font-size:clamp(56px,7vw,84px);line-height:.95;font-weight:700;letter-spacing:-2.5px}
+.sober-label{font-size:clamp(20px,2.4vw,28px);font-weight:600;letter-spacing:-.5px;line-height:1.1}
+.sober-side{margin-left:auto;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sober-nic{font-size:16px;font-weight:700}
+.sober-sub{font-size:12.5px;color:var(--muted)}
+@media (max-width:640px){.sober-card{padding:18px}.sober-side{margin-left:0}.sober-main{gap:9px}}
 .whead{display:flex;align-items:center;gap:11px;width:100%;background:none;border:none;padding:0;font-family:inherit;color:inherit;cursor:pointer;text-align:left}
 .wtitle{font-size:18px;font-weight:600}
 .wcount{margin-left:auto;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
@@ -212,6 +222,27 @@ a.dg-title:hover{color:var(--blue);text-decoration:underline}
 .sheet p.body{margin:0;font-size:14px}
 .sheet textarea{width:100%;min-height:64px;border:1px solid var(--btn-line);border-radius:10px;background:var(--paper);color:var(--ink);padding:10px 12px;font-family:inherit;font-size:13.5px;resize:vertical}
 .hint{font-size:12px;color:var(--muted);margin-top:7px}
+/* dispatch (Dec 10 2026) */
+.disp-box{border:1px solid var(--btn-line);border-radius:12px;padding:12px;background:var(--paper);margin-top:8px}
+.disp-sugg{font-size:13px;margin:0 0 8px}
+.disp-box textarea{min-height:76px}
+.disp-status{font-size:12.5px;margin-top:8px}
+.disp-status.err{color:#9c3a2d}
+@media (prefers-color-scheme: dark){.disp-status.err{color:#e8a79c}}
+.disp-confirm{border:1px solid var(--yellow-line);background:var(--yellow);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;color:#3d381c}
+@media (prefers-color-scheme: dark){.disp-confirm{color:#f2e6a8}}
+.disp-auth{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.disp-auth input{height:40px;border:1px solid var(--btn-line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 12px;font-size:14px;font-family:inherit;flex:1 1 140px;min-width:0}
+.disp-report{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;background:var(--card)}
+.disp-report .dr-state{font-weight:700;font-size:13px}
+.disp-report .dr-text{font-size:13px;margin-top:4px}
+.disp-report .dr-meta{font-size:11.5px;color:var(--muted);margin-top:6px}
+.disp-pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;letter-spacing:.2px;background:#edf2ff;color:#5573b9}
+.disp-pill.st-ready,.disp-pill.st-done{background:#eff3e8;color:#788960}
+.disp-pill.st-error{background:#fbe9e4;color:#9c3a2d}
+.disp-pill.st-queued,.disp-pill.st-working{background:#faf1cd;color:#8b7430}
+@media (prefers-color-scheme: dark){.disp-pill{background:#26315e;color:#a9bcf5}.disp-pill.st-ready,.disp-pill.st-done{background:#2f3826;color:#b3c48f}.disp-pill.st-error{background:#472a26;color:#e8a79c}.disp-pill.st-queued,.disp-pill.st-working{background:#4a421f;color:#e8d488}}
+
 .xbtn{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid var(--btn-line);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .sheetwrap{position:relative}
 .srclink{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px}
@@ -369,6 +400,12 @@ button.day-head{width:100%;background:none;border:none;padding:0;font-family:inh
 
   <div class="layout">
     <main>
+      <section class="wide-sec sober-hero" id="soberHero" aria-label="Days sober">
+        <div class="wcard sober-card">
+          <div class="sober-main"><span class="sober-num" id="soberNum"></span><span class="sober-label">days sober</span></div>
+          <div class="sober-side"><span class="sober-nic" id="soberNic"></span><span class="sober-sub" id="soberSub"></span></div>
+        </div>
+      </section>
           <section class="wide-sec" id="cadpemsSec">
             <div class="wcard">
               <button class="whead" type="button" data-collapse-static="cadpemsBody" aria-expanded="true">
@@ -504,6 +541,154 @@ var state={filter:'all',query:''};
 var expandedLists={};
 var collapsedSecs={};
 var CHEV='<svg class="ic sm chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+/* ---- dispatch + read-only (Dec 10 2026) ---- */
+var READONLY = (window.DASH_READONLY === true);
+var DISPATCH_API = 'https://api.casuconsulto.click/tasks';
+var DISPATCH_TOKEN_KEY = 'muse-dash-dispatch-token';
+var dispatchOpenId = null;
+var dispatchTimer = null;
+function dispatchToken(){ try{ return localStorage.getItem(DISPATCH_TOKEN_KEY) || ''; }catch(e){ return ''; } }
+function dispatchSetToken(t){ try{ if(t) localStorage.setItem(DISPATCH_TOKEN_KEY, t); else localStorage.removeItem(DISPATCH_TOKEN_KEY); }catch(e){} }
+function dispatchSuggestion(it){
+  var r = it.request;
+  if(r && String(r).trim() && String(r).trim().indexOf('None') !== 0) return String(r).trim();
+  if(it.status === 'waiting') return 'check whether the thing this is waiting on has moved, and report back what changed.';
+  if(it.status === 'needs_you') return 'do the prep for this so oz only has to make the call \u2014 report back what the call is and what you recommend.';
+  return 'look at this task and either do it or report back what\u2019s blocking it and what should happen next.';
+}
+function dispatchStateLabel(st){
+  if(st==='ready') return 'Ready \u2014 needs your call';
+  if(st==='done') return 'Done';
+  if(st==='error') return 'Error';
+  if(st==='working') return 'Working';
+  if(st==='queued') return 'Queued';
+  return st;
+}
+function dispatchPillHTML(it){
+  if(!it.dispatch_state) return '';
+  return '<span class="disp-pill st-'+esc(it.dispatch_state)+'">Dispatch: '+esc(dispatchStateLabel(it.dispatch_state))+'</span>';
+}
+function dispatchReportHTML(it){
+  if(!it.dispatch_state) return '';
+  var h='<div class="disp-report" id="dispReport"><div class="dr-state">Dispatch: '+esc(dispatchStateLabel(it.dispatch_state))+'</div>';
+  if(it.dispatch_report) h+='<div class="dr-text">'+esc(it.dispatch_report)+'</div>';
+  if(it.dispatch_job_id || it.dispatch_updated_at) h+='<div class="dr-meta">'+(it.dispatch_job_id ? 'job '+esc(it.dispatch_job_id) : '')+((it.dispatch_job_id && it.dispatch_updated_at) ? ' \u00B7 ' : '')+(it.dispatch_updated_at ? esc(it.dispatch_updated_at) : '')+'</div>';
+  return h+'</div>';
+}
+function dispatchBoxHTML(it){
+  if(READONLY) return '';
+  var sug = dispatchSuggestion(it);
+  var h='<div class="dsec">Dispatch to Muse</div>';
+  h+=dispatchReportHTML(it);
+  if(!dispatchToken()){
+    h+='<div class="disp-box" id="dispBox"><p class="disp-sugg">Sign in to dispatch a worker on this item.</p><div class="disp-auth"><input type="password" id="dispPass" placeholder="Passcode" autocomplete="current-password" aria-label="Passcode" /><button class="btn primary" id="dispSignIn" type="button">Sign in</button></div><p class="disp-status" id="dispStatus" role="status"></p></div>';
+    return h;
+  }
+  h+='<div class="disp-box" id="dispBox"><p class="disp-sugg"><b>Suggestion:</b> '+esc(sug)+'</p><textarea id="dispText" aria-label="Dispatch instruction">'+esc(sug)+'</textarea><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="dispBtn" type="button">Dispatch</button></div><div class="disp-confirm" id="dispConfirm" hidden><p style="margin:0 0 10px">This wakes a worker \u2014 send?</p><div class="btnrow" style="margin-top:0"><button class="btn primary" id="dispSend" type="button">Send</button><button class="btn" id="dispCancel" type="button">Cancel</button></div></div><p class="disp-status" id="dispStatus" role="status"></p></div>';
+  return h;
+}
+function dispatchStatus(msg, isErr){
+  var el=document.getElementById('dispStatus'); if(!el) return;
+  el.textContent=msg||''; el.classList.toggle('err', !!isErr);
+}
+function wireDispatchBox(it){
+  if(READONLY) return;
+  var signIn=document.getElementById('dispSignIn');
+  if(signIn){
+    signIn.addEventListener('click',function(){
+      var pwEl=document.getElementById('dispPass');
+      var pw=pwEl ? pwEl.value : '';
+      if(!pw){ dispatchStatus('Type the passcode first.', true); return; }
+      dispatchStatus('Signing in\u2026');
+      fetch(DISPATCH_API+'/auth?format=json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({passcode:pw})})
+      .then(function(r){ if(!r.ok) throw new Error('auth '+r.status); return r.json(); })
+      .then(function(d){
+        if(d && d.token){ dispatchSetToken(d.token); openItem(it.id); }
+        else dispatchStatus('Sign-in failed \u2014 try again.', true);
+      })
+      .catch(function(){ dispatchStatus('Sign-in failed \u2014 check the passcode and try again.', true); });
+      if(pwEl) pwEl.value='';
+    });
+    return;
+  }
+  var btn=document.getElementById('dispBtn'); if(!btn) return;
+  var confirmEl=document.getElementById('dispConfirm');
+  btn.addEventListener('click',function(){ if(confirmEl) confirmEl.hidden=false; var s=document.getElementById('dispSend'); if(s) s.focus(); });
+  var cancel=document.getElementById('dispCancel');
+  if(cancel) cancel.addEventListener('click',function(){ if(confirmEl) confirmEl.hidden=true; });
+  var send=document.getElementById('dispSend');
+  if(send) send.addEventListener('click',function(){
+    var ta=document.getElementById('dispText');
+    var text=ta ? ta.value.trim() : '';
+    if(!text){ dispatchStatus('Write an instruction first.', true); return; }
+    if(confirmEl) confirmEl.hidden=true;
+    btn.disabled=true; dispatchStatus('Dispatching\u2026');
+    fetch(DISPATCH_API+'/'+encodeURIComponent(it.id)+'/dispatch',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+dispatchToken()},body:JSON.stringify({instruction:text})})
+    .then(function(r){
+      if(r.status===401){ dispatchSetToken(''); openItem(it.id); throw new Error('unauthorized'); }
+      if(r.status===409){ dispatchStatus('a dispatch is already active for this item', true); btn.disabled=false; throw new Error('conflict'); }
+      if(!r.ok) throw new Error('dispatch '+r.status);
+      return r.json();
+    })
+    .then(function(d){
+      var t=(d && d.task) ? d.task : null;
+      it.dispatch_state='queued'; it.dispatch_report=''; it.dispatch_job_id=(t && t.dispatch_job_id) || (d && d.job_id) || null; it.dispatch_updated_at=(t && t.dispatch_updated_at) || null;
+      dispatchStatus('Dispatched \u2014 queued.');
+      renderGroups(); renderProjects();
+      var rep=document.getElementById('dispReport');
+      var html=dispatchReportHTML(it);
+      if(rep && html){ var tmp=document.createElement('div'); tmp.innerHTML=html; rep.parentNode.replaceChild(tmp.firstChild, rep); }
+      else if(html){ var box=document.getElementById('dispBox'); if(box) box.insertAdjacentHTML('beforebegin', html); }
+      dispatchStartPolling();
+    })
+    .catch(function(e){ if(e && (e.message==='unauthorized' || e.message==='conflict')) return; dispatchStatus('Dispatch failed \u2014 try again.', true); btn.disabled=false; });
+  });
+}
+function dispatchActiveItems(){ return allItems.filter(function(x){ return x.it.dispatch_state==='queued' || x.it.dispatch_state==='working'; }); }
+function dispatchPollOnce(){
+  var act=dispatchActiveItems();
+  if(!act.length){ dispatchStopPolling(); return; }
+  var tok=dispatchToken();
+  if(!tok){ dispatchStopPolling(); return; }
+  act.forEach(function(x){
+    fetch(DISPATCH_API+'/'+encodeURIComponent(x.it.id),{headers:{'Authorization':'Bearer '+tok}})
+    .then(function(r){
+      if(r.status===401){ dispatchSetToken(''); dispatchStopPolling(); if(dispatchOpenId) openItem(dispatchOpenId); return null; }
+      if(!r.ok) return null;
+      return r.json();
+    })
+    .then(function(d){
+      if(!d) return;
+      var t=d.task || d; if(!t || !t.id) return;
+      var cur=findItem(t.id); if(!cur) return;
+      cur.it.dispatch_state=t.dispatch_state || null;
+      cur.it.dispatch_job_id=t.dispatch_job_id || null;
+      cur.it.dispatch_report=t.dispatch_report || '';
+      cur.it.dispatch_updated_at=t.dispatch_updated_at || null;
+      renderGroups(); renderProjects();
+      if(dispatchOpenId===t.id) refreshDispatchBlock(cur.it);
+      if(!dispatchActiveItems().length) dispatchStopPolling();
+    })
+    .catch(function(){});
+  });
+}
+function refreshDispatchBlock(it){
+  var box=document.getElementById('dispBox'); if(!box) return;
+  var rep=document.getElementById('dispReport');
+  var html=dispatchReportHTML(it);
+  if(rep){
+    if(html){ var tmp=document.createElement('div'); tmp.innerHTML=html; rep.parentNode.replaceChild(tmp.firstChild, rep); }
+    else rep.parentNode.removeChild(rep);
+  } else if(html){ box.insertAdjacentHTML('beforebegin', html); }
+}
+function dispatchStartPolling(){
+  if(READONLY || dispatchTimer) return;
+  if(!dispatchToken()) return;
+  if(!dispatchActiveItems().length) return;
+  dispatchTimer=setInterval(dispatchPollOnce, 15000);
+}
+function dispatchStopPolling(){ if(dispatchTimer){ clearInterval(dispatchTimer); dispatchTimer=null; } }
+
 function showMoreHTML(key,total,limit,expanded){ if(total<=limit) return ''; return '<button class="showmore" type="button" data-expand="'+key+'">'+(expanded?'Show less':'Show '+(total-limit)+' more')+'</button>'; }
 
 
@@ -557,7 +742,7 @@ function renderGroups(){
     var h='<button class="ghead" type="button" data-collapse="'+esc(key)+'" aria-expanded="'+(!isCollapsed)+'"><span class="isq tone-'+esc(g.tone||AREA_TONES[g.area]||'blue')+'">'+(AREA_ICONS[g.area]||AREA_ICONS['Systems'])+'</span><span class="gname">'+esc(g.area)+'</span><span class="gcount">'+items.length+(items.length===1?' item':' items')+'</span>'+CHEV+'</button>';
     h+='<div class="gbody"'+(isCollapsed?' style="display:none"':'')+'>';
     vis.forEach(function(it){
-      h+='<button class="row" type="button" data-id="'+esc(it.id)+'"><div class="rh">'+esc(it.headline)+'</div><div class="rs">'+esc(it.summary)+'</div><div class="rmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+'<span class="rdate">'+esc(it.date)+'</span></div></button>';
+      h+='<button class="row" type="button" data-id="'+esc(it.id)+'"><div class="rh">'+esc(it.headline)+'</div><div class="rs">'+esc(it.summary)+'</div><div class="rmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+dispatchPillHTML(it)+'<span class="rdate">'+esc(it.date)+'</span></div></button>';
     });
     h+=showMoreHTML(key, items.length, 5, isExpanded);
     if(g.note) h+='<div class="gnote">'+esc(g.note)+'</div>';
@@ -601,23 +786,46 @@ function chicagoTodayUtc(){
   }catch(e){}
   var n=new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
 }
+function renderSoberHero(){
+  var hero=document.getElementById('soberHero');
+  if(!hero) return;
+  var mod=null;
+  for(var i=0;i<DATA.modules.length;i++){ if(DATA.modules[i].kind==='streak'){ mod=DATA.modules[i]; break; } }
+  if(!mod){ hero.style.display='none'; return; }
+  var sober=null, nicotine=null;
+  if(mod.soberStart){ sober=streakDay(mod.soberStart, chicagoTodayUtc()); }
+  if(mod.nicotineStart){ nicotine=streakDay(mod.nicotineStart, chicagoTodayUtc()); }
+  if(sober==null && mod.title){ var mt=String(mod.title).match(/(\d+)/); if(mt) sober=Number(mt[1]); }
+  if(nicotine==null && mod.detail){
+    var mn=String(mod.detail).match(/(\d+)\s*days?\s+nicotine-free/i) || String(mod.detail).match(/nicotine-free\s*(?:day\s*)?(\d+)/i);
+    if(mn) nicotine=Number(mn[1]);
+  }
+  if(sober==null){ hero.style.display='none'; return; }
+  hero.style.display='';
+  document.getElementById('soberNum').textContent=sober;
+  var label=hero.querySelector('.sober-label');
+  if(label) label.textContent=(sober===1?'day sober':'days sober');
+  var nicEl=document.getElementById('soberNic');
+  if(nicotine!=null){ nicEl.textContent='nicotine-free day '+nicotine; nicEl.style.display=''; } else { nicEl.style.display='none'; }
+  var subEl=document.getElementById('soberSub');
+  var sub='';
+  if(mod.detail){
+    var rawParts=String(mod.detail).split('\u00B7');
+    var kept=[];
+    for(var j=0;j<rawParts.length;j++){ var p=rawParts[j].trim(); if(p && !/nicotine/i.test(p) && !/chantix/i.test(p)) kept.push(p); }
+    sub=kept.join(' \u00B7 ');
+  }
+  subEl.textContent=sub;
+  subEl.style.display=sub?'':'none';
+}
 function renderRail(){
   var m=document.getElementById('modules');
-  var todayUtc=chicagoTodayUtc();
-  m.innerHTML = DATA.modules.map(function(mod){
+  var visibleModules=DATA.modules.filter(function(mod){ return mod.kind!=='streak'; });
+  m.innerHTML = visibleModules.map(function(mod){
     var title=mod.title, detail=mod.detail;
-    if(mod.kind==='streak' && mod.soberStart && mod.nicotineStart && mod.chantixStart){
-      var sober=streakDay(mod.soberStart, todayUtc);
-      var nicotine=streakDay(mod.nicotineStart, todayUtc);
-      var chantix=streakDay(mod.chantixStart, todayUtc);
-      if(sober && nicotine && chantix){
-        title=sober+' days sober';
-        detail=nicotine+' days nicotine-free \u00B7 Chantix day '+chantix+' \u00B7 the daily log is live';
-      }
-    }
     return '<div class="mod"><div class="mt">'+esc(title)+'</div><div class="md">'+esc(detail)+'</div></div>';
   }).join('') || '<p class="shared-empty">Nothing here right now.</p>';
-  document.getElementById('foryouSec').style.display = DATA.modules.length ? '' : 'none';
+  document.getElementById('foryouSec').style.display = visibleModules.length ? '' : 'none';
   var a=document.getElementById('agenda'); var parts=[];
   if(DATA.agenda.today && DATA.agenda.today.length){
     DATA.agenda.today.forEach(function(e){ parts.push('<div class="ev"><span class="tm">'+esc(e.time||'')+'</span><span><span class="tt">'+esc(e.title)+'</span><br><span class="td">'+esc(e.detail||'')+'</span></span></div>'); });
@@ -637,7 +845,7 @@ function renderRail(){
 /* dialogs */
 var overlay=document.getElementById('overlay'), sheetBody=document.getElementById('sheetBody');
 function openSheet(html){ sheetBody.innerHTML=html; overlay.classList.add('open'); document.body.style.overflow='hidden'; }
-function closeSheet(){ overlay.classList.remove('open'); document.body.style.overflow=''; }
+function closeSheet(){ dispatchOpenId=null; overlay.classList.remove('open'); document.body.style.overflow=''; }
 document.getElementById('closeSheet').addEventListener('click',closeSheet);
 overlay.addEventListener('click',function(e){ if(e.target===overlay) closeSheet(); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeSheet(); });
@@ -650,13 +858,22 @@ function copyText(txt){
 function findItem(id){ for(var i=0;i<allItems.length;i++){ if(allItems[i].it.id===id) return allItems[i]; } return null; }
 function openItem(id){
   var x=findItem(id); if(!x) return; var it=x.it;
+  dispatchOpenId=id;
   var h='<p class="kicker">'+esc(x.g.area)+'</p><h2>'+esc(it.headline)+'</h2><p class="ssum">'+esc(it.summary)+'</p>';
-  h+='<div class="dmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+'<span class="rdate" style="font-size:12px">Date \u00B7 '+esc(it.date)+'</span></div>';
+  h+='<div class="dmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+dispatchPillHTML(it)+'<span class="rdate" style="font-size:12px">Date \u00B7 '+esc(it.date)+'</span></div>';
   h+='<div class="dsec">The details</div><p class="body">'+esc(it.details)+'</p>';
   if(it.source){ h+='<div class="dsec">Source</div><a class="srclink" href="'+esc(it.source.url)+'" target="_blank" rel="noopener">'+esc(it.source.label)+' <svg class="ic sm" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a>'; }
-  h+='<div class="dsec">Continue with Muse</div><textarea id="reqBox" readonly>'+esc(it.request)+'</textarea><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="copyReq" type="button">Copy request</button></div><p class="hint">Copy this request, then paste it into your Muse chat.</p>';
+  if(!READONLY){
+    h+='<div class="dsec">Continue with Muse</div><textarea id="reqBox" readonly>'+esc(it.request)+'</textarea><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="copyReq" type="button">Copy request</button></div><p class="hint">Copy this request, then paste it into your Muse chat.</p>';
+    h+=dispatchBoxHTML(it);
+  } else {
+    h+=dispatchReportHTML(it);
+  }
   openSheet(h);
-  document.getElementById('copyReq').addEventListener('click',function(){ copyText(document.getElementById('reqBox').value); });
+  if(!READONLY){
+    document.getElementById('copyReq').addEventListener('click',function(){ copyText(document.getElementById('reqBox').value); });
+    wireDispatchBox(it);
+  }
 }
 /* crossword */
 var XW_KEY='muse-dash-crossword';
@@ -700,8 +917,10 @@ function applyPrefs(){
   SECTIONS.forEach(function(s){ var el=document.getElementById(s.id); if(el) el.style.display = (p[s.key]===false) ? 'none':''; });
   if(p.glance===false) document.getElementById('glanceSec').style.display='none';
   if(!travelHasData) document.getElementById('travelSec').style.display='none';
+  dispatchStartPolling();
 }
 function openCustomize(){
+  if(READONLY) return;
   var p=loadPrefs();
   var h='<p class="kicker">Customize</p><h2>A dashboard that fits you.</h2>';
   h+='<div class="dsec">Layout</div><div class="seg" role="group" aria-label="Layout"><button type="button" id="layComf" aria-pressed="'+(p.layout!=='compact')+'">Comfortable</button><button type="button" id="layComp" aria-pressed="'+(p.layout==='compact')+'">Compact</button></div>';
@@ -731,7 +950,7 @@ function renderProjects(){
   var h = vis.map(function(p){
     var s='<button class="row" type="button" data-pid="'+esc(p.id)+'"><div class="rh">'+esc(p.title)+'</div><div class="rs" style="white-space:normal;overflow:visible;text-overflow:clip">'+esc(p.where)+'</div>';
     if(p.stall) s+='<div class="stall-line">Stalled: '+esc(p.stall)+'</div>';
-    var px=findItem(p.id); s+='<div class="rmeta">'+pillHTML(p.status)+(px?priorityHTML(px.it.priority):'')+'<span class="ptag">'+esc(p.area)+'</span><span class="rdate">'+esc(p.date)+'</span></div></button>';
+    var px=findItem(p.id); s+='<div class="rmeta">'+pillHTML(p.status)+(px?priorityHTML(px.it.priority):'')+(px?dispatchPillHTML(px.it):'')+'<span class="ptag">'+esc(p.area)+'</span><span class="rdate">'+esc(p.date)+'</span></div></button>';
     return s;
   }).join('');
   h += showMoreHTML('projects', list.length, 5, isExpanded);
@@ -864,7 +1083,7 @@ function wireStaticCollapse(){
   });
 }
 /* wiring */
-document.getElementById('customizeBtn').addEventListener('click',openCustomize);
+if(READONLY){ var cb=document.getElementById('customizeBtn'); if(cb) cb.style.display='none'; } else { document.getElementById('customizeBtn').addEventListener('click',openCustomize); }
 document.getElementById('playBtn').addEventListener('click',openCrossword);
 document.getElementById('searchToggle').addEventListener('click',function(){ var r=document.getElementById('searchRow'); r.classList.toggle('open'); if(r.classList.contains('open')) document.getElementById('searchInput').focus(); });
 document.getElementById('searchInput').addEventListener('input',function(e){ state.query=e.target.value; renderGroups(); });
@@ -1113,8 +1332,9 @@ function renderAll(){
   DIGEST = (DATA && DATA.digest) ? DATA.digest : null;
   digestEditions = DIGEST ? [DIGEST.previousEdition, DIGEST.edition].filter(function(e){ return !!e; }) : [];
   digestIdx = digestEditions.length - 1;
-  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
+  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderSoberHero(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
 }
+dispatchStartPolling();
 
 /* ---------- auth + data (shell wiring; the dash itself renders from DATA) ---------- */
 function showGate(msg) {

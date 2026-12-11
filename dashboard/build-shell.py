@@ -7,9 +7,9 @@ Writes: ~/workspace/vercel-apps/dashboard/index.html (gated shell) and
 ~/workspace/vercel-apps/dashboard/view.html (read-only shell, Dec 10, 2026):
 the same fresh export, identical shell, but window.DASH_READONLY = true
 set before the render sequence, no passcode gate at all, and data from
-GET /api/dashboard/view-data?token=<token from URL> (token read from
-location.search, never baked into the file). view.html contains no
-token, no DASHBOARD_ env names, no gate markup.
+GET /api/dashboard/view-data — public, no token (oz correction Dec 10,
+2026: /view is a public read-only link). view.html contains no token,
+no DASHBOARD_ env names, no gate markup.
 
 The shell is a faithful copy of the in-app muse dash artifact
 (slug your-muse-dash): its HTML, CSS and rendering JS are copied verbatim
@@ -107,7 +107,11 @@ old_final_new = "renderBanner(); renderPills(); renderGroups(); renderBasics(); 
 old_final_digest = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();"
 # Dec 9, 2026: the artifact gained renderTravel() after renderProjects().
 old_final_travel = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();"
-old_final = old_final_travel if old_final_travel in js else (old_final_digest if old_final_digest in js else (old_final_new if old_final_new in js else old_final_old))
+# Dec 10, 2026: the artifact gained renderSoberHero() after renderBasics()
+# (days-sober hero moved to the top of <main>). accept it too, and the
+# renderAll replacement below calls it, so the shell renders the hero.
+old_final_hero = "renderBanner(); renderPills(); renderGroups(); renderBasics(); renderSoberHero(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();"
+old_final = old_final_hero if old_final_hero in js else (old_final_travel if old_final_travel in js else (old_final_digest if old_final_digest in js else (old_final_new if old_final_new in js else old_final_old)))
 assert old_final in js, 'final render line not found in export js'
 js = js.replace(old_final, """function snapshotDate(){
   var m = /([A-Za-z]+) (\\d{1,2}), (\\d{4})/.exec(DATA.updatedAt||'');
@@ -120,7 +124,7 @@ function renderAll(){
   DIGEST = (DATA && DATA.digest) ? DATA.digest : null;
   digestEditions = DIGEST ? [DIGEST.previousEdition, DIGEST.edition].filter(function(e){ return !!e; }) : [];
   digestIdx = digestEditions.length - 1;
-  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
+  renderBanner(); renderPills(); renderGroups(); renderBasics(); renderSoberHero(); renderRail(); renderProjects(); renderTravel(); renderRepos(); renderDigest(); renderCadpems(DATA.cadpems || {entries:[]}); wireStaticCollapse(); applyPrefs();
 }""")
 
 # Dec 9, 2026: the artifact's digest init runs at the top level and dereferences
@@ -334,16 +338,18 @@ html = """<!doctype html>
 open(SHELL, 'w', encoding='utf-8').write(html)
 print('wrote', SHELL, len(html), 'chars')
 
-# ---------- read-only view (Dec 10, 2026) ----------
+# ---------- read-only view (Dec 10, 2026; public since oz's correction the same day) ----------
 # view.html: the same fresh export, identical shell, but:
 # - window.DASH_READONLY = true set at the top of the script, before the
 #   artifact JS and before the render sequence (the artifact reads the
 #   flag and renders with NO action affordances: no dispatch box, no
 #   "Copy request", no "Continue with Muse" textarea, no Customize).
 # - no passcode gate at all: no gate CSS, no gate HTML, no gate JS.
-#   a bad/missing token shows a plain message, never the gate.
-# - data loads from GET /api/dashboard/view-data?token=<token from URL>;
-#   the token is read from location.search at runtime, never baked in.
+#   a load failure shows a plain message, never the gate.
+# - data loads from GET /api/dashboard/view-data — public, no token,
+#   no session. the route serves a minimal subset of the dash data
+#   (see api/dashboard/view-data.js); nothing action-related or
+#   internal ever leaves the server on it.
 # the file must contain no token, no DASHBOARD_ env names, no gate markup.
 view_css = """
 /* ---- read-only view error (no gate on this page) ---- */
@@ -353,7 +359,7 @@ view_css = """
 """
 
 view_js = """
-/* ---------- read-only view wiring (no gate, no session, token from URL) ---------- */
+/* ---------- read-only view wiring (no gate, no session, no token) ---------- */
 function showViewErr(msg) {
   document.getElementById('app').classList.add('hidden');
   var e = document.getElementById('viewErr');
@@ -369,17 +375,13 @@ function lowerOz(v) {
   return v;
 }
 async function loadData() {
-  var tok = null;
-  try { tok = new URLSearchParams(location.search).get('token'); } catch (e) {}
-  if (!tok) { showViewErr('this view link needs a token \\u2014 ask oz for a fresh view link.'); return false; }
   var res;
   try {
-    res = await fetch('/api/dashboard/view-data?token=' + encodeURIComponent(tok), { credentials: 'same-origin' });
+    res = await fetch('/api/dashboard/view-data', { credentials: 'same-origin' });
   } catch (e) {
     showViewErr("couldn't load the dash \\u2014 try again.");
     return false;
   }
-  if (res.status === 401) { showViewErr('this view link is invalid or has been revoked \\u2014 ask oz for a fresh one.'); return false; }
   if (!res.ok) { showViewErr("couldn't load the dash \\u2014 try again."); return false; }
   var j = await res.json();
   DATA = lowerOz((j && j.data) || j);
@@ -393,7 +395,7 @@ loadData();
 
 view_body = body  # body already carries <div class="wrap hidden" id="app">; loadData() unhides it
 view_err_html = """
-<!-- read-only view: no passcode gate on this page; a bad/missing token shows this -->
+<!-- read-only view: no passcode gate on this page; a load failure shows this -->
 <div id="viewErr" class="hidden"><p></p></div>
 
 """
@@ -418,7 +420,8 @@ view_html = """<!doctype html>
 window.DASH_READONLY = true;
 /* read-only shell \\u2014 no dashboard data lives in this file, no token
    either. everything below renders from the JSON returned by
-   GET /api/dashboard/view-data?token=<token from URL>. layout, colours,
+   GET /api/dashboard/view-data (public, no token) — a minimal subset
+   of the dash data, nothing action-related or internal. layout, colours,
    copy and rendering logic are a faithful copy of the in-app muse dash
    artifact (slug your-muse-dash), plus the CAD/PEMS section. the
    DASH_READONLY flag above is read by the artifact JS: with it on, no
@@ -432,5 +435,6 @@ assert 'window.DASH_READONLY = true;' in view_html, 'view shell missing DASH_REA
 assert 'id="gate"' not in view_html and 'gateForm' not in view_html, 'view shell must not contain gate markup'
 assert 'DASHBOARD_' not in view_html, 'view shell must not contain DASHBOARD_ env names'
 assert '/api/dashboard/view-data' in view_html, 'view shell missing view-data wiring'
+assert '?token=' not in view_html and 'view-token' not in view_html, 'view shell must not contain any token wiring (public since Dec 10, 2026)'
 open(VIEW_SHELL, 'w', encoding='utf-8').write(view_html)
 print('wrote', VIEW_SHELL, len(view_html), 'chars')

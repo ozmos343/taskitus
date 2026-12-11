@@ -1,13 +1,98 @@
-// GET /api/dashboard/view-data — the read-only data route.
-// auth: ?token=<view-token> or Authorization: Bearer <view-token>,
-// timing-safe compared against the token stored in kv key
-// `dashboard:view-token`. no dashboard session is accepted here, no
-// session cookie is set, and the refresh token / bridge token are
-// never accepted as a view token. returns { ok: true, data } exactly
-// like data.js. 401 otherwise, 503 when kv is not configured, 404
-// when no data has been ingested yet.
+// GET /api/dashboard/view-data — the PUBLIC read-only data route.
+// Dec 10, 2026 (oz correction): /view is a public read-only link —
+// NO token, no 401, no session. anyone can fetch this route; that is
+// the point. safety comes from the payload, not from auth: this route
+// serves a MINIMAL SUBSET of the stored dashboard data — only the
+// fields the read-only shell needs to render — and nothing else.
+// Stripped, always: the per-item dispatch fields (state / job id /
+// report / updated_at), the per-item `request` text (the copy-this-
+// and-send-it action affordance), any key starting with `_`, and any
+// token / passcode / secret / hash field anywhere in the payload.
+// The full data stays behind the passcode gate at /api/dashboard/data;
+// dispatch and every other write still require a dashboard session
+// (see dispatch.js / dispatch-status.js). 404 when no data has been
+// ingested yet, 503 when kv is not configured.
 
 const lib = require('./_lib');
+
+// field names that must never leave the server in a public payload,
+// wherever they appear in the data tree.
+const FORBIDDEN_KEYS = new Set([
+  'dispatch_state',
+  'dispatch_job_id',
+  'dispatch_report',
+  'dispatch_updated_at',
+  'request',
+  'token',
+  'passcode',
+  'secret',
+  'hash',
+]);
+
+// keep only the listed keys of an object (missing input -> {}).
+function pick(obj, keys) {
+  const out = {};
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+  for (const k of keys) if (obj[k] !== undefined) out[k] = obj[k];
+  return out;
+}
+
+// recursively drop forbidden keys and any key starting with `_`.
+// used for the pass-through sections (digest / travel / cadpems),
+// whose inner shapes are owned by their producers.
+function scrub(v) {
+  if (Array.isArray(v)) return v.map(scrub);
+  if (v && typeof v === 'object') {
+    const out = {};
+    for (const k of Object.keys(v)) {
+      if (k.startsWith('_') || FORBIDDEN_KEYS.has(k)) continue;
+      out[k] = scrub(v[k]);
+    }
+    return out;
+  }
+  return v;
+}
+
+// the public subset: every top-level section the read-only shell
+// renders, allowlisted field by field. a field the shell does not
+// render does not leave the server.
+function publicSubset(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const agenda = data.agenda || {};
+  return {
+    profile: pick(data.profile, ['name', 'dateLabel']),
+    updatedAt: data.updatedAt,
+    groups: (Array.isArray(data.groups) ? data.groups : []).map((g) => ({
+      area: g.area,
+      tone: g.tone,
+      items: (Array.isArray(g.items) ? g.items : []).map((it) => {
+        const item = pick(it, ['id', 'headline', 'summary', 'status', 'date', 'details', 'priority']);
+        if (it.source) item.source = pick(it.source, ['label', 'url']);
+        return item;
+      }),
+    })),
+    agenda: {
+      today: (Array.isArray(agenda.today) ? agenda.today : []).map((a) =>
+        pick(a, ['time', 'title', 'detail'])),
+      upcoming: (Array.isArray(agenda.upcoming) ? agenda.upcoming : []).map((a) =>
+        pick(a, ['date', 'title', 'detail'])),
+    },
+    basics: (Array.isArray(data.basics) ? data.basics : []).filter((s) => typeof s === 'string'),
+    crossword: pick(data.crossword, ['grid', 'across', 'down']),
+    modules: (Array.isArray(data.modules) ? data.modules : []).map((m) =>
+      pick(m, ['kind', 'title', 'detail'])),
+    shared: (Array.isArray(data.shared) ? data.shared : []).map((s) =>
+      pick(s, ['title', 'detail'])),
+    github: (Array.isArray(data.github) ? data.github : []).map((g) =>
+      pick(g, ['name', 'url', 'description', 'language', 'branch',
+        'commitMessage', 'commitHash', 'commitUrl', 'commitAuthor', 'commitDate'])),
+    projects: (Array.isArray(data.projects) ? data.projects : []).map((p) =>
+      pick(p, ['id', 'title', 'area', 'status', 'date', 'where', 'stall'])),
+    digest: scrub(data.digest || {}),
+    travel: scrub(data.travel || {}),
+    cadpems: scrub(data.cadpems || {}),
+  };
+}
 
 module.exports = async (req, res) => {
   if (req.method !== 'GET') {
@@ -15,19 +100,6 @@ module.exports = async (req, res) => {
     return lib.sendError(res, 405, 'method not allowed');
   }
   if (!lib.kvConfigured()) return lib.sendError(res, 503, 'kv not configured');
-  let stored;
-  try {
-    stored = await lib.kv('GET', lib.DASHBOARD_VIEW_TOKEN_KEY);
-  } catch (e) {
-    return lib.sendError(res, e.status || 502, 'kv unavailable');
-  }
-  if (!stored) return lib.sendError(res, 401, 'unauthorized');
-  const q = (req.query && req.query.token) || '';
-  const auth = req.headers.authorization || '';
-  const presented = q || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : '');
-  if (!presented || !lib.timingSafeEqual(presented, stored)) {
-    return lib.sendError(res, 401, 'unauthorized');
-  }
   try {
     const raw = await lib.kv('GET', lib.DASHBOARD_DATA_KEY);
     if (raw === null || raw === undefined) {
@@ -39,7 +111,7 @@ module.exports = async (req, res) => {
     } catch {
       return lib.sendError(res, 502, 'stored data is not valid json');
     }
-    return lib.sendJson(res, 200, { ok: true, data });
+    return lib.sendJson(res, 200, { ok: true, data: publicSubset(data) });
   } catch (e) {
     return lib.sendError(res, e.status || 502, 'kv unavailable');
   }

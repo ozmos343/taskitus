@@ -21,7 +21,6 @@ const MAX_DASHBOARD_BODY_BYTES = 1024 * 1024; // 1 MB cap on ingest bodies
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 
 const DASHBOARD_DATA_KEY = 'dashboard:data';
-const DASHBOARD_VIEW_TOKEN_KEY = 'dashboard:view-token';
 const SESSION_COOKIE_NAME = 'dashboard_session';
 const SESSION_COOKIE_PATH = '/api/dashboard';
 
@@ -198,7 +197,7 @@ function passcodeMatches(passcode) {
 
 module.exports = {
   MAX_BODY_BYTES, MAX_DASHBOARD_BODY_BYTES, SESSION_TTL_MS,
-  DASHBOARD_DATA_KEY, DASHBOARD_VIEW_TOKEN_KEY, SESSION_COOKIE_NAME, SESSION_COOKIE_PATH,
+  DASHBOARD_DATA_KEY, SESSION_COOKIE_NAME, SESSION_COOKIE_PATH,
   kv, kvPipeline, kvConfigured,
   sendJson, sendError, readJson,
   timingSafeEqual, parseCookies, signSession, verifySession,
