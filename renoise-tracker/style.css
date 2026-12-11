@@ -1416,6 +1416,7 @@ footer {
 .theme-panel[hidden] { display: none; }
 .theme-panel h3 { font-size: 11px; letter-spacing: 1px; color: var(--text-dim); }
 .theme-row { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+.theme-row[hidden] { display: none; } /* hub: no palette picker, actually gone */
 .theme-row label { color: var(--text-dim); font-size: 10px; letter-spacing: 1px; }
 .theme-row select {
   background: var(--bg-surface);
@@ -1764,16 +1765,17 @@ footer {
 
 /* footer: never clip the format list at the right edge — the status
    rows may shrink/wrap instead of overflowing the frame. */
-footer { overflow: hidden; }
+footer { overflow: hidden; padding-right: 18px; gap: 16px; }
 .status-left, .status-right { min-width: 0; flex-wrap: wrap; }
-.status-right { justify-content: flex-end; text-align: right; }
+.status-right { flex: 1 1 auto; justify-content: flex-end; text-align: right; }
+.status-right span:last-child { flex: 0 0 auto; } /* format list never squeezed to the edge */
 .status-right span { white-space: nowrap; }
 @media (min-width: 701px) {
   footer { flex-wrap: nowrap; }
   .status-left { flex-shrink: 0; }
   .status-right { flex-wrap: nowrap; }
   .status-right span:first-child {
-    overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto;
   }
 }
 
@@ -2533,6 +2535,10 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
    no shadows, no gradients. if it isn't a block, it isn't here.
    ============================================================ */
 [data-theme="lsdj"] * { border-radius: 0 !important; box-shadow: none !important; }
+:root[data-theme="lsdj"][data-palette] {
+  --fx-color: var(--accent-amber);
+  --fx2-color: var(--accent-green);
+}
 [data-theme="lsdj"] body { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
 [data-theme="lsdj"] header {
   background: var(--text-main); color: var(--bg-dark);
@@ -2567,7 +2573,8 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
 }
 [data-theme="lsdj"] .sidebar-tab-bar { border-bottom: 4px solid var(--bg-dark); background: var(--bg-panel-dark); }
 [data-theme="lsdj"] .sidebar-tab {
-  letter-spacing: 2px; font-size: 11px; font-weight: bold; padding: 9px 2px;
+  letter-spacing: 0; font-size: 10px; font-weight: bold; padding: 9px 1px;
+  min-width: 0; white-space: nowrap; overflow: hidden;
   border-right: 2px solid var(--bg-dark); background: var(--bg-panel-dark);
 }
 [data-theme="lsdj"] .sidebar-tab.active { background: var(--text-main); color: var(--bg-dark); }
@@ -2599,10 +2606,12 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
   border-top: 3px solid var(--text-main);
 }
 [data-theme="lsdj"] .pattern-row.playing-line {
-  background: var(--text-main) !important; color: var(--bg-dark);
+  background: var(--bg-selected) !important;
+  box-shadow: inset 6px 0 0 var(--text-main), inset 0 2px 0 var(--text-main), inset 0 -2px 0 var(--text-main);
 }
-[data-theme="lsdj"] .pattern-row.playing-line .cell-token,
-[data-theme="lsdj"] .pattern-row.playing-line .line-number-cell { color: var(--bg-dark) !important; }
+[data-theme="lsdj"] .pattern-row.playing-line .line-number-cell {
+  background: var(--text-main); color: var(--bg-dark);
+}
 [data-theme="lsdj"] .line-number-cell {
   background: var(--bg-panel-dark); border-right: 3px solid var(--bg-dark);
   align-self: stretch; display: flex; align-items: center; justify-content: flex-end;
@@ -2642,6 +2651,7 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
 [data-theme="lsdj"] #side-menu { background: var(--bg-panel); border-right: 4px solid var(--bg-dark); }
 [data-theme="lsdj"] .side-menu-header { background: var(--text-main); color: var(--bg-dark); border-bottom: 4px solid var(--bg-dark); }
 [data-theme="lsdj"] .theme-panel { border: 4px solid var(--bg-dark); outline: 2px solid var(--text-main); outline-offset: -7px; background: var(--bg-panel); }
+[data-theme="lsdj"] .theme-row label { letter-spacing: 0; font-size: 9px; white-space: nowrap; }
 [data-theme="lsdj"] select, [data-theme="lsdj"] input[type="text"],
 [data-theme="lsdj"] input[type="number"] {
   background: var(--bg-dark); border: 3px solid var(--bg-dark);
@@ -2658,6 +2668,7 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
 @media (min-width: 701px) {
   [data-theme="lsdj"] .sidebar { width: 308px; }
   [data-theme="lsdj"] header { min-height: 52px; }
+  [data-theme="lsdj"] .theme-panel { width: 308px; }
 }
 
 /* ============================================================

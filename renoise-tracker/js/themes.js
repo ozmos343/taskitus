@@ -178,8 +178,15 @@ export function applyTheme(name) {
   const sel = document.getElementById('themeSelect');
   if (sel) sel.value = value;
   const row = document.getElementById('paletteRow');
-  // hub has no palettes — its palette IS the site language.
-  if (row) row.hidden = value === 'hub';
+  // hub has no palettes — its palette IS the site language. hide the
+  // picker properly: display none via .theme-row[hidden], disabled
+  // so it leaves the tab order, aria-hidden for assistive tech.
+  if (row) {
+    row.hidden = value === 'hub';
+    row.setAttribute('aria-hidden', String(value === 'hub'));
+  }
+  const paletteSel = document.getElementById('paletteSelect');
+  if (paletteSel) paletteSel.disabled = value === 'hub';
   // the font follows the theme: switch to this theme's preferred font.
   // a manual font pick afterwards persists until the next theme change.
   applyFont(THEME_FONTS[value]);

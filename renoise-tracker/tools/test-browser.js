@@ -484,6 +484,19 @@ async function main() {
         ].join('|');
       }
       const glyph = document.getElementById('glyphField');
+      // canvas actually painted: count non-transparent sampled pixels
+      let painted = 0;
+      try {
+        const gtx = glyph.getContext('2d');
+        const img = gtx.getImageData(0, 0, glyph.width, glyph.height).data;
+        for (let i = 3; i < img.length; i += 4 * 37) if (img[i] > 0) painted++;
+      } catch (e) { painted = -1; }
+      const alphaOf = (sel) => {
+        const bg = getComputedStyle(document.querySelector(sel)).backgroundColor;
+        const m = bg.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\)/) ||
+          bg.match(/color\\(srgb[^)]*\\/\\s*([0-9.]+)\\)/);
+        return m ? parseFloat(m[1]) : 1;
+      };
       const hubState = {
         glyphDisplay: getComputedStyle(glyph).display,
         glyphPointer: getComputedStyle(glyph).pointerEvents,
@@ -492,6 +505,48 @@ async function main() {
         running: !!(window.TrackistHubBg && window.TrackistHubBg.isRunning()),
         bgOff: document.body.classList.contains('bg-off'),
         canvasW: glyph.width,
+        painted,
+        patternAlpha: alphaOf('.pattern-view-container'),
+        sidebarAlpha: alphaOf('.sidebar'),
+        workspaceMargin: Math.round(parseFloat(getComputedStyle(
+          document.querySelector('.main-workspace')).marginLeft)),
+        paletteRowDisplay: getComputedStyle(document.getElementById('paletteRow')).display,
+        paletteDisabled: document.getElementById('paletteSelect').disabled,
+        paletteAria: document.getElementById('paletteRow').getAttribute('aria-hidden'),
+      };
+      // lsdj defects: tab clip, fx colour family, panel labels
+      window.TrackistThemes.applyTheme('lsdj');
+      await new Promise(r => setTimeout(r, 200));
+      const tab = document.getElementById('tab-matrix');
+      const probe = document.createElement('div');
+      probe.style.color = 'var(--accent-amber)';
+      document.body.appendChild(probe);
+      const amber = getComputedStyle(probe).color;
+      probe.style.color = 'var(--accent-green)';
+      const green = getComputedStyle(probe).color;
+      probe.remove();
+      const fxLbl = document.querySelector('.lbl-fx-num');
+      const fxValLbl = document.querySelector('.lbl-fx-val');
+      document.getElementById('btn-appearance').click();
+      const lsdjState = {
+        tabLeft: Math.round(tab.getBoundingClientRect().left),
+        tabFits: tab.scrollWidth <= tab.clientWidth + 1,
+        fxColor: fxLbl ? getComputedStyle(fxLbl).color : null,
+        fxValColor: fxValLbl ? getComputedStyle(fxValLbl).color : null,
+        amber, green,
+        labelH: Math.round(document.querySelector('.theme-row label').getBoundingClientRect().height),
+        panelW: Math.round(document.getElementById('theme-panel').getBoundingClientRect().width),
+        paletteRowDisplay: getComputedStyle(document.getElementById('paletteRow')).display,
+        paletteDisabled: document.getElementById('paletteSelect').disabled,
+      };
+      document.getElementById('btn-appearance').click();
+      // sunvox footer breathing room
+      window.TrackistThemes.applyTheme('sunvox');
+      await new Promise(r => setTimeout(r, 150));
+      const fmtEl = document.querySelector('.status-right span:last-child');
+      const sunvoxFooter = {
+        fmtRight: Math.round(fmtEl.getBoundingClientRect().right),
+        innerW: window.innerWidth,
       };
       window.TrackistThemes.applyTheme('renoise');
       await new Promise(r => setTimeout(r, 200));
@@ -524,7 +579,7 @@ async function main() {
       scaleSel.dispatchEvent(new Event('change', { bubbles: true }));
       document.getElementById('btn-piano-close').click();
       return { sigs, distinct: new Set(Object.values(sigs)).size,
-        hubState, offState, footerState, rootEnabled, rootDisabled };
+        hubState, lsdjState, sunvoxFooter, offState, footerState, rootEnabled, rootDisabled };
     })()`);
     check('deep themes: all 11 computed-style signatures distinct',
       deep && deep.distinct === 11, JSON.stringify(deep && deep.sigs));
@@ -535,9 +590,26 @@ async function main() {
       deep.hubState.running && !deep.hubState.bgOff && deep.hubState.canvasW > 0 &&
       deep.offState.glyphDisplay === 'none' && !deep.offState.running && deep.offState.bgOff,
       JSON.stringify(deep && { hub: deep.hubState, off: deep.offState }));
+    check('hub: glyph canvas painted, panes translucent, framed, palette picker gone',
+      deep && deep.hubState.painted > 200 &&
+      deep.hubState.patternAlpha < 0.75 && deep.hubState.sidebarAlpha < 0.85 &&
+      deep.hubState.workspaceMargin >= 10 &&
+      deep.hubState.paletteRowDisplay === 'none' &&
+      deep.hubState.paletteDisabled && deep.hubState.paletteAria === 'true',
+      JSON.stringify(deep && deep.hubState));
+    check('lsdj: MATRIX tab not clipped, fx colours in palette family, labels one line',
+      deep && deep.lsdjState.tabLeft >= 0 && deep.lsdjState.tabFits &&
+      deep.lsdjState.fxColor === deep.lsdjState.amber &&
+      deep.lsdjState.fxValColor === deep.lsdjState.green &&
+      deep.lsdjState.labelH < 20 && deep.lsdjState.panelW >= 300 &&
+      deep.lsdjState.paletteRowDisplay !== 'none' && !deep.lsdjState.paletteDisabled,
+      JSON.stringify(deep && deep.lsdjState));
     check('footer: format list inside viewport, single line at desktop',
-      deep && deep.footerState.fmtRight <= deep.footerState.innerW &&
+      deep && deep.footerState.fmtRight <= deep.footerState.innerW - 12 &&
       deep.footerState.footerH < 40, JSON.stringify(deep && deep.footerState));
+    check('sunvox footer: format list has breathing room at right edge',
+      deep && deep.sunvoxFooter.fmtRight <= deep.sunvoxFooter.innerW - 12,
+      JSON.stringify(deep && deep.sunvoxFooter));
     check('piano root: enabled in scale mode (no disabled attr/options), disabled in chromatic',
       deep && !deep.rootEnabled.disabled && !deep.rootEnabled.attr &&
       !deep.rootEnabled.optsDisabled && deep.rootDisabled.disabled &&

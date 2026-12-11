@@ -112,6 +112,37 @@ check('hub-bg.js: self-contained, theme-gated, pauses hidden/playing',
   hubBgJs.includes('MutationObserver') && hubBgJs.includes('TrackistHubBg'));
 check('footer: format list cannot clip (desktop nowrap + ellipsis hint)',
   /\.status-right span:first-child \{[^}]*text-overflow: ellipsis/.test(styleCss));
+check('footer: breathing room at right edge in all themes',
+  /footer \{ overflow: hidden; padding-right: 18px/.test(styleCss) &&
+  styleCss.includes('.status-right span:last-child { flex: 0 0 auto; }'));
+check('hub: framed panes expose the field (margins + hard shadows)',
+  /\[data-theme="hub"\] header \{\s*margin: 14px 14px 0;/.test(styleCss) &&
+  /\[data-theme="hub"\] \.main-workspace \{\s*margin: 12px 14px;/.test(styleCss) &&
+  styleCss.includes('box-shadow: 8px 8px 0 rgba(0,0,0,.65)'));
+check('hub: panes genuinely translucent, pockets/matrix above pane bg',
+  styleCss.includes('color-mix(in srgb, var(--bg-dark) 60%, transparent)') &&
+  styleCss.includes('color-mix(in srgb, var(--bg-panel) 72%, transparent)') &&
+  /#matrixLayer \{\s*display: block; position: fixed; inset: 0; z-index: 3;/.test(styleCss) &&
+  /#pockets,\s*html\[data-theme="hub"\] #fx \{\s*display: block; position: fixed; inset: 0; z-index: 3;/.test(styleCss));
+check('hub-bg.js: muted glyphs strong enough to see through panes',
+  hubBgJs.includes('cell.muted ? 0.8 : 1') &&
+  hubBgJs.includes('prob: prob * (muted ? 0.75 : 1)') &&
+  hubBgJs.includes('baseAlpha: 0.34 + 0.50 * lum'));
+check('hub: palette picker hidden properly (css + disabled + aria)',
+  styleCss.includes('.theme-row[hidden] { display: none; }') &&
+  themesJs.includes("paletteSel.disabled = value === 'hub'") &&
+  themesJs.includes("row.setAttribute('aria-hidden'"));
+check('lsdj: tab fits (no wide tracking), fx colours stay in palette family',
+  /\[data-theme="lsdj"\] \.sidebar-tab \{\s*letter-spacing: 0; font-size: 10px;/.test(styleCss) &&
+  styleCss.includes(':root[data-theme="lsdj"][data-palette]') &&
+  styleCss.includes('--fx-color: var(--accent-amber);') &&
+  styleCss.includes('--fx2-color: var(--accent-green);'));
+check('lsdj: playing line is a marker, not a heavy inverted strip',
+  !/\[data-theme="lsdj"\] \.pattern-row\.playing-line \{\s*background: var\(--text-main\)/.test(styleCss) &&
+  styleCss.includes('[data-theme="lsdj"] .pattern-row.playing-line .line-number-cell'));
+check('lsdj: appearance labels single line, panel wider on desktop',
+  styleCss.includes('[data-theme="lsdj"] .theme-row label { letter-spacing: 0; font-size: 9px; white-space: nowrap; }') &&
+  styleCss.includes('[data-theme="lsdj"] .theme-panel { width: 308px; }'));
 check('piano root: disabled attribute synced explicitly (a11y tree)',
   pianoJs.includes("sel.removeAttribute('disabled')") &&
   pianoJs.includes('opt.disabled = false'));
@@ -190,12 +221,13 @@ check('nano modes: pan/delay/effect/effect-value options + controls, no effect p
    'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
     .every((id) => indexHtml.includes(id)) &&
   !indexHtml.includes('id="nano-effect"'));
-check('cache: css/js version bumped from piano-scales-1 and consistent',
+check('cache: css/js version bumped from deep-themes-4 and consistent',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
     return versions.length >= 8 && new Set(versions).size === 1 &&
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
-      versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1';
+      versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
+      versions[0] !== 'deep-themes-4';
   })());
 check('piano scales: root/scale/custom controls in sheet, no autocomplete=off',
   ['piano-root', 'piano-scale', 'piano-custom', 'piano-custom-degrees',
@@ -271,7 +303,14 @@ check('hub: palette removed, picker hidden, font gohu',
   !('palette' in window.document.documentElement.dataset) &&
   window.document.getElementById('paletteRow').hidden === true &&
   window.document.documentElement.dataset.font === 'gohu');
+check('hub: palette picker disabled + aria-hidden (out of tab order)',
+  window.document.getElementById('paletteSelect').disabled === true &&
+  window.document.getElementById('paletteRow').getAttribute('aria-hidden') === 'true');
 T.applyTheme('lsdj');
+check('palette picker restored for non-hub themes',
+  window.document.getElementById('paletteRow').hidden === false &&
+  window.document.getElementById('paletteSelect').disabled === false &&
+  window.document.getElementById('paletteRow').getAttribute('aria-hidden') === 'false');
 check('per-theme palette memory: back to lsdj restores nes',
   window.document.documentElement.dataset.palette === 'nes');
 T.applyFont('hack', true);
