@@ -14,8 +14,15 @@
 // dispatch and every other write still require a dashboard session
 // (see dispatch.js / dispatch-status.js). 404 when no data has been
 // ingested yet, 503 when kv is not configured.
+//
+// Dec 11, 2026: task groups are fetched LIVE from the tasks api at
+// request time (server-side read token, see _tasks-live.js) and merged
+// over the kv snapshot BEFORE the allowlist scrub below — the scrub
+// is unchanged, so live groups get exactly the same public subset as
+// snapshot groups did. snapshot fallback is marked stale, never silent.
 
 const lib = require('./_lib');
+const { withLiveTasks } = require('./_tasks-live');
 
 // field names that must never leave the server in a public payload,
 // wherever they appear in the data tree.
@@ -64,6 +71,8 @@ function publicSubset(data) {
   return {
     profile: pick(data.profile, ['name', 'dateLabel']),
     updatedAt: data.updatedAt,
+    // liveness marker only — no reason strings, no upstream detail.
+    tasksLive: pick(data.tasksLive, ['live', 'stale', 'fetchedAt']),
     groups: (Array.isArray(data.groups) ? data.groups : []).map((g) => ({
       area: g.area,
       tone: g.tone,
@@ -113,7 +122,9 @@ module.exports = async (req, res) => {
     } catch {
       return lib.sendError(res, 502, 'stored data is not valid json');
     }
-    return lib.sendJson(res, 200, { ok: true, data: publicSubset(data) });
+    const merged = await withLiveTasks(data);
+    res.setHeader('X-Dashboard-Tasks', merged.live ? 'live' : 'snapshot-stale');
+    return lib.sendJson(res, 200, { ok: true, data: publicSubset(merged.data) });
   } catch (e) {
     return lib.sendError(res, e.status || 502, 'kv unavailable');
   }

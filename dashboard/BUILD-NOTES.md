@@ -374,3 +374,22 @@ Design notes for when it's built:
   hardcoded — including the basics chips and the streak module. Chantix
   is intentionally NOT shown in the counts display (oz, Dec 7, 2026);
   the record lives in GOAL.md / MEMORY.md, not on the dash.
+
+## Live task groups (Dec 11, 2026 — oz: "the data refresh should occur live")
+
+Task updates always landed in the tasks API immediately; the stale layer
+was the KV snapshot. Both data routes now fetch task groups live from
+`https://api.casuconsulto.click/tasks` at request time, server-side with
+`TASKS_READ_TOKEN` (Vercel env, never in any payload), and merge them
+over the snapshot (`api/dashboard/_tasks-live.js`). Projects-in-motion
+is recomputed from the live groups (stall lines carried from the
+snapshot by id). Every non-task section still comes from the daily
+snapshot. `_view-data.js` runs its allowlist scrub over the merged data
+unchanged. If the tasks API is unreachable, snapshot groups are served
+marked stale: `data.tasksLive = {live:false, stale:true}` plus
+`X-Dashboard-Tasks: snapshot-stale` header — never silently as live.
+Shaping mirrors `dash-refresh/fetch_tasks.py` emit(); change one,
+change the other (`tests/tasks-live.test.js` pins the shape). The space
+artifact still renders its embedded snapshot for tasks — view-data is
+scrubbed of `request`/dispatch fields the space's dispatch UI needs, so
+live-merging it there would break dispatch; see the Dec 11 report.

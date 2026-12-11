@@ -1,11 +1,17 @@
 // GET /api/dashboard/data — ui -> kv. session cookie (or bearer session).
 // consolidated dec 11, 2026: underscore module dispatched by router.js;
 // the public url is unchanged (vercel.json rewrite).
-// returns the dashboard data object stored at kv key `dashboard:data`.
+// returns the dashboard data object stored at kv key `dashboard:data`,
+// with task groups + projects roll-up fetched LIVE from the tasks api
+// at request time (Dec 11, 2026 — see _tasks-live.js). the kv snapshot
+// still supplies every non-task section; if the tasks api is down the
+// snapshot groups are served marked stale (data.tasksLive.live=false,
+// X-Dashboard-Tasks: snapshot-stale), never silently as if live.
 // 401 when unauthenticated, 503 when kv is not configured, 502 when kv
 // errors, 404 when no data has been ingested yet.
 
 const lib = require('./_lib');
+const { withLiveTasks } = require('./_tasks-live');
 
 module.exports = async (req, res) => {
   if (req.method !== 'GET') {
@@ -25,7 +31,9 @@ module.exports = async (req, res) => {
     } catch {
       return lib.sendError(res, 502, 'stored data is not valid json');
     }
-    return lib.sendJson(res, 200, { ok: true, data });
+    const merged = await withLiveTasks(data);
+    res.setHeader('X-Dashboard-Tasks', merged.live ? 'live' : 'snapshot-stale');
+    return lib.sendJson(res, 200, { ok: true, data: merged.data });
   } catch (e) {
     return lib.sendError(res, e.status || 502, 'kv unavailable');
   }
