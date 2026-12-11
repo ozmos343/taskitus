@@ -190,9 +190,24 @@ async function main() {
     await evalJs(`document.getElementById('btn-play').click()`);
     await sleep(1000);
     await shot('mobile-player-demo-xrns.png');
-    await evalJs(`location.href = '/player/xm-138'`);
+    await evalJs(`localStorage.removeItem('trackistPlayerFxDigits');
+      localStorage.removeItem('trackistPlayerFieldsV2');
+      location.href = '/player/xm-138'`);
     await sleep(7000);
     await shot('mobile-player-dead-feelings-columns.png');
+    // per-track field intelligence + XY default (oz, Dec 11)
+    console.log('mobile dead-feelings track fields', await evalJs(`JSON.stringify({
+      fields: window.TrackistPlayer.getPlayerFields(),
+      content: window.TrackistPlayer.getTrackFieldContent(),
+      shown: window.TrackistPlayer.getTrackFields(),
+      fxDigits: window.TrackistPlayer.getPlayerFxDigits(),
+      fxBtn: document.getElementById('btn-player-fx-digits').textContent,
+      widths: [...document.querySelectorAll('.track-header[data-track-type="SequencerTrack"]')]
+        .filter(h => getComputedStyle(h).display !== 'none')
+        .map(h => Math.round(h.getBoundingClientRect().width)) })`));
+    await evalJs(`document.getElementById('btn-play').click()`);
+    await sleep(1000);
+    await shot('mobile-player-dead-feelings-trackfields.png');
     // cold-boot player landing: no song id -> drawer on DEMO
     await evalJs(`localStorage.removeItem('trackistPlayerShowEmpty');
       location.href = '/player'`);

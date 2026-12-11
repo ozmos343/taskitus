@@ -1276,8 +1276,13 @@ async function main() {
       layout.linerScrolls && layout.instLines > 5 &&
       layout.patternAboveBand && layout.blankGap <= 2 &&
       layout.bandBottomGap <= 2, JSON.stringify(layout));
-    check('player fields: desktop auto all on, manual toggle persists, AUTO refits',
-      layout && Object.values(layout.fieldsDesktop).every(Boolean) &&
+    // per-track gating (oz, Dec 11): dead feelings pattern 0
+    // uses INS/VOL/FX; PAN/DEL unused by every visible track
+    // read off in AUTO even at desktop width
+    check('player fields: desktop auto used fields on, unused off, manual persists, AUTO refits',
+      layout && layout.fieldsDesktop.inst && layout.fieldsDesktop.vol &&
+      layout.fieldsDesktop.fx && !layout.fieldsDesktop.pan &&
+      !layout.fieldsDesktop.del &&
       layout.instVisible && layout.instHidden &&
       layout.manualMode === 'manual' && /"inst":/.test(layout.fieldPref || '') &&
       layout.autoMode === 'auto' && layout.autoPrefCleared && layout.instBack &&
@@ -1314,10 +1319,10 @@ async function main() {
       };
     })()`);
     check('mobile player: adaptive fields, transport top, viz/mixer bottom, share icon inline',
-      // visible-column budget: dead feelings fits every field
-      // on mobile now (empty tracks/columns no longer eat it)
+      // per-track budget: fields dead feelings uses fit on
+      // mobile (XY fx); DEL unused in this pattern, hidden
       mob && mob.fieldsMode === 'auto' && mob.instVisible &&
-      mob.fields.del && !mob.delHidden && mob.fields.fx &&
+      !mob.fields.del && mob.delHidden && mob.fields.fx &&
       mob.noteVisible && mob.transportTop &&
       mob.bandBottomGap <= 2 && !mob.overflow && mob.shareVisible &&
       mob.shareW <= 48 && mob.shareH >= 44 && mob.shareLabel === 'Share song' &&
@@ -1352,15 +1357,13 @@ async function main() {
         headerRight: Math.round(r(headers[headers.length - 1]).right),
         noHScroll: scroll.scrollWidth <= scroll.clientWidth + 26,
         overflow: document.documentElement.scrollWidth > innerWidth };
-      // manual override: enable FX (dropped by auto at 4-digit
-      // width), resize wider, override persists
+      // manual override: FX is eligible in auto now (XY
+      // width + per-track content cost); toggling it off
+      // manually must persist across resize until AUTO
       document.querySelector('.player-field-btn[data-field="fx"]').click();
       await new Promise(r2 => setTimeout(r2, 200));
-      // FX desired manually but dropped-for-fit at phone width;
-      // widening below must bring it back without re-toggling
       out.manualFx = window.TrackistPlayer.getPlayerFieldsManual().fx;
-      out.manualFxDropped = window.TrackistPlayer
-        .getPlayerFieldsDropped().includes('fx');
+      out.manualFxShown = window.TrackistPlayer.getPlayerFields().fx;
       out.manualMode = window.TrackistPlayer.getPlayerFieldsMode();
       return out;
     })()`);
@@ -1382,17 +1385,20 @@ async function main() {
       { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await sleep(600);
     const shrunk = await evalJs(`window.TrackistPlayer.getPlayerFields()`);
+    // monday pattern 0 uses INS/FX (no VOL/PAN/DEL content):
+    // per-track gating reads the unused fields off
     check('adaptive spread: 4ch mobile fills width, manual persists, AUTO + resize refit',
-      spread && spread.tracks === 4 && spread.fields.inst && spread.fields.vol &&
-      spread.fields.pan && spread.fields.del && !spread.fields.fx &&
+      spread && spread.tracks === 4 && spread.fields.inst &&
+      spread.fields.fx && !spread.fields.vol &&
       spread.noHScroll && !spread.overflow &&
       spread.widths.every((w) => Math.abs(w - spread.widths[0]) <= 1) &&
       spread.headerRight > 330 &&
-      spread.manualFx && spread.manualFxDropped && spread.manualMode === 'manual' &&
-      afterResize && afterResize.mode === 'manual' && afterResize.fx &&
+      !spread.manualFx && !spread.manualFxShown &&
+      spread.manualMode === 'manual' &&
+      afterResize && afterResize.mode === 'manual' && !afterResize.fx &&
       afterResize.autoMode === 'auto' && afterResize.prefCleared &&
-      Object.values(afterResize.autoFields).every(Boolean) &&
-      shrunk && shrunk.inst && shrunk.del && !shrunk.fx,
+      afterResize.autoFields.inst && afterResize.autoFields.fx &&
+      shrunk && shrunk.inst && shrunk.fx && !shrunk.vol,
       JSON.stringify({ spread, afterResize, shrunk }));
 
     // regression (oz phone, Dec 11): saved all-fields must not
@@ -1693,6 +1699,130 @@ async function main() {
       columns.domRestored.shown === columns.dom.shown &&
       /intelligent automatic/.test(columns.autoTitle),
       JSON.stringify(columns));
+
+    // per-track field intelligence + XY default (oz, Dec 11,
+    // watching dead feelings): FX shown only on tracks that
+    // use it in the pattern; player FX values XY by default
+    await evalJs(`localStorage.removeItem('trackistPlayerFieldsV2');
+      localStorage.removeItem('trackistPlayerShowEmpty');
+      localStorage.removeItem('trackistPlayerFxDigits')`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
+    await sleep(7000);
+    const trackFields = await evalJs(`(async () => {
+      const P = window.TrackistPlayer;
+      const out = {};
+      const nc = (over) => ({note:'C-4',instrument:'..',volume:'..',
+        panning:'..',delay:'..',...over});
+      const fake = { tracks: Array.from({length:3},
+          () => ({type:'SequencerTrack'})),
+        patterns: [{ tracks: [
+          {lines:[{noteColumns:[nc({instrument:'00',volume:'00',
+              panning:'00',delay:'00'})],
+            effectColumns:[{number:'00',value:'0000'}]}]},
+          {lines:[{noteColumns:[nc({delay:'20'})],
+            effectColumns:[{number:'04',value:'0044'}]}]},
+          {lines:[{noteColumns:[nc({})],
+            effectColumns:[{number:'00',value:'00'}]}]} ] }] };
+      out.pureContent = P.computeTrackFields(fake, 0).tracks;
+      // budget: FX on 1 of 6 tracks fits phone after INS/VOL;
+      // FX on all 6 does not (cost only where shown)
+      const mk = (fxTracks) => Array.from({length:6}, (_, i) => ({
+        noteCols:1, fxCols:1,
+        content:{inst:true,vol:true,pan:false,del:false,
+          fx:i < fxTracks} }));
+      out.fitOneFx = P.computeFieldFit({width:390, lineWidth:30,
+        fxDigits:2, tracks:mk(1)}).fields;
+      out.fitAllFx = P.computeFieldFit({width:390, lineWidth:30,
+        fxDigits:2, tracks:mk(6)}).fields;
+      out.fitXxyy = P.computeFieldFit({width:390, lineWidth:30,
+        fxDigits:4, tracks:mk(1)}).fields;
+      // DOM dead feelings: XY default, per-track FX gating
+      out.digits = P.getPlayerFxDigits();
+      out.btnLabel = document.getElementById(
+        'btn-player-fx-digits').textContent;
+      out.dataset = document.documentElement.dataset.playerFxDigits;
+      out.editorDigits = window.trackerApp.fxDigitsMode;
+      const visFxTokens = () => [...document.querySelectorAll(
+        '.cell-token.fxVal')].filter(t =>
+        getComputedStyle(t).display !== 'none' &&
+        t.closest('.track-cell') &&
+        getComputedStyle(t.closest('.track-cell')).display !== 'none');
+      out.fxTokenLens = [...new Set(visFxTokens()
+        .map(t => t.textContent.length))];
+      out.content = P.getTrackFieldContent();
+      out.shown = P.getTrackFields();
+      out.fields = P.getPlayerFields();
+      out.fxGateConsistent = [...document.querySelectorAll(
+        '.track-header[data-track-index]')].every(h => {
+          const i = h.dataset.trackIndex;
+          if (getComputedStyle(h).display === 'none') return true;
+          const labels = h.querySelector('.fx-labels');
+          const labelsShown = labels &&
+            getComputedStyle(labels).display !== 'none';
+          const want = !!(out.fields.fx && out.content[i] &&
+            out.content[i].fx);
+          return labelsShown === want;
+        });
+      out.someFxShown = Object.values(out.shown)
+        .some(f => f.fx);
+      // toggle XXYY: label, pref, token length, editor untouched
+      document.getElementById('btn-player-fx-digits').click();
+      await new Promise(r => setTimeout(r, 300));
+      out.xxyy = { digits: P.getPlayerFxDigits(),
+        label: document.getElementById('btn-player-fx-digits')
+          .textContent,
+        pref: localStorage.getItem('trackistPlayerFxDigits'),
+        lens: [...new Set(visFxTokens()
+          .map(t => t.textContent.length))],
+        editorDigits: window.trackerApp.fxDigitsMode };
+      document.getElementById('btn-player-fx-digits').click();
+      await new Promise(r => setTimeout(r, 300));
+      out.backXy = { digits: P.getPlayerFxDigits(),
+        pref: localStorage.getItem('trackistPlayerFxDigits'),
+        lens: [...new Set(visFxTokens()
+          .map(t => t.textContent.length))] };
+      // manual eligibility + EMPTY: PAN on manually (other
+      // fields off so it fits) is gated by content (unused
+      // here) until EMPTY shows everything
+      P.setPlayerField('pan', true);
+      P.setPlayerField('inst', false);
+      P.setPlayerField('vol', false);
+      P.setPlayerField('fx', false);
+      await new Promise(r => setTimeout(r, 200));
+      const panShown = () => [...document.querySelectorAll(
+        '.cell-token.pan')].some(t =>
+        getComputedStyle(t).display !== 'none' &&
+        getComputedStyle(t.closest('.track-cell')).display !== 'none');
+      out.manualPanGated = !panShown();
+      document.getElementById('btn-player-show-empty').click();
+      await new Promise(r => setTimeout(r, 200));
+      out.emptyPanShown = panShown();
+      document.getElementById('btn-player-show-empty').click();
+      P.setPlayerFieldsAuto();
+      localStorage.removeItem('trackistPlayerFxDigits');
+      return out;
+    })()`);
+    check('per-track fields: FX gated by track content, XY default + XXYY toggle persisted',
+      trackFields &&
+      trackFields.pureContent[0].inst && trackFields.pureContent[0].vol &&
+      trackFields.pureContent[0].pan && !trackFields.pureContent[0].del &&
+      !trackFields.pureContent[0].fx &&
+      trackFields.pureContent[1].del && trackFields.pureContent[1].fx &&
+      !Object.values(trackFields.pureContent[2]).some(Boolean) &&
+      trackFields.fitOneFx.fx && !trackFields.fitAllFx.fx &&
+      !trackFields.fitXxyy.fx &&
+      trackFields.digits === 2 && trackFields.btnLabel === 'XY' &&
+      trackFields.dataset === '2' && trackFields.editorDigits === 4 &&
+      JSON.stringify(trackFields.fxTokenLens) === '[2]' &&
+      trackFields.fxGateConsistent && trackFields.someFxShown &&
+      trackFields.xxyy.digits === 4 && trackFields.xxyy.label === 'XXYY' &&
+      trackFields.xxyy.pref === '4' &&
+      JSON.stringify(trackFields.xxyy.lens) === '[4]' &&
+      trackFields.xxyy.editorDigits === 4 &&
+      trackFields.backXy.digits === 2 && trackFields.backXy.pref === '2' &&
+      JSON.stringify(trackFields.backXy.lens) === '[2]' &&
+      trackFields.manualPanGated && trackFields.emptyPanShown,
+      JSON.stringify(trackFields));
 
     ws.close();
   } finally {

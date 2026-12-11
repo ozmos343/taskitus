@@ -1498,6 +1498,20 @@ setTimeout(() => {
     read('js/app.js').includes("dataset.colKind = 'fx'") &&
     styleCss.includes('.note-col.player-col-empty') &&
     styleCss.includes('.col-labels.player-col-empty'));
+  check('per-track fields: content gating, XY default + toggle, budget by shown fields',
+    indexHtml.includes('id="btn-player-fx-digits"') &&
+    indexHtml.indexOf('btn-player-fx-digits') <
+      indexHtml.indexOf('player-liner-notes') &&
+    read('js/player.js').includes('export function computeTrackFields') &&
+    read('js/player.js').includes('export function computeFieldFit') &&
+    read('js/player.js').includes('trackistPlayerFxDigits') &&
+    read('js/player.js').includes('let playerFxDigits = 2') &&
+    read('js/player.js').includes('player-hide-') &&
+    read('js/player.js').includes('shown only where') &&
+    styleCss.includes('.track-cell.player-hide-fx .effect-col') &&
+    styleCss.includes('[data-player-fx-digits="2"]') &&
+    styleCss.includes('[data-player-fx-digits="4"]') &&
+    styleCss.includes('.player-fx-digits-btn'));
   check('player boot: no-song cold boot opens drawer on DEMO, song link does not',
     read('js/player.js').includes('export function bootOpensDemoDrawer') &&
     read('js/player.js').includes('openDemoDrawerOnBoot') &&
