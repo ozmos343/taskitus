@@ -355,6 +355,7 @@ function init() {
     const wait = setInterval(() => {
       tries++;
       if (app() && app().song) {
+        if (typeof app().loadVfsTree === 'function') app().loadVfsTree(false);
         buildMixer(); updateSongInfo(); loop();
         clearInterval(wait);
       } else if (tries > 40) clearInterval(wait);

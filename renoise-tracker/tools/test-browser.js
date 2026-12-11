@@ -25,7 +25,7 @@ const CHROME = process.env.CHROME_BIN || '/home/hatch/tmp-browsers/chrome-linux6
 // NOTE: /opt/meta-chromium/chrome refuses to start here ("Hatch WebGL
 // domain policy is required for browser startup") — the tmp-browsers
 // build above works headless (dbus noise only).
-const PROFILE = fs.mkdtempSync('/tmp/trackist-chrome-profile-');
+const PROFILE = fs.mkdtempSync('/home/hatch/workspace/.trackist-chrome-profile-');
 // fresh profile per run: the app autosaves to IndexedDB, and a stale
 // profile would load last run's song instead of a clean new module.
 
@@ -39,7 +39,7 @@ function check(name, cond, extra) {
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xrns': 'application/zip' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
-  let p = path.join(DIR, url === '/' ? 'index.html' : url);
+  let p = path.join(DIR, (url === '/' || url === '/player') ? 'index.html' : url);
   if (!p.startsWith(DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
@@ -204,7 +204,7 @@ async function main() {
       nanoGroup.filled && nanoGroup.prevDisabled === false && nanoGroup.nextDisabled === false,
       JSON.stringify(nanoGroup));
     await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
-      fs.writeFileSync('/tmp/trackist-desktop.png', Buffer.from(r.result.data, 'base64'));
+      fs.writeFileSync('/home/hatch/workspace/trackist-test-desktop.png', Buffer.from(r.result.data, 'base64'));
     });
 
 
@@ -875,7 +875,7 @@ async function main() {
       mobileThemes.hub.glyph === 'block' && mobileThemes.lsdj.glyph === 'none',
       JSON.stringify(mobileThemes));
     await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
-      fs.writeFileSync('/tmp/trackist-mobile.png', Buffer.from(r.result.data, 'base64'));
+      fs.writeFileSync('/home/hatch/workspace/trackist-test-mobile.png', Buffer.from(r.result.data, 'base64'));
     });
 
     // demo files load by clicking their explorer entries (no demo
@@ -900,6 +900,132 @@ async function main() {
       demo && /dead feelings/i.test(demo.dead.title) && demo.dead.patterns > 1 &&
       demo.patterns > 1 && demo.rows > 0,
       JSON.stringify(demo));
+
+
+    // player mode: /player route, toggle preserves song, editing
+    // chrome hidden, explorer main surface, shrunk pattern, viz +
+    // meters from real taps, mute/solo silence channel gains.
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(4000);
+    const player = await evalJs(`(async () => {
+      const app = window.trackerApp;
+      for (let i = 0; i < 50 && document.querySelectorAll('.vfs-demo-node').length < 6; i++) {
+        await new Promise(r => setTimeout(r, 100));
+      }
+      const cs = (id) => getComputedStyle(document.getElementById(id)).display;
+      const out = {
+        mode: document.documentElement.dataset.mode,
+        path: location.pathname,
+        viewVisible: !document.getElementById('player-view').hidden,
+        explorerInPlayer: !!document.querySelector('#player-explorer-slot #panel-files'),
+        demoCount: document.querySelectorAll('.vfs-demo-node').length,
+        loadLocalVisible: cs('btn-open') !== 'none',
+        newHidden: cs('btn-new') === 'none',
+        saveHidden: cs('btn-save') === 'none',
+        sidebarHidden: getComputedStyle(document.querySelector('.sidebar')).display === 'none',
+        pianoHidden: cs('btn-piano-toggle') === 'none',
+        editHidden: cs('btn-edit') === 'none',
+        transportInFooter: !!document.querySelector('footer .transport-section'),
+        rowH: document.querySelector('.pattern-row').getBoundingClientRect().height,
+        rowFont: parseFloat(getComputedStyle(document.querySelector('.pattern-row')).fontSize),
+        vizW: document.getElementById('player-viz').getBoundingClientRect().width,
+        vizH: document.getElementById('player-viz').getBoundingClientRect().height,
+        chans: document.querySelectorAll('.player-chan').length,
+        seqTracks: app.song.tracks.filter(t => t.type === 'SequencerTrack').length,
+        title: document.getElementById('player-song-title').textContent,
+        songRef: app.song.global.songName,
+      };
+      // play briefly so analyser taps carry real signal
+      document.getElementById('btn-play').click();
+      await new Promise(r => setTimeout(r, 2500));
+      out.playing = app.audio.isPlaying;
+      out.levels = app.audio.getChannelLevels().map(l => Math.round(l.peak * 1000));
+      const viz = document.getElementById('player-viz');
+      const px = viz.getContext('2d').getImageData(0, 0, viz.width, viz.height).data;
+      let painted = 0;
+      for (let i = 3; i < px.length; i += 16) if (px[i] > 0) painted++;
+      out.vizPainted = painted;
+      out.posBefore = app.audio.currentLineIndex;
+      // mute channel 0, solo channel 1: gains must follow
+      document.querySelector('.player-chan[data-track-index="0"] .player-mute-btn').click();
+      out.muteGain = app.audio.trackNodes[0].gain.gain.value;
+      const soloIdx = app.song.tracks.findIndex(t => t.type === 'SequencerTrack' && app.song.tracks.indexOf(t) > 0);
+      out.soloIdx = soloIdx;
+      if (soloIdx > 0) {
+        document.querySelector('.player-chan[data-track-index="' + soloIdx + '"] .player-solo-btn').click();
+        out.soloGain = app.audio.trackNodes[soloIdx].gain.gain.value;
+        const other = app.song.tracks.findIndex((t, i) => t.type === 'SequencerTrack' && i !== soloIdx && i !== 0);
+        out.otherGain = other >= 0 ? app.audio.trackNodes[other].gain.gain.value : null;
+      }
+      // toggle back to tracker: song + playback preserved, url /
+      document.getElementById('btn-mode-toggle').click();
+      await new Promise(r => setTimeout(r, 300));
+      out.backMode = document.documentElement.dataset.mode;
+      out.backPath = location.pathname;
+      out.backSong = app.song.global.songName;
+      out.backPlaying = app.audio.isPlaying;
+      out.filesInDrawer = !!document.querySelector('#side-menu #panel-files');
+      out.transportInHeader = !!document.querySelector('header .transport-section');
+      out.mutePersists = app.audio.mutedTracks.has(0);
+      document.getElementById('btn-stop').click();
+      return out;
+    })()`);
+    check('player: /player route boots player mode, explorer main, demos + load local, no new/save',
+      player && player.mode === 'player' && player.path === '/player' &&
+      player.viewVisible && player.explorerInPlayer && player.demoCount === 6 &&
+      player.loadLocalVisible && player.newHidden && player.saveHidden,
+      JSON.stringify(player));
+    check('player: editing chrome hidden (sidebar/piano/rec), transport pinned bottom',
+      player && player.sidebarHidden && player.pianoHidden && player.editHidden &&
+      player.transportInFooter, JSON.stringify(player));
+    check('player: pattern shrunk (15px rows, 9px font), viz band reserved, meters = channels',
+      player && player.rowH <= 15 && player.rowFont <= 9 &&
+      player.vizW > 200 && player.vizH >= 80 &&
+      player.chans === player.seqTracks && player.chans > 0,
+      JSON.stringify(player && { rowH: player.rowH, rowFont: player.rowFont,
+        vizW: player.vizW, vizH: player.vizH, chans: player.chans, seq: player.seqTracks }));
+    check('player: playing, analyser levels + viz painted from real signal',
+      player && player.playing && player.vizPainted > 50 &&
+      player.levels.some((l) => l > 0), JSON.stringify(player && {
+        playing: player.playing, vizPainted: player.vizPainted, levels: player.levels }));
+    check('player: mute silences channel gain, solo keeps solo + silences others',
+      player && player.muteGain === 0 &&
+      (player.soloIdx <= 0 || (player.soloGain > 0 && player.otherGain === 0)),
+      JSON.stringify(player && { muteGain: player.muteGain, soloIdx: player.soloIdx,
+        soloGain: player.soloGain, otherGain: player.otherGain }));
+    check('player: toggle to tracker preserves song/playback/mute, url /, files back in drawer',
+      player && player.backMode === 'tracker' && player.backPath === '/' &&
+      player.backSong === player.songRef && player.backPlaying &&
+      player.filesInDrawer && player.transportInHeader && player.mutePersists,
+      JSON.stringify(player));
+    // player at phone width
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const mobilePlayer = await evalJs(`(async () => {
+      document.getElementById('btn-mode-toggle').click();
+      await new Promise(r => setTimeout(r, 600));
+      const chanBtn = document.querySelector('.player-chan-btn');
+      const out = {
+        mode: document.documentElement.dataset.mode,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        rowH: document.querySelector('.pattern-row').getBoundingClientRect().height,
+        chanBtnH: chanBtn ? Math.round(chanBtn.getBoundingClientRect().height) : 0,
+        vizH: Math.round(document.getElementById('player-viz').getBoundingClientRect().height),
+        themeRight: Math.round(document.getElementById('btn-appearance').getBoundingClientRect().right),
+        modeRight: Math.round(document.getElementById('btn-mode-toggle').getBoundingClientRect().right),
+        explorerVisible: !!document.querySelector('#player-explorer-slot #panel-files'),
+      };
+      document.getElementById('btn-mode-toggle').click();
+      return out;
+    })()`);
+    check('mobile player: no overflow, 14px rows, 44px mute/solo, viz band, pinned buttons',
+      mobilePlayer && mobilePlayer.mode === 'player' && !mobilePlayer.overflow &&
+      mobilePlayer.rowH <= 14 && mobilePlayer.chanBtnH >= 44 &&
+      mobilePlayer.vizH >= 60 && mobilePlayer.themeRight <= 390 &&
+      mobilePlayer.modeRight <= 390 && mobilePlayer.explorerVisible,
+      JSON.stringify(mobilePlayer));
 
     ws.close();
   } finally {

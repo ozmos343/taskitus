@@ -16,7 +16,7 @@ const DIR = path.resolve(__dirname, '..');
 const OUT = path.join(os.homedir(), 'workspace', 'trackist-chrome-screenshots');
 const PORT = 8125;
 const CHROME = process.env.CHROME_BIN || '/home/hatch/tmp-browsers/chrome-linux64/chrome';
-const PROFILE = fs.mkdtempSync('/tmp/trackist-chrome-profile-');
+const PROFILE = fs.mkdtempSync('/home/hatch/workspace/.trackist-chrome-profile-');
 const THEMES = ['renoise', 'fasttracker2', 'impulse', 'protracker', 'milky',
   'lsdj', 'famitracker', 'deflemask', 'sunvox', 'nanoloop', 'hub'];
 const MOBILE_THEMES = ['hub', 'lsdj', 'sunvox', 'nanoloop'];

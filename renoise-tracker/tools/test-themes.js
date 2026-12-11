@@ -272,13 +272,46 @@ check('nano modes: pan/delay/effect/effect-value options + controls, no effect p
    'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
     .every((id) => indexHtml.includes(id)) &&
   !indexHtml.includes('id="nano-effect"'));
-check('cache: css/js version bumped from chrome-2 and consistent, 10 refs',
+check('cache: css/js version bumped from file-ui-1 and consistent, 11 refs',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
-    return versions.length === 10 && new Set(versions).size === 1 &&
+    return versions.length === 11 && new Set(versions).size === 1 &&
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
-      versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' && versions[0] !== 'chrome-2';
+      versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
+      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1';
+  })());
+check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
+  (() => {
+    const v = JSON.parse(read('vercel.json'));
+    const playerJs = read('js/player.js');
+    return v.rewrites.some((r) => r.source === '/player' && r.destination === '/index.html') &&
+      v.headers.some((h) => h.source === '/player' && h.headers[0].value.includes('no-cache')) &&
+      indexHtml.includes("location.pathname === '/player'") &&
+      indexHtml.includes('data-mode="tracker"') &&
+      ['btn-mode-toggle', 'player-view', 'player-explorer-slot', 'player-viz',
+       'player-mixer', 'player-song-title', 'player-song-message']
+        .every((id) => indexHtml.includes(`id="${id}"`)) &&
+      indexHtml.includes('src="./js/player.js') &&
+      playerJs.includes('history.pushState') && playerJs.includes('TrackistPlayer');
+  })());
+check('player: editing chrome hidden, pattern shrunk, transport bottom, themes reskin',
+  styleCss.includes('html[data-mode="player"] .sidebar') &&
+  styleCss.includes('html[data-mode="player"] #btn-edit') &&
+  styleCss.includes('html[data-mode="player"] #btn-piano-toggle') &&
+  styleCss.includes('html[data-mode="player"] #btn-save') &&
+  /html\[data-mode="player"\] \.pattern-row \{\s*height: 15px; font-size: 9px/.test(styleCss) &&
+  /html\[data-mode="player"\] footer \.transport-section/.test(styleCss) &&
+  themeSlugs.every((t) => styleCss.includes(`[data-theme="${t}"] #player-view`) ||
+    styleCss.includes(`[data-theme="${t}"] .player-chan`)));
+check('player: audio analyser taps + session mute/solo, fields guarded',
+  (() => {
+    const audioJs = read('js/audio.js');
+    return audioJs.includes('masterAnalyser') && audioJs.includes('createAnalyser') &&
+      audioJs.includes('getChannelLevels') && audioJs.includes('getMasterWaveform') &&
+      audioJs.includes('setTrackMuted') && audioJs.includes('setTrackSolo') &&
+      audioJs.includes('applyTrackGains') &&
+      fieldsJs.includes("dataset.mode === 'player'");
   })());
 check('piano scales: root/scale/custom controls in sheet, no autocomplete=off',
   ['piano-root', 'piano-scale', 'piano-custom', 'piano-custom-degrees',
