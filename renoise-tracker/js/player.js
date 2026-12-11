@@ -239,6 +239,7 @@ function drawMeters() {
       (a.song && a.song.tracks.length !== lastTrackCount)) {
     buildMixer();
     updateSongInfo();
+    applyPlayerFields(); // track count may have changed: refit
   }
   const levels = a.audio.getChannelLevels();
   const accent = tokenColor('--accent-amber', '#ea0');
@@ -323,72 +324,127 @@ function moveNodes(toPlayer) {
   }
 }
 
-// ---- pattern field visibility (oz, Dec 11: mobile player was
-// crowded; most track fields hidden + toggleable, note column
-// primary). default: notes only on narrow screens, all fields
-// on desktop; explicit toggles persist across modes/sessions.
-const FIELD_GROUPS = ['inst', 'vol', 'pan', 'del', 'fx'];
-let playerFields = null;
-let playerFieldsExplicit = false;
+// ---- pattern field visibility: adaptive (oz, Dec 11).
+// few tracks spread evenly across the display and show extra
+// fields while everything stays visible; as track count grows
+// fields drop off lowest-priority first, reenable manually.
+// priority: note always, then INS (which instrument), VOL
+// (dynamics), FX (effect + value), PAN, DEL (rarest). auto
+// greedily fills the per-track budget (pattern width minus
+// line numbers, divided by track count) in priority order, so
+// a narrower field can still slot in when FX cannot. track
+// width = budget clamped [min legible width for shown fields,
+// 240px cap]: few tracks flex-spread, many tracks sit at min
+// width and the pattern scrolls sideways. manual toggles
+// override auto and persist; AUTO clears the override and
+// recomputes on resize / song change / mode switch. a saved
+// pre-adaptive toggle set counts as a manual override.
+const FIELD_GROUPS = ['inst', 'vol', 'fx', 'pan', 'del'];
+const PLAYER_TRACK_MAX = 240;
+let playerFields = null;      // effective fields
+let playerFieldsManual = null; // persisted override, or null = auto
 try {
   const saved = JSON.parse(localStorage.getItem('trackistPlayerFields') || 'null');
-  if (saved && typeof saved === 'object') {
-    playerFields = saved; playerFieldsExplicit = true;
-  }
+  if (saved && typeof saved === 'object') playerFieldsManual = saved;
 } catch (e) {}
-function defaultPlayerFields() {
-  const narrow = typeof matchMedia === 'function' &&
-    matchMedia('(max-width: 700px)').matches;
-  return Object.fromEntries(FIELD_GROUPS.map((f) => [f, !narrow]));
+
+// min legible track width for a field set, from the player
+// token widths in style.css (note 20px, fields 12px, gaps 2px)
+function playerTrackMinWidth(fields, noteCols = 1, fxCols = 1, fxDigits = 2) {
+  const noteFields = ['inst', 'vol', 'pan', 'del']
+    .filter((f) => fields[f]).length;
+  const noteW = 22 + noteFields * 14; // note token + padding/gaps
+  const fxW = fields.fx ? (fxDigits === 4 ? 42 : 30) : 0;
+  return 5 + noteCols * noteW + fxCols * fxW; // cell padding+border
 }
-if (!playerFields) playerFields = defaultPlayerFields();
-if (typeof matchMedia === 'function') {
-  const mq = matchMedia('(max-width: 700px)');
-  const onChange = () => {
-    if (!playerFieldsExplicit) {
-      playerFields = defaultPlayerFields();
-      applyPlayerFields();
+
+// pure auto fit: which fields fit a per-track budget
+export function computeAutoFields({ width, trackCount, noteCols = 1,
+    fxCols = 1, fxDigits = 2, lineWidth = 36 }) {
+  const count = Math.max(1, trackCount || 1);
+  const budget = Math.max(0, (width || 0) - lineWidth) / count;
+  const fields = Object.fromEntries(FIELD_GROUPS.map((f) => [f, false]));
+  for (const f of FIELD_GROUPS) {
+    const trial = { ...fields, [f]: true };
+    if (playerTrackMinWidth(trial, noteCols, fxCols, fxDigits) <= budget) {
+      fields[f] = true;
     }
-  };
-  if (mq.addEventListener) mq.addEventListener('change', onChange);
+  }
+  return { fields, budget,
+    minWidth: playerTrackMinWidth(fields, noteCols, fxCols, fxDigits) };
 }
-function applyPlayerFields() {
-  const hidden = FIELD_GROUPS.filter((f) => !playerFields[f])
-    .map((f) => 'hide-' + f).join(' ');
-  document.documentElement.dataset.playerFields = hidden;
-  document.querySelectorAll('.player-field-btn').forEach((b) => {
-    const on = !!playerFields[b.dataset.field];
-    b.setAttribute('aria-pressed', String(on));
-    b.classList.toggle('active', on);
-  });
-  // track column width follows visible fields so hidden fields
-  // actually reclaim space (headers + cells share the var)
+
+function playerPatternMetrics() {
   const a = app();
-  let noteCols = 1, fxCols = 1;
+  let noteCols = 1, fxCols = 1, trackCount = 0;
   if (a && a.song) {
+    trackCount = sequencerTracks(a).length;
     for (const t of a.song.tracks) {
       noteCols = Math.max(noteCols, t.visibleNoteColumns || 1);
       fxCols = Math.max(fxCols, t.visibleEffectColumns || 1);
     }
   }
-  const noteW = 24 + ['inst', 'vol', 'pan', 'del']
-    .filter((f) => playerFields[f]).length * 14;
-  const fxW = playerFields.fx
-    ? 16 + ((a && a.fxDigitsMode === 4) ? 26 : 14) : 0;
-  const w = 14 + noteCols * noteW + fxCols * fxW;
-  document.documentElement.style.setProperty(
-    '--player-track-width', w + 'px');
+  // player shows sequencer tracks only (master/group/send
+  // columns are hidden by css and must not eat the budget)
+  const rendered = document.querySelectorAll(
+    '.track-header[data-track-type="SequencerTrack"]').length;
+  if (rendered) trackCount = rendered;
+  const scroll = document.querySelector('.pattern-grid-scroll');
+  const width = (scroll && scroll.clientWidth) || window.innerWidth || 0;
+  const lineWidth = window.innerWidth <= 700 ? 30 : 36;
+  return { width, trackCount: Math.max(1, trackCount), noteCols, fxCols,
+    fxDigits: (a && a.fxDigitsMode === 4) ? 4 : 2, lineWidth };
+}
+
+function applyPlayerFields() {
+  const m = playerPatternMetrics();
+  const auto = computeAutoFields(m);
+  playerFields = playerFieldsManual
+    ? Object.fromEntries(FIELD_GROUPS.map((f) => [f, !!playerFieldsManual[f]]))
+    : auto.fields;
+  const hidden = FIELD_GROUPS.filter((f) => !playerFields[f])
+    .map((f) => 'hide-' + f).join(' ');
+  document.documentElement.dataset.playerFields = hidden;
+  document.documentElement.dataset.playerFieldsMode =
+    playerFieldsManual ? 'manual' : 'auto';
+  document.querySelectorAll('.player-field-btn').forEach((b) => {
+    const on = !!playerFields[b.dataset.field];
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('active', on);
+  });
+  const autoBtn = el('btn-player-fields-auto');
+  if (autoBtn) {
+    autoBtn.setAttribute('aria-pressed', String(!playerFieldsManual));
+    autoBtn.classList.toggle('active', !playerFieldsManual);
+  }
+  // spread evenly when few, min width + sideways scroll when many
+  const minW = playerTrackMinWidth(playerFields, m.noteCols, m.fxCols, m.fxDigits);
+  const w = Math.round(Math.min(PLAYER_TRACK_MAX, Math.max(minW, auto.budget)));
+  document.documentElement.style.setProperty('--player-track-width', w + 'px');
+  return playerFields;
 }
 function setPlayerField(field, on) {
   if (!FIELD_GROUPS.includes(field)) return;
-  playerFields[field] = !!on;
-  playerFieldsExplicit = true;
+  // manual override starts from what is currently shown
+  playerFieldsManual = { ...(playerFields || {}), [field]: !!on };
   try {
     localStorage.setItem('trackistPlayerFields',
-      JSON.stringify(playerFields));
+      JSON.stringify(playerFieldsManual));
   } catch (e) {}
   applyPlayerFields();
 }
+function setPlayerFieldsAuto() {
+  playerFieldsManual = null;
+  try { localStorage.removeItem('trackistPlayerFields'); } catch (e) {}
+  applyPlayerFields();
+}
+// auto recomputes as the display changes shape; manual stays put
+let fieldResizeRaf = null;
+window.addEventListener('resize', () => {
+  if (mode() !== 'player' || playerFieldsManual) return;
+  if (fieldResizeRaf) cancelAnimationFrame(fieldResizeRaf);
+  fieldResizeRaf = requestAnimationFrame(() => applyPlayerFields());
+});
 
 export function setMode(next, opts = {}) {
   const toPlayer = next === 'player';
@@ -478,10 +534,21 @@ function notice(msg) {
   n.hidden = !msg;
 }
 
-function shareStatus(msg) {
+let shareCheckTimer = null;
+function shareStatus(msg, copied = false) {
   const s = el('player-share-status');
   if (s) s.textContent = msg || '';
-  if (msg) notice(msg);
+  if (copied) {
+    // icon button: check state + toast, no notice bar line
+    toast('link copied');
+    document.querySelectorAll('.player-share-btn').forEach((b) =>
+      b.classList.add('copied'));
+    if (shareCheckTimer) clearTimeout(shareCheckTimer);
+    shareCheckTimer = setTimeout(() => {
+      document.querySelectorAll('.player-share-btn').forEach((b) =>
+        b.classList.remove('copied'));
+    }, 1800);
+  } else if (msg) notice(msg);
 }
 
 function syncCurrentId() {
@@ -523,7 +590,7 @@ async function shareSong() {
   }
   try {
     await navigator.clipboard.writeText(url);
-    shareStatus(`link copied: ${url}`);
+    shareStatus(`link copied: ${url}`, true);
     return true;
   } catch (e) {
     shareStatus(`share link: ${url}`);
@@ -724,6 +791,10 @@ function init() {
   document.querySelectorAll('.player-field-btn').forEach((b) =>
     b.addEventListener('click', () =>
       setPlayerField(b.dataset.field, !playerFields[b.dataset.field])));
+  const btnFieldsAuto = el('btn-player-fields-auto');
+  if (btnFieldsAuto) {
+    btnFieldsAuto.addEventListener('click', setPlayerFieldsAuto);
+  }
   applyPlayerFields();
   // loading a library/demo song anywhere updates the permanent
   // url in whichever mode you are in; local/user loads clear it
@@ -790,7 +861,9 @@ function init() {
 window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   parseSongId, canonicalSongUrl, shareSong, nextSong, previousSong,
   pickNextItem, setShuffle, cycleRepeat, setPlayerField,
+  setPlayerFieldsAuto, applyPlayerFields, computeAutoFields,
   getPlayerFields: () => ({ ...playerFields }),
+  getPlayerFieldsMode: () => playerFieldsManual ? 'manual' : 'auto',
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
     currentSongId, history: playHistory.length }),
   setRandomForTest: (fn) => { randomFn = fn || (() => Math.random()); },

@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist">
-  <link rel="stylesheet" href="./style.css?v=player-layout-1">
-  <link rel="stylesheet" href="./fonts.css?v=player-layout-1">
-  <link rel="stylesheet" href="./themes.css?v=player-layout-1">
+  <link rel="stylesheet" href="./style.css?v=player-adaptive-1">
+  <link rel="stylesheet" href="./fonts.css?v=player-adaptive-1">
+  <link rel="stylesheet" href="./themes.css?v=player-adaptive-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -250,17 +250,21 @@
             <div class="player-song-meta" id="player-song-meta"></div>
           </div>
           <div class="player-song-actions">
-            <button class="btn-share-song player-share-btn" title="Share a permanent link to this song">🔗 SHARE SONG</button>
+            <!-- icon only (oz, Dec 11): inline with the title,
+                 never a line of its own; copied feedback is a
+                 toast + check state, status text stays sr-only -->
+            <button type="button" class="btn-share-song player-share-btn" aria-label="Share song" title="Share a permanent link to this song"><svg class="player-share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="10.7" x2="15.4" y2="6.3"></line><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"></line></svg><svg class="player-share-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6"></polyline></svg></button>
             <span class="player-share-status" id="player-share-status" role="status"></span>
           </div>
         </div>
         <div class="player-field-toggles" role="group" aria-label="Pattern fields shown">
           <span class="player-field-label">FIELDS</span>
+          <button type="button" class="player-field-auto-btn" id="btn-player-fields-auto" aria-pressed="true" title="Fit fields to track count and screen width automatically">AUTO</button>
           <button type="button" class="player-field-btn" data-field="inst" aria-pressed="true" title="Show instrument column">INS</button>
           <button type="button" class="player-field-btn" data-field="vol" aria-pressed="true" title="Show volume column">VOL</button>
+          <button type="button" class="player-field-btn" data-field="fx" aria-pressed="true" title="Show effect columns">FX</button>
           <button type="button" class="player-field-btn" data-field="pan" aria-pressed="true" title="Show panning column">PAN</button>
           <button type="button" class="player-field-btn" data-field="del" aria-pressed="true" title="Show delay column">DEL</button>
-          <button type="button" class="player-field-btn" data-field="fx" aria-pressed="true" title="Show effect columns">FX</button>
         </div>
         <div class="player-liner-notes" tabindex="0" aria-label="Song message and instruments">
           <pre class="player-song-message" id="player-song-message" hidden></pre>
@@ -1276,13 +1280,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-layout-1"></script>
-  <script type="module" src="./js/themes.js?v=player-layout-1"></script>
-  <script type="module" src="./js/nano.js?v=player-layout-1"></script>
-  <script type="module" src="./js/chrome.js?v=player-layout-1"></script>
-  <script type="module" src="./js/piano.js?v=player-layout-1"></script>
-  <script type="module" src="./js/fields.js?v=player-layout-1"></script>
-  <script type="module" src="./js/player.js?v=player-layout-1"></script>
-  <script src="./js/hub-bg.js?v=player-layout-1"></script>
+  <script type="module" src="./js/app.js?v=player-adaptive-1"></script>
+  <script type="module" src="./js/themes.js?v=player-adaptive-1"></script>
+  <script type="module" src="./js/nano.js?v=player-adaptive-1"></script>
+  <script type="module" src="./js/chrome.js?v=player-adaptive-1"></script>
+  <script type="module" src="./js/piano.js?v=player-adaptive-1"></script>
+  <script type="module" src="./js/fields.js?v=player-adaptive-1"></script>
+  <script type="module" src="./js/player.js?v=player-adaptive-1"></script>
+  <script src="./js/hub-bg.js?v=player-adaptive-1"></script>
 </body>
 </html>

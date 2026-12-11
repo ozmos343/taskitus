@@ -4275,3 +4275,66 @@ html[data-mode="player"] #player-bottom-band .player-chan {
     flex-basis: 104px; min-width: 104px;
   }
 }
+
+/* adaptive player tracks + share icon (oz, Dec 11): tracks
+   spread evenly across the display when few (width var set by
+   js/player.js from viewport/track-count budget, capped),
+   min legible width + sideways scroll when many; fields auto-
+   fit by priority, manual toggles override, AUTO refits.
+   share is an icon inline with the title, never its own line. */
+html[data-mode="player"] .track-cell,
+html[data-mode="player"] .track-header {
+  flex: 0 0 var(--player-track-width, 172px);
+  box-sizing: border-box;
+}
+/* subheader labels match player token widths so headers align
+   with cells at min track width instead of clipping */
+html[data-mode="player"] .track-subheaders .col-labels { gap: 2px; }
+html[data-mode="player"] .track-subheaders .lbl-note { width: 20px; }
+html[data-mode="player"] .track-subheaders .lbl-inst,
+html[data-mode="player"] .track-subheaders .lbl-vol,
+html[data-mode="player"] .track-subheaders .lbl-pan,
+html[data-mode="player"] .track-subheaders .lbl-del,
+html[data-mode="player"] .track-subheaders .lbl-fx-num,
+html[data-mode="player"] .track-subheaders .lbl-fx-val { width: 12px; }
+html[data-mode="player"] .fx-4digits .lbl-fx-val { width: 24px; }
+html[data-mode="player"] .track-subheaders .fx-labels { padding: 0 2px; }
+.player-field-auto-btn {
+  min-height: 32px; min-width: 44px; padding: 4px 8px;
+  font-size: 11px; font-weight: bold; justify-content: center;
+  opacity: 0.55;
+}
+.player-field-auto-btn.active {
+  opacity: 1; background: var(--accent-cyan); color: #000;
+  border-color: var(--accent-cyan);
+}
+@media (max-width: 700px) {
+  .player-field-auto-btn { min-height: 36px; }
+  /* title + share icon stay on one line; title ellipsizes */
+  html[data-mode="player"] .player-song-head { flex-wrap: nowrap; }
+}
+.player-song-actions { display: flex; align-items: center; }
+.player-share-btn {
+  width: 44px; height: 44px; min-height: 44px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto;
+}
+.player-share-btn .player-share-check { display: none; }
+.player-share-btn.copied .player-share-icon { display: none; }
+.player-share-btn.copied .player-share-check { display: block; }
+.player-share-btn.copied {
+  background: var(--accent-green); color: #000;
+  border-color: var(--accent-green);
+}
+/* status text is for screen readers; visible feedback is the
+   toast + check state, so it never takes a line of its own */
+.player-share-status {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+/* player pattern is the multitrack itself: master/group/send
+   columns carry no notes and only eat display width */
+html[data-mode="player"] .track-header:not([data-track-type="SequencerTrack"]),
+html[data-mode="player"] .track-cell:not([data-track-type="SequencerTrack"]) {
+  display: none !important;
+}
