@@ -464,6 +464,86 @@ async function main() {
     check('smoke: transport plays then stops',
       transport && transport.playing && transport.stopped, JSON.stringify(transport));
 
+    // deep themes: computed styles must actually differ per theme
+    // (a reskin, not a palette swap), hub layers hub-only.
+    const deep = await evalJs(`(async () => {
+      const themes = ['renoise','fasttracker2','impulse','protracker','milky',
+        'lsdj','famitracker','deflemask','sunvox','nanoloop','hub'];
+      const sigs = {};
+      for (const t of themes) {
+        window.TrackistThemes.applyTheme(t);
+        await new Promise(r => setTimeout(r, t === 'hub' ? 900 : 120));
+        const cs = (sel) => getComputedStyle(document.querySelector(sel));
+        sigs[t] = [
+          cs('header').borderBottomWidth + cs('header').borderBottomStyle,
+          cs('#btn-play').borderRadius, cs('#btn-play').borderTopStyle,
+          Math.round(document.querySelector('.sidebar').getBoundingClientRect().width),
+          cs('.pattern-row').height, cs('.nano-step').borderRadius,
+          cs('.nano-step').borderTopWidth, cs('.sidebar-tab').letterSpacing,
+          cs('.sidebar-tab.active').backgroundColor,
+        ].join('|');
+      }
+      const glyph = document.getElementById('glyphField');
+      const hubState = {
+        glyphDisplay: getComputedStyle(glyph).display,
+        glyphPointer: getComputedStyle(glyph).pointerEvents,
+        glyphZ: getComputedStyle(glyph).zIndex,
+        drawerZ: getComputedStyle(document.getElementById('side-menu')).zIndex,
+        running: !!(window.TrackistHubBg && window.TrackistHubBg.isRunning()),
+        bgOff: document.body.classList.contains('bg-off'),
+        canvasW: glyph.width,
+      };
+      window.TrackistThemes.applyTheme('renoise');
+      await new Promise(r => setTimeout(r, 200));
+      const offState = {
+        glyphDisplay: getComputedStyle(glyph).display,
+        running: !!(window.TrackistHubBg && window.TrackistHubBg.isRunning()),
+        bgOff: document.body.classList.contains('bg-off'),
+      };
+      const fmt = document.querySelector('.status-right span:last-child');
+      const footerState = {
+        fmtRight: Math.round(fmt.getBoundingClientRect().right),
+        innerW: window.innerWidth,
+        footerH: Math.round(document.querySelector('footer').getBoundingClientRect().height),
+      };
+      // piano root selector disabled state (a11y tree cosmetics)
+      document.getElementById('btn-piano-toggle').click();
+      const rootSel = document.getElementById('piano-root');
+      const scaleSel = document.getElementById('piano-scale');
+      scaleSel.value = 'phrygian';
+      scaleSel.dispatchEvent(new Event('change', { bubbles: true }));
+      const rootEnabled = { disabled: rootSel.disabled,
+        attr: rootSel.hasAttribute('disabled'),
+        optsDisabled: [...rootSel.options].some(o => o.disabled) };
+      scaleSel.value = 'chromatic';
+      scaleSel.dispatchEvent(new Event('change', { bubbles: true }));
+      const rootDisabled = { disabled: rootSel.disabled,
+        attr: rootSel.hasAttribute('disabled') };
+      // restore the bebop board the mobile piano check expects
+      scaleSel.value = 'bebop-dominant';
+      scaleSel.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('btn-piano-close').click();
+      return { sigs, distinct: new Set(Object.values(sigs)).size,
+        hubState, offState, footerState, rootEnabled, rootDisabled };
+    })()`);
+    check('deep themes: all 11 computed-style signatures distinct',
+      deep && deep.distinct === 11, JSON.stringify(deep && deep.sigs));
+    check('hub: glyph field paints only under hub, below drawer, pointer-events none',
+      deep && deep.hubState.glyphDisplay === 'block' &&
+      deep.hubState.glyphPointer === 'none' &&
+      Number(deep.hubState.glyphZ) < Number(deep.hubState.drawerZ) &&
+      deep.hubState.running && !deep.hubState.bgOff && deep.hubState.canvasW > 0 &&
+      deep.offState.glyphDisplay === 'none' && !deep.offState.running && deep.offState.bgOff,
+      JSON.stringify(deep && { hub: deep.hubState, off: deep.offState }));
+    check('footer: format list inside viewport, single line at desktop',
+      deep && deep.footerState.fmtRight <= deep.footerState.innerW &&
+      deep.footerState.footerH < 40, JSON.stringify(deep && deep.footerState));
+    check('piano root: enabled in scale mode (no disabled attr/options), disabled in chromatic',
+      deep && !deep.rootEnabled.disabled && !deep.rootEnabled.attr &&
+      !deep.rootEnabled.optsDisabled && deep.rootDisabled.disabled &&
+      deep.rootDisabled.attr,
+      JSON.stringify(deep && { on: deep.rootEnabled, off: deep.rootDisabled }));
+
     // phone width
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await sleep(1200);
@@ -566,6 +646,28 @@ async function main() {
       mobilePiano.scaleSelH >= 44 && mobilePiano.scaleSelRight <= 390 &&
       !mobilePiano.pageOverflow,
       JSON.stringify(mobilePiano));
+    // deep themes at phone width: no overflow, touch targets hold
+    const mobileThemes = await evalJs(`(async () => {
+      const out = {};
+      for (const t of ['hub', 'lsdj', 'sunvox', 'nanoloop']) {
+        window.TrackistThemes.applyTheme(t);
+        await new Promise(r => setTimeout(r, t === 'hub' ? 700 : 150));
+        out[t] = {
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+          tabH: Math.round(document.querySelector('.sidebar-tab').getBoundingClientRect().height),
+          themeRight: Math.round(document.getElementById('btn-appearance').getBoundingClientRect().right),
+          glyph: getComputedStyle(document.getElementById('glyphField')).display,
+        };
+      }
+      window.TrackistThemes.applyTheme('renoise');
+      return out;
+    })()`);
+    check('mobile deep themes hub/lsdj/sunvox/nanoloop: no overflow, 44px tabs, theme pinned, glyph hub-only',
+      mobileThemes && ['hub', 'lsdj', 'sunvox', 'nanoloop'].every((t) =>
+        !mobileThemes[t].overflow && mobileThemes[t].tabH >= 44 &&
+        mobileThemes[t].themeRight <= 390) &&
+      mobileThemes.hub.glyph === 'block' && mobileThemes.lsdj.glyph === 'none',
+      JSON.stringify(mobileThemes));
     await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
       fs.writeFileSync('/tmp/trackist-mobile.png', Buffer.from(r.result.data, 'base64'));
     });

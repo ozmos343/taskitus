@@ -47,6 +47,7 @@ const nanoJs = read('js/nano.js');
 const chromeJs = read('js/chrome.js');
 const pianoJs = read('js/piano.js');
 const scalesJs = read('js/scales.js');
+const hubBgJs = read('js/hub-bg.js');
 const modelJs = read('js/model.js');
 const palettes = JSON.parse(read('tools/palettes.json'));
 
@@ -74,6 +75,46 @@ const themeSlugs = ['renoise', 'fasttracker2', 'impulse', 'protracker', 'milky',
   'famitracker', 'deflemask', 'sunvox', 'nanoloop', 'hub'];
 check('style.css: reskin block for all 11 themes',
   themeSlugs.every((t) => styleCss.includes(`[data-theme="${t}"]`)));
+// deep reskin pass: a theme is a design language, not 5-8 rules.
+// every theme must carry a substantive block touching the whole
+// scope (header, tabs, pattern, nano, piano, drawer/panel, footer).
+check('deep themes: every theme has a substantive reskin block (>= 25 rules)',
+  themeSlugs.every((t) =>
+    (styleCss.match(new RegExp(`\\[data-theme="${t}"\\]`, 'g')) || []).length >= 25),
+  themeSlugs.map((t) => `${t}:${(styleCss.match(new RegExp(`\\[data-theme="${t}"\\]`, 'g')) || []).length}`).join(' '));
+check('deep themes: every theme reskins header/tabs/pattern/nano/piano/footer',
+  themeSlugs.every((t) => ['header', '.sidebar-tab', '.pattern-row', '.nano-step',
+    '.piano-pad', 'footer', '.cell-token.cursor-active'].every((sel) =>
+    styleCss.includes(`[data-theme="${t}"] ${sel}`) ||
+    styleCss.includes(`[data-theme="${t}"]${sel}`) ||
+    new RegExp(`\\[data-theme="${t}"\\][^{]*\\${sel.replace('.', '\\.')}`).test(styleCss))));
+check('deep themes: focus states + scrollbars + selection themed',
+  styleCss.includes('[data-theme] button:focus-visible') &&
+  styleCss.includes('scrollbar-color') && styleCss.includes('[data-theme] ::selection'));
+check('hub: living-background layers in markup, aria-hidden, hub-bg.js loaded',
+  ['glyphField', 'matrixLayer', 'pockets', 'scanSweep', 'vhsStatic', 'fx']
+    .every((id) => indexHtml.includes(`id="${id}" aria-hidden="true"`)) &&
+  ['hub-pulse', 'hub-edge', 'hub-tracking']
+    .every((c) => indexHtml.includes(`class="${c}" aria-hidden="true"`)) &&
+  indexHtml.includes('src="./js/hub-bg.js'));
+check('hub: layers paint only under hub theme, bg-off switch hides them',
+  styleCss.includes('html[data-theme="hub"] #glyphField') &&
+  /#glyphField, #matrixLayer[\s\S]{0,200}display: none/.test(styleCss) &&
+  styleCss.includes('body.bg-off #glyphField'));
+check('hub: reduced-motion stills the living background',
+  styleCss.includes('@media (prefers-reduced-motion: reduce)') &&
+  /prefers-reduced-motion[\s\S]{0,900}hub-tracking/.test(styleCss) &&
+  hubBgJs.includes('prefers-reduced-motion'));
+check('hub-bg.js: self-contained, theme-gated, pauses hidden/playing',
+  !/https?:\/\//.test(hubBgJs.replace(/\/\/[^\n]*/g, '')) &&
+  hubBgJs.includes("dataset.theme === 'hub'") &&
+  hubBgJs.includes('document.hidden') && hubBgJs.includes('isPlaying') &&
+  hubBgJs.includes('MutationObserver') && hubBgJs.includes('TrackistHubBg'));
+check('footer: format list cannot clip (desktop nowrap + ellipsis hint)',
+  /\.status-right span:first-child \{[^}]*text-overflow: ellipsis/.test(styleCss));
+check('piano root: disabled attribute synced explicitly (a11y tree)',
+  pianoJs.includes("sel.removeAttribute('disabled')") &&
+  pianoJs.includes('opt.disabled = false'));
 check('style.css: mobile media query exists', styleCss.includes('@media (max-width: 700px)'));
 const mq = styleCss.slice(styleCss.indexOf('@media (max-width: 700px)'));
 check('mobile: title truncated on one line',
@@ -149,12 +190,12 @@ check('nano modes: pan/delay/effect/effect-value options + controls, no effect p
    'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
     .every((id) => indexHtml.includes(id)) &&
   !indexHtml.includes('id="nano-effect"'));
-check('cache: css/js version bumped from nano-effect-2 and consistent',
+check('cache: css/js version bumped from piano-scales-1 and consistent',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
     return versions.length >= 8 && new Set(versions).size === 1 &&
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
-      versions[0] !== 'nano-effect-2';
+      versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1';
   })());
 check('piano scales: root/scale/custom controls in sheet, no autocomplete=off',
   ['piano-root', 'piano-scale', 'piano-custom', 'piano-custom-degrees',

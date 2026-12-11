@@ -1768,6 +1768,14 @@ footer { overflow: hidden; }
 .status-left, .status-right { min-width: 0; flex-wrap: wrap; }
 .status-right { justify-content: flex-end; text-align: right; }
 .status-right span { white-space: nowrap; }
+@media (min-width: 701px) {
+  footer { flex-wrap: nowrap; }
+  .status-left { flex-shrink: 0; }
+  .status-right { flex-wrap: nowrap; }
+  .status-right span:first-child {
+    overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+}
 
 /* ============================================================
    HUB — the site language, with the living background ported
@@ -1999,7 +2007,7 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
   box-shadow: 4px 0 0 rgba(0,0,0,.55);
 }
 [data-theme="hub"] .pattern-view-container {
-  background-color: color-mix(in srgb, var(--bg-dark) 88%, transparent);
+  background-color: color-mix(in srgb, var(--bg-dark) 84%, transparent);
 }
 [data-theme="hub"] footer {
   background-color: color-mix(in srgb, var(--bg-panel-dark) 92%, transparent);
@@ -2026,7 +2034,7 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
   background: var(--accent-amber); color: #000; letter-spacing: 2px;
   box-shadow: 2px 2px 0 rgba(0,0,0,.7), -2px 0 0 var(--accent-pink), 2px 0 0 var(--accent-cyan);
 }
-[data-theme="hub"] .song-title-box { letter-spacing: .5px; text-shadow: 1px 0 0 var(--accent-pink), -1px 0 0 var(--accent-cyan); }
+[data-theme="hub"] .song-title-box { letter-spacing: .5px; text-shadow: 1px 0 0 color-mix(in srgb, var(--accent-pink) 55%, transparent), -1px 0 0 color-mix(in srgb, var(--accent-cyan) 55%, transparent); }
 [data-theme="hub"] .pos-indicator {
   color: var(--accent-green); border: 1px solid var(--accent-green);
   box-shadow: 2px 2px 0 rgba(0,0,0,.7), inset 0 0 12px color-mix(in srgb, var(--accent-green) 25%, transparent);
@@ -2504,7 +2512,7 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
   background: var(--bg-dark); color: var(--text-main);
   border: 3px solid var(--bg-dark); letter-spacing: 3px; padding: 3px 9px; font-size: 13px;
 }
-[data-theme="lsdj"] .song-title-box { color: var(--bg-dark); font-size: 14px; letter-spacing: 1px; }
+[data-theme="lsdj"] .song-title-box { color: var(--bg-dark); font-size: 12px; letter-spacing: 0; max-width: 190px; }
 [data-theme="lsdj"] header button {
   background: var(--bg-dark); color: var(--text-main);
   border: 3px solid var(--bg-dark); text-transform: uppercase;
@@ -2535,7 +2543,7 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
 [data-theme="lsdj"] .sidebar-tab.active { background: var(--text-main); color: var(--bg-dark); }
 [data-theme="lsdj"] .sidebar-content { padding: 10px; }
 [data-theme="lsdj"] button {
-  background: var(--bg-surface); border: 3px solid var(--bg-dark);
+  background: var(--bg-surface); color: var(--text-main); border: 3px solid var(--bg-dark);
   text-transform: uppercase; letter-spacing: 1px; font-weight: bold; padding: 6px 10px;
 }
 [data-theme="lsdj"] button:hover { background: var(--bg-selected); }
