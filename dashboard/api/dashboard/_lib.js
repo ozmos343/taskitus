@@ -186,10 +186,16 @@ function requireRefresh(req, res) {
 }
 
 function passcodeMatches(passcode) {
-  if (typeof passcode !== 'string' || !passcode) return false;
+  if (typeof passcode !== 'string') return false;
+  // copy-paste hardening (dec 11, 2026): a pasted passcode often carries
+  // leading/trailing whitespace or a trailing newline. the passcode itself
+  // never starts or ends with whitespace, so trim before hashing — the
+  // client trims too; this is the belt to its suspenders.
+  const code = passcode.trim();
+  if (!code) return false;
   const hash = process.env.DASHBOARD_UI_PASSCODE_HASH;
   if (hash) {
-    const digest = crypto.createHash('sha256').update(passcode).digest('hex');
+    const digest = crypto.createHash('sha256').update(code).digest('hex');
     return timingSafeEqual(digest, hash.toLowerCase());
   }
   return false;

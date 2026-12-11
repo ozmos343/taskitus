@@ -2896,7 +2896,12 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 .gate-card input:focus{border-color:var(--blue)}
 .gate-card button{width:100%;margin-top:12px;height:40px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-size:13px;font-weight:600}
 .gate-card button:active{transform:translateY(1px)}
-.gate-err{color:#c0392b;min-height:1.4em;margin:10px 0 0;font-size:13px}
+.gate-err{color:#c0392b;min-height:1.4em;margin:0 0 14px;font-size:14px;font-weight:700}
+/* dec 11, 2026: the error sits above the form (never under the phone
+   keyboard) and, when present, renders as a solid banner — a failed
+   login must be unmissable, not a line of small red text. it persists
+   until the next submit attempt clears it. */
+.gate-err:not(:empty){background:#c0392b;color:#fff;border-radius:10px;padding:10px 12px}
 .gate-shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .hidden{display:none!important}
@@ -2910,12 +2915,12 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
     <p class="kicker">casuconsulto &middot; dashboard</p>
     <h1>your muse dash</h1>
     <p>this page is passcode-gated. enter the passcode to load the dash.</p>
+    <p class="gate-err" id="gateErr" role="alert"></p>
     <form id="gateForm">
       <label for="passcode">passcode</label>
       <input id="passcode" name="passcode" type="password" autocomplete="current-password" required />
-      <button type="submit">unlock</button>
+      <button type="submit" id="gateBtn">unlock</button>
     </form>
-    <p class="gate-err" id="gateErr" role="alert"></p>
   </div>
 </div>
 
@@ -4014,16 +4019,29 @@ function renderAll(){
 dispatchStartPolling();
 
 /* ---------- auth + data (shell wiring; the dash itself renders from DATA) ---------- */
+/* login hardening (dec 11, 2026): oz pasted the passcode manually and
+   submit appeared to do nothing. three fixes: (1) the submitted code is
+   trimmed (copy-paste whitespace/newline), client- and server-side;
+   (2) every step after auth is try/caught and failures render a visible
+   banner on the gate with the reason — never silent nothing; (3) the
+   error banner sits above the form (never under the phone keyboard)
+   and persists until the next attempt. */
+function gateError(msg) {
+  document.getElementById('gateErr').textContent = msg || '';
+}
 function showGate(msg) {
   document.getElementById('app').classList.add('hidden');
   document.getElementById('gate').classList.remove('hidden');
-  if (msg) document.getElementById('gateErr').textContent = msg;
+  if (msg !== undefined) gateError(msg);
   setTimeout(function () { document.getElementById('passcode').focus(); }, 50);
 }
 function showApp() {
   document.getElementById('gate').classList.add('hidden');
-  document.getElementById('gateErr').textContent = '';
+  gateError('');
   document.getElementById('app').classList.remove('hidden');
+}
+function errText(e) {
+  return (e && e.message) ? e.message : String(e || 'unknown error');
 }
 /* lowerOz (Dec 6 fix, re-applied durably Dec 7): the dash writes "Oz" in a
    few names; oz writes lowercase. lowercase standalone Oz / Oz's in fetched
@@ -4035,42 +4053,82 @@ function lowerOz(v) {
   if (v && typeof v === 'object') { var o = {}; for (var k in v) o[k] = lowerOz(v[k]); return o; }
   return v;
 }
-async function loadData() {
-  var res = await fetch('/api/dashboard/data', { credentials: 'same-origin' });
-  if (res.status === 401) { showGate('session expired \u2014 enter the passcode again.'); return false; }
-  if (!res.ok) { showGate("couldn't load the dash \u2014 try again."); return false; }
-  var j = await res.json();
-  DATA = lowerOz((j && j.data) || j);
-  renderAll();
+/* returns true (app shown), false (no live session — gate shown), or
+   'error' (load/render failed — gate shown with the reason). never
+   throws and never fails silently. */
+async function loadData(afterAuth) {
+  var res;
+  try {
+    res = await fetch('/api/dashboard/data', { credentials: 'same-origin' });
+  } catch (e) {
+    showGate("couldn't load the dash \u2014 " + errText(e) + '. try again.');
+    return 'error';
+  }
+  if (res.status === 401) {
+    showGate(afterAuth
+      ? "passcode accepted, but the session didn't stick \u2014 tap unlock again."
+      : 'session expired \u2014 enter the passcode again.');
+    return false;
+  }
+  if (!res.ok) {
+    showGate("couldn't load the dash \u2014 server said " + res.status + '. try again.');
+    return 'error';
+  }
+  try {
+    var j = await res.json();
+    DATA = lowerOz((j && j.data) || j);
+    renderAll();
+  } catch (e) {
+    showGate("signed in, but the dash failed to render \u2014 " + errText(e) + '. tap unlock to retry.');
+    return 'error';
+  }
   showApp();
   return true;
 }
 document.getElementById('gateForm').addEventListener('submit', async function (ev) {
   ev.preventDefault();
-  var code = document.getElementById('passcode').value;
-  document.getElementById('gateErr').textContent = '';
-  var res;
+  /* trim: a manually copied passcode often carries stray whitespace or
+     a trailing newline (dec 11, 2026). */
+  var code = document.getElementById('passcode').value.trim();
+  gateError('');
+  var btn = document.getElementById('gateBtn');
+  btn.disabled = true;
+  btn.textContent = 'unlocking\u2026';
   try {
-    res = await fetch('/api/dashboard/auth', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode: code })
-    });
+    var res;
+    try {
+      res = await fetch('/api/dashboard/auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode: code })
+      });
+    } catch (e) {
+      gateError("couldn't reach the server \u2014 " + errText(e) + '. try again.');
+      return;
+    }
+    if (res.status === 401) {
+      gateError('wrong passcode \u2014 try again.');
+      var card = document.getElementById('gateCard');
+      card.classList.remove('gate-shake');
+      void card.offsetWidth;
+      card.classList.add('gate-shake');
+      return;
+    }
+    if (!res.ok) {
+      gateError("login failed \u2014 server said " + res.status + '. try again.');
+      return;
+    }
+    /* keep the code in the field until the dash actually loads, so a
+       load/render failure retries with one tap instead of a re-paste. */
+    var ok = await loadData(true);
+    if (ok === true) document.getElementById('passcode').value = '';
   } catch (e) {
-    document.getElementById('gateErr').textContent = "couldn't reach the server \u2014 try again.";
-    return;
+    gateError('login failed \u2014 ' + errText(e) + '. try again.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'unlock';
   }
-  if (!res.ok) {
-    document.getElementById('gateErr').textContent = 'wrong passcode \u2014 try again.';
-    var card = document.getElementById('gateCard');
-    card.classList.remove('gate-shake');
-    void card.offsetWidth;
-    card.classList.add('gate-shake');
-    return;
-  }
-  document.getElementById('passcode').value = '';
-  await loadData();
 });
 /* on load: an existing session may already be authed \u2014 try data first.
    a ?passcode= link is the fallback: the param is stripped from the address
@@ -4080,9 +4138,13 @@ document.getElementById('gateForm').addEventListener('submit', async function (e
   var q = null;
   try { q = new URLSearchParams(location.search).get('passcode'); } catch (e) {}
   if (q) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
-  loadData().catch(function () { return false; }).then(function (ok) {
-    if (ok) return;
-    if (!q) { showGate(''); return; }
+  loadData().catch(function (e) {
+    showGate("couldn't load the dash \u2014 " + errText(e) + '. try again.');
+    return 'error';
+  }).then(function (ok) {
+    if (ok === true) return;
+    /* 'error' already put its reason on the gate — don't clear it. */
+    if (!q) { if (ok !== 'error') showGate(''); return; }
     document.getElementById('passcode').value = q;
     var f = document.getElementById('gateForm');
     if (f.requestSubmit) f.requestSubmit();

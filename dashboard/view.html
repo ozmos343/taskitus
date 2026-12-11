@@ -4020,18 +4020,26 @@ async function loadData() {
   try {
     res = await fetch('/api/dashboard/view-data', { credentials: 'same-origin' });
   } catch (e) {
-    showViewErr("couldn't load the dash \u2014 try again.");
+    showViewErr("couldn't load the dash \u2014 " + ((e && e.message) || e) + '. try again.');
     return false;
   }
-  if (!res.ok) { showViewErr("couldn't load the dash \u2014 try again."); return false; }
-  var j = await res.json();
-  DATA = lowerOz((j && j.data) || j);
-  renderAll();
+  if (!res.ok) { showViewErr("couldn't load the dash \u2014 server said " + res.status + '. try again.'); return false; }
+  try {
+    var j = await res.json();
+    DATA = lowerOz((j && j.data) || j);
+    renderAll();
+  } catch (e) {
+    /* dec 11, 2026: a parse/render throw used to leave a blank page. */
+    showViewErr("the dash failed to render \u2014 " + ((e && e.message) || e) + '. try again.');
+    return false;
+  }
   document.getElementById('viewErr').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   return true;
 }
-loadData();
+loadData().catch(function (e) {
+  showViewErr("couldn't load the dash \u2014 " + ((e && e.message) || e) + '. try again.');
+});
 </script>
 </body>
 </html>
