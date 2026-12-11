@@ -175,11 +175,12 @@
   /* ── journey view ─────────────────────────────── */
   .jmain{flex:1;display:none;min-height:0}
   body.journey-on .jmain{display:flex}
-  .jstage{flex:1;position:relative;min-width:0;overflow:hidden;background:
+  .jstage{flex:1;display:flex;min-width:0;min-height:0}
+  .jwrap{flex:1;position:relative;min-width:0;overflow:hidden;background:
     radial-gradient(1100px 620px at 50% 42%, var(--bg2), var(--bg) 72%)}
   canvas#jgraph{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   canvas#jgraph:active{cursor:grabbing}
-  .jbar{position:absolute;top:10px;left:10px;right:348px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;z-index:12;pointer-events:none}
+  .jbar{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;z-index:12;pointer-events:none}
   .jbar>*{pointer-events:auto}
   .jtools{display:flex;gap:6px;flex:none}
   .jtools button,.crumb{background:var(--panel);border:1px solid var(--line2);color:var(--ink);
@@ -193,8 +194,11 @@
   .crumb-sep{color:var(--ink3);font-size:.8rem}
   .jlegend{position:absolute;left:10px;bottom:10px;z-index:11;background:var(--panel);border:1px solid var(--line);
     border-radius:10px;padding:.45rem .65rem;font-size:.76rem;color:var(--ink2);box-shadow:0 2px 8px rgba(0,0,0,.06);max-width:320px;margin:0}
-  .jinfo{position:absolute;top:10px;right:10px;width:318px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow-y:auto;
-    background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px 16px;z-index:13}
+  /* journey info is a panel beside/below the pane, never floating over it
+     (oz, Dec 11, 2026: the gloss belongs directly beneath the interactive
+     pane, easy to view at any time) */
+  .jinfo{width:336px;flex:none;background:var(--panel);border-left:1px solid var(--line);
+    overflow-y:auto;padding:18px 18px 26px}
   .jinfo .j-form{font-family:ui-serif,Georgia,serif;font-size:1.55rem;line-height:1.12;font-weight:700;margin:0;word-break:break-word}
   .jinfo .j-gloss{font-family:ui-serif,Georgia,serif;font-size:1rem;font-style:italic;color:var(--ink2);margin:.3rem 0 0}
   .jinfo .j-gloss.none{font-style:normal;font-size:.85rem}
@@ -218,15 +222,15 @@
     .layout{height:auto;overflow:visible}
     .main{flex-direction:column}
     .jmain{flex:none}
-    .jstage{height:82dvh;min-height:500px}
-    .jbar{right:10px}
-    .jinfo{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:44%}
+    .jstage{flex-direction:column}
+    .jwrap{height:62dvh;min-height:420px;flex:none}
+    .jinfo{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible}
     .jlegend{display:none}
-    .sidebar{width:auto;border-right:0;border-bottom:1px solid var(--line);order:2;overflow:visible}
+    .sidebar{width:auto;border-right:0;border-bottom:1px solid var(--line);order:3;overflow:visible}
     .famlist{flex-direction:row;flex-wrap:wrap}
     .fam{width:auto;flex:1 1 150px}
     .stage{order:1;height:62dvh;min-height:420px;flex:none}
-    .detail{width:auto;border-left:0;border-top:1px solid var(--line);order:3;overflow:visible}
+    .detail{width:auto;border-left:0;border-top:1px solid var(--line);order:2;overflow:visible}
     .stats{order:3;width:100%;white-space:normal}
   }
 </style>
@@ -262,7 +266,7 @@
 
     <div class="searchwrap">
       <span class="mag" aria-hidden="true">⌕</span>
-      <input id="search" type="search" placeholder="Search a word — bear, transfer, pedigree…" autocomplete="off" aria-label="Search words" />
+      <input id="search" type="search" placeholder="Search a word — bear, transfer, pedigree…" aria-label="Search words" />
       <div class="results" id="results" role="listbox" aria-label="Search results"></div>
     </div>
 
@@ -360,6 +364,7 @@
 
   <div class="jmain" id="jmain">
     <section class="jstage" id="jstage">
+      <div class="jwrap" id="jwrap">
       <canvas id="jgraph" aria-label="Journey view — travel from a word back toward its root"></canvas>
       <div class="jbar">
         <div class="jtools">
@@ -371,12 +376,13 @@
           <button type="button" id="jCentreBtn">Centre</button>
         </div>
       </div>
-      <div class="jinfo" id="jinfo" aria-live="polite"></div>
       <p class="jlegend">Older words sit above, newer ones below, cognates to the sides. Tap any word to travel to it — the camera glides there, nothing jumps. The fainter ring is the next hop, the faintest dots one more hop out, already visible before you take it. The Nearby list in the panel jumps straight to anything within two hops. Pinch or scroll to zoom, drag to look around.</p>
       <div class="empty-state" id="jEmptyState" hidden>
         <p class="big">Nothing is shown.</p>
         <p>Both switches are off. Turn on <strong>Roots</strong> or <strong>Word pieces</strong> to explore.</p>
       </div>
+      </div>
+      <aside class="jinfo" id="jinfo" aria-live="polite"></aside>
     </section>
   </div>
 </div>
@@ -524,10 +530,19 @@ function nodeVisible(n){
   // A node is shown when the switch that owns it is on. Roots owns every
   // non-affix node (subject to the Roots-only status/family/derived filters);
   // Word pieces owns the piece set (affixes, the words that use them, and the
-  // lemmas linked to those words by form_of), with no root filters applied.
-  if(n.kind==="affix") return state.showPieces;
+  // lemmas linked to those words by form_of). Family isolation is a filter
+  // over both switches: with one family isolated, pieces show that family's
+  // words and the pieces used in it — not every family's piece words.
+  // (Dec 11, 2026: pieces used to bypass isolation entirely, so roots+pieces
+  // on an isolated family showed 24 families instead of one.)
+  var isolated = state.family!=="all";
+  if(n.kind==="affix"){
+    if(!state.showPieces) return false;
+    if(isolated) return !!(AFFIX_FAMS[n.id] && AFFIX_FAMS[n.id][state.family]);
+    return true;
+  }
   var ps=pieceSet();
-  if(state.showPieces && ps && ps.all[n.id]) return true;
+  if(state.showPieces && ps && ps.all[n.id] && (!isolated || n.family_id===state.family)) return true;
   if(!state.showRoots) return false;
   if(!state.showDerived && isDerived(n)) return false;
   // lazy roots: a family only shows once it has been loaded — by picking
@@ -1085,19 +1100,26 @@ function updateStats(vis){
   var html=head+
     '<span class="sep">·</span>Showing <strong>'+vis.nodes.length.toLocaleString()+'</strong> of '+DATA.nodes.length.toLocaleString()+' words'+
     '<span class="sep">·</span><strong>'+vis.edges.length.toLocaleString()+'</strong> of '+DATA.edges.length.toLocaleString()+' links';
+  // piece counts come from what is actually visible, so an isolated
+  // family does not claim the whole piece set (Dec 11, 2026).
+  var psx=pieceSet()||{using:{},lemma:{}};
+  var visPieces=0, visUsing=0, visLemma=0;
+  vis.nodes.forEach(function(n){
+    if(n.kind==="affix") visPieces++;
+    else if(psx.using[n.id]) visUsing++;
+    else if(psx.lemma[n.id]) visLemma++;
+  });
   if(mode==="pieces"){
-    var ps=pieceSet()||{affixCount:0,usingCount:0,lemmaCount:0};
-    html+='<span class="sep">·</span>'+ps.affixCount.toLocaleString()+' piece nodes'+
-      '<span class="sep">·</span>'+ps.usingCount.toLocaleString()+' piece-using words'+
-      (ps.lemmaCount? '<span class="sep">·</span>'+ps.lemmaCount.toLocaleString()+' lemmas via form_of links' : '')+
-      '<span class="sep">·</span>no root families shown';
+    html+='<span class="sep">·</span>'+visPieces.toLocaleString()+' piece nodes'+
+      '<span class="sep">·</span>'+visUsing.toLocaleString()+' piece-using words'+
+      (visLemma? '<span class="sep">·</span>'+visLemma.toLocaleString()+' lemmas via form_of links' : '')+
+      '<span class="sep">·</span>'+(state.family==="all" ? 'no root families shown' : 'isolated family only');
   } else {
     var famShown={};
     vis.nodes.forEach(function(n){ if(n.family_id) famShown[n.family_id]=1; });
     html+='<span class="sep">·</span>'+Object.keys(famShown).length+' of '+DATA.families.length+' families';
     if(mode==="both"){
-      var ps2=pieceSet()||{affixCount:0,usingCount:0};
-      html+='<span class="sep">·</span>including '+ps2.affixCount.toLocaleString()+' piece nodes and '+ps2.usingCount.toLocaleString()+' piece-using words';
+      html+='<span class="sep">·</span>including '+visPieces.toLocaleString()+' piece nodes and '+visUsing.toLocaleString()+' piece-using words';
     }
   }
   document.getElementById("stats").innerHTML=html;
@@ -1337,7 +1359,7 @@ var J={
 };
 J.canvas=document.getElementById("jgraph");
 J.ctx=J.canvas.getContext("2d");
-J.stage=document.getElementById("jstage");
+J.stage=document.getElementById("jwrap");
 J.info=document.getElementById("jinfo");
 J.crumbs=document.getElementById("jcrumbs");
 var J_REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
