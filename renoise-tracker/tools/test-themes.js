@@ -89,8 +89,8 @@ check('index.html: theme panel + NANO tab + panel present',
   ['theme-panel', 'themeSelect', 'paletteSelect', 'fontSelect', 'tab-nano', 'panel-nano', 'nano-grid']
     .every((id) => indexHtml.includes(id)));
 check('index.html: themes.js + nano.js loaded after app.js',
-  indexHtml.indexOf('src="./js/app.js"') < indexHtml.indexOf('src="./js/themes.js"') &&
-  indexHtml.indexOf('src="./js/themes.js"') < indexHtml.indexOf('src="./js/nano.js"'));
+  indexHtml.indexOf('src="./js/app.js') < indexHtml.indexOf('src="./js/themes.js') &&
+  indexHtml.indexOf('src="./js/themes.js') < indexHtml.indexOf('src="./js/nano.js'));
 check('themes.js: palette list matches palettes.json',
   palettes.palettes.every((p) => themesJs.includes(`slug: '${p.slug}'`)));
 check('themes.js: 11 themes with preferred fonts',
@@ -125,7 +125,7 @@ check('chrome: drawer slides from left, backdrop, 44px chrome buttons',
   /#side-menu\.open \{ transform: translateX\(0\)/.test(styleCss) &&
   /\.chrome-btn \{[^}]*min-height: 44px/.test(styleCss));
 check('index.html: chrome.js loaded after nano.js',
-  indexHtml.indexOf('src="./js/nano.js"') < indexHtml.indexOf('src="./js/chrome.js"'));
+  indexHtml.indexOf('src="./js/nano.js') < indexHtml.indexOf('src="./js/chrome.js'));
 
 check('piano: toggle in transport strip, sheet + keys present, starts hidden',
   indexHtml.indexOf('id="transport-scroll"') < indexHtml.indexOf('id="btn-piano-toggle"') &&
@@ -136,7 +136,7 @@ check('piano: toggle in transport strip, sheet + keys present, starts hidden',
 check('piano: sheet hidden CSS + touch keys, piano.js loaded after chrome.js',
   /#piano-sheet\[hidden\] \{ display: none; \}/.test(styleCss) &&
   /\.piano-keys \{[^}]*touch-action: none/.test(styleCss) &&
-  indexHtml.indexOf('src="./js/chrome.js"') < indexHtml.indexOf('src="./js/piano.js"'));
+  indexHtml.indexOf('src="./js/chrome.js') < indexHtml.indexOf('src="./js/piano.js'));
 
 check('nano drag: instrument mode + inst controls in markup',
   indexHtml.includes('value="instrument"') &&
