@@ -20,7 +20,14 @@
 //     them without sitting on top of pattern text.
 //   * quiet zones are the tracker panes (header, sidebar, pattern,
 //     footer, piano), so glyphs mute behind text and keep their
-//     strength at the frame edges.
+//     strength at the frame edges. FIX (live check Dec 11): the
+//     first cut muted far too hard — panes tile the viewport, so
+//     ~3% density at ~8% alpha behind 84-92% opaque panes was
+//     invisible. Panes are now framed inset (style.css) so the
+//     field shows at full strength in the margins, pane opacity
+//     dropped to 66-84%, and muted glyphs keep 80% alpha at 75%
+//     density: unmistakably alive in a still frame, still texture
+//     behind near-white pattern text.
 //   * performance: a glyph canvas behind a tracker is not free.
 //     Cells are larger than the hub's (13x17), devicePixelRatio is
 //     capped at 1.5, twinkle ticks at 220ms with fewer cells, and
@@ -75,7 +82,7 @@
   function computeQuiet() {
     quietRects = [];
     var els = document.querySelectorAll(QUIET_SEL);
-    var pad = 10, H = window.innerHeight;
+    var pad = 0, H = window.innerHeight;
     for (var i = 0; i < els.length; i++) {
       var r = els[i].getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
@@ -91,7 +98,7 @@
     return false;
   }
   function styleFor(cell) {
-    var a = cell.baseAlpha * (cell.muted ? 0.30 : 1);
+    var a = cell.baseAlpha * (cell.muted ? 0.8 : 1);
     return 'rgba(' + cell.rgb + ',' + a.toFixed(2) + ')';
   }
 
@@ -104,10 +111,10 @@
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    var fillBase = 0.31; // hub density 16% -> 0.07 + (16/40)*0.60
+    var fillBase = 0.38; // denser than hub's 16%: panes cover most of the frame
     var cols = Math.ceil(W / CELL_W), rows = Math.ceil(H / CELL_H);
     cells = [];
-    ctx.font = "11px 'GohuFont', ui-monospace, monospace";
+    ctx.font = "12px 'GohuFont', ui-monospace, monospace";
     ctx.textBaseline = 'top';
     computeQuiet();
     for (var gy = 0; gy < rows; gy++) {
@@ -123,8 +130,8 @@
         var muted = isQuiet(gx * CELL_W + CELL_W / 2, gy * CELL_H + CELL_H / 2);
         var cell = {
           gx: gx, gy: gy, glyph: pickFrom(band, hash(gx, gy, 4)), band: band,
-          rgb: rgb, baseAlpha: 0.18 + 0.40 * lum, baseProb: prob, muted: muted,
-          prob: prob * (muted ? 0.22 : 1), style: '', visible: false,
+          rgb: rgb, baseAlpha: 0.34 + 0.50 * lum, baseProb: prob, muted: muted,
+          prob: prob * (muted ? 0.75 : 1), style: '', visible: false,
         };
         cell.style = styleFor(cell);
         cell.visible = hash(gx, gy, 1) <= cell.prob;
@@ -139,7 +146,7 @@
 
   function paintCell(cell) {
     if (!ctx) return;
-    ctx.font = "11px 'GohuFont', ui-monospace, monospace";
+    ctx.font = "12px 'GohuFont', ui-monospace, monospace";
     ctx.textBaseline = 'top';
     ctx.clearRect(cell.gx * CELL_W, cell.gy * CELL_H, CELL_W, CELL_H);
     if (cell.visible) {
@@ -254,7 +261,7 @@
       spawnPocket();
       if (Math.random() < 0.25) later(spawnPocket, 260);
       if (isHub()) schedulePockets();
-    }, rand(2400, 6600));
+    }, rand(1800, 5200));
   }
 
   // pointer answers land inside the pane under the pointer, between
@@ -511,10 +518,10 @@
     }
     if (reduced) return; // static field + pulse only
     twinkleTimer = setInterval(twinkle, 220);
-    later(spawnPocket, 1200);
+    later(spawnPocket, 500);
     schedulePockets();
-    later(function () { spawnMatrixColumn(); scheduleMatrix(); }, rand(6000, 11000));
-    later(function () { runScanSweep(); scheduleScan(); }, rand(4000, 8000));
+    later(function () { spawnMatrixColumn(); scheduleMatrix(); }, rand(3500, 7000));
+    later(function () { runScanSweep(); scheduleScan(); }, rand(2500, 5000));
     later(function () { triggerVhsFlash(); scheduleVhs(); }, rand(40000, 75000));
     later(scheduleGlitch, rand(12000, 20000));
   }
