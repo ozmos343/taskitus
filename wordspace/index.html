@@ -208,6 +208,11 @@
   .jnav .nf{font-family:ui-serif,Georgia,serif;font-weight:700}
   .jnav .nm{font-size:.7rem;color:var(--ink2)}
   .jnav .cdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .jnav .hop{font-size:.66rem;font-weight:700;color:var(--ink3);border:1px solid var(--line);border-radius:999px;padding:0 .35rem}
+  .jnav button.hop3{opacity:.75}
+  .jnav button.hop3 .nf{font-weight:600}
+  .stage-tools button[disabled]{opacity:.45;cursor:default}
+  .stage-tools button[disabled]:hover{background:var(--panel)}
 
   @media (max-width:900px){
     .layout{height:auto;overflow:visible}
@@ -332,6 +337,7 @@
       <canvas id="graph" aria-label="Force graph of etymological families"></canvas>
       <div class="stage-tools">
         <button type="button" id="fitBtn">Fit view</button>
+        <button type="button" id="showAllBtn">Show all families</button>
         <button type="button" id="reheatBtn">Re-run layout</button>
       </div>
       <div class="zoom-tools">
@@ -366,7 +372,7 @@
         </div>
       </div>
       <div class="jinfo" id="jinfo" aria-live="polite"></div>
-      <p class="jlegend">Older words sit above, newer ones below, cognates to the sides. Tap any word to travel to it — the camera glides there, nothing jumps. The fainter ring further out is the next hop, already visible before you take it. Pinch or scroll to zoom, drag to look around.</p>
+      <p class="jlegend">Older words sit above, newer ones below, cognates to the sides. Tap any word to travel to it — the camera glides there, nothing jumps. The fainter ring is the next hop, the faintest dots one more hop out, already visible before you take it. The Nearby list in the panel jumps straight to anything within two hops. Pinch or scroll to zoom, drag to look around.</p>
       <div class="empty-state" id="jEmptyState" hidden>
         <p class="big">Nothing is shown.</p>
         <p>Both switches are off. Turn on <strong>Roots</strong> or <strong>Word pieces</strong> to explore.</p>
@@ -402,7 +408,54 @@ if (window.matchMedia) {
 }
 
 var DATA=null, nodesById={}, langById={}, famById={};
-var state={ status:"all", family:"all", showDerived:true, showRoots:true, showPieces:false, selected:null, hover:null, query:"", view:"graph" };
+var state={ status:"all", family:"bher-1", showDerived:true, showRoots:true, showPieces:false, selected:"pie-bher-1", hover:null, query:"", view:"graph" };
+/* ---------- remember where you were ----------
+   last word + family (+ view + switches) persist in localStorage, so the
+   explorer reopens where you left it instead of on the whole map. no
+   server, no account — it lives in this browser only. */
+var LAST_KEY="wordspace:last-v1";
+function loadLast(){
+  try{
+    var raw=localStorage.getItem(LAST_KEY); if(!raw) return null;
+    var v=JSON.parse(raw); if(!v || typeof v!=="object") return null; return v;
+  }catch(e){ return null; }
+}
+function saveLast(){
+  try{
+    var id=state.selected || (typeof J!=="undefined" && J && J.focus) || null;
+    var n=id && nodesById[id];
+    localStorage.setItem(LAST_KEY, JSON.stringify({
+      id:id, family:n && n.family_id ? n.family_id : state.family,
+      view:state.view, showRoots:state.showRoots, showPieces:state.showPieces, ts:Date.now()
+    }));
+  }catch(e){ /* private mode / storage off: the explorer still works, it just forgets */ }
+}
+/* ---------- lazy roots ----------
+   the graph never holds the whole database in the simulation at once.
+   loadedFams is the set of families currently simulated/drawn; a family
+   loads when its anchor comes into view (or you pick it / search it) and
+   unloads when it drifts far out of view. positions of unloaded nodes are
+   kept in posCache, so coming back puts them where they were instead of
+   scattering them at random again. family anchors are fixed by family
+   order, so loading a new family never shoves the ones already on screen. */
+var loadedFams={};
+var posCache={};
+var FAM_ANCHORS={};
+function computeFamAnchors(){
+  FAM_ANCHORS={};
+  var ids=DATA.families.map(function(f){ return f.id; });
+  var n=ids.length, R=Math.max(360, 240 + n*24);
+  ids.forEach(function(fid,i){
+    var a=(i/n)*Math.PI*2 - Math.PI/2;
+    var ring = i%2===0 ? R : R*0.55;
+    FAM_ANCHORS[fid]={x:Math.cos(a)*ring, y:Math.sin(a)*ring*0.78};
+  });
+}
+function famAnchor(fid){ return FAM_ANCHORS[fid] || {x:0, y:0}; }
+function ensureFamLoaded(fid){ if(fid && !loadedFams[fid]) loadedFams[fid]=1; }
+function allFamsLoaded(){
+  return DATA.families.every(function(f){ return loadedFams[f.id]; });
+}
 function isPieceEdge(e){ return e.type==="component" || e.type==="form_of"; }
 function modeName(){
   if(state.showRoots && state.showPieces) return "both";
@@ -477,6 +530,11 @@ function nodeVisible(n){
   if(state.showPieces && ps && ps.all[n.id]) return true;
   if(!state.showRoots) return false;
   if(!state.showDerived && isDerived(n)) return false;
+  // lazy roots: a family only shows once it has been loaded — by picking
+  // it, searching into it, or panning it into view. an isolated family
+  // (state.family) is its own loaded set.
+  if(state.family!=="all" && n.family_id!==state.family) return false;
+  if(state.family==="all" && !loadedFams[n.family_id]) return false;
   return familyVisible(famById[n.family_id]);
 }
 function visibleData(){
@@ -493,21 +551,19 @@ function visibleData(){
 /* ---------- simulation ---------- */
 var famAnchors={};
 function computeAnchors(famIds){
+  // fixed anchors: a family's anchor never moves when another family
+  // loads or unloads, so clusters already on screen stay put.
   famAnchors={};
-  var n=famIds.length;
-  var R=Math.max(360, 240 + n*24);
-  famIds.forEach(function(fid,i){
-    if(n===1){ famAnchors[fid]={x:0,y:0}; return; }
-    var a=(i/n)*Math.PI*2 - Math.PI/2;
-    // two rings for the family set keeps clusters readable
-    var ring = i%2===0 ? R : R*0.55;
-    famAnchors[fid]={x:Math.cos(a)*ring, y:Math.sin(a)*ring*0.78};
-  });
+  famIds.forEach(function(fid){ famAnchors[fid]=famAnchor(fid); });
 }
 function buildSim(keepPositions){
   var vis=visibleData();
   var old={};
   if(keepPositions) sim.nodes.forEach(function(n){ old[n.id]=n; });
+  // remember where nodes that are about to leave were, so they come
+  // back to the same spot instead of scattering at random.
+  var keepIds={}; vis.nodes.forEach(function(n){ keepIds[n.id]=1; });
+  sim.nodes.forEach(function(n){ if(!keepIds[n.id]) posCache[n.id]={x:n.x, y:n.y}; });
   var famIds=[]; var seenF={};
   vis.nodes.forEach(function(n){ if(n.family_id && !seenF[n.family_id]){seenF[n.family_id]=1;famIds.push(n.family_id);} });
   computeAnchors(famIds);
@@ -519,12 +575,16 @@ function buildSim(keepPositions){
     return c? {x:sx/c, y:sy/c} : {x:0,y:0};
   }
   sim.byId={};
+  var newCount=0;
   sim.nodes=vis.nodes.map(function(n){
     var o=old[n.id];
     var a=anchorFor(n);
+    var cached=posCache[n.id];
+    if(!o && cached){ o={ id:n.id, data:n, x:cached.x, y:cached.y, vx:0, vy:0, fx:null, fy:null }; }
+    if(!o) newCount++;
     var sn=o||{
       id:n.id, data:n,
-      x:a.x+(Math.random()-0.5)*130, y:a.y+(Math.random()-0.5)*130,
+      x:a.x+(Math.random()-0.5)*80, y:a.y+(Math.random()-0.5)*80,
       vx:0, vy:0, fx:null, fy:null
     };
     sn.data=n; sn.anchor=a; sim.byId[n.id]=sn; return sn;
@@ -533,7 +593,11 @@ function buildSim(keepPositions){
   sim.edges=vis.edges.filter(function(e){return keep[e.from]&&keep[e.to];}).map(function(e){
     return {data:e, s:sim.byId[e.from], t:sim.byId[e.to]};
   });
-  sim.alpha=1; startSim();
+  // gentle settle, never a full reheat: existing nodes barely move, new
+  // ones drift in from their anchor. the explicit Re-run layout button
+  // is the only thing that reheats the whole graph.
+  sim.alpha = !keepPositions ? 0.6 : (newCount===0 ? 0.15 : (sim.nodes.length && newCount/sim.nodes.length>0.3 ? 0.45 : 0.3));
+  startSim();
   updateStats(vis);
   if(state.selected && !sim.byId[state.selected]){ state.selected=null; renderDetail(); }
   else if(state.selected){ renderDetail(); }
@@ -789,6 +853,7 @@ function endPointer(ev){
   if(drag){ drag.fx=null; drag.fy=null; if(!moved){ selectNode(drag.id); } drag=null; }
   else if(panning && !moved){ selectNode(null); }
   panning=null; downPos=null;
+  scheduleViewportCheck();
 }
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", endPointer);
@@ -798,6 +863,7 @@ canvas.addEventListener("wheel", function(ev){
   var p=posOf(ev);
   zoomAt(p.x, p.y, Math.exp(-ev.deltaY*0.0014));
   draw();
+  scheduleViewportCheck();
 },{passive:false});
 
 function fitView(){
@@ -815,13 +881,61 @@ function focusNode(id){
   view.x=-n.x*view.k; view.y=-n.y*view.k;
   sim.alpha=Math.max(sim.alpha,0.15); startSim(); draw();
 }
+/* ---------- lazy loading by viewport ----------
+   in "all families" mode, a family loads when its anchor comes within
+   the viewport (plus a margin) and unloads when it drifts well outside
+   it — with hysteresis, so a family on the edge does not flicker in and
+   out. the focus family never unloads. the camera is left alone: loading
+   is a background refill, not a refit. */
+function viewWorldRect(margin){
+  var tl=toWorld(0,0), br=toWorld(W,H);
+  return { minX:Math.min(tl.x,br.x)-margin, maxX:Math.max(tl.x,br.x)+margin,
+           minY:Math.min(tl.y,br.y)-margin, maxY:Math.max(tl.y,br.y)+margin };
+}
+function updateLoadedByViewport(){
+  if(!DATA || state.view!=="graph" || state.family!=="all" || !state.showRoots) return false;
+  var near=viewWorldRect(420), far=viewWorldRect(900);
+  var focusFam = state.selected && nodesById[state.selected] ? nodesById[state.selected].family_id : null;
+  var changed=false;
+  DATA.families.forEach(function(f){
+    if(state.status!=="all" && f.status!==state.status) return;
+    var a=famAnchor(f.id);
+    var inNear = a.x>=near.minX && a.x<=near.maxX && a.y>=near.minY && a.y<=near.maxY;
+    var inFar = a.x>=far.minX && a.x<=far.maxX && a.y>=far.minY && a.y<=far.maxY;
+    if(inNear && !loadedFams[f.id]){ loadedFams[f.id]=1; changed=true; }
+    else if(!inFar && loadedFams[f.id] && f.id!==focusFam){ delete loadedFams[f.id]; changed=true; }
+  });
+  if(changed){ buildSim(true); updateShowAllBtn(); }
+  return changed;
+}
+var viewportTimer=null;
+function scheduleViewportCheck(){
+  clearTimeout(viewportTimer);
+  viewportTimer=setTimeout(updateLoadedByViewport, 220);
+}
+function loadAllFamilies(){
+  DATA.families.forEach(function(f){ loadedFams[f.id]=1; });
+  buildSim(true);
+  updateShowAllBtn();
+  fitView();
+}
+function updateShowAllBtn(){
+  var b=document.getElementById("showAllBtn"); if(!b) return;
+  var all = state.family==="all" && DATA && allFamsLoaded();
+  b.disabled=!!all;
+  b.textContent = all ? "All families loaded" : "Show all families";
+}
+document.getElementById("showAllBtn").addEventListener("click", function(){
+  if(state.family!=="all"){ setFamily("all"); return; }
+  loadAllFamilies();
+});
 document.getElementById("fitBtn").addEventListener("click", fitView);
 document.getElementById("reheatBtn").addEventListener("click", function(){
   sim.nodes.forEach(function(n){ n.vx+=(Math.random()-0.5)*4; n.vy+=(Math.random()-0.5)*4; });
   sim.alpha=0.9; startSim();
 });
-document.getElementById("zoomInBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1.45); draw(); });
-document.getElementById("zoomOutBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1/1.45); draw(); });
+document.getElementById("zoomInBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1.45); draw(); scheduleViewportCheck(); });
+document.getElementById("zoomOutBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1/1.45); draw(); scheduleViewportCheck(); });
 
 /* ---------- detail panel ---------- */
 var detailEl=document.getElementById("detail");
@@ -832,7 +946,23 @@ function selectNode(id){
   state.selected=id;
   renderDetail();
   draw();
+  saveLast();
   if(id && window.innerWidth<=900){ /* keep graph visible; detail sits below */ }
+}
+/* jump to a word that is not on screen yet: load its family first, then
+   centre on it. this is what makes neighbour links in the detail panel
+   work across families now that families load lazily. */
+function gotoNode(id){
+  var n=nodesById[id]; if(!n) return;
+  if(n.kind!=="affix" && n.family_id){
+    if(state.family!=="all" && state.family!==n.family_id){ state.family="all"; renderFamilies(); }
+    ensureFamLoaded(n.family_id);
+    if(state.status!=="all"){ var f=famById[n.family_id]; if(f && f.status!==state.status){ state.status="all"; document.querySelectorAll("[data-status]").forEach(function(x){ x.setAttribute("aria-pressed", x.getAttribute("data-status")==="all"?"true":"false"); }); } }
+    if(isDerived(n) && !state.showDerived) setDerived(true, false);
+    buildSim(true);
+  }
+  selectNode(id);
+  if(sim.byId[id]) focusNode(id);
 }
 function renderDetail(){
   if(!DATA){ detailEl.innerHTML=""; return; }
@@ -889,10 +1019,10 @@ function renderDetail(){
       var otherId= dir==="from" ? e.to : e.from;
       var other=nodesById[otherId]; if(!other) return;
       var inGraph=!!sim.byId[otherId];
-      h+='<li><button type="button" data-goto="'+esc(otherId)+'" '+(inGraph?"":"disabled style=\"opacity:.55\"")+'>'+
+      h+='<li><button type="button" data-goto="'+esc(otherId)+'">'+
         '<span class="nf">'+esc(other.display)+'</span>'+
         '<span class="nconf">'+esc(typeLabel(e.type))+' · '+esc(e.confidence)+'</span>'+
-        '<span class="nm">'+esc(langOf(other).name)+(inGraph?"":" · hidden by filters")+'</span></button>'+
+        '<span class="nm">'+esc(langOf(other).name)+(inGraph?"":" · loads on tap")+'</span></button>'+
         (e.note?'<p class="edge-note">'+esc(e.note)+'</p>':"")+'</li>';
     });
     return h+'</ul>';
@@ -927,8 +1057,7 @@ function renderDetail(){
   detailEl.querySelectorAll("[data-goto]").forEach(function(b){
     b.addEventListener("click", function(){
       var gid=b.getAttribute("data-goto");
-      selectNode(gid);
-      if(sim.byId[gid]) focusNode(gid);
+      gotoNode(gid);
     });
   });
   var fl=detailEl.querySelector("[data-fam]");
@@ -1001,9 +1130,16 @@ function renderLangLegend(){
 }
 function setFamily(fid){
   state.family=fid;
+  // isolating a family loads just that family; "all" loads everything
+  // for the whole-map view, and the viewport unloads the far clusters
+  // again as you zoom into one of them.
+  if(fid==="all"){ DATA.families.forEach(function(f){ loadedFams[f.id]=1; }); }
+  else { loadedFams={}; loadedFams[fid]=1; }
   renderFamilies();
   buildSim(false);
+  updateShowAllBtn();
   fitViewSoon();
+  saveLast();
 }
 function fitViewSoon(){ setTimeout(fitView, 60); setTimeout(fitView, 700); }
 
@@ -1041,8 +1177,15 @@ function applyMode(rebuild){
     jModeChanged();
     return;
   }
+  // toggling a switch filters in place: no refit, no reheat — the camera
+  // stays where you were and the graph settles gently.
+  if(state.showRoots){
+    if(state.family!=="all") loadedFams[state.family]=1;
+    else if(!Object.keys(loadedFams).length && state.selected && nodesById[state.selected]) loadedFams[nodesById[state.selected].family_id]=1;
+  }
   buildSim(true);
-  if(state.showRoots || state.showPieces) fitViewSoon();
+  updateShowAllBtn();
+  saveLast();
 }
 function setShowRoots(on, rebuild){
   state.showRoots=on;
@@ -1134,6 +1277,7 @@ function chooseHit(id){
     else setShowRoots(true, false);
     applyMode(false);
     if(state.view==="journey"){ jModeChanged(); jTravel(id); return; }
+    if(n.kind!=="affix" && n.family_id) ensureFamLoaded(n.family_id);
     buildSim(true);
     selectNode(id);
     setTimeout(function(){ focusNode(id); }, 80);
@@ -1152,6 +1296,7 @@ function chooseHit(id){
   var needDerived = !state.showDerived && isDerived(n);
   var needPieces = n.kind==="affix" && !state.showPieces;
   var needRoots = n.kind!=="affix" && !state.showRoots && !inPieces;
+  var needLoad = n.kind!=="affix" && n.family_id && !loadedFams[n.family_id];
   if(needDerived){ setDerived(true, false); }
   if(needPieces){ setShowPieces(true, false); applyMode(false); }
   if(needRoots){ setShowRoots(true, false); applyMode(false); }
@@ -1159,7 +1304,8 @@ function chooseHit(id){
     state.family="all";
     if(needStatus){ state.status="all"; document.querySelectorAll("[data-status]").forEach(function(x){ x.setAttribute("aria-pressed", x.getAttribute("data-status")==="all"?"true":"false"); }); }
   }
-  if(needFamily||needStatus||needDerived||needPieces||needRoots){ renderFamilies(); buildSim(true); }
+  if(needLoad) ensureFamLoaded(n.family_id);
+  if(needFamily||needStatus||needDerived||needPieces||needRoots||needLoad){ renderFamilies(); buildSim(true); }
   selectNode(id);
   setTimeout(function(){ focusNode(id); }, 80);
 }
@@ -1183,7 +1329,8 @@ document.addEventListener("click", function(ev){
 var J={
   active:false, focus:null, nodes:new Map(), history:[],
   cam:{x:0,y:0,k:1, tx:0,ty:0,tk:1},
-  R2:340, overflow:{ring1:0, ring2:0},
+  R2:340, R3:470, overflow:{ring1:0, ring2:0, ring3:0},
+  nearby:{r1:[], r2:[], r3:[]},
   raf:null, last:0, hover:null,
   pointers:new Map(), pinch:null, pan:null, down:null, moved:false,
   W:0, H:0, DPR:1
@@ -1310,17 +1457,44 @@ function jLayout(fid){
   });
   var ring2All=ring2.length;
   ring2=ring2.slice(0,64);
-  J.overflow={ ring1:ring1All.length-ring1.length, ring2:ring2All-ring2.length };
+  // ring 3 is a preview, not a destination list: faint dots one more hop
+  // out, so you can see where the neighbourhood goes before you travel.
+  var ring3=[], seen3={};
+  ring2.forEach(function(a){
+    jAdjFor(a.other).forEach(function(b){
+      if(inSet[b.other]||seen2[b.other]||seen3[b.other]) return;
+      seen3[b.other]=1;
+      ring3.push({other:b.other, via:a.other, role:b.role, edge:b.edge});
+    });
+  });
+  ring3.sort(function(a,b){
+    var da=nodesById[a.other], db=nodesById[b.other];
+    var ka=isDerived(da)?1:0, kb=isDerived(db)?1:0;
+    if(ka!==kb) return ka-kb;
+    return (db.frequency||0)-(da.frequency||0);
+  });
+  var ring3All=ring3.length;
+  ring3=ring3.slice(0,48);
+  J.overflow={ ring1:ring1All.length-ring1.length, ring2:ring2All-ring2.length, ring3:ring3All-ring3.length };
+  J.nearby={r1:ring1, r2:ring2, r3:ring3};
 
   var R1=185+Math.max(0, ring1.length-12)*7;
   var R2=R1+155;
-  J.R2=R2;
+  var R3=R2+130;
+  J.R2=R2; J.R3=R3;
   var targets={};
   targets[fid]={x:0, y:0, depth:0, role:"focus", via:null, edge:null, rBase:15};
+  // stable angles: a word's slot in its sector comes from a hash of its
+  // id, not from its index in today's list — so the layout for a focus
+  // word is the same every time you come back to it, and words that stay
+  // on screen across a hop do not jump to a new slot.
+  function hashAngle(id, centreDeg, spreadDeg){
+    var h=0; for(var i=0;i<id.length;i++) h=(h*31 + id.charCodeAt(i))>>>0;
+    return (centreDeg+(((h%1000)/1000)-0.5)*spreadDeg)*Math.PI/180;
+  }
   function place(list, centreDeg, spreadDeg, R, depth){
-    list.forEach(function(a,i){
-      var t=list.length===1?0.5:i/(list.length-1);
-      var ang=(centreDeg+(t-0.5)*spreadDeg)*Math.PI/180;
+    list.forEach(function(a){
+      var ang=hashAngle(a.other, centreDeg, spreadDeg);
       targets[a.other]={x:Math.cos(ang)*R, y:Math.sin(ang)*R, depth:depth, role:a.role,
         via:fid, edge:a.edge, ang:ang, rBase: ring1.length>22?7.5:8.5};
     });
@@ -1329,7 +1503,9 @@ function jLayout(fid){
   ring1.forEach(function(a){ (groups[a.role]||groups.child).push(a); });
   place(groups.parent, -90, Math.min(150, Math.max(30, groups.parent.length*24)), R1, 1);
   place(groups.child,   90, Math.min(150, Math.max(30, groups.child.length*24)), R1, 1);
-  place(groups.usedin,  90, Math.min(150, Math.max(30, groups.usedin.length*24)), R1, 1);
+  // used-in words used to share the child arc exactly and pile on top of
+  // it — they now sit on their own diagonal, bottom-right.
+  place(groups.usedin,  45, Math.min(110, Math.max(30, groups.usedin.length*24)), R1, 1);
   // pieces hug the word on a tighter inner arc below — what it is made of, not where it goes
   place(groups.piece,   90, Math.min(130, Math.max(30, groups.piece.length*30)), Math.round(R1*0.58), 1);
   var cogL=[], cogR=[];
@@ -1340,11 +1516,20 @@ function jLayout(fid){
   ring2.forEach(function(a){ (byVia[a.via]=byVia[a.via]||[]).push(a); });
   Object.keys(byVia).forEach(function(v){
     var list=byVia[v], base=targets[v]; if(!base) return;
-    list.forEach(function(a,i){
-      var t=list.length===1?0.5:i/(list.length-1);
-      var ang=base.ang+(t-0.5)*Math.min(1.1, list.length*0.28);
+    list.forEach(function(a){
+      var ang=base.ang+hashAngle(a.other, 0, Math.min(1.1, list.length*0.28));
       targets[a.other]={x:Math.cos(ang)*R2, y:Math.sin(ang)*R2, depth:2, role:a.role,
         via:v, edge:a.edge, ang:ang, rBase:5.5};
+    });
+  });
+  var byVia3={};
+  ring3.forEach(function(a){ (byVia3[a.via]=byVia3[a.via]||[]).push(a); });
+  Object.keys(byVia3).forEach(function(v){
+    var list=byVia3[v], base=targets[v]; if(!base) return;
+    list.forEach(function(a){
+      var ang=base.ang+hashAngle(a.other, 0, Math.min(0.9, list.length*0.3));
+      targets[a.other]={x:Math.cos(ang)*R3, y:Math.sin(ang)*R3, depth:3, role:a.role,
+        via:v, edge:a.edge, ang:ang, rBase:4};
     });
   });
   var keep={};
@@ -1352,13 +1537,13 @@ function jLayout(fid){
     var t=targets[id], ex=J.nodes.get(id);
     if(ex){
       ex.tx=t.x; ex.ty=t.y; ex.depth=t.depth; ex.role=t.role; ex.via=t.via; ex.edge=t.edge;
-      ex.rBase=t.rBase; ex.talpha=t.depth===2?0.55:1; ex.dying=false;
+      ex.rBase=t.rBase; ex.talpha=t.depth===3?0.25 : t.depth===2?0.55:1; ex.dying=false;
     } else {
       var sx=0, sy=0;
       if(t.via && J.nodes.get(t.via)){ var vn=J.nodes.get(t.via); sx=vn.x; sy=vn.y; }
       J.nodes.set(id, {id:id, data:nodesById[id], x:sx, y:sy, tx:t.x, ty:t.y,
         depth:t.depth, role:t.role, via:t.via, edge:t.edge, rBase:t.rBase,
-        alpha:0, talpha:t.depth===2?0.55:1, dying:false});
+        alpha:0, talpha:t.depth===3?0.25 : t.depth===2?0.55:1, dying:false});
     }
     keep[id]=1;
   });
@@ -1366,7 +1551,7 @@ function jLayout(fid){
   jCentre();
 }
 function jCentre(){
-  var fitK=Math.min(1.35, Math.max(0.26, (Math.min(J.W||300,J.H||300)/2 - 26)/((J.R2||340)+30)));
+  var fitK=Math.min(1.35, Math.max(0.22, (Math.min(J.W||300,J.H||300)/2 - 26)/((J.R3||J.R2||340)+30)));
   J.cam.tx=0; J.cam.ty=0; J.cam.tk=fitK;
   jKick();
 }
@@ -1433,6 +1618,29 @@ function jRenderInfo(){
     if(list.length>40) g+='<p class="note">…and '+(list.length-40)+' more — search finds them directly.</p>';
     return g;
   }
+  // Nearby: one jump list for everything within two hops, with the third
+  // hop previewed faintly — tap any of them to travel straight there,
+  // instead of hunting for it on the canvas.
+  (function(){
+    var near=J.nearby||{r1:[], r2:[], r3:[]};
+    var total=near.r1.length+near.r2.length+near.r3.length;
+    if(!total) return;
+    var g='<h3>Nearby ('+total+')</h3><div class="jnav">';
+    var shown=0;
+    function add(list, hop){
+      list.forEach(function(a){
+        if(shown>=60) return;
+        var o=nodesById[a.other]; if(!o) return;
+        var via = a.via && nodesById[a.via] && a.via!==J.focus ? ' · via '+nodesById[a.via].display : '';
+        g+='<button type="button" class="'+(hop===3?'hop3':'')+'" data-jgo="'+esc(a.other)+'"><span class="hop">'+hop+' hop'+(hop>1?'s':'')+'</span><span class="cdot" style="background:'+nodeColor(o)+'"></span><span class="nf">'+esc(o.display)+'</span><span class="nm">'+esc(typeLabel(a.edge.type))+esc(via)+'</span></button>';
+        shown++;
+      });
+    }
+    add(near.r1, 1); add(near.r2, 2); add(near.r3, 3);
+    g+='</div>';
+    if(total>shown) g+='<p class="note">…and '+(total-shown)+' more nearby — search finds them directly.</p>';
+    h+=g;
+  })();
   h+=navGroup(byRole.parent, "Comes from");
   h+=navGroup(byRole.child, "Gives rise to");
   h+=navGroup(byRole.cognate, "Cognates");
@@ -1457,6 +1665,7 @@ function jTravel(id, pushHist){
   jRenderInfo();
   jRenderCrumbs();
   document.getElementById("jBackBtn").disabled=!J.history.length;
+  saveLast();
   jKick();
 }
 function jStartWord(){
@@ -1521,7 +1730,7 @@ function jDraw(){
   J.nodes.forEach(function(n){
     if(!n.via) return;
     var v=J.nodes.get(n.via); if(!v) return;
-    var a=Math.min(n.alpha, v.alpha)*(n.depth===2?0.45:0.8);
+    var a=Math.min(n.alpha, v.alpha)*(n.depth===3?0.3 : n.depth===2?0.45:0.8);
     if(a<0.02) return;
     c.beginPath(); c.moveTo(v.x,v.y); c.lineTo(n.x,n.y);
     var conf=n.edge?n.edge.confidence:"probable";
@@ -1556,7 +1765,7 @@ function jDraw(){
       c.lineWidth=(n.depth===0?2.2:1.3)/k;
       c.globalAlpha=n.alpha; c.stroke(); c.globalAlpha=1;
     }
-    var show = n.depth===0 || (n.depth===1 && k>0.24) || (n.depth===2 && k>0.55) || n.id===J.hover;
+    var show = n.depth===0 || (n.depth===1 && k>0.24) || (n.depth===2 && k>0.55) || (n.depth===3 && k>0.9) || n.id===J.hover;
     if(show && n.alpha>0.25){
       var fs=(n.depth===0?16.5 : n.depth===1?11.5 : 9.5)/k;
       c.font=(n.depth===0?"700 ":"600 ")+fs+"px ui-serif, Georgia, serif";
@@ -1580,7 +1789,7 @@ function jToWorld(px,py){ return { x:(px-J.W/2-J.cam.x)/J.cam.k, y:(py-J.H/2-J.c
 function jPick(px,py){
   var w=jToWorld(px,py), best=null, bestD=1e9;
   J.nodes.forEach(function(n){
-    if(n.alpha<0.25||n.dying) return;
+    if(n.alpha<0.12||n.dying) return;
     var dx=n.x-w.x, dy=n.y-w.y, d=Math.sqrt(dx*dx+dy*dy);
     var thresh=(n.rBase+7)/J.cam.k;
     if(d<thresh && d<bestD){ bestD=d; best=n; }
@@ -1691,12 +1900,13 @@ function setView(v){
     b.setAttribute("aria-pressed", b.getAttribute("data-view")===v?"true":"false");
   });
   document.body.classList.toggle("journey-on", v==="journey");
+  saveLast();
   if(v==="journey"){
     if(DATA) jEnter();
   } else {
     J.active=false;
     if(J.raf){ cancelAnimationFrame(J.raf); J.raf=null; }
-    if(DATA){ buildSim(true); updateStats(); resize(); draw(); }
+    if(DATA){ buildSim(true); updateStats(); updateShowAllBtn(); resize(); draw(); }
   }
 }
 document.querySelectorAll("[data-view]").forEach(function(b){
@@ -1725,14 +1935,43 @@ fetch("data:application/json;base64,ewogICJlZGdlcyI6IFsKICAgIHsKICAgICAgImNvbmZp
   document.getElementById("piecesCount").textContent=affCount+" pieces · "+compCount+" piece links · words split into parts";
   document.getElementById("rootsCount").textContent=d.families.length+" families · PIE roots & descendants";
   PIECE_SET=computePieceSet();
+  computeFamAnchors();
+  // reopen where you left off: last word/family, view and switches.
+  // first visit (or a stale save) starts zoomed in on *bher- 'to carry',
+  // the seed family — never on the whole 25-family map.
+  var last=loadLast();
+  if(last && last.id && nodesById[last.id]){
+    state.selected=last.id;
+    var ln=nodesById[last.id];
+    state.family = (last.family && famById[last.family]) ? last.family : (ln.family_id || "bher-1");
+    if(last.view==="journey" || last.view==="graph") state.view=last.view;
+    if(typeof last.showRoots==="boolean") state.showRoots=last.showRoots;
+    if(typeof last.showPieces==="boolean") state.showPieces=last.showPieces;
+    if(ln.kind==="affix") state.showPieces=true;
+  }
+  if(!nodesById[state.selected]){ state.selected="pie-bher-1"; state.family="bher-1"; }
+  if(!famById[state.family]) state.family=nodesById[state.selected].family_id || "bher-1";
+  // lazy start: only the focus family is loaded. the rest load as you
+  // zoom out / pan, or all at once via Show all families.
+  loadedFams={}; loadedFams[state.family]=1;
+  applyMode(false);
   document.getElementById("loading").style.display="none";
   renderFamilies();
   renderLangLegend();
   renderDetail();
   resize();
   buildSim(false);
-  fitViewSoon();
-  if(state.view==="journey") jEnter();
+  updateShowAllBtn();
+  if(state.selected && sim.byId[state.selected]) focusNode(state.selected);
+  else fitViewSoon();
+  saveLast();
+  if(state.view==="journey"){
+    document.querySelectorAll("[data-view]").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-view")==="journey"?"true":"false");
+    });
+    document.body.classList.toggle("journey-on", true);
+    jEnter();
+  }
 }).catch(function(err){
   var el=document.getElementById("loading");
   el.innerHTML='<p class="big">The database did not load.</p><p>'+esc(err.message)+'</p>';
