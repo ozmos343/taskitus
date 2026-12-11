@@ -280,7 +280,7 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
       versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
-      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5';
+      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1350,6 +1350,41 @@ setTimeout(() => {
   check('player layout: desktop explorer flexible-wide, title uses space',
     styleCss.includes('clamp(420px, 34vw, 620px)') &&
     styleCss.includes('max-width: min(560px, 40vw)'));
+
+  // permanent song urls + shuffle/repeat (oz, Dec 11)
+  check('song urls: canonical query form both modes, pretty inbound, reserved namespace',
+    (() => {
+      const playerJs = read('js/player.js');
+      const appJs = read('js/app.js');
+      const v = JSON.parse(read('vercel.json'));
+      return playerJs.includes("canonicalSongUrl") &&
+        playerJs.includes("'/player'") && playerJs.includes('?song=') &&
+        playerJs.includes('parseSongId') &&
+        playerJs.includes('/^\\/(?:player|tracker)\\/') &&
+        appJs.includes('p-<id>') && appJs.includes('proj-<id>') &&
+        read('README.md').includes('Reserved namespace') &&
+        v.rewrites.some((r) => r.source === '/player/:id') &&
+        v.rewrites.some((r) => r.source === '/tracker/:id') &&
+        indexHtml.includes('<base href="/">');
+    })());
+  check('song urls: share controls both modes, notice, title updates',
+    (indexHtml.match(/btn-share-song/g) || []).length >= 2 &&
+    indexHtml.includes('id="player-share-status"') &&
+    indexHtml.includes('id="song-link-notice"') &&
+    read('js/player.js').includes('navigator.share') &&
+    read('js/player.js').includes('clipboard.writeText') &&
+    read('js/player.js').includes('document.title'));
+  check('shuffle/repeat: transport controls, prefs, context, song-end hook',
+    ['btn-prev-song','btn-next-song','btn-shuffle','btn-repeat']
+      .every((id) => indexHtml.includes(`id="${id}"`)) &&
+    read('js/player.js').includes('trackistShuffle') &&
+    read('js/player.js').includes('trackistRepeat') &&
+    read('js/player.js').includes('pickNextItem') &&
+    read('js/app.js').includes('playbackContextItems') &&
+    read('js/audio.js').includes('songEndMode') &&
+    read('js/audio.js').includes('onSongEnd') &&
+    styleCss.includes('html[data-mode="player"] #btn-loop-mode { display: none') &&
+    /\.player-queue-btn/.test(styleCss));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

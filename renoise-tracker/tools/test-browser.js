@@ -39,7 +39,7 @@ function check(name, cond, extra) {
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xrns': 'application/zip', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
-  let p = path.join(DIR, (url === '/' || url === '/player') ? 'index.html' : url);
+  let p = path.join(DIR, (url === '/' || url === '/player' || /^\/(player|tracker)\//.test(url)) ? 'index.html' : url);
   if (!p.startsWith(DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
@@ -1098,6 +1098,109 @@ async function main() {
     check('player layout: desktop explorer wide, title max-width uses space',
       bg && bg.explorerW >= 420 && parseFloat(bg.titleMaxW) >= 500,
       JSON.stringify(bg && { explorerW: bg.explorerW, titleMaxW: bg.titleMaxW }));
+
+    // permanent song urls + shuffle/repeat (oz, Dec 11)
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player?song=xm-138` });
+    await sleep(6000);
+    const share = await evalJs(`(async () => {
+      const app = window.trackerApp;
+      const out = {};
+      out.mode = document.documentElement.dataset.mode;
+      out.url = location.pathname + location.search;
+      out.id = app.currentLibraryItem && app.currentLibraryItem.id;
+      out.title = document.getElementById('player-song-title').textContent;
+      out.docTitle = document.title;
+      out.shareBtn = !!document.querySelector('.player-share-btn');
+      // DEMO context + seeded shuffle: next must change song
+      document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
+      await new Promise(r => setTimeout(r, 500));
+      window.TrackistPlayer.setRandomForTest(() => 0);
+      document.getElementById('btn-shuffle').click();
+      out.shuffleOn = window.TrackistPlayer.getQueueState().shuffle;
+      out.shufflePref = localStorage.getItem('trackistShuffle');
+      document.getElementById('btn-next-song').click();
+      await new Promise(r => setTimeout(r, 3500));
+      out.afterShuffleId = app.currentLibraryItem && app.currentLibraryItem.id;
+      out.afterShuffleUrl = location.pathname + location.search;
+      // repeat cycles off -> one -> all -> off, pref persists
+      const labels = [];
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('btn-repeat').click();
+        labels.push(document.getElementById('btn-repeat').textContent.trim());
+      }
+      out.repeatLabels = labels;
+      out.repeatPref = localStorage.getItem('trackistRepeat');
+      // repeat all + simulated song end advances
+      document.getElementById('btn-shuffle').click(); // shuffle off
+      document.getElementById('btn-repeat').click(); // one
+      document.getElementById('btn-repeat').click(); // all
+      out.endModeAll = app.audio.songEndMode;
+      const beforeEnd = app.currentLibraryItem.id;
+      await window.TrackistPlayer.handleSongEnd();
+      await new Promise(r => setTimeout(r, 500));
+      out.endAdvanced = app.currentLibraryItem.id !== beforeEnd;
+      out.endPlaying = app.audio.isPlaying;
+      document.getElementById('btn-stop').click();
+      return out;
+    })()`);
+    check('song url: /player?song=xm-138 boots player, loads dead feelings, canonical url + title',
+      share && share.mode === 'player' && share.id === 'xm-138' &&
+      share.url === '/player?song=xm-138' && /dead feelings/i.test(share.title) &&
+      /dead feelings/i.test(share.docTitle) && share.shareBtn,
+      JSON.stringify(share));
+    check('shuffle: seeded next changes song within DEMO context, url updates, pref persists',
+      share && share.shuffleOn && share.shufflePref === 'true' &&
+      share.afterShuffleId && share.afterShuffleId !== 'xm-138' &&
+      share.afterShuffleUrl === '/player?song=' + share.afterShuffleId,
+      JSON.stringify(share));
+    check('repeat: cycles one/all/off with labels + pref, repeat-all song-end advances + plays',
+      share && share.repeatLabels.join('|').includes('ONE') &&
+      share.repeatLabels.join('|').includes('ALL') &&
+      share.repeatLabels.join('|').includes('OFF') &&
+      share.endModeAll === 'stop' && share.endAdvanced && share.endPlaying,
+      JSON.stringify(share));
+    // unknown id graceful + editor link + toggle preserves id
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player?song=nope-999` });
+    await sleep(5000);
+    const unknown = await evalJs(`(() => ({
+      notice: document.getElementById('song-link-notice').textContent,
+      noticeVisible: !document.getElementById('song-link-notice').hidden,
+      explorer: !!document.querySelector('#player-explorer-slot #panel-files'),
+      mode: document.documentElement.dataset.mode }))()`);
+    check('song url: unknown id graceful notice + explorer, not blank',
+      unknown && unknown.noticeVisible && /nope-999/.test(unknown.notice) &&
+      unknown.explorer && unknown.mode === 'player', JSON.stringify(unknown));
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/?song=mod-0` });
+    await sleep(6000);
+    const editor = await evalJs(`(async () => {
+      const app = window.trackerApp;
+      const out = { mode: document.documentElement.dataset.mode,
+        id: app.currentLibraryItem && app.currentLibraryItem.id,
+        url: location.pathname + location.search,
+        shareInDrawer: !!document.querySelector('#panel-files .btn-share-song') };
+      document.getElementById('btn-mode-toggle').click();
+      await new Promise(r => setTimeout(r, 400));
+      out.playerUrl = location.pathname + location.search;
+      out.playerMode = document.documentElement.dataset.mode;
+      // mobile transport queue buttons 44px
+      return out;
+    })()`);
+    check('song url: editor /?song=mod-0 loads monday in tracker, toggle preserves id to player',
+      editor && editor.mode === 'tracker' && editor.id === 'mod-0' &&
+      editor.url === '/?song=mod-0' && editor.shareInDrawer &&
+      editor.playerMode === 'player' && editor.playerUrl === '/player?song=mod-0',
+      JSON.stringify(editor));
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const mobileQueue = await evalJs(`(() => {
+      const h = (id) => Math.round(document.getElementById(id).getBoundingClientRect().height);
+      return { shuffleH: h('btn-shuffle'), repeatH: h('btn-repeat'),
+        nextH: h('btn-next-song'), overflow: document.documentElement.scrollWidth > window.innerWidth };
+    })()`);
+    check('mobile player transport: shuffle/repeat/next 44px, no page overflow',
+      mobileQueue && mobileQueue.shuffleH >= 44 && mobileQueue.repeatH >= 44 &&
+      mobileQueue.nextH >= 44 && !mobileQueue.overflow,
+      JSON.stringify(mobileQueue));
 
     ws.close();
   } finally {
