@@ -1,4 +1,22 @@
 // Web Audio Engine & Scheduler for Renoise Web Tracker
+//
+// background playback (oz, Dec 11 2026): a bare AudioContext is
+// suspended by iOS Safari (and starved on Android) when the tab
+// backgrounds or the screen locks, so on those platforms the
+// master chain routes through ctx.createMediaStreamDestination()
+// into a hidden <audio playsinline> element — the OS treats that
+// as media playback, keeps the audio session alive, and shows
+// lock-screen controls via navigator.mediaSession. desktop keeps
+// the direct destination route: background tabs there already
+// keep WebAudio running, and the stream hop would only add
+// latency to audition/editing. override either way with
+// localStorage trackistBgRoute = 'stream' | 'direct' (read at
+// init; also how the headless tests force the stream route).
+// routing is single-path always: analyser -> mediaDest XOR
+// analyser -> ctx.destination, never both (no double audio).
+// the scheduler is the other half: background timers throttle
+// to ~1s (or worse), so when the document hides, schedule-ahead
+// grows from 0.1s to 2.5s and a scheduling pass runs at once.
 
 import { stringToMidiNote } from './model.js';
 import { wavToPcm } from './interop/wav-helper.js';
@@ -8,6 +26,13 @@ export class AudioEngine {
     this.ctx = null;
     this.masterGain = null;
     this.masterAnalyser = null; // player-mode visualizer tap
+    // background-playback output routing (see header comment)
+    this.mediaDest = null;
+    this.mediaElement = null;
+    this.outputRoute = null; // 'stream' | 'direct'
+    this._mediaPlayWanted = false; // element should be sounding
+    this._mediaSessionReady = false;
+    this._lastPositionStateAt = 0;
     this.trackNodes = [];
     // player-mode channel mute/solo: session-only listening state,
     // never written into the song/autosave. reset on song load,
@@ -46,24 +71,265 @@ export class AudioEngine {
     this.lastVolSlide = new Map();
   }
 
+  // stream route on platforms that suspend bare WebAudio in the
+  // background (iOS incl. iPadOS-as-Mac, Android); direct on
+  // desktop. localStorage override wins either way.
+  wantsStreamRoute() {
+    try {
+      const forced = window.localStorage &&
+        window.localStorage.getItem('trackistBgRoute');
+      if (forced === 'stream') return true;
+      if (forced === 'direct') return false;
+    } catch (e) {}
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    if (/iPhone|iPad|iPod|Android/i.test(ua)) return true;
+    // iPadOS 13+ reports as Macintosh but has touch points
+    if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return true;
+    return false;
+  }
+
+  // single audible path: tail of master chain -> mediaDest (stream
+  // route) XOR -> ctx.destination (direct). called once at init,
+  // and again only if the stream route fails hard (fallback).
+  connectOutput(route) {
+    const tail = this.masterAnalyser || this.masterGain;
+    if (!tail || !this.ctx) return;
+    try { tail.disconnect(); } catch (e) {}
+    if (route === 'stream' && this.mediaDest) {
+      tail.connect(this.mediaDest);
+      this.outputRoute = 'stream';
+    } else {
+      tail.connect(this.ctx.destination);
+      this.outputRoute = 'direct';
+    }
+  }
+
+  setupMediaElement() {
+    if (this.mediaElement || !this.ctx.createMediaStreamDestination) return false;
+    try {
+      this.mediaDest = this.ctx.createMediaStreamDestination();
+      const el = document.createElement('audio');
+      el.id = 'bg-audio-output';
+      el.setAttribute('playsinline', '');
+      el.setAttribute('aria-hidden', 'true');
+      el.preload = 'auto';
+      el.style.display = 'none';
+      el.srcObject = this.mediaDest.stream;
+      // interruption / lock-screen pause: the element pausing
+      // while transport thinks it is playing means the OS took
+      // audio away — sync transport to paused. our own pause()
+      // clears _mediaPlayWanted first, so it does not re-enter.
+      el.addEventListener('pause', () => {
+        if (this._mediaPlayWanted && this.isPlaying) this.pause();
+        this.syncMediaSessionState();
+      });
+      el.addEventListener('play', () => this.syncMediaSessionState());
+      document.body.appendChild(el);
+      this.mediaElement = el;
+      return true;
+    } catch (e) {
+      this.mediaDest = null;
+      this.mediaElement = null;
+      return false;
+    }
+  }
+
+  // start the media element. must be attempted inside the user
+  // gesture that pressed play/audition, so init() calls this
+  // synchronously before its first await. a rejection here is
+  // usually just "no gesture yet" (remote play, autoplay) — do
+  // NOT fall back to direct for that, the next pointerdown
+  // retries (see constructor listener in init). only a hard
+  // failure (unsupported stream) falls back, permanently.
+  startMediaElement() {
+    if (this.outputRoute !== 'stream' || !this.mediaElement) return;
+    this._mediaPlayWanted = true;
+    const p = this.mediaElement.play();
+    if (p && p.catch) {
+      p.catch((err) => {
+        if (err && err.name === 'NotSupportedError') {
+          this.connectOutput('direct');
+        }
+        // NotAllowedError: stays stream route, retried on gesture
+      });
+    }
+  }
+
+  setupMediaSession() {
+    if (this._mediaSessionReady) return;
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    this._mediaSessionReady = true;
+    const ms = navigator.mediaSession;
+    const set = (action, fn) => {
+      try { ms.setActionHandler(action, fn); } catch (e) {}
+    };
+    set('play', () => { this.play(); });
+    set('pause', () => { this.pause(); });
+    set('stop', () => { this.stop(); });
+    // next/previous = sequence position (pattern order), the
+    // tracker-native unit; there is no library queue yet.
+    set('nexttrack', () => this.jumpSequence(1));
+    set('previoustrack', () => this.jumpSequence(-1));
+    set('seekforward', () => this.jumpSequence(1));
+    set('seekbackward', () => this.jumpSequence(-1));
+    set('seekto', (details) => {
+      if (!this.song || typeof details.seekTime !== 'number') return;
+      const dur = this.songDurationSeconds();
+      if (!dur) return;
+      const frac = Math.max(0, Math.min(1, details.seekTime / dur));
+      const seq = Math.min(this.song.sequence.length - 1,
+        Math.floor(frac * this.song.sequence.length));
+      this.jumpTo(seq, 0);
+      this.syncMediaSessionState(true);
+    });
+  }
+
+  jumpSequence(delta) {
+    if (!this.song || !this.song.sequence.length) return;
+    const next = Math.max(0, Math.min(this.song.sequence.length - 1,
+      this.currentSeqIndex + delta));
+    this.jumpTo(next, 0);
+    // jumpTo cuts voices; if playing, scheduler picks up from the
+    // new position on its next pass — force one now so the jump
+    // is audible immediately even with background throttling.
+    if (this.isPlaying) {
+      this.nextNoteTime = Math.max(this.nextNoteTime,
+        this.ctx ? this.ctx.currentTime + 0.05 : 0);
+      this.scheduleLoop();
+    }
+    this.syncMediaSessionState(true);
+  }
+
+  secondsPerLine() {
+    if (!this.song) return 0.125;
+    const speed = this.song.global.speed || this.song.global.tpl;
+    return (this.song.global.isTrackerTiming && speed)
+      ? ((2.5 / this.song.global.bpm) * speed)
+      : (60.0 / (this.song.global.bpm * this.song.global.lpb));
+  }
+
+  // duration/position are estimates at current tempo (tempo
+  // effects mid-song are not simulated) — good enough for the
+  // lock-screen scrubber, documented as such.
+  songDurationSeconds() {
+    if (!this.song || !this.song.sequence.length) return 0;
+    let lines = 0;
+    for (const entry of this.song.sequence) {
+      const patIdx = typeof entry === 'number' ? entry : (entry ? entry.pattern : 0);
+      const pat = this.song.patterns[patIdx];
+      lines += pat ? pat.numberOfLines : 64;
+    }
+    return lines * this.secondsPerLine();
+  }
+
+  songPositionSeconds() {
+    if (!this.song) return 0;
+    let lines = this.currentLineIndex;
+    for (let i = 0; i < this.currentSeqIndex && i < this.song.sequence.length; i++) {
+      const entry = this.song.sequence[i];
+      const patIdx = typeof entry === 'number' ? entry : (entry ? entry.pattern : 0);
+      const pat = this.song.patterns[patIdx];
+      lines += pat ? pat.numberOfLines : 64;
+    }
+    return lines * this.secondsPerLine();
+  }
+
+  syncMediaSessionState(forcePosition) {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    try {
+      ms.playbackState = this.isPlaying ? 'playing' : 'paused';
+    } catch (e) {}
+    const now = Date.now();
+    if (!forcePosition && now - this._lastPositionStateAt < 4000) return;
+    this._lastPositionStateAt = now;
+    if (ms.setPositionState && this.song) {
+      const dur = this.songDurationSeconds();
+      if (dur > 0) {
+        try {
+          ms.setPositionState({
+            duration: dur,
+            playbackRate: 1,
+            position: Math.min(dur, this.songPositionSeconds())
+          });
+        } catch (e) {}
+      }
+    }
+  }
+
+  updateMediaMetadata() {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    if (typeof MediaMetadata === 'undefined') return;
+    const g = (this.song && this.song.global) || {};
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: g.songName || 'Untitled',
+        artist: g.artist || 'Unknown',
+        album: 'Trackist',
+        artwork: [
+          { src: '/assets/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+          { src: '/assets/og-image.png', sizes: '1200x630', type: 'image/png' }
+        ]
+      });
+    } catch (e) {}
+    this.syncMediaSessionState(true);
+  }
+
   async init() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.setValueAtTime(0.8, this.ctx.currentTime);
-      // visualizer tap: master -> analyser -> destination. an
-      // analyser passes audio through unchanged, so the sound is
-      // identical; it only lets player mode draw the real waveform.
+      // visualizer tap: master -> analyser -> output. an analyser
+      // passes audio through unchanged, so the sound is identical;
+      // it only lets player mode draw the real waveform. output is
+      // the media-element stream on bg-suspending platforms, else
+      // ctx.destination — exactly one of them (connectOutput).
       if (this.ctx.createAnalyser) {
         this.masterAnalyser = this.ctx.createAnalyser();
         this.masterAnalyser.fftSize = 2048;
         this.masterGain.connect(this.masterAnalyser);
-        this.masterAnalyser.connect(this.ctx.destination);
-      } else {
-        this.masterGain.connect(this.ctx.destination);
+      }
+      const stream = this.wantsStreamRoute() && this.setupMediaElement();
+      this.connectOutput(stream ? 'stream' : 'direct');
+      this.setupMediaSession();
+      // gesture retry: if element.play() was blocked for lack of
+      // a gesture, the next tap/keypress anywhere unlocks it.
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        const retry = () => {
+          if (this.outputRoute === 'stream' && this.mediaElement &&
+              this.mediaElement.paused && this._mediaPlayWanted) {
+            this.startMediaElement();
+          }
+          if (this.ctx && this.ctx.state === 'suspended' && this.isPlaying) {
+            this.ctx.resume().catch(() => {});
+          }
+        };
+        document.addEventListener('pointerdown', retry, true);
+        document.addEventListener('keydown', retry, true);
+        // backgrounding: fill the schedule-ahead buffer NOW, while
+        // timers still run at full rate; returning: resume ctx if
+        // the OS suspended it and resync lock-screen state.
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            if (this.isPlaying) this.scheduleLoop();
+          } else {
+            if (this.ctx && this.ctx.state !== 'running' && this.isPlaying) {
+              this.ctx.resume().catch(() => {});
+            }
+            if (this.outputRoute === 'stream' && this.mediaElement &&
+                this.mediaElement.paused && this._mediaPlayWanted) {
+              this.startMediaElement();
+            }
+            this.syncMediaSessionState(true);
+          }
+        });
       }
     }
+    // inside the caller's gesture (init body runs synchronously
+    // until the first await below): start element + ctx resume.
+    this.startMediaElement();
     if (this.ctx.state === 'suspended') {
       try {
         await this.ctx.resume();
@@ -90,6 +356,7 @@ export class AudioEngine {
       this.buildMixer();
       await this.decodeAllSamples();
     }
+    this.updateMediaMetadata();
   }
 
   buildMixer() {
@@ -253,6 +520,8 @@ export class AudioEngine {
     this.isPlaying = true;
     this.nextNoteTime = this.ctx.currentTime + 0.05;
     this.scheduleLoop();
+    this.updateMediaMetadata();
+    this.syncMediaSessionState(true);
 
     if (this.onStateChange) this.onStateChange(true);
   }
@@ -278,6 +547,9 @@ export class AudioEngine {
         lineIndex: 0
       });
     }
+    this._mediaPlayWanted = false;
+    if (this.mediaElement && !this.mediaElement.paused) this.mediaElement.pause();
+    this.syncMediaSessionState(true);
     if (this.onStateChange) this.onStateChange(false);
   }
 
@@ -289,20 +561,36 @@ export class AudioEngine {
       this.timerId = null;
     }
     this.cutAllVoices();
+    this._mediaPlayWanted = false;
+    if (this.mediaElement && !this.mediaElement.paused) this.mediaElement.pause();
+    this.syncMediaSessionState(true);
     if (this.onStateChange) this.onStateChange(false);
   }
 
   scheduleLoop() {
     if (!this.isPlaying) return;
+    // single timer chain even when visibilitychange/jumpSequence
+    // force an extra pass
+    if (this.timerId) { clearTimeout(this.timerId); this.timerId = null; }
 
+    // background timers throttle to ~1s (intensive throttling can
+    // be far worse on silent pages; an audible media element is
+    // exempt in Chrome and keeps iOS audio session alive). when
+    // hidden, schedule 2.5s ahead so a throttled wake-up still
+    // lands before the buffer runs dry. visible stays 0.1s so
+    // live edits/audition feel immediate; lines already scheduled
+    // when returning to foreground play out (<=2.5s of lag once).
+    const ahead = (typeof document !== 'undefined' && document.hidden)
+      ? 2.5 : this.scheduleAheadTime;
     try {
-      while (this.nextNoteTime < this.ctx.currentTime + this.scheduleAheadTime) {
+      while (this.nextNoteTime < this.ctx.currentTime + ahead) {
         this.scheduleCurrentLine(this.nextNoteTime);
         this.advanceLine();
       }
     } catch (err) {
       console.error('Audio scheduler error:', err);
     }
+    this.syncMediaSessionState();
 
     this.timerId = setTimeout(() => this.scheduleLoop(), this.lookahead);
   }

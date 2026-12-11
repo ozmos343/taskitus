@@ -280,7 +280,7 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
       versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
-      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1';
+      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1318,6 +1318,38 @@ setTimeout(() => {
   window.dispatchEvent(new window.KeyboardEvent('keydown', { code: 'Escape', bubbles: true, cancelable: true }));
   check('field sheet: Escape closes it', doc.getElementById('field-sheet').hidden === true);
 
+
+  // background playback (oz, Dec 11): stream route + media session
+  const audioJsBg = read('js/audio.js');
+  check('bg play: media-stream route single-path, platform-gated, override',
+    audioJsBg.includes('createMediaStreamDestination') &&
+    audioJsBg.includes('playsinline') &&
+    audioJsBg.includes('trackistBgRoute') &&
+    audioJsBg.includes('connectOutput') &&
+    /iPhone\|iPad\|iPod\|Android/.test(audioJsBg) &&
+    !audioJsBg.includes('masterAnalyser.connect(this.ctx.destination)'));
+  check('bg play: mediaSession metadata/handlers/state/position',
+    audioJsBg.includes('MediaMetadata') &&
+    ['play','pause','stop','nexttrack','previoustrack','seekto']
+      .every((a) => audioJsBg.includes(`set('${a}'`)) &&
+    audioJsBg.includes('playbackState') &&
+    audioJsBg.includes('setPositionState') &&
+    audioJsBg.includes("album: 'Trackist'"));
+  check('bg play: hidden schedule-ahead grows, visibility resync',
+    audioJsBg.includes('document.hidden') &&
+    audioJsBg.includes('? 2.5 : this.scheduleAheadTime') &&
+    audioJsBg.includes("addEventListener('visibilitychange'"));
+  check('bg play: manifest installable, standalone, /player start',
+    (() => {
+      const m = JSON.parse(read('manifest.webmanifest'));
+      return m.display === 'standalone' && m.start_url === '/player' &&
+        m.icons.some((i) => i.sizes === '512x512') &&
+        indexHtml.includes('rel="manifest"') &&
+        indexHtml.includes('apple-mobile-web-app-capable');
+    })());
+  check('player layout: desktop explorer flexible-wide, title uses space',
+    styleCss.includes('clamp(420px, 34vw, 620px)') &&
+    styleCss.includes('max-width: min(560px, 40vw)'));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -36,7 +36,7 @@ function check(name, cond, extra) {
 }
 
 // ---- static file server (no directory listing beyond the app) ----
-const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xrns': 'application/zip' };
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xrns': 'application/zip', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   let p = path.join(DIR, (url === '/' || url === '/player') ? 'index.html' : url);
@@ -1038,6 +1038,66 @@ async function main() {
       mobilePlayer.vizH >= 60 && mobilePlayer.themeRight <= 390 &&
       mobilePlayer.modeRight <= 390 && mobilePlayer.explorerVisible,
       JSON.stringify(mobilePlayer));
+
+    // background playback: force stream route, reload, play, hide
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evalJs(`localStorage.setItem('trackistBgRoute','stream')`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(4000);
+    const bg = await evalJs(`(async () => {
+      const app = window.trackerApp;
+      const out = {};
+      out.explorerW = Math.round(document.querySelector('.player-explorer').getBoundingClientRect().width);
+      out.titleMaxW = getComputedStyle(document.getElementById('song-title')).maxWidth;
+      document.getElementById('btn-play').click();
+      await new Promise(r => setTimeout(r, 1500));
+      out.route = app.audio.outputRoute;
+      out.elExists = !!app.audio.mediaElement;
+      out.elPaused = app.audio.mediaElement ? app.audio.mediaElement.paused : null;
+      out.elStream = !!(app.audio.mediaElement && app.audio.mediaElement.srcObject);
+      out.playing = app.audio.isPlaying;
+      out.ctxState = app.audio.ctx.state;
+      out.msState = navigator.mediaSession ? navigator.mediaSession.playbackState : null;
+      out.msTitle = navigator.mediaSession && navigator.mediaSession.metadata
+        ? navigator.mediaSession.metadata.title : null;
+      out.msAlbum = navigator.mediaSession && navigator.mediaSession.metadata
+        ? navigator.mediaSession.metadata.album : null;
+      const lineBefore = app.audio.currentSeqIndex * 1000 + app.audio.currentLineIndex;
+      // simulate backgrounding: hidden + visibilitychange
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r => setTimeout(r, 300));
+      out.aheadHidden = app.audio.nextNoteTime - app.audio.ctx.currentTime;
+      await new Promise(r => setTimeout(r, 2000));
+      out.stillPlayingHidden = app.audio.isPlaying;
+      out.ctxStateHidden = app.audio.ctx.state;
+      out.advancedHidden = (app.audio.currentSeqIndex * 1000 + app.audio.currentLineIndex) !== lineBefore;
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      document.getElementById('btn-play').click(); // pause
+      await new Promise(r => setTimeout(r, 400));
+      out.pausedState = navigator.mediaSession ? navigator.mediaSession.playbackState : null;
+      out.elPausedAfterPause = app.audio.mediaElement ? app.audio.mediaElement.paused : null;
+      out.playingAfterPause = app.audio.isPlaying;
+      localStorage.removeItem('trackistBgRoute');
+      return out;
+    })()`);
+    check('bg play: stream route, media element playing with srcObject, single path',
+      bg && bg.route === 'stream' && bg.elExists && bg.elStream &&
+      bg.elPaused === false && bg.playing && bg.ctxState === 'running',
+      JSON.stringify(bg));
+    check('bg play: mediaSession metadata + playbackState sync',
+      bg && bg.msState === 'playing' && !!bg.msTitle && bg.msAlbum === 'Trackist' &&
+      bg.pausedState === 'paused' && bg.elPausedAfterPause === true &&
+      bg.playingAfterPause === false, JSON.stringify(bg));
+    check('bg play: hidden visibility keeps transport advancing, buffer ahead',
+      bg && bg.aheadHidden > 1 && bg.stillPlayingHidden &&
+      bg.ctxStateHidden === 'running' && bg.advancedHidden,
+      JSON.stringify(bg));
+    check('player layout: desktop explorer wide, title max-width uses space',
+      bg && bg.explorerW >= 420 && parseFloat(bg.titleMaxW) >= 500,
+      JSON.stringify(bg && { explorerW: bg.explorerW, titleMaxW: bg.titleMaxW }));
 
     ws.close();
   } finally {
