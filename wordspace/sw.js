@@ -3,7 +3,7 @@
    new data gets a new cache name and the old one is deleted on activate.
    wordspace is one static page with the data baked in and nothing to
    call out to, so offline is real here. */
-const CACHE = "wordspace-7a271f40d2a0";
+const CACHE = "wordspace-5ff7bf6c4609";
 const ASSETS = ["/", "/index.html", "/manifest.webmanifest", "/apple-touch-icon.png", "/og-image.png", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
