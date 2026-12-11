@@ -1602,6 +1602,7 @@ footer {
 }
 .nano-step .nano-note { font-size: 13px; color: var(--note-color); }
 .nano-step .nano-vol { font-size: 9px; color: var(--vol-color); }
+.nano-step .nano-fx-label { font-size: 11px; font-weight: bold; letter-spacing: 0.5px; }
 .nano-step.filled { background: var(--bg-selected); border-color: var(--accent-amber); }
 .nano-step.has-param { border-color: var(--accent-cyan); border-style: dashed; }
 .nano-step.selected { outline: 2px solid var(--accent-cyan); outline-offset: -2px; }
@@ -1616,8 +1617,10 @@ footer {
 .nano-edit { display: flex; flex-direction: column; gap: 6px; }
 .nano-edit-row { display: flex; align-items: center; gap: 6px; }
 .nano-edit-label { flex: 0 0 44px; font-size: 10px; letter-spacing: 1px; color: var(--text-dim); }
-.nano-edit-row .nano-fx-val { flex: 0 0 64px; }
-.nano-edit-row select { flex: 1; min-width: 0; min-height: 44px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-main); font-family: var(--font-mono); font-size: 12px; padding: 6px; border-radius: 3px; }
+.nano-edit-row .nano-fx-val {
+  flex: 1; min-width: 0; font-size: 12px; line-height: 1.25;
+  white-space: normal; overflow-wrap: break-word;
+}
 .nano-edit-row .nano-val {
   flex: 1; text-align: center; font-size: 13px; font-weight: bold;
   color: var(--text-bright); background: var(--bg-surface);

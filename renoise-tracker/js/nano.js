@@ -29,7 +29,8 @@
 // remains for per-step changes.
 //
 // input modes, nanoloop-style: EDIT selects a parameter (pitch /
-// volume / instrument / pan / delay, shown upper right), and
+// volume / instrument / pan / delay / effect / effect value,
+// shown upper right), and
 // dragging up/down on a step alters that parameter for that step.
 // a tap (under the 8px drag threshold) keeps the tap semantics
 // below; a drag never also counts as a tap. dragging an empty
@@ -47,6 +48,22 @@
 // (right), matching audio.js (hex-64)/64; delay is 00..FF, a
 // fraction of a line (hex/256 in audio.js).
 //
+// effect is a drag property like the rest, no picker/modal setter
+// (oz, Dec 11): EFFECT drag cycles the step's effect type through
+// the 17-effect list, one effect per 20px, wrapping at both ends
+// (the list is a cycle; reversing a drag recovers overshoot, and
+// wrap lets you reach the last effect from the first the short
+// way). changing type resets the value to the new effect's
+// default, except dragging back to the type the drag started on
+// restores its original value. dragging an empty-effect step
+// starts from the last effect type used, at its default value.
+// EFFECT VALUE drag sets the value (0x04 per 10px, clamp 00-FF);
+// on an empty-effect step it places the last-used effect first,
+// then adjusts. tap in EFFECT mode places the last-used effect
+// on an empty step, or clears whatever effect is there; tap in
+// EFFECT VALUE mode selects (placing the last-used effect if the
+// step has none) and never clears the effect or touches the note.
+//
 // integration: this module does not touch app.js. it waits for
 // window.trackerApp, wraps switchSidebarTab / renderPattern /
 // highlightPlayingLine, and owns the NANO tab + panel.
@@ -58,23 +75,23 @@ const STEPS = 16;
 // named effects the audio engine plays, with default values.
 // source: js/audio.js effect handling + js/interop/effects.js names.
 const EFFECTS = [
-  { num: '00', name: 'arpeggio', def: '37' },
-  { num: '01', name: 'portamento up', def: '10' },
-  { num: '02', name: 'portamento down', def: '10' },
-  { num: '03', name: 'tone portamento', def: '20' },
-  { num: '04', name: 'vibrato', def: '44' },
-  { num: '07', name: 'tremolo', def: '44' },
-  { num: '08', name: 'set panning', def: '80' },
-  { num: '09', name: 'sample offset', def: '40' },
-  { num: '0A', name: 'volume slide', def: '04' },
-  { num: '0C', name: 'set volume', def: '40' },
-  { num: 'E1', name: 'fine portamento up', def: '04' },
-  { num: 'E2', name: 'fine portamento down', def: '04' },
-  { num: 'EA', name: 'fine volume slide up', def: '04' },
-  { num: 'EB', name: 'fine volume slide down', def: '04' },
-  { num: 'EC', name: 'note cut', def: '03' },
-  { num: 'ED', name: 'note delay', def: '03' },
-  { num: '0R', name: 'retrigger', def: '03' },
+  { num: '00', name: 'arpeggio', short: 'ARP', def: '37' },
+  { num: '01', name: 'portamento up', short: 'PUP', def: '10' },
+  { num: '02', name: 'portamento down', short: 'PDN', def: '10' },
+  { num: '03', name: 'tone portamento', short: 'TPO', def: '20' },
+  { num: '04', name: 'vibrato', short: 'VIB', def: '44' },
+  { num: '07', name: 'tremolo', short: 'TRM', def: '44' },
+  { num: '08', name: 'set panning', short: 'PAN', def: '80' },
+  { num: '09', name: 'sample offset', short: 'OFF', def: '40' },
+  { num: '0A', name: 'volume slide', short: 'VSL', def: '04' },
+  { num: '0C', name: 'set volume', short: 'VOL', def: '40' },
+  { num: 'E1', name: 'fine portamento up', short: 'FPU', def: '04' },
+  { num: 'E2', name: 'fine portamento down', short: 'FPD', def: '04' },
+  { num: 'EA', name: 'fine volume slide up', short: 'FVU', def: '04' },
+  { num: 'EB', name: 'fine volume slide down', short: 'FVD', def: '04' },
+  { num: 'EC', name: 'note cut', short: 'CUT', def: '03' },
+  { num: 'ED', name: 'note delay', short: 'DLY', def: '03' },
+  { num: '0R', name: 'retrigger', short: 'RET', def: '03' },
 ];
 // aliases the engine/interop accept for the same effect, so a step
 // holding e.g. E9 counts as retrigger for tap-to-clear
@@ -101,7 +118,7 @@ const state = {
   delay: '00', // 00..FF, fraction of a line
   effectNum: '04',
   effectValue: '44',
-  param: 'pitch', // 'pitch' | 'volume' | 'instrument' | 'pan' | 'delay' | 'effect'
+  param: 'pitch', // 'pitch' | 'volume' | 'instrument' | 'pan' | 'delay' | 'effect' | 'effect-value'
   playingStep: -1,
   songSig: '',
 };
@@ -189,6 +206,22 @@ function ensureEffect(step) {
 function fxDisplay(num, value) {
   const digits = app() && app().fxDigitsMode === 2 ? 2 : 4;
   return `${num}${String(value || '00').padStart(digits, '0').slice(-digits)}`;
+}
+
+function effectIndex(num) {
+  return EFFECTS.findIndex((e) => e.num === canonicalEffect(num));
+}
+function effectLabel(num) { // "04 VIB" for steps, full name in readout
+  const fx = EFFECTS[effectIndex(num)];
+  return fx ? `${fx.num} ${fx.short}` : String(num || '--');
+}
+function effectFullLabel(num) {
+  const fx = EFFECTS[effectIndex(num)];
+  return fx ? `${fx.num} ${fx.name}` : String(num || '--');
+}
+const PARAM_LABELS = { 'effect-value': 'EFFECT VALUE' };
+function modeLabel() {
+  return PARAM_LABELS[state.param] || state.param.toUpperCase();
 }
 
 function hex2(n) {
@@ -306,7 +339,7 @@ function renderGrid() {
       ? `CH ${String(state.trackIdx + 1).padStart(2, '0')} ${track.name}`.slice(0, 24)
       : 'CH --';
   }
-  if (paramLabel) paramLabel.textContent = state.param.toUpperCase();
+  if (paramLabel) paramLabel.textContent = modeLabel();
   grid.textContent = '';
   for (let i = 0; i < STEPS; i++) {
     const btn = document.createElement('button');
@@ -322,7 +355,8 @@ function renderGrid() {
       note.className = 'nano-note';
       note.textContent = col.note;
       const vol = document.createElement('span');
-      vol.className = 'nano-vol';
+      vol.className = 'nano-vol' +
+        (state.param === 'effect' || state.param === 'effect-value' ? ' nano-fx-label' : '');
       vol.textContent = state.param === 'instrument'
         ? `I${col.instrument && col.instrument !== '..' ? col.instrument : '--'}`
         : state.param === 'pan'
@@ -331,7 +365,10 @@ function renderGrid() {
             ? `D${col.delay && col.delay !== '..' ? col.delay : '--'}`
             : state.param === 'effect'
               ? (effectIsEmpty(stepEffect(i)) ? '--'
-                : fxDisplay(stepEffect(i).number, stepEffect(i).value))
+                : effectLabel(stepEffect(i).number))
+              : state.param === 'effect-value'
+                ? (effectIsEmpty(stepEffect(i)) ? '--'
+                  : fxDisplay(stepEffect(i).number, stepEffect(i).value))
               : (col.volume && col.volume !== '..' ? col.volume : '--');
       btn.append(note, vol);
     } else {
@@ -344,14 +381,17 @@ function renderGrid() {
         : col && state.param === 'delay' && col.delay && col.delay !== '..'
           ? `D${col.delay}`
           : state.param === 'effect' && !effectIsEmpty(ec)
-            ? fxDisplay(ec.number, ec.value) : null;
+            ? effectLabel(ec.number)
+            : state.param === 'effect-value' && !effectIsEmpty(ec)
+              ? fxDisplay(ec.number, ec.value) : null;
       if (paramVal) {
         btn.classList.add('has-param');
         const line = document.createElement('span');
         line.className = 'nano-note';
         line.textContent = String(lineForStep(i)).padStart(2, '0');
         const val = document.createElement('span');
-        val.className = 'nano-vol';
+        val.className = 'nano-vol' +
+          (state.param === 'effect' || state.param === 'effect-value' ? ' nano-fx-label' : '');
         val.textContent = paramVal;
         btn.append(line, val);
       } else {
@@ -379,14 +419,14 @@ function updateEditDisplays() {
   const panVal = el('nano-pan-val');
   const delayVal = el('nano-delay-val');
   const fxVal = el('nano-fx-val');
-  const fxSel = el('nano-effect');
+  const fxValueVal = el('nano-fxvalue-val');
   if (pitchVal) pitchVal.textContent = midiNoteToString(state.pitch);
   if (volVal) volVal.textContent = state.volume;
   if (instVal) instVal.textContent = hex2(state.instrument);
   if (panVal) panVal.textContent = state.pan;
   if (delayVal) delayVal.textContent = state.delay;
-  if (fxVal) fxVal.textContent = fxDisplay(state.effectNum, state.effectValue);
-  if (fxSel && fxSel.value !== state.effectNum) fxSel.value = state.effectNum;
+  if (fxVal) fxVal.textContent = effectFullLabel(state.effectNum);
+  if (fxValueVal) fxValueVal.textContent = fxDisplay(state.effectNum, state.effectValue);
   // only the active mode's +/- row shows, so the panel stays
   // usable at phone width as modes are added
   document.querySelectorAll('.nano-edit-row[data-param]').forEach((row) => {
@@ -426,27 +466,60 @@ function onStepTapPanDelay(step) {
   }
 }
 
-// effect tap: place / replace / clear the first effect column.
-// the note on the line is never touched.
+// effect tap: place the last-used effect on an empty step, or
+// clear whatever effect is there. note never touched.
 function onStepTapEffect(step) {
   const ec = ensureEffect(step);
   if (!ec) return;
-  if (!effectIsEmpty(ec) && canonicalEffect(ec.number) === state.effectNum) {
+  if (!effectIsEmpty(ec)) {
+    // remember what was cleared as the last-used type, if known
+    const canon = canonicalEffect(ec.number);
+    if (effectIndex(canon) >= 0) state.effectNum = canon;
     ec.number = '00';
     ec.value = '00';
     state.selectedStep = null;
     afterEdit();
     return;
   }
-  ec.number = state.effectNum;
-  ec.value = state.effectValue;
+  const fx = EFFECTS[effectIndex(state.effectNum)] || EFFECTS[0];
+  ec.number = fx.num;
+  ec.value = fx.def;
+  state.effectNum = fx.num;
+  state.effectValue = fx.def;
   state.selectedStep = step;
   afterEdit();
+}
+
+// effect-value tap: select only. places the last-used effect if
+// the step has none (so +/- and drag have a value to edit), loads
+// an existing effect into the readout, and never clears anything.
+function onStepTapEffectValue(step) {
+  const ec = ensureEffect(step);
+  if (!ec) return;
+  state.selectedStep = step;
+  if (effectIsEmpty(ec)) {
+    const fx = EFFECTS[effectIndex(state.effectNum)] || EFFECTS[0];
+    ec.number = fx.num;
+    ec.value = fx.def;
+    state.effectNum = fx.num;
+    state.effectValue = fx.def;
+    afterEdit();
+    return;
+  }
+  const canon = canonicalEffect(ec.number);
+  if (effectIndex(canon) >= 0) state.effectNum = canon;
+  const v = parseInt(ec.value, 16);
+  if (!Number.isNaN(v)) state.effectValue = hex2(v);
+  renderGrid();
 }
 
 function onStepTap(step) {
   if (state.param === 'effect') {
     onStepTapEffect(step);
+    return;
+  }
+  if (state.param === 'effect-value') {
+    onStepTapEffectValue(step);
     return;
   }
   if (state.param === 'pan' || state.param === 'delay') {
@@ -547,11 +620,38 @@ function adjustDelay(delta) {
   if (col) { col.delay = state.delay; afterEdit(); } else updateEditDisplays();
 }
 
+// cycle effect type by delta, wrapping. applies to the selected
+// step (placing if it has no effect); with no selection it cycles
+// the last-used type readout only. value resets to the new default.
+function adjustEffectType(delta) {
+  const ec = state.selectedStep !== null ? ensureEffect(state.selectedStep) : null;
+  const base = ec && !effectIsEmpty(ec) && effectIndex(ec.number) >= 0
+    ? effectIndex(ec.number)
+    : Math.max(0, effectIndex(state.effectNum));
+  const fx = EFFECTS[(base + delta + EFFECTS.length) % EFFECTS.length];
+  state.effectNum = fx.num;
+  state.effectValue = fx.def;
+  if (ec) { ec.number = fx.num; ec.value = fx.def; afterEdit(); }
+  else updateEditDisplays();
+}
+
 function adjustEffectValue(delta) {
+  const ec = state.selectedStep !== null ? ensureEffect(state.selectedStep) : null;
+  if (ec && effectIsEmpty(ec)) {
+    const fx = EFFECTS[effectIndex(state.effectNum)] || EFFECTS[0];
+    ec.number = fx.num;
+    ec.value = fx.def;
+    state.effectNum = fx.num;
+    state.effectValue = fx.def;
+  } else if (ec) {
+    const canon = canonicalEffect(ec.number);
+    if (effectIndex(canon) >= 0) state.effectNum = canon;
+    const cur = parseInt(ec.value, 16);
+    if (!Number.isNaN(cur)) state.effectValue = hex2(cur);
+  }
   const v = Math.max(0, Math.min(0xFF, parseInt(state.effectValue, 16) + delta));
   state.effectValue = hex2(v);
-  const ec = state.selectedStep !== null ? stepEffect(state.selectedStep) : null;
-  if (ec && !effectIsEmpty(ec)) { ec.value = state.effectValue; afterEdit(); }
+  if (ec) { ec.value = state.effectValue; afterEdit(); }
   else updateEditDisplays();
 }
 
@@ -561,11 +661,15 @@ function adjustEffectValue(delta) {
 // drag and the button label is patched directly — re-rendering the
 // grid mid-drag would destroy the element holding pointer capture.
 const DRAG_THRESHOLD_PX = 8;
-let drag = null; // {step, startY, dragging, startPitch, startVolume, startInstrument, startPan, startDelay, startEffectValue}
+let drag = null; // {step, startY, dragging, startPitch, ..., startEffectIndex, startEffectValue, startEffectHad}
 let suppressClick = null; // {step, at} — the click after a drag
 
 function paramDisplay(col, step) {
   if (state.param === 'effect') {
+    const ec = stepEffect(step);
+    return effectIsEmpty(ec) ? '--' : effectLabel(ec.number);
+  }
+  if (state.param === 'effect-value') {
     const ec = stepEffect(step);
     return effectIsEmpty(ec) ? '--' : fxDisplay(ec.number, ec.value);
   }
@@ -600,6 +704,8 @@ function onStepPointerDown(e, step, btn) {
     startPan: parseInt(state.pan, 16) || 0,
     startDelay: parseInt(state.delay, 16) || 0,
     startEffectValue: parseInt(state.effectValue, 16) || 0,
+    startEffectIndex: Math.max(0, effectIndex(state.effectNum)),
+    startEffectHad: false,
   };
   try { if (btn.setPointerCapture && e.pointerId !== undefined) btn.setPointerCapture(e.pointerId); } catch { /* jsdom */ }
 }
@@ -615,19 +721,32 @@ function onStepPointerMove(e, step, btn) {
     let col = stepColumn(step);
     const filled = !!(col && col.note && col.note !== '---');
     state.selectedStep = step;
-    if (state.param === 'effect') {
-      // adjust the effect already there (syncing the picker to it),
-      // or place the selected effect first; note untouched either way
+    if (state.param === 'effect' || state.param === 'effect-value') {
+      // cycle/adjust the effect already there, or place the
+      // last-used effect first; note untouched either way. an
+      // effect outside the 17-list (e.g. from a loaded file) is
+      // treated as starting from the last-used type.
       const ec = ensureEffect(step);
       if (!ec) { drag = null; return; }
       if (effectIsEmpty(ec)) {
-        ec.number = state.effectNum;
-        ec.value = state.effectValue;
+        const fx = EFFECTS[Math.max(0, effectIndex(state.effectNum))];
+        ec.number = fx.num;
+        ec.value = fx.def;
+        drag.startEffectIndex = EFFECTS.indexOf(fx);
+        drag.startEffectValue = parseInt(fx.def, 16);
+        drag.startEffectHad = false;
+        state.effectNum = fx.num;
+        state.effectValue = fx.def;
       } else {
-        const canon = canonicalEffect(ec.number);
-        if (EFFECTS.some((e) => e.num === canon)) state.effectNum = canon;
+        const idx = effectIndex(ec.number);
+        drag.startEffectHad = idx >= 0;
+        drag.startEffectIndex = idx >= 0 ? idx : Math.max(0, effectIndex(state.effectNum));
         const v = parseInt(ec.value, 16);
-        if (!Number.isNaN(v)) { drag.startEffectValue = v; state.effectValue = hex2(v); }
+        if (!Number.isNaN(v)) drag.startEffectValue = v;
+        if (idx >= 0) {
+          state.effectNum = EFFECTS[idx].num;
+          state.effectValue = hex2(drag.startEffectValue);
+        }
       }
     } else if (state.param === 'pan' || state.param === 'delay') {
       // set the column value without placing a note
@@ -659,7 +778,8 @@ function onStepPointerMove(e, step, btn) {
   if (e.preventDefault) e.preventDefault();
   // effect mode must not create a note column on an effect-only step
   const col = stepColumn(step) ||
-    (state.param === 'effect' ? { note: '---' } : ensureColumn(step));
+    (state.param === 'effect' || state.param === 'effect-value'
+      ? { note: '---' } : ensureColumn(step));
   if (!col) return;
   if (state.param === 'pitch') {
     const midi = Math.max(0, Math.min(119, drag.startPitch + Math.round(dy / 12)));
@@ -684,6 +804,21 @@ function onStepPointerMove(e, step, btn) {
     col.delay = hex2(del);
     state.delay = col.delay;
   } else if (state.param === 'effect') {
+    const ec = ensureEffect(step);
+    if (ec) {
+      // one effect per 20px, wrapping at both ends
+      const idx = ((drag.startEffectIndex + Math.round(dy / 20)) % EFFECTS.length
+        + EFFECTS.length) % EFFECTS.length;
+      const fx = EFFECTS[idx];
+      ec.number = fx.num;
+      // new type gets its default; dragging back to the starting
+      // type restores the value the step originally had
+      ec.value = (drag.startEffectHad && idx === drag.startEffectIndex)
+        ? hex2(drag.startEffectValue) : fx.def;
+      state.effectNum = fx.num;
+      state.effectValue = ec.value;
+    }
+  } else if (state.param === 'effect-value') {
     const ec = ensureEffect(step);
     if (ec) {
       const v = Math.max(0, Math.min(0xFF,
@@ -875,27 +1010,14 @@ function wire(appInstance) {
   const du = el('nano-delay-up');
   if (dd) dd.addEventListener('click', () => adjustDelay(-0x10));
   if (du) du.addEventListener('click', () => adjustDelay(0x10));
-  const fxSel = el('nano-effect');
-  if (fxSel) {
-    fxSel.textContent = '';
-    for (const fx of EFFECTS) {
-      const opt = document.createElement('option');
-      opt.value = fx.num;
-      opt.textContent = `${fx.num} ${fx.name}`;
-      fxSel.appendChild(opt);
-    }
-    fxSel.value = state.effectNum;
-    fxSel.addEventListener('change', () => {
-      state.effectNum = fxSel.value;
-      const def = EFFECTS.find((e) => e.num === state.effectNum);
-      if (def) state.effectValue = def.def;
-      updateEditDisplays();
-    });
-  }
   const fxd = el('nano-fx-down');
   const fxu = el('nano-fx-up');
-  if (fxd) fxd.addEventListener('click', () => adjustEffectValue(-1));
-  if (fxu) fxu.addEventListener('click', () => adjustEffectValue(1));
+  if (fxd) fxd.addEventListener('click', () => adjustEffectType(-1));
+  if (fxu) fxu.addEventListener('click', () => adjustEffectType(1));
+  const fxvd = el('nano-fxvalue-down');
+  const fxvu = el('nano-fxvalue-up');
+  if (fxvd) fxvd.addEventListener('click', () => adjustEffectValue(-1));
+  if (fxvu) fxvu.addEventListener('click', () => adjustEffectValue(1));
   const gp = el('nano-group-prev');
   const gn = el('nano-group-next');
   if (gp) gp.addEventListener('click', () => setGroup(state.group - 1));

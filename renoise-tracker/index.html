@@ -20,9 +20,9 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=nano-effect-1">
-  <link rel="stylesheet" href="./fonts.css?v=nano-effect-1">
-  <link rel="stylesheet" href="./themes.css?v=nano-effect-1">
+  <link rel="stylesheet" href="./style.css?v=nano-effect-2">
+  <link rel="stylesheet" href="./fonts.css?v=nano-effect-2">
+  <link rel="stylesheet" href="./themes.css?v=nano-effect-2">
 </head>
 <body>
   <!-- Header / Transport Bar: hamburger (pinned) + horizontally
@@ -326,6 +326,7 @@
               <option value="pan">Pan</option>
               <option value="delay">Delay</option>
               <option value="effect">Effect</option>
+              <option value="effect-value">Effect value</option>
             </select>
           </div>
           <div class="nano-group">
@@ -367,32 +368,23 @@
             </div>
             <div class="nano-edit-row" data-param="effect">
               <span class="nano-edit-label">FX</span>
-              <select id="nano-effect" aria-label="Effect type"></select>
-              <button id="nano-fx-down" title="Lower effect value">−</button>
-              <div class="nano-val nano-fx-val" id="nano-fx-val">040044</div>
-              <button id="nano-fx-up" title="Raise effect value">+</button>
+              <button id="nano-fx-down" title="Previous effect type">−</button>
+              <div class="nano-val nano-fx-val" id="nano-fx-val">04 vibrato</div>
+              <button id="nano-fx-up" title="Next effect type">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="effect-value">
+              <span class="nano-edit-label">FX VAL</span>
+              <button id="nano-fxvalue-down" title="Lower effect value">−</button>
+              <div class="nano-val nano-fx-val" id="nano-fxvalue-val">040044</div>
+              <button id="nano-fxvalue-up" title="Raise effect value">+</button>
             </div>
           </div>
           <div class="nano-hint">
-            <b>Tap</b> an empty square to place a note. <b>Tap a filled
-            square</b> once to select it, again to remove it. <b>Drag
-            up/down</b> on a square to change the EDIT parameter
-            (pitch / volume / instrument / pan / delay / effect) for
-            that step. In effect mode, pick a named effect, tap a
-            square to place or replace it, tap again to clear it,
-            drag to change its value — effects sit in their own
-            column, with or without a note, and never touch the note;
-            nanoloop-style. In pan/delay mode a tap selects and
-            toggles just that value — it never removes the note —
-            and dragging an empty square sets pan/delay without
-            placing a note;
-            dragging an empty square places a note first, then adjusts
-            it. Steps are 16 lines of the pattern —
-            use ‹ › to cycle groups (a 64-line pattern is 4 groups, a
-            40-line one is 2½, last group partial). Same notes the
-            pattern editor shows. Opening NANO scopes to the track,
-            pattern and group your pattern-editor cursor is on;
-            placed notes use that lane's instrument. Loops with the song.
+            <b>Tap</b> place/select, tap again removes (pan/delay/effect
+            modes toggle only their own value). <b>Drag up/down</b> edits
+            the EDIT parameter; EFFECT drag cycles the effect type,
+            EFFECT VALUE drag sets its value. ‹ › pages 16-line groups.
+            Opening NANO scopes to your cursor track/pattern/group.
           </div>
         </div>
       </div>
@@ -1148,10 +1140,10 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=nano-effect-1"></script>
-  <script type="module" src="./js/themes.js?v=nano-effect-1"></script>
-  <script type="module" src="./js/nano.js?v=nano-effect-1"></script>
-  <script type="module" src="./js/chrome.js?v=nano-effect-1"></script>
-  <script type="module" src="./js/piano.js?v=nano-effect-1"></script>
+  <script type="module" src="./js/app.js?v=nano-effect-2"></script>
+  <script type="module" src="./js/themes.js?v=nano-effect-2"></script>
+  <script type="module" src="./js/nano.js?v=nano-effect-2"></script>
+  <script type="module" src="./js/chrome.js?v=nano-effect-2"></script>
+  <script type="module" src="./js/piano.js?v=nano-effect-2"></script>
 </body>
 </html>
