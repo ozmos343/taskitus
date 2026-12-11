@@ -819,6 +819,7 @@ body{font-family:var(--font-mono)}
 .font-btn small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
 .font-btn[aria-pressed="true"]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .set-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.set-actions .btn,.shuffle-row .btn{min-height:44px}
 .shuffle-row{margin-top:10px}
 
 /* ---- terminal palettes (from la.playa themes.css schemes) ---- */
@@ -1396,7 +1397,13 @@ function openCrossword(){
   });
   document.getElementById('xwClear').addEventListener('click',function(){ inputs.forEach(function(i2){i2.value='';i2.classList.remove('bad','good');}); saveXW([]); document.getElementById('xwMsg').textContent=''; });
 }
-/* customize + dashboard settings: themes, palettes, fonts, layout, sections.
+/* dashboard settings, split by entry point (oz, Dec 11): the Theme
+   button opens theme settings only (themes, palettes, fonts);
+   Customize opens the other settings only (layout, sections, reset).
+   One draft/apply pipeline serves both sheets — mode scopes what
+   renders and what Apply persists. Browsing previews live in both
+   sheets; Cancel/close reverts. Layout/section toggles draft and
+   preview like the theme side; they persist only on Apply.
    Theme model: a theme is a full reskin; a palette is a colour scheme inside
    a theme. Picking a theme switches the font to the theme's preferred font;
    a manual font pick after sticks until the next theme change, unless
@@ -1447,8 +1454,9 @@ function storedAppearance(){
   var concrete = pick==='random' ? cur.concrete : pick;
   return {pick:pick, concrete:concrete, palette:(p.palette!=null?p.palette:cur.palette), font:((p.fontOverride&&p.font)?p.font:(pick==='random'?themeById(concrete).font:(p.font||themeById(concrete).font))), fontManual:(pick==='random'&&!p.fontOverride)?false:(!!p.fontManual||!!p.fontOverride), fontOverride:!!p.fontOverride};
 }
+var prefsPreview=null; /* customize-sheet draft, previewed live; null = stored prefs */
 function applyPrefs(){
-  var p=loadPrefs();
+  var p=prefsPreview||loadPrefs();
   document.body.classList.toggle('compact', p.layout==='compact');
   SECTIONS.forEach(function(s){ var el=document.getElementById(s.id); if(el) el.style.display = (p[s.key]===false) ? 'none':''; });
   if(p.glance===false) document.getElementById('glanceSec').style.display='none';
@@ -1456,7 +1464,18 @@ function applyPrefs(){
   dispatchStartPolling();
 }
 var settingsOpen=false, settingsApplied=false, settingsSnapshot=null, draft=null;
-function revertSettingsPreview(){ if(settingsSnapshot){ setAppearance(settingsSnapshot); } settingsOpen=false; draft=null; }
+var settingsMode='theme', customizeDraft=null;
+function revertSettingsPreview(){
+  if(settingsMode==='customize'){ prefsPreview=null; applyPrefs(); }
+  else if(settingsSnapshot){ setAppearance(settingsSnapshot); }
+  settingsOpen=false; draft=null; customizeDraft=null;
+}
+/* preview the customize draft (layout + sections) without persisting */
+function previewCustomize(){
+  var q=loadPrefs(); q.layout=customizeDraft.layout;
+  SECTIONS.forEach(function(s){ q[s.key]=customizeDraft.sections[s.key]; });
+  prefsPreview=q; applyPrefs();
+}
 function previewDraft(){
   setAppearance({pick:draft.pick, concrete:draft.concrete, palette:draft.palette, font:draft.font});
   sheetBody.querySelectorAll('[data-theme-card]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-theme-card')===draft.pick ? 'true':'false'); });
@@ -1479,14 +1498,19 @@ function renderFontButtons(){
   host.innerHTML=FONTS.map(function(f){ return '<button type="button" class="font-btn" data-font-btn="'+f.id+'" aria-pressed="'+(draft.font===f.id)+'" style="font-family:'+(FONT_STACKS[f.id]||'inherit')+'">'+esc(f.name)+'<small>'+(draft.fontOverride&&draft.font===f.id?'kept across themes':(themeById(draft.concrete).font===f.id?'theme default':''))+'</small></button>'; }).join('');
   host.querySelectorAll('[data-font-btn]').forEach(function(b){ b.addEventListener('click',function(){ draft.font=b.getAttribute('data-font-btn'); draft.fontManual=true; previewDraft(); }); });
 }
-function openSettings(){
+function openSettings(mode){
+  mode=(mode==='customize' && !READONLY) ? 'customize' : 'theme';
+  settingsMode=mode;
   var stored=storedAppearance();
   settingsSnapshot=currentAppearance();
   settingsOpen=true; settingsApplied=false;
   draft={pick:stored.pick, concrete:stored.concrete, palette:stored.palette||defaultPalette(stored.concrete), font:stored.font, fontManual:stored.fontManual, fontOverride:stored.fontOverride};
   if(!draft.palette) draft.palette=defaultPalette(draft.concrete);
   var p=loadPrefs();
-  var h='<p class="kicker">Settings</p><h2>Dashboard settings</h2>';
+  customizeDraft={layout:(p.layout==='compact'?'compact':'comfortable'), sections:{}};
+  SECTIONS.forEach(function(s){ customizeDraft.sections[s.key]=(p[s.key]!==false); });
+  var h='<p class="kicker">Settings</p><h2>'+(mode==='theme'?'Theme settings':'Customize')+'</h2>';
+  if(mode==='theme'){
   h+='<div class="dsec">Themes</div><div class="theme-grid">';
   THEMES.forEach(function(t){ h+='<button type="button" class="theme-card" data-theme-card="'+t.id+'" aria-pressed="'+(draft.pick===t.id)+'"><span class="sws">'+t.sw.map(function(c){ return '<i style="background:'+c+'"></i>'; }).join('')+'</span><span class="tn">'+esc(t.name)+'</span><span class="td">'+esc(t.desc)+'</span></button>'; });
   h+='<button type="button" class="theme-card" data-theme-card="random" aria-pressed="'+(draft.pick==='random')+'"><span class="sws"><i style="background:#888"></i><i style="background:#bbb"></i><i style="background:#555"></i></span><span class="tn">Random</span><span class="td">A different theme every load, oh-my-zsh style.</span></button>';
@@ -1495,14 +1519,16 @@ function openSettings(){
   h+='<div class="dsec">Fonts</div>';
   h+='<label class="setrow font-override-row" for="fontOverride"><span class="sl"><b>Keep this font across themes</b><span>Override the theme font \u2014 theme changes, shuffle and random rolls won\u2019t change it.</span></span><span class="switch"><input type="checkbox" id="fontOverride" '+(draft.fontOverride?'checked':'')+' aria-label="Keep this font across themes" /><span class="tr"></span></span></label>';
   h+='<div class="font-list" id="fontHost"></div><p class="pal-note" id="fontNote"></p>';
-  if(!READONLY){
+  }
+  if(mode==='customize'){
     h+='<div class="dsec">Layout</div><div class="seg" role="group" aria-label="Layout"><button type="button" id="layComf" aria-pressed="'+(p.layout!=='compact')+'">Comfortable</button><button type="button" id="layComp" aria-pressed="'+(p.layout==='compact')+'">Compact</button></div>';
     h+='<div class="dsec">Sections</div>';
     SECTIONS.forEach(function(s){ var on=p[s.key]!==false; h+='<div class="setrow"><div class="sl"><b>'+esc(s.label)+'</b></div><label class="switch"><input type="checkbox" data-sec="'+s.key+'" '+(on?'checked':'')+' aria-label="'+esc(s.label)+'" /><span class="tr"></span></label></div>'; });
   }
-  h+='<div class="set-actions"><button class="btn" type="button" id="setCancel">Cancel</button><button class="btn primary" type="button" id="setApply">Apply theme</button>'+(READONLY?'':'<button class="btn" type="button" id="resetLayout">Reset layout</button>')+'</div>';
+  h+='<div class="set-actions"><button class="btn" type="button" id="setCancel">Cancel</button><button class="btn primary" type="button" id="setApply">'+(mode==='theme'?'Apply theme':'Apply')+'</button>'+(mode==='customize'?'<button class="btn" type="button" id="resetLayout">Reset layout</button>':'')+'</div>';
   openSheet(h);
-  previewDraft();
+  if(mode==='theme') previewDraft();
+  if(mode==='theme'){
   sheetBody.querySelectorAll('[data-theme-card]').forEach(function(b){ b.addEventListener('click',function(){
     var id=b.getAttribute('data-theme-card');
     draft.pick=id;
@@ -1521,21 +1547,37 @@ function openSettings(){
     if(draft.fontOverride) draft.fontManual=true;
     previewDraft();
   });
+  }
   document.getElementById('setApply').addEventListener('click',function(){
-    var q=loadPrefs(); q.theme=draft.pick; q.palette=draft.palette; q.font=draft.font; q.fontManual=!!draft.fontManual; q.fontOverride=!!draft.fontOverride; if(draft.pick==='random') q.lastRolled=draft.concrete; savePrefs(q);
-    settingsApplied=true; settingsOpen=false; setAppearance({pick:draft.pick, concrete:draft.concrete, palette:draft.palette, font:draft.font}); closeSheet();
+    var q=loadPrefs();
+    if(mode==='customize'){
+      q.layout=customizeDraft.layout;
+      SECTIONS.forEach(function(s){ q[s.key]=customizeDraft.sections[s.key]; });
+      savePrefs(q); prefsPreview=null; applyPrefs();
+      settingsApplied=true; settingsOpen=false; closeSheet();
+    } else {
+      q.theme=draft.pick; q.palette=draft.palette; q.font=draft.font; q.fontManual=!!draft.fontManual; q.fontOverride=!!draft.fontOverride; if(draft.pick==='random') q.lastRolled=draft.concrete; savePrefs(q);
+      settingsApplied=true; settingsOpen=false; setAppearance({pick:draft.pick, concrete:draft.concrete, palette:draft.palette, font:draft.font}); closeSheet();
+    }
   });
   document.getElementById('setCancel').addEventListener('click',function(){ closeSheet(); });
-  if(!READONLY){
-    function setLayout(l){ var q=loadPrefs(); q.layout=l; savePrefs(q); applyPrefs();
+  if(mode==='customize'){
+    function setLayout(l){ customizeDraft.layout=l; previewCustomize();
       document.getElementById('layComf').setAttribute('aria-pressed', l!=='compact'); document.getElementById('layComp').setAttribute('aria-pressed', l==='compact'); }
     document.getElementById('layComf').addEventListener('click',function(){setLayout('comfortable');});
     document.getElementById('layComp').addEventListener('click',function(){setLayout('compact');});
-    sheetBody.querySelectorAll('input[data-sec]').forEach(function(cb){ cb.addEventListener('change',function(){ var q=loadPrefs(); q[cb.getAttribute('data-sec')]=cb.checked; savePrefs(q); applyPrefs(); }); });
-    document.getElementById('resetLayout').addEventListener('click',function(){ var q=loadPrefs(); delete q.layout; SECTIONS.forEach(function(s){ delete q[s.key]; }); savePrefs(q); applyPrefs(); settingsApplied=true; settingsOpen=false; closeSheet(); openSettings(); });
+    sheetBody.querySelectorAll('input[data-sec]').forEach(function(cb){ cb.addEventListener('change',function(){ customizeDraft.sections[cb.getAttribute('data-sec')]=cb.checked; previewCustomize(); }); });
+    document.getElementById('resetLayout').addEventListener('click',function(){
+      customizeDraft.layout='comfortable';
+      SECTIONS.forEach(function(s){ customizeDraft.sections[s.key]=true; });
+      document.getElementById('layComf').setAttribute('aria-pressed','true');
+      document.getElementById('layComp').setAttribute('aria-pressed','false');
+      sheetBody.querySelectorAll('input[data-sec]').forEach(function(cb){ cb.checked=true; });
+      previewCustomize();
+    });
   }
 }
-function openCustomize(){ openSettings(); }
+function openCustomize(){ openSettings('customize'); }
 /* projects in motion + github repos */
 function renderProjects(){
   var body=document.getElementById('projectsBody'); if(!body || !DATA.projects) return;
@@ -1683,7 +1725,7 @@ function wireStaticCollapse(){
   });
 }
 /* wiring */
-document.getElementById('themeBtn').addEventListener('click',openSettings);
+document.getElementById('themeBtn').addEventListener('click',function(){ openSettings('theme'); });
 if(READONLY){ var cb=document.getElementById('customizeBtn'); if(cb) cb.style.display='none'; } else { document.getElementById('customizeBtn').addEventListener('click',openCustomize); }
 document.getElementById('playBtn').addEventListener('click',openCrossword);
 document.getElementById('searchToggle').addEventListener('click',function(){ var r=document.getElementById('searchRow'); r.classList.toggle('open'); if(r.classList.contains('open')) document.getElementById('searchInput').focus(); });
