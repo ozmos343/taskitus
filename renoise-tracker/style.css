@@ -63,13 +63,13 @@ body {
 header {
   background-color: var(--bg-panel-dark);
   border-bottom: 2px solid var(--border-color);
-  padding: 6px 12px;
+  padding: 6px 8px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+  flex-wrap: nowrap;
+  gap: 8px;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .logo-section {
@@ -1514,6 +1514,7 @@ footer {
   width: 260px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
 }
+.theme-panel[hidden] { display: none; }
 .theme-panel h3 { font-size: 11px; letter-spacing: 1px; color: var(--text-dim); }
 .theme-row { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
 .theme-row label { color: var(--text-dim); font-size: 10px; letter-spacing: 1px; }
@@ -1616,6 +1617,84 @@ footer {
 .nano-hint { font-size: 10px; line-height: 1.5; color: var(--text-dim); }
 .nano-hint b { color: var(--text-main); }
 
+
+/* ============================================================
+   CHROME — hamburger drawer + scrolling transport bar.
+   hamburger pinned left, theme button pinned right (always on
+   screen), transport strip scrolls horizontally between them.
+   files / module / song settings live in the left drawer.
+   ============================================================ */
+.chrome-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  font-size: 15px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+#btn-menu { font-size: 18px; }
+.theme-pinned { margin-left: auto; }
+.transport-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.transport-scroll .logo-section,
+.transport-scroll .transport-section { flex: 0 0 auto; flex-wrap: nowrap; }
+.transport-scroll button { flex: 0 0 auto; white-space: nowrap; min-height: 36px; }
+.song-title-box { max-width: 220px; }
+
+#menu-backdrop {
+  position: fixed; inset: 0; z-index: 990;
+  background: rgba(0, 0, 0, 0.55);
+}
+#menu-backdrop[hidden] { display: none; }
+#side-menu {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 1000;
+  width: min(360px, 92vw);
+  background: var(--bg-panel);
+  border-right: 2px solid var(--border-color);
+  box-shadow: 12px 0 32px rgba(0, 0, 0, 0.6);
+  transform: translateX(-105%);
+  transition: transform 0.22s ease;
+  display: flex; flex-direction: column;
+  visibility: hidden;
+}
+#side-menu.open { transform: translateX(0); visibility: visible; }
+.side-menu-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border-bottom: 2px solid var(--border-color);
+  background: var(--bg-panel-dark); font-weight: bold; letter-spacing: 2px;
+}
+.side-menu-content {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding: 10px; display: flex; flex-direction: column; gap: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.menu-section { display: flex; flex-direction: column; gap: 6px; }
+.menu-section h3 {
+  font-size: 11px; letter-spacing: 2px; color: var(--text-dim);
+  border-bottom: 1px solid var(--border-color); padding-bottom: 4px;
+}
+.menu-btn { width: 100%; min-height: 44px; justify-content: flex-start; padding: 10px 12px; font-size: 12px; }
+.menu-section .numeric-box { min-height: 44px; justify-content: space-between; padding: 4px 10px; }
+.menu-section .numeric-box input { width: 72px; font-size: 14px; min-height: 36px; }
+.menu-section .checkbox-box { min-height: 44px; padding: 8px 10px; }
+.menu-files-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.menu-files-panel .vfs-tree-container { min-height: 180px; }
+.menu-files-panel .vfs-toolbar { flex-wrap: wrap; }
+.menu-files-panel .vfs-search-input { min-height: 44px; flex: 1 1 140px; }
+.menu-files-panel .vfs-pill { min-height: 36px; padding: 6px 10px; }
+
 /* ============================================================
    MOBILE LAYOUT — phone width. the old layout forced the desktop
    two-pane workspace side-by-side into 390px: header title wrapped
@@ -1626,26 +1705,19 @@ footer {
 @media (max-width: 700px) {
   body { font-size: 13px; overflow: hidden; }
 
-  /* header: title on one truncated line, transport on its own row */
-  header { flex-wrap: wrap; gap: 8px; padding: 8px; }
-  .logo-section { flex: 1 1 auto; min-width: 0; }
+  /* header: one row — hamburger + scrolling transport + pinned theme.
+     title truncates on one line; the strip scrolls, the page does not. */
+  header { flex-wrap: nowrap; gap: 6px; padding: 6px; }
+  .logo-section { flex: 0 0 auto; min-width: 0; }
   .song-title-box {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    min-width: 0; flex: 1 1 auto; font-size: 13px;
+    min-width: 0; max-width: 120px; font-size: 13px;
   }
-  .transport-section {
-    order: 3; flex: 1 1 100%; overflow-x: auto; flex-wrap: nowrap;
-    padding-bottom: 2px; -webkit-overflow-scrolling: touch;
-  }
+  .transport-scroll { flex: 1 1 auto; }
+  .transport-section { flex-wrap: nowrap; }
   .transport-section button { flex: 0 0 auto; min-height: 44px; padding: 10px 14px; font-size: 12px; }
-  .transport-section .numeric-box { flex: 0 0 auto; }
-  .transport-section .numeric-box input { width: 52px; font-size: 14px; }
-  .file-section {
-    order: 4; flex: 1 1 100%; display: flex; overflow-x: auto; gap: 6px;
-    padding-bottom: 2px; -webkit-overflow-scrolling: touch;
-  }
-  .file-section button { flex: 0 0 auto; min-height: 44px; padding: 10px 14px; }
   .pos-indicator { flex: 0 0 auto; }
+  #side-menu { width: min(340px, 92vw); }
 
   /* workspace: stacked, one panel at a time */
   .main-workspace { flex-direction: column; overflow: hidden; }

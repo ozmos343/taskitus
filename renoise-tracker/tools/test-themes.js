@@ -44,6 +44,7 @@ const styleCss = read('style.css');
 const indexHtml = read('index.html');
 const themesJs = read('js/themes.js');
 const nanoJs = read('js/nano.js');
+const chromeJs = read('js/chrome.js');
 const modelJs = read('js/model.js');
 const palettes = JSON.parse(read('tools/palettes.json'));
 
@@ -75,7 +76,7 @@ check('style.css: mobile media query exists', styleCss.includes('@media (max-wid
 const mq = styleCss.slice(styleCss.indexOf('@media (max-width: 700px)'));
 check('mobile: title truncated on one line',
   /song-title-box \{[^}]*text-overflow: ellipsis/.test(mq));
-check('mobile: transport scrolls on its own row', /\.transport-section \{[^}]*overflow-x: auto/.test(mq));
+check('mobile: transport strip scrolls horizontally', /\.transport-scroll \{[^}]*flex: 1 1 auto/.test(mq) && /\.transport-scroll \{[^}]*overflow-x: auto/.test(styleCss));
 check('mobile: sidebar stacked, capped at 42vh', /\.sidebar \{[^}]*max-height: 42vh/.test(mq));
 check('mobile: 44px touch targets', /min-height: 44px/.test(mq));
 check('mobile: pattern rows 30px', /pattern-row \{[^}]*height: 30px/.test(mq));
@@ -99,8 +100,33 @@ check('style.css: nano group buttons 44px touch targets',
   /\.nano-group button \{[^}]*min-height: 44px/.test(styleCss));
 check('nano.js: group paging maps steps to absolute lines',
   nanoJs.includes('lineForStep') && nanoJs.includes('groupCount') && nanoJs.includes('groupLabel'));
+check('chrome: hamburger + drawer + backdrop present, no FILES sidebar tab',
+  ['btn-menu', 'btn-menu-close', 'side-menu', 'menu-backdrop', 'transport-scroll'].every((id) => indexHtml.includes(id)) &&
+  !indexHtml.includes('id="tab-files"'));
+check('chrome: files panel lives inside the drawer, before the workspace',
+  indexHtml.indexOf('id="side-menu"') < indexHtml.indexOf('id="panel-files"') &&
+  indexHtml.indexOf('id="panel-files"') < indexHtml.indexOf('main-workspace'));
+check('chrome: moved controls are in the drawer, each id exactly once',
+  ['btn-open', 'btn-new', 'btn-save', 'btn-demo', 'input-bpm', 'input-lpb', 'input-lines',
+   'input-octave', 'input-step', 'btn-fx-digits', 'chk-seq-nav', 'file-input', 'vfs-search',
+   'vfs-tree-container'].every((id) =>
+    (indexHtml.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1 &&
+    indexHtml.indexOf('id="side-menu"') < indexHtml.indexOf(`id="${id}"`) &&
+    indexHtml.indexOf(`id="${id}"`) < indexHtml.indexOf('main-workspace')));
+check('chrome: theme button pinned outside scrolling strip and drawer',
+  indexHtml.indexOf('id="transport-scroll"') < indexHtml.indexOf('id="btn-appearance"') &&
+  indexHtml.indexOf('id="btn-appearance"') < indexHtml.indexOf('id="side-menu"') &&
+  /theme-pinned/.test(indexHtml));
+check('chrome: appearance panel starts closed (hidden attr + CSS override)',
+  /id="theme-panel" hidden/.test(indexHtml) && /\.theme-panel\[hidden\] \{ display: none; \}/.test(styleCss));
+check('chrome: drawer slides from left, backdrop, 44px chrome buttons',
+  /#side-menu \{[^}]*transform: translateX\(-105%\)/.test(styleCss) &&
+  /#side-menu\.open \{ transform: translateX\(0\)/.test(styleCss) &&
+  /\.chrome-btn \{[^}]*min-height: 44px/.test(styleCss));
+check('index.html: chrome.js loaded after nano.js',
+  indexHtml.indexOf('src="./js/nano.js"') < indexHtml.indexOf('src="./js/chrome.js"'));
 check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
-for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs]]) {
+for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs]]) {
   const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
   check(`${name}: all ${imports.length} imports resolve`,
     imports.every((i) => fs.existsSync(path.join(DIR, 'js', i.slice(2)))));
@@ -185,16 +211,17 @@ for (let pi = 0; pi < 2; pi++) {
 }
 fakeSong.sequence = [new M.SequenceEntry(0, true, 'Intro'), new M.SequenceEntry(1, false, 'Verse')];
 fakeSong.instruments = [new M.Instrument('Pad', 0)];
-let renderCalls = 0, autosaves = 0;
+let renderCalls = 0, autosaves = 0, vfsLoads = 0;
 const fakeApp = {
   song: fakeSong, currentPatIdx: 0, currentSeqIdx: 0, currentInstrumentIdx: 0,
   audio: { isPlaying: false, currentSeqIndex: 0, currentLineIndex: 0 },
   renderPattern() { renderCalls++; },
   highlightPlayingLine() {},
   triggerAutosave() { autosaves++; },
+  loadVfsTree() { vfsLoads++; },
   switchSidebarTab(tab) {
     this.activeSidebarTab = tab;
-    for (const t of ['matrix', 'inst', 'sampler', 'mixer', 'files', 'nano']) {
+    for (const t of ['matrix', 'inst', 'sampler', 'mixer', 'nano']) {
       const tabEl = window.document.getElementById(`tab-${t}`);
       const panelEl = window.document.getElementById(`panel-${t}`);
       if (tabEl) tabEl.classList.toggle('active', t === tab);
@@ -213,6 +240,7 @@ const nanoSrc = nanoJs
   .replace(/\bmidiNoteToString\b/g, 'window.__model.midiNoteToString')
   .replace(/\bstringToMidiNote\b/g, 'window.__model.stringToMidiNote');
 inject(nanoSrc);
+inject(stripExports(chromeJs));
 
 setTimeout(() => {
   const doc = window.document;
@@ -355,6 +383,42 @@ setTimeout(() => {
   fakeApp.renderPattern();
   check('nano groups: shortening to 16 lines clamps back to 1/1 lines 00-15',
     groupLabel() === '1/1 · lines 00-15' && groupNext().disabled && groupPrev().disabled);
+
+
+  // ---- chrome drawer ----
+  check('chrome: appearance panel starts closed in the DOM',
+    doc.getElementById('theme-panel').hidden === true);
+  check('chrome: drawer starts closed, backdrop hidden',
+    !doc.getElementById('side-menu').classList.contains('open') &&
+    doc.getElementById('menu-backdrop').hidden === true &&
+    doc.getElementById('btn-menu').getAttribute('aria-expanded') === 'false');
+  doc.getElementById('btn-menu').click();
+  check('chrome: hamburger opens drawer + backdrop, refreshes files tree',
+    doc.getElementById('side-menu').classList.contains('open') &&
+    doc.getElementById('menu-backdrop').hidden === false && vfsLoads > 0 &&
+    doc.getElementById('panel-files').closest('#side-menu') !== null);
+  doc.getElementById('menu-backdrop').click();
+  check('chrome: backdrop tap closes drawer',
+    !doc.getElementById('side-menu').classList.contains('open') &&
+    doc.getElementById('menu-backdrop').hidden === true);
+  doc.getElementById('btn-menu').click();
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { code: 'Escape', bubbles: true, cancelable: true }));
+  check('chrome: Escape closes drawer',
+    !doc.getElementById('side-menu').classList.contains('open'));
+  doc.getElementById('btn-menu').click();
+  doc.getElementById('btn-menu-close').click();
+  check('chrome: close button closes drawer',
+    !doc.getElementById('side-menu').classList.contains('open'));
+  check('chrome: moved controls live in drawer (bpm, open, fx, seq-nav)',
+    ['input-bpm', 'btn-open', 'btn-fx-digits', 'chk-seq-nav'].every((id) =>
+      doc.getElementById(id).closest('#side-menu') !== null));
+  check('chrome: theme button is outside drawer and scrolling strip',
+    doc.getElementById('btn-appearance').closest('#side-menu') === null &&
+    doc.getElementById('btn-appearance').closest('#transport-scroll') === null);
+  // sidebar tab switch must not hide the drawer files panel
+  doc.getElementById('tab-matrix').click();
+  check('chrome: tab switch leaves drawer files panel alone',
+    doc.getElementById('panel-files').style.display !== 'none');
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

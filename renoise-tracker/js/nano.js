@@ -298,7 +298,7 @@ function wire(appInstance) {
   // teach the app's tab switcher about nano without editing app.js
   const origSwitch = appInstance.switchSidebarTab.bind(appInstance);
   appInstance.switchSidebarTab = (tab) => {
-    const tabs = ['matrix', 'inst', 'sampler', 'mixer', 'files'];
+    const tabs = ['matrix', 'inst', 'sampler', 'mixer']; // files is in the drawer
     if (tab === 'nano') {
       appInstance.activeSidebarTab = 'nano';
       for (const t of tabs) {

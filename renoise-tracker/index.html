@@ -25,63 +25,141 @@
   <link rel="stylesheet" href="./themes.css">
 </head>
 <body>
-  <!-- Header / Transport Bar -->
+  <!-- Header / Transport Bar: hamburger (pinned) + horizontally
+       scrolling transport strip + theme button (pinned, always on
+       screen). Everything else lives in the left slide-in menu so
+       the screen is primarily the tracker. See js/chrome.js. -->
   <header>
-    <div class="logo-section">
-      <div class="logo-badge">TRK</div>
-      <div class="song-title-box" id="song-title">Loading song...</div>
+    <button id="btn-menu" class="chrome-btn" title="Menu: files, module and song settings" aria-label="Open menu" aria-expanded="false" aria-controls="side-menu">☰</button>
+    <div class="transport-scroll" id="transport-scroll">
+      <div class="logo-section">
+        <div class="logo-badge">TRK</div>
+        <div class="song-title-box" id="song-title">Loading song...</div>
+      </div>
+      <div class="transport-section">
+        <button id="btn-play" title="Play / Pause (Space)">▶ PLAY</button>
+        <button id="btn-stop" title="Stop">⏹ STOP</button>
+        <button id="btn-edit" class="edit-btn" title="Toggle Record / Edit Mode (Esc)">REC OFF</button>
+        <button id="btn-follow" class="active" title="Toggle Follow Playback">FOLLOW</button>
+        <button id="btn-loop-mode" class="loop-btn" title="Toggle Loop Mode: SONG / PATTERN / RANGE (L)">LOOP: SONG</button>
+        <div class="pos-indicator" id="pos-indicator">00.00</div>
+      </div>
     </div>
-
-    <div class="transport-section">
-      <button id="btn-play" title="Play / Pause (Space)">▶ PLAY</button>
-      <button id="btn-stop" title="Stop">⏹ STOP</button>
-      <button id="btn-edit" class="edit-btn" title="Toggle Record / Edit Mode (Esc)">REC OFF</button>
-      <button id="btn-follow" class="active" title="Toggle Follow Playback">FOLLOW</button>
-      <button id="btn-loop-mode" class="loop-btn" title="Toggle Loop Mode: SONG / PATTERN / RANGE (L)">LOOP: SONG</button>
-      <button id="btn-fx-digits" class="loop-btn active" title="Toggle Effect Value Digits: 4-Digit XXYY (Renoise) / 2-Digit XY (Classic)">FX: 4-DIGIT</button>
-
-      <div class="numeric-box" title="Beats Per Minute">
-        <label for="input-bpm">BPM</label>
-        <input type="number" id="input-bpm" value="126" min="32" max="999">
-      </div>
-
-      <div class="numeric-box" title="Lines Per Beat">
-        <label for="input-lpb">LPB</label>
-        <input type="number" id="input-lpb" value="4" min="1" max="64">
-      </div>
-
-      <div class="numeric-box" title="Current Pattern Number of Lines">
-        <label for="input-lines">LINES</label>
-        <input type="number" id="input-lines" value="64" min="1" max="512">
-      </div>
-
-      <div class="numeric-box" title="Keyboard Note Octave">
-        <label for="input-octave">OCT</label>
-        <input type="number" id="input-octave" value="4" min="0" max="8">
-      </div>
-
-      <div class="numeric-box" title="Edit Step / Lines Per Edit (lines to advance on edit)">
-        <label for="input-step">STEP</label>
-        <input type="number" id="input-step" value="1" min="0" max="64">
-      </div>
-
-      <label class="checkbox-box" id="label-seq-nav" title="Auto-navigate across patterns in sequence when moving past edges">
-        <input type="checkbox" id="chk-seq-nav" checked>
-        <span>SEQ NAV</span>
-      </label>
-
-      <div class="pos-indicator" id="pos-indicator">00.00</div>
-    </div>
-
-    <div class="file-section">
-      <input type="file" id="file-input" accept=".xrns,.mod,.xm,.s3m,.it,.spc" style="display: none;">
-      <button id="btn-open">📂 OPEN MODULE</button>
-      <button id="btn-new">📄 NEW MODULE</button>
-      <button id="btn-save">💾 SAVE MODULE</button>
-      <button id="btn-demo" title="Load Sunjammer Demo Song">🎵 DEMO</button>
-      <button id="btn-appearance" title="Appearance: theme, palette, font">🎨 THEME</button>
-    </div>
+    <button id="btn-appearance" class="chrome-btn theme-pinned" title="Appearance: theme, palette, font" aria-expanded="false">🎨 THEME</button>
   </header>
+
+  <!-- Left slide-in menu: files + module actions + song/edit settings -->
+  <div id="menu-backdrop" hidden></div>
+  <aside id="side-menu" aria-hidden="true" aria-label="Menu">
+    <div class="side-menu-header">
+      <span>MENU</span>
+      <button id="btn-menu-close" class="chrome-btn" title="Close menu" aria-label="Close menu">✕</button>
+    </div>
+    <div class="side-menu-content">
+      <section class="menu-section">
+        <h3>MODULE</h3>
+        <input type="file" id="file-input" accept=".xrns,.mod,.xm,.s3m,.it,.spc" style="display: none;">
+        <button id="btn-open" class="menu-btn">📂 OPEN MODULE</button>
+        <button id="btn-new" class="menu-btn">📄 NEW MODULE</button>
+        <button id="btn-save" class="menu-btn">💾 SAVE MODULE</button>
+        <button id="btn-demo" class="menu-btn" title="Load Sunjammer Demo Song">🎵 DEMO</button>
+      </section>
+      <section class="menu-section">
+        <h3>SONG / EDIT</h3>
+        <div class="numeric-box" title="Beats Per Minute">
+          <label for="input-bpm">BPM</label>
+          <input type="number" id="input-bpm" value="126" min="32" max="999">
+        </div>
+        <div class="numeric-box" title="Lines Per Beat">
+          <label for="input-lpb">LPB</label>
+          <input type="number" id="input-lpb" value="4" min="1" max="64">
+        </div>
+        <div class="numeric-box" title="Current Pattern Number of Lines">
+          <label for="input-lines">LINES</label>
+          <input type="number" id="input-lines" value="64" min="1" max="512">
+        </div>
+        <div class="numeric-box" title="Keyboard Note Octave">
+          <label for="input-octave">OCT</label>
+          <input type="number" id="input-octave" value="4" min="0" max="8">
+        </div>
+        <div class="numeric-box" title="Edit Step / Lines Per Edit (lines to advance on edit)">
+          <label for="input-step">STEP</label>
+          <input type="number" id="input-step" value="1" min="0" max="64">
+        </div>
+        <button id="btn-fx-digits" class="loop-btn active menu-btn" title="Toggle Effect Value Digits: 4-Digit XXYY (Renoise) / 2-Digit XY (Classic)">FX: 4-DIGIT</button>
+        <label class="checkbox-box" id="label-seq-nav" title="Auto-navigate across patterns in sequence when moving past edges">
+          <input type="checkbox" id="chk-seq-nav" checked>
+          <span>SEQ NAV</span>
+        </label>
+      </section>
+      <section class="menu-section menu-files-section">
+        <h3>FILES</h3>
+        <!-- Virtual Filesystem & Chiptune Library Browser -->
+        <div class="menu-files-panel" id="panel-files">
+          <div class="panel-toolbar vfs-toolbar">
+            <input type="text" id="vfs-search" placeholder="Search chiptunes / user files..." class="vfs-search-input">
+            <button id="btn-vfs-refresh" class="btn-mini" title="Refresh Tree">🔄</button>
+            <button id="btn-vfs-save-current" class="btn-mini btn-accent" title="Save current song to user files in IndexedDB">💾 SAVE</button>
+          </div>
+
+          <div class="vfs-filter-bar">
+            <button class="vfs-pill active" data-fmt="ALL">ALL</button>
+            <button class="vfs-pill" data-fmt="USER">USER</button>
+            <button class="vfs-pill" data-fmt="MOD">MOD</button>
+            <button class="vfs-pill" data-fmt="XM">XM</button>
+            <button class="vfs-pill" data-fmt="S3M">S3M</button>
+            <button class="vfs-pill" data-fmt="IT">IT</button>
+          </div>
+
+          <div class="vfs-tree-container" id="vfs-tree-container">
+            <div class="vfs-loading">Loading library & virtual disk...</div>
+          </div>
+
+          <div class="vfs-details-card" id="vfs-details-card" style="display: none;">
+            <div class="vfs-details-header">
+              <span class="vfs-details-title" id="vfs-detail-title">Song Title</span>
+              <span class="vfs-details-badge" id="vfs-detail-fmt">[XM]</span>
+            </div>
+            <div class="vfs-details-rows">
+              <div class="vfs-detail-row" id="vfs-row-filename">
+                <span class="vfs-detail-label">FILE:</span>
+                <span class="vfs-detail-val" id="vfs-detail-filename">filename.xm</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-artist">
+                <span class="vfs-detail-label">ARTIST:</span>
+                <span class="vfs-detail-val" id="vfs-detail-artist">Carter</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-game" style="display: none;">
+                <span class="vfs-detail-label">GAME:</span>
+                <span class="vfs-detail-val" id="vfs-detail-game">Game Title</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-stats">
+                <span class="vfs-detail-label">SPECS:</span>
+                <span class="vfs-detail-val" id="vfs-detail-stats">6 Channels • 39 Patterns • 31 Inst</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-storage">
+                <span class="vfs-detail-label">STORAGE:</span>
+                <span class="vfs-detail-val" id="vfs-detail-storage">82.8 KB • Chiptune Library</span>
+              </div>
+              <div class="vfs-detail-message-box" id="vfs-detail-msg-box" style="display: none;">
+                <div class="vfs-detail-msg-title">TRACK COMMENTS / SCROLLER:</div>
+                <pre class="vfs-detail-msg-content" id="vfs-detail-message"></pre>
+              </div>
+            </div>
+            <div class="vfs-details-actions">
+              <button id="btn-vfs-load" class="btn-block btn-accent">▶ OPEN MODULE</button>
+              <div class="vfs-actions-row">
+                <button id="btn-vfs-copy-user" class="btn-mini" title="Save a copy into your IndexedDB tree">💾 COPY TO USER</button>
+                <button id="btn-vfs-export-disk" class="btn-mini" title="Download directly to your device">⬇ EXPORT</button>
+                <button id="btn-vfs-rename" class="btn-mini" style="display: none;" title="Rename file">✏ RENAME</button>
+                <button id="btn-vfs-delete" class="btn-mini btn-danger" style="display: none;" title="Delete file">🗑 DEL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
 
   <!-- Appearance settings: theme / palette / font (js/themes.js) -->
   <div class="theme-panel" id="theme-panel" hidden>
@@ -109,7 +187,6 @@
         <div class="sidebar-tab" id="tab-inst">INST</div>
         <div class="sidebar-tab" id="tab-sampler">SAMPLER</div>
         <div class="sidebar-tab" id="tab-mixer">MIXER</div>
-        <div class="sidebar-tab" id="tab-files">FILES</div>
         <div class="sidebar-tab" id="tab-nano">NANO</div>
       </div>
 
@@ -224,70 +301,6 @@
         <div class="sidebar-panel" id="panel-mixer" style="display: none;">
           <div class="mixer-container" id="mixer-container" style="display: flex; gap: 8px; flex-wrap: wrap;">
             <!-- Populated dynamically -->
-          </div>
-        </div>
-
-        <!-- Virtual Filesystem & Chiptune Library Browser -->
-        <div class="sidebar-panel" id="panel-files" style="display: none;">
-          <div class="panel-toolbar vfs-toolbar">
-            <input type="text" id="vfs-search" placeholder="Search chiptunes / user files..." class="vfs-search-input">
-            <button id="btn-vfs-refresh" class="btn-mini" title="Refresh Tree">🔄</button>
-            <button id="btn-vfs-save-current" class="btn-mini btn-accent" title="Save current song to user files in IndexedDB">💾 SAVE</button>
-          </div>
-
-          <div class="vfs-filter-bar">
-            <button class="vfs-pill active" data-fmt="ALL">ALL</button>
-            <button class="vfs-pill" data-fmt="USER">USER</button>
-            <button class="vfs-pill" data-fmt="MOD">MOD</button>
-            <button class="vfs-pill" data-fmt="XM">XM</button>
-            <button class="vfs-pill" data-fmt="S3M">S3M</button>
-            <button class="vfs-pill" data-fmt="IT">IT</button>
-          </div>
-
-          <div class="vfs-tree-container" id="vfs-tree-container">
-            <div class="vfs-loading">Loading library & virtual disk...</div>
-          </div>
-
-          <div class="vfs-details-card" id="vfs-details-card" style="display: none;">
-            <div class="vfs-details-header">
-              <span class="vfs-details-title" id="vfs-detail-title">Song Title</span>
-              <span class="vfs-details-badge" id="vfs-detail-fmt">[XM]</span>
-            </div>
-            <div class="vfs-details-rows">
-              <div class="vfs-detail-row" id="vfs-row-filename">
-                <span class="vfs-detail-label">FILE:</span>
-                <span class="vfs-detail-val" id="vfs-detail-filename">filename.xm</span>
-              </div>
-              <div class="vfs-detail-row" id="vfs-row-artist">
-                <span class="vfs-detail-label">ARTIST:</span>
-                <span class="vfs-detail-val" id="vfs-detail-artist">Carter</span>
-              </div>
-              <div class="vfs-detail-row" id="vfs-row-game" style="display: none;">
-                <span class="vfs-detail-label">GAME:</span>
-                <span class="vfs-detail-val" id="vfs-detail-game">Game Title</span>
-              </div>
-              <div class="vfs-detail-row" id="vfs-row-stats">
-                <span class="vfs-detail-label">SPECS:</span>
-                <span class="vfs-detail-val" id="vfs-detail-stats">6 Channels • 39 Patterns • 31 Inst</span>
-              </div>
-              <div class="vfs-detail-row" id="vfs-row-storage">
-                <span class="vfs-detail-label">STORAGE:</span>
-                <span class="vfs-detail-val" id="vfs-detail-storage">82.8 KB • Chiptune Library</span>
-              </div>
-              <div class="vfs-detail-message-box" id="vfs-detail-msg-box" style="display: none;">
-                <div class="vfs-detail-msg-title">TRACK COMMENTS / SCROLLER:</div>
-                <pre class="vfs-detail-msg-content" id="vfs-detail-message"></pre>
-              </div>
-            </div>
-            <div class="vfs-details-actions">
-              <button id="btn-vfs-load" class="btn-block btn-accent">▶ OPEN MODULE</button>
-              <div class="vfs-actions-row">
-                <button id="btn-vfs-copy-user" class="btn-mini" title="Save a copy into your IndexedDB tree">💾 COPY TO USER</button>
-                <button id="btn-vfs-export-disk" class="btn-mini" title="Download directly to your device">⬇ EXPORT</button>
-                <button id="btn-vfs-rename" class="btn-mini" style="display: none;" title="Rename file">✏ RENAME</button>
-                <button id="btn-vfs-delete" class="btn-mini btn-danger" style="display: none;" title="Delete file">🗑 DEL</button>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -1077,5 +1090,6 @@
   <script type="module" src="./js/app.js"></script>
   <script type="module" src="./js/themes.js"></script>
   <script type="module" src="./js/nano.js"></script>
+  <script type="module" src="./js/chrome.js"></script>
 </body>
 </html>

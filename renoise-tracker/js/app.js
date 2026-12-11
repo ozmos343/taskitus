@@ -838,18 +838,15 @@ class WebTrackerApp {
     this.dom.tabInst.classList.toggle('active', tab === 'inst');
     this.dom.tabSampler.classList.toggle('active', tab === 'sampler');
     this.dom.tabMixer.classList.toggle('active', tab === 'mixer');
-    if (this.dom.tabFiles) this.dom.tabFiles.classList.toggle('active', tab === 'files');
+    // files lives in the left drawer now (js/chrome.js), not a sidebar tab
 
     this.dom.panelMatrix.style.display = tab === 'matrix' ? 'flex' : 'none';
     this.dom.panelInst.style.display = tab === 'inst' ? 'flex' : 'none';
     this.dom.panelSampler.style.display = tab === 'sampler' ? 'flex' : 'none';
     this.dom.panelMixer.style.display = tab === 'mixer' ? 'flex' : 'none';
-    if (this.dom.panelFiles) this.dom.panelFiles.style.display = tab === 'files' ? 'flex' : 'none';
 
     if (tab === 'sampler') {
       this.syncSamplerUI();
-    } else if (tab === 'files') {
-      this.loadVfsTree();
     }
   }
 
