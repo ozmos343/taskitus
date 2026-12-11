@@ -2807,7 +2807,14 @@ class WebTrackerApp {
         }
       }
 
-      this.vfsUserFiles = await vfs.listFiles();
+      // User files failing (IndexedDB hiccup) must not wipe the
+      // library/demo list — render what we have.
+      try {
+        this.vfsUserFiles = await vfs.listFiles();
+      } catch (e) {
+        console.warn('Could not list user files:', e);
+        this.vfsUserFiles = this.vfsUserFiles || [];
+      }
       this.renderVfsTree();
     } catch (err) {
       console.error('loadVfsTree error:', err);

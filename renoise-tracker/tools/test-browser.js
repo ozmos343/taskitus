@@ -768,7 +768,11 @@ async function main() {
       mobile.stripOverflowX === 'auto', JSON.stringify(mobile));
     const mobileDrawer = await evalJs(`(async () => {
       document.getElementById('btn-menu').click();
-      await new Promise(r => setTimeout(r, 400));
+      // tree refresh on open is async (IndexedDB); wait for demos
+      for (let i = 0; i < 40 && (document.querySelectorAll('.vfs-demo-node').length < 6 ||
+        document.getElementById('side-menu').getBoundingClientRect().left < 0); i++) {
+        await new Promise(r => setTimeout(r, 100));
+      }
       const menu = document.getElementById('side-menu');
       const r = menu.getBoundingClientRect();
       const out = {
@@ -779,6 +783,7 @@ async function main() {
           .compareDocumentPosition(document.getElementById('panel-files')) & 4),
         toolBtnH: Math.round(document.getElementById('btn-open').getBoundingClientRect().height),
         demoCount: document.querySelectorAll('.vfs-demo-node').length,
+        treeHead: document.getElementById('vfs-tree-container').textContent.slice(0, 120),
         pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
       };
       document.getElementById('btn-menu-close').click();
@@ -879,7 +884,9 @@ async function main() {
     const demo = await evalJs(`(async () => {
       const app = window.trackerApp;
       document.getElementById('btn-menu').click();
-      await new Promise(r => setTimeout(r, 600));
+      for (let i = 0; i < 50 && !document.querySelector('.vfs-demo-node[data-vfs-id="xm-138"]'); i++) {
+        await new Promise(r => setTimeout(r, 100));
+      }
       document.querySelector('.vfs-demo-node[data-vfs-id="xm-138"]').click();
       await new Promise(r => setTimeout(r, 3000));
       const dead = { title: document.getElementById('song-title').textContent,
