@@ -1465,17 +1465,20 @@ setTimeout(() => {
     styleCss.includes('.player-share-btn.copied') &&
     read('js/player.js').includes("toast('link copied')"));
 
-  check('mixer scroll option: SIDE/WRAP toggle, persisted, footer-constrained wrap',
-    indexHtml.includes('id="btn-mixer-scroll-horizontal"') &&
-    indexHtml.includes('id="btn-mixer-scroll-vertical"') &&
-    indexHtml.includes('player-mixer-head') &&
+  check('mixer scroll option: ONE SIDE/WRAP toggle in fields row, persisted, footer-constrained wrap',
+    indexHtml.includes('id="btn-mixer-scroll-toggle"') &&
+    !indexHtml.includes('btn-mixer-scroll-horizontal') &&
+    !indexHtml.includes('player-mixer-head') &&
+    indexHtml.indexOf('btn-mixer-scroll-toggle') <
+      indexHtml.indexOf('player-liner-notes') &&
+    read('js/player.js').includes('toggleMixerScroll') &&
     read('js/player.js').includes('trackistPlayerMixerScroll') &&
     read('js/player.js').includes('setMixerScroll') &&
     styleCss.includes('[data-player-mixer-scroll="vertical"]') &&
     styleCss.includes('overflow-y: auto') &&
     styleCss.includes('min(32vh, 224px)') &&
     styleCss.includes('.player-mixer-scroll-btn') &&
-    styleCss.includes('min-height: 44px'));
+    styleCss.includes('flex-wrap: nowrap; overflow-x: auto'));
   check('empty tracks: per-pattern hide, EMPTY toggle persisted, mixer follows',
     indexHtml.includes('id="btn-player-show-empty"') &&
     read('js/player.js').includes('export function computeEmptyTracks') &&
@@ -1485,6 +1488,16 @@ setTimeout(() => {
     read('js/app.js').includes('dataset.trackIndex') &&
     styleCss.includes('[data-player-show-empty="false"]') &&
     styleCss.includes('.player-chan.player-track-empty'));
+  check('column intelligence: AUTO hides empty columns, EMPTY restores, app tags columns',
+    read('js/player.js').includes('export function computeEmptyColumns') &&
+    read('js/player.js').includes('computeColumnDisplay') &&
+    read('js/player.js').includes('player-col-empty') &&
+    read('js/player.js').includes('intelligent automatic display') &&
+    indexHtml.includes('AUTO: intelligent automatic display') &&
+    read('js/app.js').includes("dataset.colKind = 'note'") &&
+    read('js/app.js').includes("dataset.colKind = 'fx'") &&
+    styleCss.includes('.note-col.player-col-empty') &&
+    styleCss.includes('.col-labels.player-col-empty'));
   check('player boot: no-song cold boot opens drawer on DEMO, song link does not',
     read('js/player.js').includes('export function bootOpensDemoDrawer') &&
     read('js/player.js').includes('openDemoDrawerOnBoot') &&

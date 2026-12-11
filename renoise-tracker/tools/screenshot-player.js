@@ -149,10 +149,10 @@ async function main() {
       strips: document.querySelectorAll('.player-chan').length,
       stripsShown: [...document.querySelectorAll('.player-chan')]
         .filter(c => getComputedStyle(c).display !== 'none').length })`));
-    await evalJs(`document.getElementById('btn-mixer-scroll-vertical').click()`);
+    await evalJs(`document.getElementById('btn-mixer-scroll-toggle').click()`);
     await sleep(700);
     await shot('mobile-player-32ch-mixer-wrap.png');
-    await evalJs(`document.getElementById('btn-mixer-scroll-horizontal').click();
+    await evalJs(`document.getElementById('btn-mixer-scroll-toggle').click();
       localStorage.removeItem('trackistPlayerMixerScroll')`);
     await sleep(500);
     await shot('mobile-player-32ch-mixer-side.png');
@@ -170,6 +170,29 @@ async function main() {
       widths: [...document.querySelectorAll('.track-header[data-track-type="SequencerTrack"]')]
         .map((h) => Math.round(h.getBoundingClientRect().width)) })`));
     await shot('mobile-player-saved-all-fields.png');
+    // demo.xrns column intelligence (oz screenshot, Dec 11):
+    // 1 track, 12 note columns mostly empty, FX all zero
+    await evalJs(`localStorage.removeItem('trackistPlayerShowEmpty');
+      localStorage.removeItem('trackistPlayerFieldsV2');
+      location.href = '/player/demo-xrns'`);
+    await sleep(8000);
+    console.log('mobile demo-xrns columns', await evalJs(`JSON.stringify({
+      title: document.getElementById('player-song-title').textContent,
+      emptyCols: document.documentElement.dataset.playerEmptyColumns,
+      visibleCols: document.documentElement.dataset.playerVisibleColumns,
+      noteColsShown: [...document.querySelectorAll('.track-cell .note-col')]
+        .filter(c => getComputedStyle(c).display !== 'none').length,
+      fxColsShown: [...document.querySelectorAll('.track-cell .effect-col')]
+        .filter(c => getComputedStyle(c).display !== 'none').length,
+      fields: window.TrackistPlayer.getPlayerFields(),
+      mixerToggle: document.getElementById('btn-mixer-scroll-toggle').textContent,
+      vizW: Math.round(document.getElementById('player-viz').getBoundingClientRect().width) })`));
+    await evalJs(`document.getElementById('btn-play').click()`);
+    await sleep(1000);
+    await shot('mobile-player-demo-xrns.png');
+    await evalJs(`location.href = '/player/xm-138'`);
+    await sleep(7000);
+    await shot('mobile-player-dead-feelings-columns.png');
     // cold-boot player landing: no song id -> drawer on DEMO
     await evalJs(`localStorage.removeItem('trackistPlayerShowEmpty');
       location.href = '/player'`);

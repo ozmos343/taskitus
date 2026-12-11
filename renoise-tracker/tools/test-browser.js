@@ -1314,7 +1314,10 @@ async function main() {
       };
     })()`);
     check('mobile player: adaptive fields, transport top, viz/mixer bottom, share icon inline',
-      mob && mob.fieldsMode === 'auto' && mob.instVisible && !mob.delHidden && !mob.fields.fx &&
+      // visible-column budget: dead feelings fits every field
+      // on mobile now (empty tracks/columns no longer eat it)
+      mob && mob.fieldsMode === 'auto' && mob.instVisible &&
+      mob.fields.del && !mob.delHidden && mob.fields.fx &&
       mob.noteVisible && mob.transportTop &&
       mob.bandBottomGap <= 2 && !mob.overflow && mob.shareVisible &&
       mob.shareW <= 48 && mob.shareH >= 44 && mob.shareLabel === 'Share song' &&
@@ -1513,10 +1516,16 @@ async function main() {
         rowsH: new Set([...m.children].filter(c => getComputedStyle(c).display !== 'none').map(c => c.offsetTop)).size,
         scrollsX: m.scrollWidth > m.clientWidth,
         btnH: Math.round(r(document.getElementById(
-          'btn-mixer-scroll-vertical')).height) };
-      document.getElementById('btn-mixer-scroll-vertical').click();
+          'btn-mixer-scroll-toggle')).height),
+        btnLabel: document.getElementById('btn-mixer-scroll-toggle').textContent,
+        btnInFields: !!document.querySelector(
+          '.player-field-toggles #btn-mixer-scroll-toggle'),
+        vizW: Math.round(r(document.getElementById('player-viz')).width),
+        bandW: Math.round(r(band).width) };
+      document.getElementById('btn-mixer-scroll-toggle').click();
       await new Promise(r2 => setTimeout(r2, 300));
       out.dirV = window.TrackistPlayer.getMixerScroll();
+      out.btnLabelV = document.getElementById('btn-mixer-scroll-toggle').textContent;
       out.prefV = localStorage.getItem('trackistPlayerMixerScroll');
       out.rowsV = new Set([...m.children]
         .filter(c => getComputedStyle(c).display !== 'none')
@@ -1531,7 +1540,7 @@ async function main() {
       mute.click();
       out.mutePressed = mute.getAttribute('aria-pressed');
       mute.click();
-      document.getElementById('btn-mixer-scroll-horizontal').click();
+      document.getElementById('btn-mixer-scroll-toggle').click();
       await new Promise(r2 => setTimeout(r2, 300));
       out.dirBack = window.TrackistPlayer.getMixerScroll();
       out.rowsBack = new Set([...m.children]
@@ -1539,10 +1548,12 @@ async function main() {
         .map(c => c.offsetTop)).size;
       return out;
     })()`);
-    check('mixer scroll: SIDE one row, WRAP wraps + footer scroll, persisted',
+    check('mixer scroll: ONE toggle in fields row, SIDE/WRAP, viz full width, persisted',
       mixer && !mixer.drawerOpen && mixer.strips >= 16 &&
       mixer.dir === 'horizontal' && mixer.rowsH === 1 && mixer.scrollsX &&
-      mixer.btnH >= 44 && mixer.dirV === 'vertical' &&
+      mixer.btnInFields && /SIDE/.test(mixer.btnLabel) &&
+      /WRAP/.test(mixer.btnLabelV) && mixer.vizW >= mixer.bandW - 24 &&
+      mixer.btnH >= 36 && mixer.dirV === 'vertical' &&
       mixer.prefV === 'vertical' && mixer.rowsV > 1 &&
       mixer.overflowY === 'auto' && mixer.scrollsY &&
       mixer.mixerH <= 270 && mixer.bandBottom <= 846 &&
@@ -1614,6 +1625,74 @@ async function main() {
       empty.shownAfterToggle && empty.pref === 'true' &&
       empty.visibleAfterRestore,
       JSON.stringify(empty));
+
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/demo-xrns` });
+    await sleep(8000);
+    const columns = await evalJs(`(async () => {
+      const P = window.TrackistPlayer;
+      const out = {};
+      const blankNc = {note:'---',instrument:'..',volume:'..',
+        panning:'..',delay:'..'};
+      const noteNc = {...blankNc, note:'C-4', instrument:'00'};
+      const blankEc = {number:'00', value:'0000'};
+      // demo.xrns shape: 1 track, 12 note cols, content in
+      // col 0 only, fx all zero; second track fx-only content
+      const fake = { tracks: [
+          {type:'SequencerTrack', visibleNoteColumns:12,
+           visibleEffectColumns:1},
+          {type:'SequencerTrack', visibleNoteColumns:2,
+           visibleEffectColumns:2}],
+        patterns: [{ tracks: [
+          {lines:[{noteColumns:[noteNc,...Array(11).fill(blankNc)],
+            effectColumns:[blankEc]},
+           {noteColumns:Array(12).fill(blankNc),
+            effectColumns:[blankEc]}]},
+          {lines:[{noteColumns:[blankNc,blankNc],
+            effectColumns:[blankEc,{number:'04',value:'44'}]}]} ] }] };
+      const pure = P.computeEmptyColumns(fake, 0);
+      out.pureNote = pure.tracks[0].visibleNote;
+      out.pureFx = pure.tracks[0].visibleFx;
+      out.pureFxOnly = pure.tracks[1].visibleFx;
+      out.pureEmpty = pure.emptyColumns;
+      // DOM on demo.xrns (oz screenshot): 12 note columns,
+      // empty ones hidden, EMPTY restores, restore re-hides
+      out.emptyCols = Number(
+        document.documentElement.dataset.playerEmptyColumns);
+      const shownCols = () => {
+        const cell = [...document.querySelectorAll('.track-cell')]
+          .find(c => getComputedStyle(c).display !== 'none');
+        if (!cell) return {shown:-1,total:-1};
+        const cols = [...cell.querySelectorAll('.note-col')];
+        return { shown: cols.filter(c =>
+          getComputedStyle(c).display !== 'none').length,
+          total: cols.length };
+      };
+      out.dom = shownCols();
+      out.fxShown = [...document.querySelectorAll(
+        '.track-cell .effect-col')]
+        .filter(c => getComputedStyle(c).display !== 'none').length;
+      out.title = document.getElementById('player-song-title').textContent;
+      document.getElementById('btn-player-show-empty').click();
+      await new Promise(r => setTimeout(r, 250));
+      out.domEmptyOn = shownCols();
+      document.getElementById('btn-player-show-empty').click();
+      await new Promise(r => setTimeout(r, 250));
+      out.domRestored = shownCols();
+      out.autoTitle = document.getElementById(
+        'btn-player-fields-auto').title;
+      return out;
+    })()`);
+    check('columns: empty note/fx columns hidden, content shown, EMPTY restores',
+      columns && JSON.stringify(columns.pureNote) === '[0]' &&
+      JSON.stringify(columns.pureFx) === '[]' &&
+      JSON.stringify(columns.pureFxOnly) === '[1]' &&
+      columns.pureEmpty === 15 && columns.emptyCols >= 11 &&
+      columns.dom.total === 12 && columns.fxShown === 0 &&
+      columns.dom.shown >= 1 && columns.dom.shown < columns.dom.total &&
+      columns.domEmptyOn.shown === columns.domEmptyOn.total &&
+      columns.domRestored.shown === columns.dom.shown &&
+      /intelligent automatic/.test(columns.autoTitle),
+      JSON.stringify(columns));
 
     ws.close();
   } finally {
