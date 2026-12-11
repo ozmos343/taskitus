@@ -11,6 +11,7 @@
 // words) — the original's workflow (Suggestions.tsx, App.tsx).
 (function () {
   var LS_KEY = 'rhymecrafter-pieces-v1';
+  var LS_CURRENT = 'rhymecrafter-current-id-v1';
   var SEED = [{
     id: 1, language: 'en', title: '',
     body: "from the cradle to the grave\ni got the aid'll hit the wave\nshittin on what's displayed\ni'm here lost in the weight",
@@ -52,19 +53,20 @@
 
   // --- editor text <-> DOM ---
   function getBodyText() {
-    var el = $('body');
-    var text = el.innerText || '';
-    // No trailing-newline strip: a piece ending on a blank line ends
-    // with \n in the text model, and stripping it lost the line on
-    // save/reload.
-    return text;
+    // Serialize the DOM explicitly, never via the rendered-text
+    // property: that reads an empty line's placeholder <br> as an
+    // extra newline, so every render/save round-trip inflated blank
+    // lines (the Nov 25 trailing-blank-line bug). EditorText keeps
+    // the invariant serialize(render(text)) === text — editor-text.js.
+    return EditorText.serialize($('body'));
   }
-  function renderEditor() {
+  function renderEditor(text) {
     var el = $('body');
-    // raw innerText, unstripped: a trailing newline means the piece ends
+    // Model text, unstripped: a trailing newline means the piece ends
     // on an empty line (e.g. just pressed Enter), and that line must
-    // survive the re-render or Enter appears to do nothing.
-    var text = el.innerText || '';
+    // survive the re-render or Enter appears to do nothing. Callers
+    // with the text in hand pass it; otherwise serialize the pad.
+    if (text === undefined) text = getBodyText();
     var l = lang();
     if (text === '') {
       // Leave the pad truly empty so the CSS :empty placeholder renders.
@@ -136,12 +138,10 @@
     $('gutter').textContent = g;
   }
   function setBodyText(text) {
-    var el = $('body');
-    el.textContent = text || '';
-    renderEditor();
+    renderEditor(text || '');
   }
   // length of a subtree in the caret model: text chars, plus one per
-  // .eline boundary (the newline innerText puts between lines).
+  // .eline boundary (the newline between lines in the text model).
   function textLength(n) {
     if (n.nodeType === 3) return n.nodeValue.length;
     var len = 0;
@@ -180,29 +180,38 @@
     walk(el);
     return found ? pos : null;
   }
+  // Place the caret by line/column in the rendered .eline divs —
+  // the same model serialize() reads back. The previous offset
+  // walker counted one newline per div but searched text nodes for
+  // the offset, so an offset landing on a blank line fell through
+  // to the next line's first text node with a negative index.
   function setCaret(offset) {
     var el = $('body');
-    var sel = window.getSelection();
+    var text = getBodyText();
+    var lc = EditorText.offsetToLineCol(text, offset);
+    var divs = el.querySelectorAll('.eline');
     var range = document.createRange();
-    var node = null, pos = 0, found = false;
-    function walk(n) {
-      if (found) return;
-      if (n.nodeType === 3) {
-        var len = n.nodeValue.length;
-        if (pos + len >= offset) { node = n; range.setStart(n, offset - pos); found = true; return; }
-        pos += len;
-      } else {
-        for (var i = 0; i < n.childNodes.length; i++) {
-          walk(n.childNodes[i]);
-          if (found) return;
+    if (!divs.length) {
+      range.selectNodeContents(el);
+      range.collapse(false);
+    } else {
+      var div = divs[Math.min(lc.line, divs.length - 1)];
+      var col = lc.col, placed = false;
+      (function walk(n) {
+        if (placed) return;
+        if (n.nodeType === 3) {
+          if (col <= n.nodeValue.length) { range.setStart(n, col); placed = true; }
+          else col -= n.nodeValue.length;
+          return;
         }
-        // div-per-line contributes a newline in innerText
-        if (n.className === 'eline') pos += 1;
-      }
+        for (var i = 0; i < n.childNodes.length && !placed; i++) walk(n.childNodes[i]);
+      })(div);
+      // Empty line (placeholder <br> only) or column past the end:
+      // caret goes in the div itself.
+      if (!placed) range.setStart(div, 0);
+      range.collapse(true);
     }
-    walk(el);
-    if (!found) { range.selectNodeContents(el); range.collapse(false); }
-    else range.collapse(true);
+    var sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
   }
@@ -237,7 +246,7 @@
     var off = caretOffset();
     if (off === null) return; // selection outside the pad: keep last state
     lastCaret = off;
-    var text = $('body').innerText || '';
+    var text = getBodyText();
     var found = wordAtCaret(text, off);
     var word = found ? found.word : null;
     if (word !== lastCaretWord) {
@@ -253,7 +262,7 @@
   // is gone by click time — fall back to the last known caret offset.
   function insertWord(word) {
     var el = $('body');
-    var text = el.innerText || '';
+    var text = getBodyText();
     var off = caretOffset();
     if (off === null) off = lastCaret;
     if (off === null) { el.focus(); off = text.length; }
@@ -269,8 +278,7 @@
       next = text.slice(0, off) + insert + text.slice(off);
       nextCaret = off + insert.length;
     }
-    el.textContent = next;
-    renderEditor();
+    renderEditor(next);
     el.focus();
     setCaret(nextCaret);
     lastCaret = nextCaret;
@@ -292,6 +300,9 @@
   }
   function selectPiece(id) {
     currentId = id;
+    // Persist the active piece: reload used to reopen pieces[0]
+    // (the oldest) instead of the piece being worked on.
+    try { localStorage.setItem(LS_CURRENT, String(id)); } catch (e) {}
     var p = current();
     manualWord = null; activeWord = null; lastCaretWord = null; lastCaret = null;
     $('lookup').value = '';
@@ -453,7 +464,7 @@
     pieces = pieces.filter(function (x) { return x.id !== p.id; });
     savePieces();
     if (!pieces.length) { pieces = [{ id: Date.now(), language: p.language || 'en', title: '', body: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }]; savePieces(); }
-    selectPiece(pieces[0].id);
+    selectPiece(mostRecent().id);
   };
   $('langEn').onclick = function () { setLanguage('en'); };
   $('langDe').onclick = function () { setLanguage('de'); };
@@ -488,11 +499,10 @@
     var off = caretOffset();
     // A paste with no caret in the pad used to be silently dropped;
     // fall back to the last known caret, else the end of the piece.
-    if (off === null) off = lastCaret !== null ? lastCaret : ($('body').innerText || '').length;
-    var cur = $('body').innerText || '';
+    if (off === null) off = lastCaret !== null ? lastCaret : getBodyText().length;
+    var cur = getBodyText();
     var next = cur.slice(0, off) + text + cur.slice(off);
-    $('body').textContent = next;
-    renderEditor();
+    renderEditor(next);
     setCaret(off + text.length);
     lastCaret = off + text.length;
     reportCaret();
@@ -506,10 +516,9 @@
     ev.preventDefault();
     var off = caretOffset();
     if (off === null) return;
-    var text = $('body').innerText || '';
+    var text = getBodyText();
     var next = text.slice(0, off) + '\n' + text.slice(off);
-    $('body').textContent = next;
-    renderEditor();
+    renderEditor(next);
     setCaret(off + 1);
     lastCaret = off + 1;
     reportCaret();
@@ -528,8 +537,22 @@
     inspect(w, 'manual');
   });
 
+  function mostRecent() {
+    return pieces.slice().sort(function (a, b) {
+      return (b.updatedAt || '') < (a.updatedAt || '') ? -1 : 1;
+    })[0] || null;
+  }
+
   loadPieces();
-  if (pieces.length) currentId = pieces[0].id;
+  if (pieces.length) {
+    // Restore the piece that was open, not pieces[0]; fall back to
+    // the most recently edited piece for stores saved before the
+    // active id was persisted.
+    var savedId = null;
+    try { savedId = Number(localStorage.getItem(LS_CURRENT)); } catch (e) {}
+    var restored = pieces.find(function (p) { return p.id === savedId; });
+    currentId = (restored || mostRecent()).id;
+  }
   renderPieces();
   selectPiece(currentId);
 
