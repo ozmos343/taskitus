@@ -2171,9 +2171,7 @@ class WebTrackerApp {
       slider.style.width = '60px';
       slider.addEventListener('input', (e) => {
         track.volume = parseFloat(e.target.value);
-        if (this.audio.trackNodes[i]) {
-          this.audio.trackNodes[i].gain.gain.value = track.volume;
-        }
+        this.audio.applyTrackGains();
       });
 
       col.appendChild(lbl);

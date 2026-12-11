@@ -516,6 +516,7 @@ function initGrid() {
   if (!grid) return;
   let drag = null;
   grid.addEventListener('pointerdown', (e) => {
+    if (document.documentElement.dataset.mode === 'player') return;
     const field = parseToken(e.target);
     if (!field) return;
     drag = {
@@ -576,6 +577,7 @@ function initGrid() {
     if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   grid.addEventListener('dblclick', (e) => {
+    if (document.documentElement.dataset.mode === 'player') return;
     const field = parseToken(e.target);
     if (!field) return;
     const a = app();

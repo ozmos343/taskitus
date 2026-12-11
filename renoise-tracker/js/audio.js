@@ -7,7 +7,13 @@ export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.masterAnalyser = null; // player-mode visualizer tap
     this.trackNodes = [];
+    // player-mode channel mute/solo: session-only listening state,
+    // never written into the song/autosave. reset on song load,
+    // persists across mode toggle within the session.
+    this.mutedTracks = new Set();
+    this.soloTracks = new Set();
     this.sendNodes = [];
     this.isPlaying = false;
     this.song = null;
@@ -46,7 +52,17 @@ export class AudioEngine {
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.setValueAtTime(0.8, this.ctx.currentTime);
-      this.masterGain.connect(this.ctx.destination);
+      // visualizer tap: master -> analyser -> destination. an
+      // analyser passes audio through unchanged, so the sound is
+      // identical; it only lets player mode draw the real waveform.
+      if (this.ctx.createAnalyser) {
+        this.masterAnalyser = this.ctx.createAnalyser();
+        this.masterAnalyser.fftSize = 2048;
+        this.masterGain.connect(this.masterAnalyser);
+        this.masterAnalyser.connect(this.ctx.destination);
+      } else {
+        this.masterGain.connect(this.ctx.destination);
+      }
     }
     if (this.ctx.state === 'suspended') {
       try {
@@ -65,6 +81,8 @@ export class AudioEngine {
   async loadSong(song) {
     this.stop();
     this.song = song;
+    this.mutedTracks.clear();
+    this.soloTracks.clear();
     this.currentSeqIndex = 0;
     this.currentLineIndex = 0;
     this.lastTrackInstrument.clear();
@@ -81,6 +99,7 @@ export class AudioEngine {
     for (const tn of this.trackNodes) {
       if (tn.gain) tn.gain.disconnect();
       if (tn.panner) tn.panner.disconnect();
+      if (tn.analyser) tn.analyser.disconnect();
     }
     this.trackNodes = [];
     this.sendNodes = [];
@@ -109,8 +128,83 @@ export class AudioEngine {
       const inputNode = panner || gain;
       gain.connect(this.masterGain);
 
-      this.trackNodes.push({ input: inputNode, gain, panner });
+      // per-channel meter tap: post-gain, so mute/solo/volume are
+      // reflected in the meter. analyser is a dead-end tap (not
+      // connected onward), sound unchanged.
+      let analyser = null;
+      if (this.ctx.createAnalyser) {
+        analyser = this.ctx.createAnalyser();
+        analyser.fftSize = 256;
+        gain.connect(analyser);
+      }
+
+      this.trackNodes.push({ input: inputNode, gain, panner, analyser });
     });
+    this.applyTrackGains();
+  }
+
+  // effective audibility: song track state (tracker header mute),
+  // song solo flags, and player-mode session mute/solo all count.
+  isTrackAudible(i) {
+    const track = this.song && this.song.tracks[i];
+    if (!track) return false;
+    if (track.state === 'Mute' || this.mutedTracks.has(i)) return false;
+    const anySolo = this.soloTracks.size > 0 ||
+      this.song.tracks.some((t) => t.soloed);
+    if (anySolo && !this.soloTracks.has(i) && !track.soloed) return false;
+    return true;
+  }
+
+  applyTrackGains() {
+    if (!this.song) return;
+    this.trackNodes.forEach((tn, i) => {
+      const track = this.song.tracks[i];
+      if (!tn.gain || !track) return;
+      tn.gain.gain.value = this.isTrackAudible(i) ? track.volume : 0.0;
+    });
+  }
+
+  setTrackMuted(i, on) {
+    if (on) this.mutedTracks.add(i); else this.mutedTracks.delete(i);
+    this.applyTrackGains();
+  }
+
+  setTrackSolo(i, on) {
+    if (on) this.soloTracks.add(i); else this.soloTracks.delete(i);
+    this.applyTrackGains();
+  }
+
+  // real per-channel levels from the analyser taps: RMS + peak of
+  // the current time-domain window. zeros before audio init.
+  getChannelLevels() {
+    return this.trackNodes.map((tn) => {
+      if (!tn.analyser || !tn.analyser.getFloatTimeDomainData) {
+        return { rms: 0, peak: 0 };
+      }
+      const buf = new Float32Array(tn.analyser.fftSize);
+      tn.analyser.getFloatTimeDomainData(buf);
+      let sum = 0, peak = 0;
+      for (let k = 0; k < buf.length; k++) {
+        sum += buf[k] * buf[k];
+        const a = Math.abs(buf[k]);
+        if (a > peak) peak = a;
+      }
+      return { rms: Math.sqrt(sum / buf.length), peak };
+    });
+  }
+
+  getMasterWaveform(out) {
+    const buf = out || new Float32Array(1024);
+    if (this.masterAnalyser && this.masterAnalyser.getFloatTimeDomainData) {
+      const full = new Float32Array(this.masterAnalyser.fftSize);
+      this.masterAnalyser.getFloatTimeDomainData(full);
+      for (let k = 0; k < buf.length; k++) {
+        buf[k] = full[Math.floor(k * full.length / buf.length)] || 0;
+      }
+    } else {
+      buf.fill(0);
+    }
+    return buf;
   }
 
   async decodeAllSamples() {

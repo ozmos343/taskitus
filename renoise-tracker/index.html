@@ -1,7 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-font="gohu" data-theme="renoise" data-palette="renoise">
+<html lang="en" data-font="gohu" data-theme="renoise" data-palette="renoise" data-mode="tracker">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // player mode pre-paint (oz, Dec 11 2026): /player deep-links
+    // player mode, ?mode=player works too. set before css paints so
+    // editing chrome never flashes. js/player.js owns the toggle.
+    if (location.pathname === '/player' ||
+        new URLSearchParams(location.search).get('mode') === 'player') {
+      document.documentElement.dataset.mode = 'player';
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tracker</title>
   <meta name="description" content="A Renoise-style tracker in the browser — pattern editor, sampler, mixer and synth lab, loading .xrns, .mod, .xm, .s3m and .it modules, with a built-in chiptune library." />
@@ -20,9 +29,9 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=file-ui-1">
-  <link rel="stylesheet" href="./fonts.css?v=file-ui-1">
-  <link rel="stylesheet" href="./themes.css?v=file-ui-1">
+  <link rel="stylesheet" href="./style.css?v=player-1">
+  <link rel="stylesheet" href="./fonts.css?v=player-1">
+  <link rel="stylesheet" href="./themes.css?v=player-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -56,6 +65,7 @@
         <div class="pos-indicator" id="pos-indicator">00.00</div>
       </div>
     </div>
+    <button id="btn-mode-toggle" class="chrome-btn mode-pinned" title="Player mode: listen, no editing" aria-pressed="false">▶ PLAYER</button>
     <button id="btn-appearance" class="chrome-btn theme-pinned" title="Appearance: theme, palette, font" aria-expanded="false">🎨 THEME</button>
   </header>
 
@@ -190,6 +200,31 @@
       <select id="fontSelect"></select>
     </div>
   </div>
+
+  <!-- Player mode (js/player.js, oz Dec 11 2026): still Trackist,
+       without editing. explorer is a main surface (panel-files is
+       moved into #player-explorer-slot), song info as liner notes,
+       reserved visualizer band, per-channel mixer meters with
+       mute/solo. read-only shrunk pattern stays in main-workspace
+       below; transport moves to the pinned bottom bar. -->
+  <section id="player-view" hidden aria-label="Player">
+    <div class="player-explorer">
+      <h3 class="player-heading">LIBRARY</h3>
+      <div id="player-explorer-slot"></div>
+    </div>
+    <div class="player-stage">
+      <div class="player-song-info" id="player-song-info">
+        <div class="player-song-title" id="player-song-title">—</div>
+        <div class="player-song-meta" id="player-song-meta"></div>
+        <pre class="player-song-message" id="player-song-message" hidden></pre>
+        <div class="player-song-instruments" id="player-song-instruments"></div>
+      </div>
+      <div class="player-viz-wrap">
+        <canvas id="player-viz" aria-label="Master waveform visualizer"></canvas>
+      </div>
+      <div class="player-mixer" id="player-mixer" aria-label="Channel mixer"></div>
+    </div>
+  </section>
 
   <!-- Main Workspace -->
   <div class="main-workspace">
@@ -1187,12 +1222,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=file-ui-1"></script>
-  <script type="module" src="./js/themes.js?v=file-ui-1"></script>
-  <script type="module" src="./js/nano.js?v=file-ui-1"></script>
-  <script type="module" src="./js/chrome.js?v=file-ui-1"></script>
-  <script type="module" src="./js/piano.js?v=file-ui-1"></script>
-  <script type="module" src="./js/fields.js?v=file-ui-1"></script>
-  <script src="./js/hub-bg.js?v=file-ui-1"></script>
+  <script type="module" src="./js/app.js?v=player-1"></script>
+  <script type="module" src="./js/themes.js?v=player-1"></script>
+  <script type="module" src="./js/nano.js?v=player-1"></script>
+  <script type="module" src="./js/chrome.js?v=player-1"></script>
+  <script type="module" src="./js/piano.js?v=player-1"></script>
+  <script type="module" src="./js/fields.js?v=player-1"></script>
+  <script type="module" src="./js/player.js?v=player-1"></script>
+  <script src="./js/hub-bg.js?v=player-1"></script>
 </body>
 </html>
