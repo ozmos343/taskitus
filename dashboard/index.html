@@ -170,6 +170,26 @@ h2.sec{font-size:24px;font-weight:500;letter-spacing:-.4px;margin:0}
 .searchrow.open{display:block}
 .searchrow input{width:100%;height:42px;border:1px solid var(--btn-line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 14px;font-size:14px;font-family:inherit}
 .groups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.task-location{margin-top:22px;min-width:0}
+.task-location-needs{margin-top:2px}
+.task-location-head,.board-section{background-color:var(--card);background-image:none;color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.task-location-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:14px 16px;margin-bottom:14px}
+.task-location-copy{flex:1 1 220px;min-width:0}
+.task-location-title{font-size:20px;line-height:1.2;font-weight:700;margin:0;color:var(--ink);overflow-wrap:break-word}
+.task-location-sub{font-size:13px;color:var(--muted);margin:3px 0 0;overflow-wrap:break-word}
+.task-location-count{flex:none;margin-left:auto;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--ink);background:var(--pause)}
+.task-location-needs .task-location-count{border-color:var(--yellow-line);color:var(--ink)}
+.board-section{padding:18px 18px 10px;overflow:hidden}
+.board-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:8px}
+.board-subgroups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 22px}
+.board-subgroup{min-width:0;border-top:1px solid var(--line);padding-top:6px}
+.board-subgroup:nth-child(-n+2){border-top:none}
+button.board-subhead{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:none;padding:0;margin-bottom:4px;font-family:inherit;color:inherit;cursor:pointer;text-align:left}
+.board-subhead .isq{width:28px;height:28px;border-radius:8px}
+.board-subhead .isq svg{width:16px;height:16px}
+.board-subhead .gname{font-size:16px}
+.board-subgroup.collapsed .board-subhead{margin-bottom:2px}
+@media (max-width:1200px){.board-subgroups{grid-template-columns:minmax(0,1fr)}.board-subgroup:nth-child(2){border-top:1px solid var(--line)}}
 .gcard{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px 18px 10px;min-width:0;overflow:hidden}
 .ghead{display:flex;align-items:center;gap:11px;margin-bottom:8px}
 .isq{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
@@ -229,14 +249,14 @@ body.compact .rcard{padding:12px}
 /* collapsible sections + show-more lists */
 .chev{transition:transform .18s ease;flex:none;color:var(--muted)}
 .collapsed .chev{transform:rotate(-90deg)}
-button.ghead{display:flex;align-items:center;gap:11px;width:100%;background:none;border:none;padding:0;margin-bottom:8px;font-family:inherit;color:inherit;cursor:pointer;text-align:left}
+button.ghead{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;background:none;border:none;padding:0;margin-bottom:8px;font-family:inherit;color:inherit;cursor:pointer;text-align:left}
 .gcard.collapsed .ghead{margin-bottom:2px}
 .rhead{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:none;border:none;padding:0;font-family:inherit;color:inherit;cursor:pointer;text-align:left}
 .rhead .rt{font-size:13px;font-weight:700;letter-spacing:.1px}
 .glance .rhead .rt{font-size:13px}
 .rbody{margin-top:10px}
 .glance .rbody{margin-top:10px}
-.showmore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:9px 10px;background:none;border:none;border-top:1px solid var(--line);color:var(--blue);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.showmore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:8px;padding:9px 10px;background:none;border:none;border-top:1px solid var(--line);color:var(--blue);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .showmore:hover{text-decoration:underline}
 .chipbtn{cursor:pointer;font-family:inherit}
 .chipbtn:hover{border-color:var(--blue);color:var(--blue)}
@@ -2672,9 +2692,10 @@ body{font-family:var(--font-mono)}
    (they were undefined under classic before). */
 :root{--border:var(--theme-border-width) var(--theme-border-style) var(--line);--ink-dim:var(--muted)}
 body{line-height:var(--theme-typography-line-height)}
-.gcard,.wcard,.rcard{border-width:var(--theme-border-width);border-style:var(--theme-border-style)}
+.gcard,.wcard,.rcard,.task-location-head,.board-section{border-width:var(--theme-border-width);border-style:var(--theme-border-style)}
 h2.sec::before{content:var(--theme-markers-section)}
-.gname,.wtitle{text-transform:var(--theme-typography-heading-case);letter-spacing:var(--theme-typography-heading-letter-spacing)}
+.gname,.wtitle,.task-location-title{text-transform:var(--theme-typography-heading-case);letter-spacing:var(--theme-typography-heading-letter-spacing)}
+.task-location-title::before{content:var(--theme-markers-section)}
 body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-bottom:calc(var(--theme-density-row-padding-y) - 1px)}
 /* identity additions the tokens name but css must paint:
    gameboy dot-matrix ground, terminal faint scanlines (body
@@ -2692,9 +2713,9 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 /* ---- hub: the site language — true black, halftone, hard shadows, gohu ---- */
 
 :root[data-theme="hub"] body{background-image:radial-gradient(rgba(236,234,222,.055) 1px,transparent 1.5px);background-size:8px 8px}
-:root[data-theme="hub"] .gcard,:root[data-theme="hub"] .wcard,:root[data-theme="hub"] .rcard,:root[data-theme="hub"] .btn{border-width:2px}
+:root[data-theme="hub"] .gcard,:root[data-theme="hub"] .wcard,:root[data-theme="hub"] .rcard,:root[data-theme="hub"] .task-location-head,:root[data-theme="hub"] .board-section,:root[data-theme="hub"] .btn{border-width:2px}
 :root[data-theme="hub"] h1,:root[data-theme="hub"] .sober-num{color:var(--ok)}
-:root[data-theme="hub"] h2.sec,:root[data-theme="hub"] .gname,:root[data-theme="hub"] .wtitle{color:var(--blue)}
+:root[data-theme="hub"] h2.sec,:root[data-theme="hub"] .gname,:root[data-theme="hub"] .wtitle,:root[data-theme="hub"] .task-location-title{color:var(--blue)}
 
 /* ---- phosphor: CRT glow, palettes green / amber / white ---- */
 
@@ -2712,19 +2733,19 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 
 
 
-:root[data-theme="bbs"] .gcard,:root[data-theme="bbs"] .wcard,:root[data-theme="bbs"] .rcard{border-width:3px;border-style:double}
-:root[data-theme="bbs"] h2.sec,:root[data-theme="bbs"] .gname,:root[data-theme="bbs"] .wtitle{text-transform:uppercase;letter-spacing:.07em}
+:root[data-theme="bbs"] .gcard,:root[data-theme="bbs"] .wcard,:root[data-theme="bbs"] .rcard,:root[data-theme="bbs"] .task-location-head,:root[data-theme="bbs"] .board-section{border-width:3px;border-style:double}
+:root[data-theme="bbs"] h2.sec,:root[data-theme="bbs"] .gname,:root[data-theme="bbs"] .wtitle,:root[data-theme="bbs"] .task-location-title{text-transform:uppercase;letter-spacing:.07em}
 
 /* ---- gameboy: DMG greens, chunky pixels ---- */
 
-:root[data-theme="gameboy"] .gcard,:root[data-theme="gameboy"] .wcard,:root[data-theme="gameboy"] .rcard,:root[data-theme="gameboy"] .btn,:root[data-theme="gameboy"] .pill{border-width:3px}
-:root[data-theme="gameboy"] .gname,:root[data-theme="gameboy"] .wtitle,:root[data-theme="gameboy"] h2.sec{text-transform:uppercase;letter-spacing:.05em}
+:root[data-theme="gameboy"] .gcard,:root[data-theme="gameboy"] .wcard,:root[data-theme="gameboy"] .rcard,:root[data-theme="gameboy"] .task-location-head,:root[data-theme="gameboy"] .board-section,:root[data-theme="gameboy"] .btn,:root[data-theme="gameboy"] .pill{border-width:3px}
+:root[data-theme="gameboy"] .gname,:root[data-theme="gameboy"] .wtitle,:root[data-theme="gameboy"] h2.sec,:root[data-theme="gameboy"] .task-location-title{text-transform:uppercase;letter-spacing:.05em}
 :root[data-theme="gameboy"] .banner.attn{color:var(--on-yellow)}
 
 /* ---- c64: commodore blue, screen frame ---- */
 
 :root[data-theme="c64"] body::before{content:"";position:fixed;inset:0;border:10px solid #7c70da;pointer-events:none;z-index:1}
-:root[data-theme="c64"] .gname,:root[data-theme="c64"] .wtitle,:root[data-theme="c64"] h2.sec{text-transform:uppercase;letter-spacing:.06em}
+:root[data-theme="c64"] .gname,:root[data-theme="c64"] .wtitle,:root[data-theme="c64"] h2.sec,:root[data-theme="c64"] .task-location-title{text-transform:uppercase;letter-spacing:.06em}
 
 /* ---- vhs: tracking lines, neon pink / cyan ---- */
 
@@ -2743,8 +2764,8 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 
 :root[data-theme="paper"]{background-color:#f7f2e7}
 :root[data-theme="paper"] body{background-color:#f7f2e7;background-image:none}
-:root[data-theme="paper"] h1,:root[data-theme="paper"] h2.sec{color:var(--ink)}
-:root[data-theme="paper"] h1,:root[data-theme="paper"] h2.sec,:root[data-theme="paper"] .gname,:root[data-theme="paper"] .wtitle{letter-spacing:.01em}
+:root[data-theme="paper"] h1,:root[data-theme="paper"] h2.sec,:root[data-theme="paper"] .task-location-title{color:var(--ink)}
+:root[data-theme="paper"] h1,:root[data-theme="paper"] h2.sec,:root[data-theme="paper"] .gname,:root[data-theme="paper"] .wtitle,:root[data-theme="paper"] .task-location-title{letter-spacing:.01em}
 
 /* ---- midnight: dark, minimal, almost no chrome ---- */
 
@@ -2761,7 +2782,7 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 /* ---- studio: DAW / mixing console — channel strips, faders, VU ---- */
 
 :root[data-theme="studio"] .topbar{background:#101112;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
-:root[data-theme="studio"] .gcard,:root[data-theme="studio"] .wcard,:root[data-theme="studio"] .rcard{border-left:6px solid var(--blue);background-image:none}
+:root[data-theme="studio"] .gcard,:root[data-theme="studio"] .wcard,:root[data-theme="studio"] .rcard,:root[data-theme="studio"] .task-location-head,:root[data-theme="studio"] .board-section{border-left:6px solid var(--blue);background-image:none}
 :root[data-theme="studio"] .rcard{border-left-color:var(--ok)}
 :root[data-theme="studio"] .sober-card{background-image:linear-gradient(90deg,#7ac74f 0 55%,#ffb000 55% 78%,#e5484d 78% 100%);background-size:100% 6px;background-position:bottom left;background-repeat:no-repeat}
 :root[data-theme="studio"] .isq{background:#101112;border:1px solid var(--btn-line);box-shadow:inset 0 -3px 0 rgba(0,0,0,.5)}
@@ -2776,6 +2797,9 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 :root[data-theme="studio"] .wcount{color:var(--muted)}
 :root[data-theme="studio"] .ghead{color:var(--ink)}
 :root[data-theme="studio"] .gname{color:var(--ink)}
+:root[data-theme="studio"] .task-location-head,:root[data-theme="studio"] .board-section{background-color:var(--card);color:var(--ink)}
+:root[data-theme="studio"] .task-location-title{color:var(--ink)}
+:root[data-theme="studio"] .task-location-sub{color:var(--muted)}
 :root[data-theme="studio"] .rhead{color:var(--ink)}
 :root[data-theme="studio"] .tone-blue{background:#0d1a26;color:var(--blue)}
 :root[data-theme="studio"] .tone-green{background:#0d1a10;color:var(--ok)}
@@ -2784,8 +2808,8 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
 
 /* ---- helm: HUD — dark glass, glowing readouts, status lights ---- */
 
-:root[data-theme="helm"] .gcard,:root[data-theme="helm"] .wcard,:root[data-theme="helm"] .rcard{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(5px)}
-:root[data-theme="helm"] h1,:root[data-theme="helm"] h2.sec,:root[data-theme="helm"] .gname,:root[data-theme="helm"] .wtitle{text-transform:uppercase;letter-spacing:.11em}
+:root[data-theme="helm"] .gcard,:root[data-theme="helm"] .wcard,:root[data-theme="helm"] .rcard,:root[data-theme="helm"] .task-location-head,:root[data-theme="helm"] .board-section{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(5px)}
+:root[data-theme="helm"] h1,:root[data-theme="helm"] h2.sec,:root[data-theme="helm"] .gname,:root[data-theme="helm"] .wtitle,:root[data-theme="helm"] .task-location-title{text-transform:uppercase;letter-spacing:.11em}
 :root[data-theme="helm"] h1,:root[data-theme="helm"] .sober-num{color:var(--blue);text-shadow:0 0 12px rgba(0,229,255,.45)}
 :root[data-theme="helm"] .isq{border:1px solid var(--blue);background:transparent;box-shadow:0 0 8px rgba(0,229,255,.35);color:var(--blue)}
 :root[data-theme="helm"] .wcount::before,:root[data-theme="helm"] .gcount::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 7px var(--ok);margin-right:7px;vertical-align:1px}
@@ -2943,7 +2967,27 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
       </div>
       <div class="searchrow" id="searchRow"><input id="searchInput" type="search" placeholder="Find something I&rsquo;m tracking&hellip;" aria-label="Find something I&rsquo;m tracking" /></div>
 
-      <div class="groups" id="groups"></div>
+      <section class="task-location task-location-needs" id="needsYouLocation" aria-labelledby="needsYouTitle">
+        <div class="task-location-head">
+          <div class="task-location-copy">
+            <h3 class="task-location-title" id="needsYouTitle">Needs you</h3>
+            <p class="task-location-sub">Pending your input or work.</p>
+          </div>
+          <span class="task-location-count" id="needsYouCount"></span>
+        </div>
+        <div class="groups" id="groupsNeedsYou"></div>
+      </section>
+
+      <section class="task-location task-location-board board-section" id="stillOnBoardLocation" aria-labelledby="stillOnBoardTitle">
+        <div class="board-head">
+          <div class="task-location-copy">
+            <h3 class="task-location-title" id="stillOnBoardTitle">Still on the board</h3>
+            <p class="task-location-sub">Working, waiting, or watching &mdash; not waiting on you.</p>
+          </div>
+          <span class="task-location-count" id="stillOnBoardCount"></span>
+        </div>
+        <div class="board-subgroups" id="groupsStillOnBoard"></div>
+      </section>
       <div class="empty" id="emptyState">
         <p class="et">A little space for what&rsquo;s next.</p>
         <p>Nothing matches this view right now.</p>
@@ -3234,37 +3278,69 @@ var AREA_TONES={'Health':'green','Recovery':'blue','Music':'purple','Money':'pea
 function prioRank(p){ return p==='high' ? 0 : (p==='low' ? 2 : 1); }
 function priorityHTML(p){ if(p==='high') return '<span class="pillst prio-high">High priority</span>'; if(p==='low') return '<span class="pillst prio-low">Low priority</span>'; return ''; }
 function sortByPriority(items){ return items.map(function(it,i){ return {it:it,i:i}; }).sort(function(a,b){ var d=prioRank(a.it.priority)-prioRank(b.it.priority); return d!==0 ? d : a.i-b.i; }).map(function(x){ return x.it; }); }
+/* Task display split (oz, Dec 11, 2026): the top keeps today's
+   layout — each area its own section — but those sections hold
+   only things pending oz's input or work. Below them, ONE
+   "Still on the board" section holds everything not waiting on
+   him (working / waiting / watching), with area subgroups inside
+   it rather than the area sections repeated as full peers.
+   Display only — groups, statuses, priorities, filters, search,
+   dispatch state, and the tasks-API data are unchanged. Priority
+   order is preserved in every section/subgroup; collapse and
+   show-more state is keyed per place so a top area section and
+   its board subgroup move independently, and a group note
+   renders once, in the first place its area shows. */
 function renderGroups(){
-  var wrap=document.getElementById('groups'); wrap.innerHTML='';
   var q=state.query.trim().toLowerCase(); var shown=0;
   var searching = q!=='' || state.filter!=='all';
-  DATA.groups.forEach(function(g){
-    var items=sortByPriority(g.items.filter(function(it){
-      if(state.filter!=='all' && it.status!==state.filter) return false;
-      if(q && (it.headline+' '+it.summary+' '+g.area).toLowerCase().indexOf(q)===-1) return false;
-      return true;
-    }));
-    if(!items.length) return; shown+=items.length;
-    var key='grp:'+g.area;
-    var isCollapsed = !!collapsedSecs[key] && !searching;
-    var isExpanded = !!expandedLists[key] || searching;
-    var vis = isExpanded ? items : items.slice(0,5);
-    var card=document.createElement('section'); card.className='gcard'+(isCollapsed?' collapsed':'');
-    var h='<button class="ghead" type="button" data-collapse="'+esc(key)+'" aria-expanded="'+(!isCollapsed)+'"><span class="isq tone-'+esc(g.tone||AREA_TONES[g.area]||'blue')+'">'+(AREA_ICONS[g.area]||AREA_ICONS['Systems'])+'</span><span class="gname">'+esc(g.area)+'</span><span class="gcount">'+items.length+(items.length===1?' item':' items')+'</span>'+CHEV+'</button>';
-    h+='<div class="gbody"'+(isCollapsed?' style="display:none"':'')+'>';
-    vis.forEach(function(it){
-      h+='<button class="row" type="button" data-id="'+esc(it.id)+'"><div class="rh">'+esc(it.headline)+'</div><div class="rs">'+esc(it.summary)+'</div><div class="rmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+dispatchPillHTML(it)+'<span class="rdate">'+esc(it.date)+'</span></div></button>';
+  var locations=[
+    {key:'needs', section:document.getElementById('needsYouLocation'),
+     wrap:document.getElementById('groupsNeedsYou'),
+     count:document.getElementById('needsYouCount'), shown:0,
+     cardClass:'gcard', headClass:'ghead', bodyClass:'gbody',
+     matches:function(it){ return it.status==='needs_you'; }},
+    {key:'board', section:document.getElementById('stillOnBoardLocation'),
+     wrap:document.getElementById('groupsStillOnBoard'),
+     count:document.getElementById('stillOnBoardCount'), shown:0,
+     cardClass:'board-subgroup', headClass:'board-subhead',
+     bodyClass:'board-subbody',
+     matches:function(it){ return it.status!=='needs_you'; }}
+  ];
+  var notesShown={};
+  locations.forEach(function(loc){
+    loc.wrap.innerHTML='';
+    DATA.groups.forEach(function(g){
+      var items=sortByPriority(g.items.filter(function(it){
+        if(!loc.matches(it)) return false;
+        if(state.filter!=='all' && it.status!==state.filter) return false;
+        if(q && (it.headline+' '+it.summary+' '+g.area).toLowerCase().indexOf(q)===-1) return false;
+        return true;
+      }));
+      if(!items.length) return;
+      loc.shown+=items.length; shown+=items.length;
+      var key='grp:'+loc.key+':'+g.area;
+      var isCollapsed = !!collapsedSecs[key] && !searching;
+      var isExpanded = !!expandedLists[key] || searching;
+      var vis = isExpanded ? items : items.slice(0,5);
+      var card=document.createElement('section'); card.className=loc.cardClass+(isCollapsed?' collapsed':'');
+      var h='<button class="'+loc.headClass+'" type="button" data-collapse="'+esc(key)+'" aria-expanded="'+(!isCollapsed)+'"><span class="isq tone-'+esc(g.tone||AREA_TONES[g.area]||'blue')+'">'+(AREA_ICONS[g.area]||AREA_ICONS['Systems'])+'</span><span class="gname">'+esc(g.area)+'</span><span class="gcount">'+items.length+(items.length===1?' item':' items')+'</span>'+CHEV+'</button>';
+      h+='<div class="'+loc.bodyClass+'"'+(isCollapsed?' style="display:none"':'')+'>';
+      vis.forEach(function(it){
+        h+='<button class="row" type="button" data-id="'+esc(it.id)+'"><div class="rh">'+esc(it.headline)+'</div><div class="rs">'+esc(it.summary)+'</div><div class="rmeta">'+pillHTML(it.status)+priorityHTML(it.priority)+dispatchPillHTML(it)+'<span class="rdate">'+esc(it.date)+'</span></div></button>';
+      });
+      h+=showMoreHTML(key, items.length, 5, isExpanded);
+      if(g.note && !notesShown[g.area]){ h+='<div class="gnote">'+esc(g.note)+'</div>'; notesShown[g.area]=true; }
+      h+='</div>';
+      card.innerHTML=h; loc.wrap.appendChild(card);
     });
-    h+=showMoreHTML(key, items.length, 5, isExpanded);
-    if(g.note) h+='<div class="gnote">'+esc(g.note)+'</div>';
-    h+='</div>';
-    card.innerHTML=h; wrap.appendChild(card);
+    loc.count.textContent=loc.shown+(loc.shown===1?' item':' items');
+    loc.section.style.display=loc.shown===0 ? 'none':'';
+    loc.wrap.style.display=loc.shown===0 ? 'none':'grid';
   });
-  wrap.querySelectorAll('.row').forEach(function(r){ r.addEventListener('click',function(){ openItem(r.getAttribute('data-id')); }); });
-  wrap.querySelectorAll('[data-collapse]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.getAttribute('data-collapse'); collapsedSecs[k]=!collapsedSecs[k]; renderGroups(); }); });
-  wrap.querySelectorAll('[data-expand]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.getAttribute('data-expand'); expandedLists[k]=!expandedLists[k]; renderGroups(); }); });
+  document.querySelectorAll('#needsYouLocation .row, #stillOnBoardLocation .row').forEach(function(r){ r.addEventListener('click',function(){ openItem(r.getAttribute('data-id')); }); });
+  document.querySelectorAll('#needsYouLocation [data-collapse], #stillOnBoardLocation [data-collapse]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.getAttribute('data-collapse'); collapsedSecs[k]=!collapsedSecs[k]; renderGroups(); }); });
+  document.querySelectorAll('#needsYouLocation [data-expand], #stillOnBoardLocation [data-expand]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.getAttribute('data-expand'); expandedLists[k]=!expandedLists[k]; renderGroups(); }); });
   document.getElementById('emptyState').classList.toggle('show', shown===0);
-  wrap.style.display = shown===0 ? 'none':'grid';
 }
 function renderBasics(){
   var el=document.getElementById('chips');
