@@ -6,8 +6,11 @@
 # projects-hub deploy; do not hand-roll the cp list.
 set -euo pipefail
 SRC="$HOME/workspace/vercel-apps/projects-hub"
-TMP="/tmp/projects-hub"
-REQUIRED="index.html assets how-i-use-ai infra hardchats api cad-pems bidipoqo socials iop .vercel vercel.json"
+# Dec 11, 2026: /tmp is a 512M tmpfs and filled to 0 free (chrome
+# profiles), which killed a hub deploy mid-copy. Stage under
+# ~/workspace instead — same contract, no tmpfs ceiling.
+TMP="$HOME/workspace/deploy-tmp/projects-hub"
+REQUIRED="index.html assets how-i-use-ai infra hardchats api cad-pems bidipoqo socials iop privacy .vercel vercel.json"
 
 missing=()
 for item in $REQUIRED; do
@@ -25,7 +28,7 @@ echo "deploy set OK: $(ls "$TMP" | tr '\n' ' ')"
 cd "$TMP"
 "$HOME/workspace/vercel-cli/node_modules/.bin/vercel" deploy --prod --yes --scope ozmos
 sleep 5
-for path in /hardchats/ /api/bouncer/outbox /cad-pems/ /bidipoqo/ /socials/ /iop/ /api/iop/state /; do
+for path in /hardchats/ /api/bouncer/outbox /cad-pems/ /bidipoqo/ /socials/ /iop/ /privacy/ /api/iop/state /; do
   code=$(curl -s -o /dev/null -w "%{http_code}" "https://casuconsulto.click$path")
   echo "https://casuconsulto.click$path -> $code"
 done
