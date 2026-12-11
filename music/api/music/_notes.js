@@ -1,4 +1,6 @@
 // GET /api/music/notes?sc_id=... — public, no auth.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // returns { ok: true, sc_id, notes, description } (empty strings when unset).
 // POST /api/music/notes — public, no auth (oz, Dec 7, 2026: the music
 // explorer doesn't need a passcode).

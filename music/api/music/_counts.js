@@ -1,4 +1,6 @@
 // GET /api/music/counts — public, no auth.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // returns { ok: true, total: 626, withDescription, withNotes } by scanning
 // the music:notes:* keys and counting non-empty fields.
 

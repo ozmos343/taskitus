@@ -1,4 +1,6 @@
 // POST /api/music/auth — exchange the ui passcode for a session cookie.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // body: { "passcode": "..." }
 // success: 200 { ok: true, exp } + HttpOnly, SameSite=Strict cookie (Secure on https).
 // failure: 401 { ok: false, error: "unauthorized" }.
