@@ -1,0 +1,3178 @@
+/* gigglebitch themes — vendored from ozmos343/themes (central
+   repo ~/workspace/themes, github.com/ozmos343/themes). all 14
+   catalogue themes, generated with the gigglebitch adapter.
+   regenerate, don't hand-edit:
+   python3 build-themes.py   (in gigglebitch/)
+   model: theme = reskin, palette = color scheme inside a theme,
+   font follows theme. contract: CONTRACT.md in the themes repo. */
+
+
+/* hub theme — generated from ozmos343/themes
+   (themes/hub.json). regenerate, don't hand-edit:
+   python3 generate.py themes/hub.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: gohu). */
+
+/* hub: The site language — halftone, hard shadows. */
+:root[data-theme="hub"] {
+  --bg: #050505;
+  --surface: #0b0b0a;
+  --surface-2: #0e0e0c;
+  --line: #33332a;
+  --line-strong: #3d3d33;
+  --dim: #a3a294;
+  --ink: #eceade;
+  --muted: #a3a294;
+  --green: #00ff66;
+  --amber: #ffb000;
+  --amber-bg: #3a2c07;
+  --magenta: #e8a020;
+  --cyan: #00e5d0;
+  --red: #ff5d5d;
+  --green-bg: #0d2b18;
+  --surface-3: #0d2b18;
+  --accent-ink: #050505;
+  --on-cyan: #050505;
+  --on-pink: #eceade;
+  --bg-2: #0b0b0a;
+  --black: #050505;
+  --blue: #00e5d0;
+  --chip: color-mix(in srgb, #0e0e0c 72%, #050505);
+  --chroma-c: color-mix(in srgb, #00e5d0 38%, transparent);
+  --chroma-p: color-mix(in srgb, #e8a020 38%, transparent);
+  --cream: #0e0e0c;
+  --faint: #a3a294;
+  --gold: #ffb000;
+  --green-soft: color-mix(in srgb, #00ff66 55%, #eceade);
+  --halftone: color-mix(in srgb, #00ff66 7%, transparent);
+  --ink-dim: #a3a294;
+  --pale: #eceade;
+  --panel: #0b0b0a;
+  --panel2: #0e0e0c;
+  --paper: #050505;
+  --pink: #e8a020;
+  --scan: color-mix(in srgb, #eceade 3%, transparent);
+}
+
+/* hub structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="hub"] {
+  color-scheme: dark;
+  --theme-radius-card: 3px;
+  --theme-radius-control: 2px;
+  --theme-radius-sheet: 3px;
+  --theme-border-width: 2px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 2px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 6px 6px 0 rgba(0,0,0,.9);
+  --theme-overlay-kind: halftone;
+  --theme-overlay-intensity: 0.3;
+  --theme-background-kind: halftone;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: uppercase;
+  --theme-typography-button-letter-spacing: .04em;
+  --theme-typography-heading-shadow: chroma;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "▸ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: block-blink;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 3px;
+  --radius-control: 2px;
+  --radius-sheet: 3px;
+  --shadow: 6px 6px 0 rgba(0,0,0,.9);
+}
+
+:root[data-theme="hub"] ::selection{background: var(--magenta);color: var(--bg)}
+:root[data-theme="hub"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="hub"] button{text-transform:uppercase;letter-spacing:.04em}
+
+/* phosphor theme — generated from ozmos343/themes
+   (themes/phosphor.json). regenerate, don't hand-edit:
+   python3 generate.py themes/phosphor.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: gohu). */
+
+/* phosphor: CRT glow in green, amber or white. */
+:root[data-theme="phosphor"] {
+  --bg: #020a04;
+  --surface: #04150a;
+  --surface-2: #03130a;
+  --line: #123d20;
+  --line-strong: #1d5c33;
+  --dim: #5da873;
+  --ink: #b9ffc9;
+  --muted: #5da873;
+  --green: #00ff66;
+  --amber: #ffb000;
+  --amber-bg: #2a2103;
+  --magenta: #8a6d1b;
+  --cyan: #00e5a0;
+  --red: #ff5d5d;
+  --green-bg: #062d1a;
+  --surface-3: #062d1a;
+  --accent-ink: #020a04;
+  --on-cyan: #020a04;
+  --on-pink: #b9ffc9;
+  --bg-2: #04150a;
+  --black: #020a04;
+  --blue: #00e5a0;
+  --chip: color-mix(in srgb, #03130a 72%, #020a04);
+  --chroma-c: color-mix(in srgb, #00e5a0 38%, transparent);
+  --chroma-p: color-mix(in srgb, #8a6d1b 38%, transparent);
+  --cream: #03130a;
+  --faint: #5da873;
+  --gold: #ffb000;
+  --green-soft: color-mix(in srgb, #00ff66 55%, #b9ffc9);
+  --halftone: color-mix(in srgb, #00ff66 7%, transparent);
+  --ink-dim: #5da873;
+  --pale: #b9ffc9;
+  --panel: #04150a;
+  --panel2: #03130a;
+  --paper: #020a04;
+  --pink: #8a6d1b;
+  --scan: color-mix(in srgb, #b9ffc9 3%, transparent);
+}
+
+/* phosphor / Green */
+:root[data-theme="phosphor"][data-palette="green"] {
+  color-scheme: dark;
+  --bg: #020a04;
+  --surface: #04150a;
+  --surface-2: #03130a;
+  --line: #123d20;
+  --line-strong: #1d5c33;
+  --dim: #5da873;
+  --ink: #b9ffc9;
+  --muted: #5da873;
+  --green: #00ff66;
+  --amber: #ffb000;
+  --amber-bg: #2a2103;
+  --magenta: #8a6d1b;
+  --cyan: #00e5a0;
+  --red: #ff5d5d;
+  --green-bg: #062d1a;
+  --surface-3: #062d1a;
+  --accent-ink: #020a04;
+  --on-cyan: #020a04;
+  --on-pink: #b9ffc9;
+  --bg-2: #04150a;
+  --black: #020a04;
+  --blue: #00e5a0;
+  --chip: color-mix(in srgb, #03130a 72%, #020a04);
+  --chroma-c: color-mix(in srgb, #00e5a0 38%, transparent);
+  --chroma-p: color-mix(in srgb, #8a6d1b 38%, transparent);
+  --cream: #03130a;
+  --faint: #5da873;
+  --gold: #ffb000;
+  --green-soft: color-mix(in srgb, #00ff66 55%, #b9ffc9);
+  --halftone: color-mix(in srgb, #00ff66 7%, transparent);
+  --ink-dim: #5da873;
+  --pale: #b9ffc9;
+  --panel: #04150a;
+  --panel2: #03130a;
+  --paper: #020a04;
+  --pink: #8a6d1b;
+  --scan: color-mix(in srgb, #b9ffc9 3%, transparent);
+}
+
+/* phosphor / Amber */
+:root[data-theme="phosphor"][data-palette="amber"] {
+  --bg: #0d0700;
+  --surface: #170d02;
+  --surface-2: #140c02;
+  --line: #3d2708;
+  --line-strong: #6b4d16;
+  --dim: #b08d57;
+  --ink: #ffd9a3;
+  --muted: #b08d57;
+  --green: #b7ff4d;
+  --amber: #ffb000;
+  --amber-bg: #2e2104;
+  --magenta: #8a6d1b;
+  --cyan: #ffb000;
+  --red: #ff6b4a;
+  --green-bg: #2e1f04;
+  --surface-3: #241a05;
+  --accent-ink: #0d0700;
+  --on-cyan: #0d0700;
+  --on-pink: #ffd9a3;
+  --bg-2: #170d02;
+  --black: #0d0700;
+  --blue: #ffb000;
+  --chip: color-mix(in srgb, #140c02 72%, #0d0700);
+  --chroma-c: color-mix(in srgb, #ffb000 38%, transparent);
+  --chroma-p: color-mix(in srgb, #8a6d1b 38%, transparent);
+  --cream: #140c02;
+  --faint: #b08d57;
+  --gold: #ffb000;
+  --green-soft: color-mix(in srgb, #b7ff4d 55%, #ffd9a3);
+  --halftone: color-mix(in srgb, #b7ff4d 7%, transparent);
+  --ink-dim: #b08d57;
+  --pale: #ffd9a3;
+  --panel: #170d02;
+  --panel2: #140c02;
+  --paper: #0d0700;
+  --pink: #8a6d1b;
+  --scan: color-mix(in srgb, #ffd9a3 3%, transparent);
+}
+
+/* phosphor / White */
+:root[data-theme="phosphor"][data-palette="white"] {
+  --bg: #060606;
+  --surface: #101010;
+  --surface-2: #0d0d0d;
+  --line: #2a2a28;
+  --line-strong: #3d3d38;
+  --dim: #9a9a92;
+  --ink: #f0f0ea;
+  --muted: #9a9a92;
+  --green: #7dff9a;
+  --amber: #ffd97d;
+  --amber-bg: #26261c;
+  --magenta: #6b6b52;
+  --cyan: #ffffff;
+  --red: #ff8f8f;
+  --green-bg: #1e1e1e;
+  --surface-3: #1c1e1a;
+  --accent-ink: #060606;
+  --on-cyan: #060606;
+  --on-pink: #f0f0ea;
+  --bg-2: #101010;
+  --black: #060606;
+  --blue: #ffffff;
+  --chip: color-mix(in srgb, #0d0d0d 72%, #060606);
+  --chroma-c: color-mix(in srgb, #ffffff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #6b6b52 38%, transparent);
+  --cream: #0d0d0d;
+  --faint: #9a9a92;
+  --gold: #ffd97d;
+  --green-soft: color-mix(in srgb, #7dff9a 55%, #f0f0ea);
+  --halftone: color-mix(in srgb, #7dff9a 7%, transparent);
+  --ink-dim: #9a9a92;
+  --pale: #f0f0ea;
+  --panel: #101010;
+  --panel2: #0d0d0d;
+  --paper: #060606;
+  --pink: #6b6b52;
+  --scan: color-mix(in srgb, #f0f0ea 3%, transparent);
+}
+
+/* phosphor structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="phosphor"] {
+  color-scheme: dark;
+  --theme-radius-card: 8px;
+  --theme-radius-control: 5px;
+  --theme-radius-sheet: 8px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 18px rgba(0,255,102,.13);
+  --theme-overlay-kind: scanlines;
+  --theme-overlay-intensity: 0.5;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: glow;
+  --theme-typography-line-height: 1.55;
+  --theme-markers-section: "> ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: positive;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 8px;
+  --radius-control: 5px;
+  --radius-sheet: 8px;
+  --shadow: 0 0 18px rgba(0,255,102,.13);
+}
+
+:root[data-theme="phosphor"] ::selection{background: var(--green);color: var(--bg)}
+:root[data-theme="phosphor"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* terminal theme — generated from ozmos343/themes
+   (themes/terminal.json). regenerate, don't hand-edit:
+   python3 generate.py themes/terminal.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: mononoki). */
+
+/* terminal: Classic terminal colour schemes. */
+:root[data-theme="terminal"] {
+  --bg: #002b36;
+  --surface: #09323d;
+  --surface-2: #113942;
+  --line: #002b36;
+  --line-strong: #1a4049;
+  --dim: #a6b4b7;
+  --ink: #94a3a4;
+  --muted: #a6b4b7;
+  --green: #a0b700;
+  --amber: #dea800;
+  --amber-bg: #113942;
+  --magenta: #1a4049;
+  --cyan: #2eb1a8;
+  --red: #ec918f;
+  --green-bg: #113942;
+  --surface-3: #113942;
+  --accent-ink: #002b36;
+  --on-cyan: #002b36;
+  --on-pink: #94a3a4;
+  --bg-2: #09323d;
+  --black: #002b36;
+  --blue: #2eb1a8;
+  --chip: color-mix(in srgb, #113942 72%, #002b36);
+  --chroma-c: color-mix(in srgb, #2eb1a8 38%, transparent);
+  --chroma-p: color-mix(in srgb, #1a4049 38%, transparent);
+  --cream: #113942;
+  --faint: #a6b4b7;
+  --gold: #dea800;
+  --green-soft: color-mix(in srgb, #a0b700 55%, #94a3a4);
+  --halftone: color-mix(in srgb, #a0b700 7%, transparent);
+  --ink-dim: #a6b4b7;
+  --pale: #94a3a4;
+  --panel: #09323d;
+  --panel2: #113942;
+  --paper: #002b36;
+  --pink: #1a4049;
+  --scan: color-mix(in srgb, #94a3a4 3%, transparent);
+}
+
+/* terminal / Afterglow */
+:root[data-theme="terminal"][data-palette="afterglow"] {
+  --bg: #212121;
+  --surface: #2d2d2d;
+  --surface-2: #383838;
+  --line: #505050;
+  --line-strong: #444444;
+  --dim: #b5b5b5;
+  --ink: #d0d0d0;
+  --muted: #b5b5b5;
+  --green: #a5b57b;
+  --amber: #e5b567;
+  --amber-bg: #383838;
+  --magenta: #444444;
+  --cyan: #7dd6cf;
+  --red: #dba1a1;
+  --green-bg: #383838;
+  --surface-3: #383838;
+  --accent-ink: #212121;
+  --on-cyan: #212121;
+  --on-pink: #d0d0d0;
+  --bg-2: #2d2d2d;
+  --black: #212121;
+  --blue: #7dd6cf;
+  --chip: color-mix(in srgb, #383838 72%, #212121);
+  --chroma-c: color-mix(in srgb, #7dd6cf 38%, transparent);
+  --chroma-p: color-mix(in srgb, #444444 38%, transparent);
+  --cream: #383838;
+  --faint: #b5b5b5;
+  --gold: #e5b567;
+  --green-soft: color-mix(in srgb, #a5b57b 55%, #d0d0d0);
+  --halftone: color-mix(in srgb, #a5b57b 7%, transparent);
+  --ink-dim: #b5b5b5;
+  --pale: #d0d0d0;
+  --panel: #2d2d2d;
+  --panel2: #383838;
+  --paper: #212121;
+  --pink: #444444;
+  --scan: color-mix(in srgb, #d0d0d0 3%, transparent);
+}
+
+/* terminal / Argonaut */
+:root[data-theme="terminal"][data-palette="argonaut"] {
+  --bg: #0e1019;
+  --surface: #1f2028;
+  --surface-2: #2d2e35;
+  --line: #444444;
+  --line-strong: #3e3f45;
+  --dim: #b7b4b2;
+  --ink: #fffaf4;
+  --muted: #b7b4b2;
+  --green: #8ce10b;
+  --amber: #ffb900;
+  --amber-bg: #2d2e35;
+  --magenta: #3e3f45;
+  --cyan: #00d8eb;
+  --red: #ff666f;
+  --green-bg: #2d2e35;
+  --surface-3: #2d2e35;
+  --accent-ink: #0e1019;
+  --on-cyan: #0e1019;
+  --on-pink: #fffaf4;
+  --bg-2: #1f2028;
+  --black: #0e1019;
+  --blue: #00d8eb;
+  --chip: color-mix(in srgb, #2d2e35 72%, #0e1019);
+  --chroma-c: color-mix(in srgb, #00d8eb 38%, transparent);
+  --chroma-p: color-mix(in srgb, #3e3f45 38%, transparent);
+  --cream: #2d2e35;
+  --faint: #b7b4b2;
+  --gold: #ffb900;
+  --green-soft: color-mix(in srgb, #8ce10b 55%, #fffaf4);
+  --halftone: color-mix(in srgb, #8ce10b 7%, transparent);
+  --ink-dim: #b7b4b2;
+  --pale: #fffaf4;
+  --panel: #1f2028;
+  --panel2: #2d2e35;
+  --paper: #0e1019;
+  --pink: #3e3f45;
+  --scan: color-mix(in srgb, #fffaf4 3%, transparent);
+}
+
+/* terminal / Atom */
+:root[data-theme="terminal"][data-palette="atom"] {
+  --bg: #161719;
+  --surface: #222325;
+  --surface-2: #2d2e2f;
+  --line: #000000;
+  --line-strong: #393a3c;
+  --dim: #a5a7a6;
+  --ink: #c5c8c6;
+  --muted: #a5a7a6;
+  --green: #87c38a;
+  --amber: #ffd7b1;
+  --amber-bg: #2d2e2f;
+  --magenta: #393a3c;
+  --cyan: #85befd;
+  --red: #fd5ff1;
+  --green-bg: #2d2e2f;
+  --surface-3: #2d2e2f;
+  --accent-ink: #161719;
+  --on-cyan: #161719;
+  --on-pink: #c5c8c6;
+  --bg-2: #222325;
+  --black: #161719;
+  --blue: #85befd;
+  --chip: color-mix(in srgb, #2d2e2f 72%, #161719);
+  --chroma-c: color-mix(in srgb, #85befd 38%, transparent);
+  --chroma-p: color-mix(in srgb, #393a3c 38%, transparent);
+  --cream: #2d2e2f;
+  --faint: #a5a7a6;
+  --gold: #ffd7b1;
+  --green-soft: color-mix(in srgb, #87c38a 55%, #c5c8c6);
+  --halftone: color-mix(in srgb, #87c38a 7%, transparent);
+  --ink-dim: #a5a7a6;
+  --pale: #c5c8c6;
+  --panel: #222325;
+  --panel2: #2d2e2f;
+  --paper: #161719;
+  --pink: #393a3c;
+  --scan: color-mix(in srgb, #c5c8c6 3%, transparent);
+}
+
+/* terminal / Ayu Dark */
+:root[data-theme="terminal"][data-palette="ayu-dark"] {
+  --bg: #0b0e14;
+  --surface: #181a1f;
+  --surface-2: #222529;
+  --line: #686868;
+  --line-strong: #2f3134;
+  --dim: #9d9c9a;
+  --ink: #bfbdb6;
+  --muted: #9d9c9a;
+  --green: #7fd962;
+  --amber: #f9af4f;
+  --amber-bg: #222529;
+  --magenta: #2f3134;
+  --cyan: #90e1c6;
+  --red: #eb757b;
+  --green-bg: #222529;
+  --surface-3: #222529;
+  --accent-ink: #0b0e14;
+  --on-cyan: #0b0e14;
+  --on-pink: #bfbdb6;
+  --bg-2: #181a1f;
+  --black: #0b0e14;
+  --blue: #90e1c6;
+  --chip: color-mix(in srgb, #222529 72%, #0b0e14);
+  --chroma-c: color-mix(in srgb, #90e1c6 38%, transparent);
+  --chroma-p: color-mix(in srgb, #2f3134 38%, transparent);
+  --cream: #222529;
+  --faint: #9d9c9a;
+  --gold: #f9af4f;
+  --green-soft: color-mix(in srgb, #7fd962 55%, #bfbdb6);
+  --halftone: color-mix(in srgb, #7fd962 7%, transparent);
+  --ink-dim: #9d9c9a;
+  --pale: #bfbdb6;
+  --panel: #181a1f;
+  --panel2: #222529;
+  --paper: #0b0e14;
+  --pink: #2f3134;
+  --scan: color-mix(in srgb, #bfbdb6 3%, transparent);
+}
+
+/* terminal / Ayu Light */
+:root[data-theme="terminal"][data-palette="ayu-light"] {
+  color-scheme: light;
+  --bg: #f8f9fa;
+  --surface: #edeef0;
+  --surface-2: #e4e5e7;
+  --line: #686868;
+  --line-strong: #d9dbdc;
+  --dim: #535759;
+  --ink: #5c6166;
+  --muted: #535759;
+  --green: #396523;
+  --amber: #764c0c;
+  --amber-bg: #e4e5e7;
+  --magenta: #d9dbdc;
+  --cyan: #2a7159;
+  --red: #ae191a;
+  --green-bg: #e4e5e7;
+  --surface-3: #e4e5e7;
+  --accent-ink: #f8f9fa;
+  --on-cyan: #f8f9fa;
+  --on-pink: #5c6166;
+  --bg-2: #edeef0;
+  --black: #f8f9fa;
+  --blue: #2a7159;
+  --chip: color-mix(in srgb, #e4e5e7 72%, #f8f9fa);
+  --chroma-c: color-mix(in srgb, #2a7159 38%, transparent);
+  --chroma-p: color-mix(in srgb, #d9dbdc 38%, transparent);
+  --cream: #e4e5e7;
+  --faint: #535759;
+  --gold: #764c0c;
+  --green-soft: color-mix(in srgb, #396523 55%, #5c6166);
+  --halftone: color-mix(in srgb, #396523 7%, transparent);
+  --ink-dim: #535759;
+  --pale: #5c6166;
+  --panel: #edeef0;
+  --panel2: #e4e5e7;
+  --paper: #f8f9fa;
+  --pink: #d9dbdc;
+  --scan: color-mix(in srgb, #5c6166 3%, transparent);
+}
+
+/* terminal / Ayu Mirage */
+:root[data-theme="terminal"][data-palette="ayu-mirage"] {
+  --bg: #1f2430;
+  --surface: #2b303a;
+  --surface-2: #353a43;
+  --line: #686868;
+  --line-strong: #42454d;
+  --dim: #b6b6b4;
+  --ink: #cccac2;
+  --muted: #b6b6b4;
+  --green: #87d96c;
+  --amber: #facc6e;
+  --amber-bg: #353a43;
+  --magenta: #42454d;
+  --cyan: #90e1c6;
+  --red: #f2a298;
+  --green-bg: #353a43;
+  --surface-3: #353a43;
+  --accent-ink: #1f2430;
+  --on-cyan: #1f2430;
+  --on-pink: #cccac2;
+  --bg-2: #2b303a;
+  --black: #1f2430;
+  --blue: #90e1c6;
+  --chip: color-mix(in srgb, #353a43 72%, #1f2430);
+  --chroma-c: color-mix(in srgb, #90e1c6 38%, transparent);
+  --chroma-p: color-mix(in srgb, #42454d 38%, transparent);
+  --cream: #353a43;
+  --faint: #b6b6b4;
+  --gold: #facc6e;
+  --green-soft: color-mix(in srgb, #87d96c 55%, #cccac2);
+  --halftone: color-mix(in srgb, #87d96c 7%, transparent);
+  --ink-dim: #b6b6b4;
+  --pale: #cccac2;
+  --panel: #2b303a;
+  --panel2: #353a43;
+  --paper: #1f2430;
+  --pink: #42454d;
+  --scan: color-mix(in srgb, #cccac2 3%, transparent);
+}
+
+/* terminal / Batman */
+:root[data-theme="terminal"][data-palette="batman"] {
+  --bg: #1b1d1e;
+  --surface: #212324;
+  --surface-2: #262829;
+  --line: #505354;
+  --line-strong: #2c2d2e;
+  --dim: #a2a2a2;
+  --ink: #939393;
+  --muted: #a2a2a2;
+  --green: #c8be46;
+  --amber: #f4fd22;
+  --amber-bg: #262829;
+  --magenta: #2c2d2e;
+  --cyan: #959391;
+  --red: #e6dc44;
+  --green-bg: #262829;
+  --surface-3: #262829;
+  --accent-ink: #1b1d1e;
+  --on-cyan: #1b1d1e;
+  --on-pink: #939393;
+  --bg-2: #212324;
+  --black: #1b1d1e;
+  --blue: #959391;
+  --chip: color-mix(in srgb, #262829 72%, #1b1d1e);
+  --chroma-c: color-mix(in srgb, #959391 38%, transparent);
+  --chroma-p: color-mix(in srgb, #2c2d2e 38%, transparent);
+  --cream: #262829;
+  --faint: #a2a2a2;
+  --gold: #f4fd22;
+  --green-soft: color-mix(in srgb, #c8be46 55%, #939393);
+  --halftone: color-mix(in srgb, #c8be46 7%, transparent);
+  --ink-dim: #a2a2a2;
+  --pale: #939393;
+  --panel: #212324;
+  --panel2: #262829;
+  --paper: #1b1d1e;
+  --pink: #2c2d2e;
+  --scan: color-mix(in srgb, #939393 3%, transparent);
+}
+
+/* terminal / Catppuccin Frappe */
+:root[data-theme="terminal"][data-palette="catppuccin-frappe"] {
+  --bg: #303446;
+  --surface: #3a3f52;
+  --surface-2: #44485d;
+  --line: #626880;
+  --line-strong: #4e5369;
+  --dim: #ccd0e0;
+  --ink: #c6d0f5;
+  --muted: #ccd0e0;
+  --green: #b7da9f;
+  --amber: #edd8b1;
+  --amber-bg: #44485d;
+  --magenta: #4e5369;
+  --cyan: #81c8be;
+  --red: #f3bebf;
+  --green-bg: #44485d;
+  --surface-3: #44485d;
+  --accent-ink: #303446;
+  --on-cyan: #303446;
+  --on-pink: #c6d0f5;
+  --bg-2: #3a3f52;
+  --black: #303446;
+  --blue: #81c8be;
+  --chip: color-mix(in srgb, #44485d 72%, #303446);
+  --chroma-c: color-mix(in srgb, #81c8be 38%, transparent);
+  --chroma-p: color-mix(in srgb, #4e5369 38%, transparent);
+  --cream: #44485d;
+  --faint: #ccd0e0;
+  --gold: #edd8b1;
+  --green-soft: color-mix(in srgb, #b7da9f 55%, #c6d0f5);
+  --halftone: color-mix(in srgb, #b7da9f 7%, transparent);
+  --ink-dim: #ccd0e0;
+  --pale: #c6d0f5;
+  --panel: #3a3f52;
+  --panel2: #44485d;
+  --paper: #303446;
+  --pink: #4e5369;
+  --scan: color-mix(in srgb, #c6d0f5 3%, transparent);
+}
+
+/* terminal / Catppuccin Latte */
+:root[data-theme="terminal"][data-palette="catppuccin-latte"] {
+  color-scheme: light;
+  --bg: #eff1f5;
+  --surface: #e4e6eb;
+  --surface-2: #dadce3;
+  --line: #acb0be;
+  --line-strong: #ced1d9;
+  --dim: #50515f;
+  --ink: #4c4f69;
+  --muted: #50515f;
+  --green: #27601a;
+  --amber: #73490f;
+  --amber-bg: #dadce3;
+  --magenta: #ced1d9;
+  --cyan: #11686d;
+  --red: #a20b2c;
+  --green-bg: #dadce3;
+  --surface-3: #dadce3;
+  --accent-ink: #eff1f5;
+  --on-cyan: #eff1f5;
+  --on-pink: #4c4f69;
+  --bg-2: #e4e6eb;
+  --black: #eff1f5;
+  --blue: #11686d;
+  --chip: color-mix(in srgb, #dadce3 72%, #eff1f5);
+  --chroma-c: color-mix(in srgb, #11686d 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ced1d9 38%, transparent);
+  --cream: #dadce3;
+  --faint: #50515f;
+  --gold: #73490f;
+  --green-soft: color-mix(in srgb, #27601a 55%, #4c4f69);
+  --halftone: color-mix(in srgb, #27601a 7%, transparent);
+  --ink-dim: #50515f;
+  --pale: #4c4f69;
+  --panel: #e4e6eb;
+  --panel2: #dadce3;
+  --paper: #eff1f5;
+  --pink: #ced1d9;
+  --scan: color-mix(in srgb, #4c4f69 3%, transparent);
+}
+
+/* terminal / Catppuccin Macchiato */
+:root[data-theme="terminal"][data-palette="catppuccin-macchiato"] {
+  --bg: #24273a;
+  --surface: #303347;
+  --surface-2: #3a3d52;
+  --line: #5b6078;
+  --line-strong: #45495f;
+  --dim: #bdc2d5;
+  --ink: #cad3f5;
+  --muted: #bdc2d5;
+  --green: #a6da95;
+  --amber: #eed49f;
+  --amber-bg: #3a3d52;
+  --magenta: #45495f;
+  --cyan: #8bd5ca;
+  --red: #f2abb5;
+  --green-bg: #3a3d52;
+  --surface-3: #3a3d52;
+  --accent-ink: #24273a;
+  --on-cyan: #24273a;
+  --on-pink: #cad3f5;
+  --bg-2: #303347;
+  --black: #24273a;
+  --blue: #8bd5ca;
+  --chip: color-mix(in srgb, #3a3d52 72%, #24273a);
+  --chroma-c: color-mix(in srgb, #8bd5ca 38%, transparent);
+  --chroma-p: color-mix(in srgb, #45495f 38%, transparent);
+  --cream: #3a3d52;
+  --faint: #bdc2d5;
+  --gold: #eed49f;
+  --green-soft: color-mix(in srgb, #a6da95 55%, #cad3f5);
+  --halftone: color-mix(in srgb, #a6da95 7%, transparent);
+  --ink-dim: #bdc2d5;
+  --pale: #cad3f5;
+  --panel: #303347;
+  --panel2: #3a3d52;
+  --paper: #24273a;
+  --pink: #45495f;
+  --scan: color-mix(in srgb, #cad3f5 3%, transparent);
+}
+
+/* terminal / Catppuccin Mocha */
+:root[data-theme="terminal"][data-palette="catppuccin-mocha"] {
+  --bg: #1e1e2e;
+  --surface: #2a2b3c;
+  --surface-2: #353648;
+  --line: #585b70;
+  --line-strong: #414356;
+  --dim: #b0b6c9;
+  --ink: #cdd6f4;
+  --muted: #b0b6c9;
+  --green: #a6e3a1;
+  --amber: #f9e2af;
+  --amber-bg: #353648;
+  --magenta: #414356;
+  --cyan: #94e2d5;
+  --red: #f494af;
+  --green-bg: #353648;
+  --surface-3: #353648;
+  --accent-ink: #1e1e2e;
+  --on-cyan: #1e1e2e;
+  --on-pink: #cdd6f4;
+  --bg-2: #2a2b3c;
+  --black: #1e1e2e;
+  --blue: #94e2d5;
+  --chip: color-mix(in srgb, #353648 72%, #1e1e2e);
+  --chroma-c: color-mix(in srgb, #94e2d5 38%, transparent);
+  --chroma-p: color-mix(in srgb, #414356 38%, transparent);
+  --cream: #353648;
+  --faint: #b0b6c9;
+  --gold: #f9e2af;
+  --green-soft: color-mix(in srgb, #a6e3a1 55%, #cdd6f4);
+  --halftone: color-mix(in srgb, #a6e3a1 7%, transparent);
+  --ink-dim: #b0b6c9;
+  --pale: #cdd6f4;
+  --panel: #2a2b3c;
+  --panel2: #353648;
+  --paper: #1e1e2e;
+  --pink: #414356;
+  --scan: color-mix(in srgb, #cdd6f4 3%, transparent);
+}
+
+/* terminal / Dracula */
+:root[data-theme="terminal"][data-palette="dracula"] {
+  --bg: #282a36;
+  --surface: #373843;
+  --surface-2: #43454e;
+  --line: #6272a4;
+  --line-strong: #52535c;
+  --dim: #c9c9c9;
+  --ink: #f8f8f2;
+  --muted: #c9c9c9;
+  --green: #50fa7b;
+  --amber: #f1fa8c;
+  --amber-bg: #43454e;
+  --magenta: #52535c;
+  --cyan: #8be9fd;
+  --red: #ffa7a7;
+  --green-bg: #43454e;
+  --surface-3: #43454e;
+  --accent-ink: #282a36;
+  --on-cyan: #282a36;
+  --on-pink: #f8f8f2;
+  --bg-2: #373843;
+  --black: #282a36;
+  --blue: #8be9fd;
+  --chip: color-mix(in srgb, #43454e 72%, #282a36);
+  --chroma-c: color-mix(in srgb, #8be9fd 38%, transparent);
+  --chroma-p: color-mix(in srgb, #52535c 38%, transparent);
+  --cream: #43454e;
+  --faint: #c9c9c9;
+  --gold: #f1fa8c;
+  --green-soft: color-mix(in srgb, #50fa7b 55%, #f8f8f2);
+  --halftone: color-mix(in srgb, #50fa7b 7%, transparent);
+  --ink-dim: #c9c9c9;
+  --pale: #f8f8f2;
+  --panel: #373843;
+  --panel2: #43454e;
+  --paper: #282a36;
+  --pink: #52535c;
+  --scan: color-mix(in srgb, #f8f8f2 3%, transparent);
+}
+
+/* terminal / Everforest Dark */
+:root[data-theme="terminal"][data-palette="everforest-dark"] {
+  --bg: #232a2e;
+  --surface: #2f3537;
+  --surface-2: #3a3e3e;
+  --line: #a6b0a0;
+  --line-strong: #464947;
+  --dim: #c2beb2;
+  --ink: #d3c6aa;
+  --muted: #c2beb2;
+  --green: #acc387;
+  --amber: #dfc48f;
+  --amber-bg: #3a3e3e;
+  --magenta: #464947;
+  --cyan: #83c092;
+  --red: #eda1a1;
+  --green-bg: #3a3e3e;
+  --surface-3: #3a3e3e;
+  --accent-ink: #232a2e;
+  --on-cyan: #232a2e;
+  --on-pink: #d3c6aa;
+  --bg-2: #2f3537;
+  --black: #232a2e;
+  --blue: #83c092;
+  --chip: color-mix(in srgb, #3a3e3e 72%, #232a2e);
+  --chroma-c: color-mix(in srgb, #83c092 38%, transparent);
+  --chroma-p: color-mix(in srgb, #464947 38%, transparent);
+  --cream: #3a3e3e;
+  --faint: #c2beb2;
+  --gold: #dfc48f;
+  --green-soft: color-mix(in srgb, #acc387 55%, #d3c6aa);
+  --halftone: color-mix(in srgb, #acc387 7%, transparent);
+  --ink-dim: #c2beb2;
+  --pale: #d3c6aa;
+  --panel: #2f3537;
+  --panel2: #3a3e3e;
+  --paper: #232a2e;
+  --pink: #464947;
+  --scan: color-mix(in srgb, #d3c6aa 3%, transparent);
+}
+
+/* terminal / Everforest Light */
+:root[data-theme="terminal"][data-palette="everforest-light"] {
+  color-scheme: light;
+  --bg: #efebd4;
+  --surface: #e5e2cd;
+  --surface-2: #dcdac7;
+  --line: #a6b0a0;
+  --line-strong: #d2d1c0;
+  --dim: #4b5356;
+  --ink: #526066;
+  --muted: #4b5356;
+  --green: #495b2d;
+  --amber: #674e1d;
+  --amber-bg: #dcdac7;
+  --magenta: #d2d1c0;
+  --cyan: #33633f;
+  --red: #a11f22;
+  --green-bg: #dcdac7;
+  --surface-3: #dcdac7;
+  --accent-ink: #efebd4;
+  --on-cyan: #efebd4;
+  --on-pink: #526066;
+  --bg-2: #e5e2cd;
+  --black: #efebd4;
+  --blue: #33633f;
+  --chip: color-mix(in srgb, #dcdac7 72%, #efebd4);
+  --chroma-c: color-mix(in srgb, #33633f 38%, transparent);
+  --chroma-p: color-mix(in srgb, #d2d1c0 38%, transparent);
+  --cream: #dcdac7;
+  --faint: #4b5356;
+  --gold: #674e1d;
+  --green-soft: color-mix(in srgb, #495b2d 55%, #526066);
+  --halftone: color-mix(in srgb, #495b2d 7%, transparent);
+  --ink-dim: #4b5356;
+  --pale: #526066;
+  --panel: #e5e2cd;
+  --panel2: #dcdac7;
+  --paper: #efebd4;
+  --pink: #d2d1c0;
+  --scan: color-mix(in srgb, #526066 3%, transparent);
+}
+
+/* terminal / Gruvbox Dark */
+:root[data-theme="terminal"][data-palette="gruvbox-dark"] {
+  --bg: #282828;
+  --surface: #363532;
+  --surface-2: #413f3a;
+  --line: #928374;
+  --line-strong: #4f4c44;
+  --dim: #c8c1ae;
+  --ink: #ebdbb2;
+  --muted: #c8c1ae;
+  --green: #c3c221;
+  --amber: #e9be6c;
+  --amber-bg: #413f3a;
+  --magenta: #4f4c44;
+  --cyan: #94b994;
+  --red: #f2a8a5;
+  --green-bg: #413f3a;
+  --surface-3: #413f3a;
+  --accent-ink: #282828;
+  --on-cyan: #282828;
+  --on-pink: #ebdbb2;
+  --bg-2: #363532;
+  --black: #282828;
+  --blue: #94b994;
+  --chip: color-mix(in srgb, #413f3a 72%, #282828);
+  --chroma-c: color-mix(in srgb, #94b994 38%, transparent);
+  --chroma-p: color-mix(in srgb, #4f4c44 38%, transparent);
+  --cream: #413f3a;
+  --faint: #c8c1ae;
+  --gold: #e9be6c;
+  --green-soft: color-mix(in srgb, #c3c221 55%, #ebdbb2);
+  --halftone: color-mix(in srgb, #c3c221 7%, transparent);
+  --ink-dim: #c8c1ae;
+  --pale: #ebdbb2;
+  --panel: #363532;
+  --panel2: #413f3a;
+  --paper: #282828;
+  --pink: #4f4c44;
+  --scan: color-mix(in srgb, #ebdbb2 3%, transparent);
+}
+
+/* terminal / Gruvbox Light */
+:root[data-theme="terminal"][data-palette="gruvbox-light"] {
+  color-scheme: light;
+  --bg: #fbf1c7;
+  --surface: #eee4bd;
+  --surface-2: #e2d9b4;
+  --line: #928374;
+  --line-strong: #d5ccaa;
+  --dim: #535046;
+  --ink: #3c3836;
+  --muted: #535046;
+  --green: #53520e;
+  --amber: #6d4d10;
+  --amber-bg: #e2d9b4;
+  --magenta: #d5ccaa;
+  --cyan: #3f6140;
+  --red: #9f1c17;
+  --green-bg: #e2d9b4;
+  --surface-3: #e2d9b4;
+  --accent-ink: #fbf1c7;
+  --on-cyan: #fbf1c7;
+  --on-pink: #3c3836;
+  --bg-2: #eee4bd;
+  --black: #fbf1c7;
+  --blue: #3f6140;
+  --chip: color-mix(in srgb, #e2d9b4 72%, #fbf1c7);
+  --chroma-c: color-mix(in srgb, #3f6140 38%, transparent);
+  --chroma-p: color-mix(in srgb, #d5ccaa 38%, transparent);
+  --cream: #e2d9b4;
+  --faint: #535046;
+  --gold: #6d4d10;
+  --green-soft: color-mix(in srgb, #53520e 55%, #3c3836);
+  --halftone: color-mix(in srgb, #53520e 7%, transparent);
+  --ink-dim: #535046;
+  --pale: #3c3836;
+  --panel: #eee4bd;
+  --panel2: #e2d9b4;
+  --paper: #fbf1c7;
+  --pink: #d5ccaa;
+  --scan: color-mix(in srgb, #3c3836 3%, transparent);
+}
+
+/* terminal / Kanagawa */
+:root[data-theme="terminal"][data-palette="kanagawa"] {
+  --bg: #1f1f28;
+  --surface: #2c2c32;
+  --surface-2: #38373b;
+  --line: #727169;
+  --line-strong: #454445;
+  --dim: #bab8aa;
+  --ink: #dcd7ba;
+  --muted: #bab8aa;
+  --green: #9cb294;
+  --amber: #ccb58a;
+  --amber-bg: #38373b;
+  --magenta: #454445;
+  --cyan: #88aaa0;
+  --red: #de9597;
+  --green-bg: #38373b;
+  --surface-3: #38373b;
+  --accent-ink: #1f1f28;
+  --on-cyan: #1f1f28;
+  --on-pink: #dcd7ba;
+  --bg-2: #2c2c32;
+  --black: #1f1f28;
+  --blue: #88aaa0;
+  --chip: color-mix(in srgb, #38373b 72%, #1f1f28);
+  --chroma-c: color-mix(in srgb, #88aaa0 38%, transparent);
+  --chroma-p: color-mix(in srgb, #454445 38%, transparent);
+  --cream: #38373b;
+  --faint: #bab8aa;
+  --gold: #ccb58a;
+  --green-soft: color-mix(in srgb, #9cb294 55%, #dcd7ba);
+  --halftone: color-mix(in srgb, #9cb294 7%, transparent);
+  --ink-dim: #bab8aa;
+  --pale: #dcd7ba;
+  --panel: #2c2c32;
+  --panel2: #38373b;
+  --paper: #1f1f28;
+  --pink: #454445;
+  --scan: color-mix(in srgb, #dcd7ba 3%, transparent);
+}
+
+/* terminal / Kanagawa Lotus */
+:root[data-theme="terminal"][data-palette="kanagawa-lotus"] {
+  color-scheme: light;
+  --bg: #f2ecbc;
+  --surface: #e7e1b6;
+  --surface-2: #ddd8b1;
+  --line: #8a8980;
+  --line-strong: #d2ceaa;
+  --dim: #535252;
+  --ink: #545464;
+  --muted: #535252;
+  --green: #455531;
+  --amber: #56512d;
+  --amber-bg: #ddd8b1;
+  --magenta: #d2ceaa;
+  --cyan: #445d58;
+  --red: #952b3a;
+  --green-bg: #ddd8b1;
+  --surface-3: #ddd8b1;
+  --accent-ink: #f2ecbc;
+  --on-cyan: #f2ecbc;
+  --on-pink: #545464;
+  --bg-2: #e7e1b6;
+  --black: #f2ecbc;
+  --blue: #445d58;
+  --chip: color-mix(in srgb, #ddd8b1 72%, #f2ecbc);
+  --chroma-c: color-mix(in srgb, #445d58 38%, transparent);
+  --chroma-p: color-mix(in srgb, #d2ceaa 38%, transparent);
+  --cream: #ddd8b1;
+  --faint: #535252;
+  --gold: #56512d;
+  --green-soft: color-mix(in srgb, #455531 55%, #545464);
+  --halftone: color-mix(in srgb, #455531 7%, transparent);
+  --ink-dim: #535252;
+  --pale: #545464;
+  --panel: #e7e1b6;
+  --panel2: #ddd8b1;
+  --paper: #f2ecbc;
+  --pink: #d2ceaa;
+  --scan: color-mix(in srgb, #545464 3%, transparent);
+}
+
+/* terminal / Monokai */
+:root[data-theme="terminal"][data-palette="monokai"] {
+  --bg: #272822;
+  --surface: #363730;
+  --surface-2: #43443d;
+  --line: #6e7066;
+  --line-strong: #52534b;
+  --dim: #c7c8be;
+  --ink: #fdfff1;
+  --muted: #c7c8be;
+  --green: #a6e22e;
+  --amber: #e6db74;
+  --amber-bg: #43443d;
+  --magenta: #52534b;
+  --cyan: #66d9ef;
+  --red: #fc9dc0;
+  --green-bg: #43443d;
+  --surface-3: #43443d;
+  --accent-ink: #272822;
+  --on-cyan: #272822;
+  --on-pink: #fdfff1;
+  --bg-2: #363730;
+  --black: #272822;
+  --blue: #66d9ef;
+  --chip: color-mix(in srgb, #43443d 72%, #272822);
+  --chroma-c: color-mix(in srgb, #66d9ef 38%, transparent);
+  --chroma-p: color-mix(in srgb, #52534b 38%, transparent);
+  --cream: #43443d;
+  --faint: #c7c8be;
+  --gold: #e6db74;
+  --green-soft: color-mix(in srgb, #a6e22e 55%, #fdfff1);
+  --halftone: color-mix(in srgb, #a6e22e 7%, transparent);
+  --ink-dim: #c7c8be;
+  --pale: #fdfff1;
+  --panel: #363730;
+  --panel2: #43443d;
+  --paper: #272822;
+  --pink: #52534b;
+  --scan: color-mix(in srgb, #fdfff1 3%, transparent);
+}
+
+/* terminal / Night Owl */
+:root[data-theme="terminal"][data-palette="night-owl"] {
+  --bg: #011627;
+  --surface: #102435;
+  --surface-2: #1d3040;
+  --line: #575656;
+  --line-strong: #2c3e4e;
+  --dim: #9ca7b4;
+  --ink: #d6deeb;
+  --muted: #9ca7b4;
+  --green: #22da6e;
+  --amber: #addb67;
+  --amber-bg: #1d3040;
+  --magenta: #2c3e4e;
+  --cyan: #21c7a8;
+  --red: #f37875;
+  --green-bg: #1d3040;
+  --surface-3: #1d3040;
+  --accent-ink: #011627;
+  --on-cyan: #011627;
+  --on-pink: #d6deeb;
+  --bg-2: #102435;
+  --black: #011627;
+  --blue: #21c7a8;
+  --chip: color-mix(in srgb, #1d3040 72%, #011627);
+  --chroma-c: color-mix(in srgb, #21c7a8 38%, transparent);
+  --chroma-p: color-mix(in srgb, #2c3e4e 38%, transparent);
+  --cream: #1d3040;
+  --faint: #9ca7b4;
+  --gold: #addb67;
+  --green-soft: color-mix(in srgb, #22da6e 55%, #d6deeb);
+  --halftone: color-mix(in srgb, #22da6e 7%, transparent);
+  --ink-dim: #9ca7b4;
+  --pale: #d6deeb;
+  --panel: #102435;
+  --panel2: #1d3040;
+  --paper: #011627;
+  --pink: #2c3e4e;
+  --scan: color-mix(in srgb, #d6deeb 3%, transparent);
+}
+
+/* terminal / Nord */
+:root[data-theme="terminal"][data-palette="nord"] {
+  --bg: #2e3440;
+  --surface: #3a404c;
+  --surface-2: #444a56;
+  --line: #4c566a;
+  --line-strong: #505662;
+  --dim: #cdd0d6;
+  --ink: #d8dee9;
+  --muted: #cdd0d6;
+  --green: #c2d4b3;
+  --amber: #f1dbae;
+  --amber-bg: #444a56;
+  --magenta: #505662;
+  --cyan: #8fc4d3;
+  --red: #e5bfc3;
+  --green-bg: #444a56;
+  --surface-3: #444a56;
+  --accent-ink: #2e3440;
+  --on-cyan: #2e3440;
+  --on-pink: #d8dee9;
+  --bg-2: #3a404c;
+  --black: #2e3440;
+  --blue: #8fc4d3;
+  --chip: color-mix(in srgb, #444a56 72%, #2e3440);
+  --chroma-c: color-mix(in srgb, #8fc4d3 38%, transparent);
+  --chroma-p: color-mix(in srgb, #505662 38%, transparent);
+  --cream: #444a56;
+  --faint: #cdd0d6;
+  --gold: #f1dbae;
+  --green-soft: color-mix(in srgb, #c2d4b3 55%, #d8dee9);
+  --halftone: color-mix(in srgb, #c2d4b3 7%, transparent);
+  --ink-dim: #cdd0d6;
+  --pale: #d8dee9;
+  --panel: #3a404c;
+  --panel2: #444a56;
+  --paper: #2e3440;
+  --pink: #505662;
+  --scan: color-mix(in srgb, #d8dee9 3%, transparent);
+}
+
+/* terminal / One Dark */
+:root[data-theme="terminal"][data-palette="one-dark"] {
+  --bg: #21252b;
+  --surface: #2b2f35;
+  --surface-2: #33373e;
+  --line: #767676;
+  --line-strong: #3d4149;
+  --dim: #b3b6bd;
+  --ink: #abb2bf;
+  --muted: #b3b6bd;
+  --green: #98c379;
+  --amber: #e5c07b;
+  --amber-bg: #33373e;
+  --magenta: #3d4149;
+  --cyan: #56b6c2;
+  --red: #e9969d;
+  --green-bg: #33373e;
+  --surface-3: #33373e;
+  --accent-ink: #21252b;
+  --on-cyan: #21252b;
+  --on-pink: #abb2bf;
+  --bg-2: #2b2f35;
+  --black: #21252b;
+  --blue: #56b6c2;
+  --chip: color-mix(in srgb, #33373e 72%, #21252b);
+  --chroma-c: color-mix(in srgb, #56b6c2 38%, transparent);
+  --chroma-p: color-mix(in srgb, #3d4149 38%, transparent);
+  --cream: #33373e;
+  --faint: #b3b6bd;
+  --gold: #e5c07b;
+  --green-soft: color-mix(in srgb, #98c379 55%, #abb2bf);
+  --halftone: color-mix(in srgb, #98c379 7%, transparent);
+  --ink-dim: #b3b6bd;
+  --pale: #abb2bf;
+  --panel: #2b2f35;
+  --panel2: #33373e;
+  --paper: #21252b;
+  --pink: #3d4149;
+  --scan: color-mix(in srgb, #abb2bf 3%, transparent);
+}
+
+/* terminal / One Light */
+:root[data-theme="terminal"][data-palette="one-light"] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #eceded;
+  --surface-2: #e1e1e2;
+  --line: #000000;
+  --line-strong: #d3d4d5;
+  --dim: #545659;
+  --ink: #383a42;
+  --muted: #545659;
+  --green: #2a6226;
+  --amber: #685224;
+  --amber-bg: #e1e1e2;
+  --magenta: #d3d4d5;
+  --cyan: #016894;
+  --red: #a6231b;
+  --green-bg: #e1e1e2;
+  --surface-3: #e1e1e2;
+  --accent-ink: #fafafa;
+  --on-cyan: #fafafa;
+  --on-pink: #383a42;
+  --bg-2: #eceded;
+  --black: #fafafa;
+  --blue: #016894;
+  --chip: color-mix(in srgb, #e1e1e2 72%, #fafafa);
+  --chroma-c: color-mix(in srgb, #016894 38%, transparent);
+  --chroma-p: color-mix(in srgb, #d3d4d5 38%, transparent);
+  --cream: #e1e1e2;
+  --faint: #545659;
+  --gold: #685224;
+  --green-soft: color-mix(in srgb, #2a6226 55%, #383a42);
+  --halftone: color-mix(in srgb, #2a6226 7%, transparent);
+  --ink-dim: #545659;
+  --pale: #383a42;
+  --panel: #eceded;
+  --panel2: #e1e1e2;
+  --paper: #fafafa;
+  --pink: #d3d4d5;
+  --scan: color-mix(in srgb, #383a42 3%, transparent);
+}
+
+/* terminal / Oxocarbon */
+:root[data-theme="terminal"][data-palette="oxocarbon"] {
+  --bg: #161616;
+  --surface: #252626;
+  --surface-2: #333333;
+  --line: #585858;
+  --line-strong: #424243;
+  --dim: #b0b1b4;
+  --ink: #f2f4f8;
+  --muted: #b0b1b4;
+  --green: #33b1ff;
+  --amber: #f381b3;
+  --amber-bg: #333333;
+  --magenta: #424243;
+  --cyan: #ff7eb6;
+  --red: #3ddbd9;
+  --green-bg: #333333;
+  --surface-3: #333333;
+  --accent-ink: #161616;
+  --on-cyan: #161616;
+  --on-pink: #f2f4f8;
+  --bg-2: #252626;
+  --black: #161616;
+  --blue: #ff7eb6;
+  --chip: color-mix(in srgb, #333333 72%, #161616);
+  --chroma-c: color-mix(in srgb, #ff7eb6 38%, transparent);
+  --chroma-p: color-mix(in srgb, #424243 38%, transparent);
+  --cream: #333333;
+  --faint: #b0b1b4;
+  --gold: #f381b3;
+  --green-soft: color-mix(in srgb, #33b1ff 55%, #f2f4f8);
+  --halftone: color-mix(in srgb, #33b1ff 7%, transparent);
+  --ink-dim: #b0b1b4;
+  --pale: #f2f4f8;
+  --panel: #252626;
+  --panel2: #333333;
+  --paper: #161616;
+  --pink: #424243;
+  --scan: color-mix(in srgb, #f2f4f8 3%, transparent);
+}
+
+/* terminal / Rose Pine */
+:root[data-theme="terminal"][data-palette="rose-pine"] {
+  --bg: #191724;
+  --surface: #272533;
+  --surface-2: #33313f;
+  --line: #6e6a86;
+  --line-strong: #413f4e;
+  --dim: #b0aebf;
+  --ink: #e0def4;
+  --muted: #b0aebf;
+  --green: #66adcb;
+  --amber: #f6c177;
+  --amber-bg: #33313f;
+  --magenta: #413f4e;
+  --cyan: #ebbcba;
+  --red: #ee8aa7;
+  --green-bg: #33313f;
+  --surface-3: #33313f;
+  --accent-ink: #191724;
+  --on-cyan: #191724;
+  --on-pink: #e0def4;
+  --bg-2: #272533;
+  --black: #191724;
+  --blue: #ebbcba;
+  --chip: color-mix(in srgb, #33313f 72%, #191724);
+  --chroma-c: color-mix(in srgb, #ebbcba 38%, transparent);
+  --chroma-p: color-mix(in srgb, #413f4e 38%, transparent);
+  --cream: #33313f;
+  --faint: #b0aebf;
+  --gold: #f6c177;
+  --green-soft: color-mix(in srgb, #66adcb 55%, #e0def4);
+  --halftone: color-mix(in srgb, #66adcb 7%, transparent);
+  --ink-dim: #b0aebf;
+  --pale: #e0def4;
+  --panel: #272533;
+  --panel2: #33313f;
+  --paper: #191724;
+  --pink: #413f4e;
+  --scan: color-mix(in srgb, #e0def4 3%, transparent);
+}
+
+/* terminal / Rose Pine Dawn */
+:root[data-theme="terminal"][data-palette="rose-pine-dawn"] {
+  color-scheme: light;
+  --bg: #faf4ed;
+  --surface: #efe9e5;
+  --surface-2: #e5dfde;
+  --line: #9893a5;
+  --line-strong: #d9d4d6;
+  --dim: #59546b;
+  --ink: #575279;
+  --muted: #59546b;
+  --green: #235c73;
+  --amber: #784b0c;
+  --amber-bg: #e5dfde;
+  --magenta: #d9d4d6;
+  --cyan: #a63934;
+  --red: #8c4358;
+  --green-bg: #e5dfde;
+  --surface-3: #e5dfde;
+  --accent-ink: #faf4ed;
+  --on-cyan: #faf4ed;
+  --on-pink: #575279;
+  --bg-2: #efe9e5;
+  --black: #faf4ed;
+  --blue: #a63934;
+  --chip: color-mix(in srgb, #e5dfde 72%, #faf4ed);
+  --chroma-c: color-mix(in srgb, #a63934 38%, transparent);
+  --chroma-p: color-mix(in srgb, #d9d4d6 38%, transparent);
+  --cream: #e5dfde;
+  --faint: #59546b;
+  --gold: #784b0c;
+  --green-soft: color-mix(in srgb, #235c73 55%, #575279);
+  --halftone: color-mix(in srgb, #235c73 7%, transparent);
+  --ink-dim: #59546b;
+  --pale: #575279;
+  --panel: #efe9e5;
+  --panel2: #e5dfde;
+  --paper: #faf4ed;
+  --pink: #d9d4d6;
+  --scan: color-mix(in srgb, #575279 3%, transparent);
+}
+
+/* terminal / Rose Pine Moon */
+:root[data-theme="terminal"][data-palette="rose-pine-moon"] {
+  --bg: #232136;
+  --surface: #302e43;
+  --surface-2: #3c3a4f;
+  --line: #6e6a86;
+  --line-strong: #49475c;
+  --dim: #bebccc;
+  --ink: #e0def4;
+  --muted: #bebccc;
+  --green: #7ab7d0;
+  --amber: #f6c177;
+  --amber-bg: #3c3a4f;
+  --magenta: #49475c;
+  --cyan: #ea9a97;
+  --red: #f093ad;
+  --green-bg: #3c3a4f;
+  --surface-3: #3c3a4f;
+  --accent-ink: #232136;
+  --on-cyan: #232136;
+  --on-pink: #e0def4;
+  --bg-2: #302e43;
+  --black: #232136;
+  --blue: #ea9a97;
+  --chip: color-mix(in srgb, #3c3a4f 72%, #232136);
+  --chroma-c: color-mix(in srgb, #ea9a97 38%, transparent);
+  --chroma-p: color-mix(in srgb, #49475c 38%, transparent);
+  --cream: #3c3a4f;
+  --faint: #bebccc;
+  --gold: #f6c177;
+  --green-soft: color-mix(in srgb, #7ab7d0 55%, #e0def4);
+  --halftone: color-mix(in srgb, #7ab7d0 7%, transparent);
+  --ink-dim: #bebccc;
+  --pale: #e0def4;
+  --panel: #302e43;
+  --panel2: #3c3a4f;
+  --paper: #232136;
+  --pink: #49475c;
+  --scan: color-mix(in srgb, #e0def4 3%, transparent);
+}
+
+/* terminal / Solarized Dark */
+:root[data-theme="terminal"][data-palette="solarized-dark"] {
+  --bg: #002b36;
+  --surface: #09323d;
+  --surface-2: #113942;
+  --line: #002b36;
+  --line-strong: #1a4049;
+  --dim: #a6b4b7;
+  --ink: #94a3a4;
+  --muted: #a6b4b7;
+  --green: #a0b700;
+  --amber: #dea800;
+  --amber-bg: #113942;
+  --magenta: #1a4049;
+  --cyan: #2eb1a8;
+  --red: #ec918f;
+  --green-bg: #113942;
+  --surface-3: #113942;
+  --accent-ink: #002b36;
+  --on-cyan: #002b36;
+  --on-pink: #94a3a4;
+  --bg-2: #09323d;
+  --black: #002b36;
+  --blue: #2eb1a8;
+  --chip: color-mix(in srgb, #113942 72%, #002b36);
+  --chroma-c: color-mix(in srgb, #2eb1a8 38%, transparent);
+  --chroma-p: color-mix(in srgb, #1a4049 38%, transparent);
+  --cream: #113942;
+  --faint: #a6b4b7;
+  --gold: #dea800;
+  --green-soft: color-mix(in srgb, #a0b700 55%, #94a3a4);
+  --halftone: color-mix(in srgb, #a0b700 7%, transparent);
+  --ink-dim: #a6b4b7;
+  --pale: #94a3a4;
+  --panel: #09323d;
+  --panel2: #113942;
+  --paper: #002b36;
+  --pink: #1a4049;
+  --scan: color-mix(in srgb, #94a3a4 3%, transparent);
+}
+
+/* terminal / Solarized Light */
+:root[data-theme="terminal"][data-palette="solarized-light"] {
+  color-scheme: light;
+  --bg: #fdf6e3;
+  --surface: #f2eddc;
+  --surface-2: #e9e6d7;
+  --line: #002b36;
+  --line-strong: #dfddd0;
+  --dim: #4c5c60;
+  --ink: #54666b;
+  --muted: #4c5c60;
+  --green: #505c00;
+  --amber: #6e5300;
+  --amber-bg: #e9e6d7;
+  --magenta: #dfddd0;
+  --cyan: #1d716a;
+  --red: #a71f1c;
+  --green-bg: #e9e6d7;
+  --surface-3: #e9e6d7;
+  --accent-ink: #fdf6e3;
+  --on-cyan: #fdf6e3;
+  --on-pink: #54666b;
+  --bg-2: #f2eddc;
+  --black: #fdf6e3;
+  --blue: #1d716a;
+  --chip: color-mix(in srgb, #e9e6d7 72%, #fdf6e3);
+  --chroma-c: color-mix(in srgb, #1d716a 38%, transparent);
+  --chroma-p: color-mix(in srgb, #dfddd0 38%, transparent);
+  --cream: #e9e6d7;
+  --faint: #4c5c60;
+  --gold: #6e5300;
+  --green-soft: color-mix(in srgb, #505c00 55%, #54666b);
+  --halftone: color-mix(in srgb, #505c00 7%, transparent);
+  --ink-dim: #4c5c60;
+  --pale: #54666b;
+  --panel: #f2eddc;
+  --panel2: #e9e6d7;
+  --paper: #fdf6e3;
+  --pink: #dfddd0;
+  --scan: color-mix(in srgb, #54666b 3%, transparent);
+}
+
+/* terminal / Tango Dark */
+:root[data-theme="terminal"][data-palette="tango-dark"] {
+  --bg: #000000;
+  --surface: #121212;
+  --surface-2: #212121;
+  --line: #555753;
+  --line-strong: #333333;
+  --dim: #b2b2b2;
+  --ink: #ffffff;
+  --muted: #b2b2b2;
+  --green: #53a406;
+  --amber: #c4a000;
+  --amber-bg: #212121;
+  --magenta: #333333;
+  --cyan: #06a2a4;
+  --red: #ff3333;
+  --green-bg: #212121;
+  --surface-3: #212121;
+  --accent-ink: #000000;
+  --on-cyan: #000000;
+  --on-pink: #ffffff;
+  --bg-2: #121212;
+  --black: #000000;
+  --blue: #06a2a4;
+  --chip: color-mix(in srgb, #212121 72%, #000000);
+  --chroma-c: color-mix(in srgb, #06a2a4 38%, transparent);
+  --chroma-p: color-mix(in srgb, #333333 38%, transparent);
+  --cream: #212121;
+  --faint: #b2b2b2;
+  --gold: #c4a000;
+  --green-soft: color-mix(in srgb, #53a406 55%, #ffffff);
+  --halftone: color-mix(in srgb, #53a406 7%, transparent);
+  --ink-dim: #b2b2b2;
+  --pale: #ffffff;
+  --panel: #121212;
+  --panel2: #212121;
+  --paper: #000000;
+  --pink: #333333;
+  --scan: color-mix(in srgb, #ffffff 3%, transparent);
+}
+
+/* terminal / Tokyo Night */
+:root[data-theme="terminal"][data-palette="tokyo-night"] {
+  --bg: #1a1b26;
+  --surface: #262734;
+  --surface-2: #303241;
+  --line: #414868;
+  --line-strong: #3b3e4f;
+  --dim: #a7adc7;
+  --ink: #c0caf5;
+  --muted: #a7adc7;
+  --green: #9ece6a;
+  --amber: #e0af68;
+  --amber-bg: #303241;
+  --magenta: #3b3e4f;
+  --cyan: #7dcfff;
+  --red: #f98a9e;
+  --green-bg: #303241;
+  --surface-3: #303241;
+  --accent-ink: #1a1b26;
+  --on-cyan: #1a1b26;
+  --on-pink: #c0caf5;
+  --bg-2: #262734;
+  --black: #1a1b26;
+  --blue: #7dcfff;
+  --chip: color-mix(in srgb, #303241 72%, #1a1b26);
+  --chroma-c: color-mix(in srgb, #7dcfff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #3b3e4f 38%, transparent);
+  --cream: #303241;
+  --faint: #a7adc7;
+  --gold: #e0af68;
+  --green-soft: color-mix(in srgb, #9ece6a 55%, #c0caf5);
+  --halftone: color-mix(in srgb, #9ece6a 7%, transparent);
+  --ink-dim: #a7adc7;
+  --pale: #c0caf5;
+  --panel: #262734;
+  --panel2: #303241;
+  --paper: #1a1b26;
+  --pink: #3b3e4f;
+  --scan: color-mix(in srgb, #c0caf5 3%, transparent);
+}
+
+/* terminal / Tomorrow Night */
+:root[data-theme="terminal"][data-palette="tomorrow-night"] {
+  --bg: #1d1f21;
+  --surface: #292b2d;
+  --surface-2: #333536;
+  --line: #000000;
+  --line-strong: #3f4142;
+  --dim: #b2b3b2;
+  --ink: #c5c8c6;
+  --muted: #b2b3b2;
+  --green: #b5bd68;
+  --amber: #f0c674;
+  --amber-bg: #333536;
+  --magenta: #3f4142;
+  --cyan: #8abeb7;
+  --red: #dc9494;
+  --green-bg: #333536;
+  --surface-3: #333536;
+  --accent-ink: #1d1f21;
+  --on-cyan: #1d1f21;
+  --on-pink: #c5c8c6;
+  --bg-2: #292b2d;
+  --black: #1d1f21;
+  --blue: #8abeb7;
+  --chip: color-mix(in srgb, #333536 72%, #1d1f21);
+  --chroma-c: color-mix(in srgb, #8abeb7 38%, transparent);
+  --chroma-p: color-mix(in srgb, #3f4142 38%, transparent);
+  --cream: #333536;
+  --faint: #b2b3b2;
+  --gold: #f0c674;
+  --green-soft: color-mix(in srgb, #b5bd68 55%, #c5c8c6);
+  --halftone: color-mix(in srgb, #b5bd68 7%, transparent);
+  --ink-dim: #b2b3b2;
+  --pale: #c5c8c6;
+  --panel: #292b2d;
+  --panel2: #333536;
+  --paper: #1d1f21;
+  --pink: #3f4142;
+  --scan: color-mix(in srgb, #c5c8c6 3%, transparent);
+}
+
+/* terminal / Tomorrow Night Bright */
+:root[data-theme="terminal"][data-palette="tomorrow-night-bright"] {
+  --bg: #000000;
+  --surface: #101010;
+  --surface-2: #1e1e1e;
+  --line: #000000;
+  --line-strong: #2f2f2f;
+  --dim: #a4a4a4;
+  --ink: #eaeaea;
+  --muted: #a4a4a4;
+  --green: #b9ca4a;
+  --amber: #e7c547;
+  --amber-bg: #1e1e1e;
+  --magenta: #2f2f2f;
+  --cyan: #70c0b1;
+  --red: #db666b;
+  --green-bg: #1e1e1e;
+  --surface-3: #1e1e1e;
+  --accent-ink: #000000;
+  --on-cyan: #000000;
+  --on-pink: #eaeaea;
+  --bg-2: #101010;
+  --black: #000000;
+  --blue: #70c0b1;
+  --chip: color-mix(in srgb, #1e1e1e 72%, #000000);
+  --chroma-c: color-mix(in srgb, #70c0b1 38%, transparent);
+  --chroma-p: color-mix(in srgb, #2f2f2f 38%, transparent);
+  --cream: #1e1e1e;
+  --faint: #a4a4a4;
+  --gold: #e7c547;
+  --green-soft: color-mix(in srgb, #b9ca4a 55%, #eaeaea);
+  --halftone: color-mix(in srgb, #b9ca4a 7%, transparent);
+  --ink-dim: #a4a4a4;
+  --pale: #eaeaea;
+  --panel: #101010;
+  --panel2: #1e1e1e;
+  --paper: #000000;
+  --pink: #2f2f2f;
+  --scan: color-mix(in srgb, #eaeaea 3%, transparent);
+}
+
+/* terminal / Ubuntu */
+:root[data-theme="terminal"][data-palette="ubuntu"] {
+  --bg: #300a24;
+  --surface: #3d1a32;
+  --surface-2: #49283e;
+  --line: #555753;
+  --line-strong: #56384c;
+  --dim: #b5aab0;
+  --ink: #eeeeec;
+  --muted: #b5aab0;
+  --green: #5db807;
+  --amber: #cea800;
+  --amber-bg: #49283e;
+  --magenta: #56384c;
+  --cyan: #07b5b8;
+  --red: #ff7b7b;
+  --green-bg: #49283e;
+  --surface-3: #49283e;
+  --accent-ink: #300a24;
+  --on-cyan: #300a24;
+  --on-pink: #eeeeec;
+  --bg-2: #3d1a32;
+  --black: #300a24;
+  --blue: #07b5b8;
+  --chip: color-mix(in srgb, #49283e 72%, #300a24);
+  --chroma-c: color-mix(in srgb, #07b5b8 38%, transparent);
+  --chroma-p: color-mix(in srgb, #56384c 38%, transparent);
+  --cream: #49283e;
+  --faint: #b5aab0;
+  --gold: #cea800;
+  --green-soft: color-mix(in srgb, #5db807 55%, #eeeeec);
+  --halftone: color-mix(in srgb, #5db807 7%, transparent);
+  --ink-dim: #b5aab0;
+  --pale: #eeeeec;
+  --panel: #3d1a32;
+  --panel2: #49283e;
+  --paper: #300a24;
+  --pink: #56384c;
+  --scan: color-mix(in srgb, #eeeeec 3%, transparent);
+}
+
+/* terminal structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="terminal"] {
+  color-scheme: dark;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: none;
+  --theme-shadow-value: none;
+  --theme-overlay-kind: scanlines;
+  --theme-overlay-intensity: 0.15;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.45;
+  --theme-markers-section: "$ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: block-blink;
+  --theme-selection-background: positive;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 8px;
+  --theme-chrome-topbar: pane;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 0px;
+  --radius-control: 0px;
+  --radius-sheet: 0px;
+  --shadow: none;
+}
+
+:root[data-theme="terminal"] ::selection{background: var(--green);color: var(--bg)}
+:root[data-theme="terminal"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* bbs theme — generated from ozmos343/themes
+   (themes/bbs.json). regenerate, don't hand-edit:
+   python3 generate.py themes/bbs.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: bigblueterm). */
+
+/* bbs: Old-school ANSI board colours. */
+:root[data-theme="bbs"] {
+  --bg: #00002b;
+  --surface: #000040;
+  --surface-2: #0a0a55;
+  --line: #2a2a8a;
+  --line-strong: #3a3a9a;
+  --dim: #8a8ab8;
+  --ink: #e8e8d0;
+  --muted: #8a8ab8;
+  --green: #00ff66;
+  --amber: #ffd700;
+  --amber-bg: #3a3a05;
+  --magenta: #ffd700;
+  --cyan: #00ffff;
+  --red: #ff5555;
+  --green-bg: #0a0a55;
+  --surface-3: #0a2b12;
+  --accent-ink: #00002b;
+  --on-cyan: #00002b;
+  --on-pink: #e8e8d0;
+  --bg-2: #000040;
+  --black: #00002b;
+  --blue: #00ffff;
+  --chip: color-mix(in srgb, #0a0a55 72%, #00002b);
+  --chroma-c: color-mix(in srgb, #00ffff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ffd700 38%, transparent);
+  --cream: #0a0a55;
+  --faint: #8a8ab8;
+  --gold: #ffd700;
+  --green-soft: color-mix(in srgb, #00ff66 55%, #e8e8d0);
+  --halftone: color-mix(in srgb, #00ff66 7%, transparent);
+  --ink-dim: #8a8ab8;
+  --pale: #e8e8d0;
+  --panel: #000040;
+  --panel2: #0a0a55;
+  --paper: #00002b;
+  --pink: #ffd700;
+  --scan: color-mix(in srgb, #e8e8d0 3%, transparent);
+}
+
+/* bbs / ANSI Blue */
+:root[data-theme="bbs"][data-palette="ansi"] {
+  color-scheme: dark;
+  --bg: #00002b;
+  --surface: #000040;
+  --surface-2: #0a0a55;
+  --line: #2a2a8a;
+  --line-strong: #3a3a9a;
+  --dim: #8a8ab8;
+  --ink: #e8e8d0;
+  --muted: #8a8ab8;
+  --green: #00ff66;
+  --amber: #ffd700;
+  --amber-bg: #3a3a05;
+  --magenta: #ffd700;
+  --cyan: #00ffff;
+  --red: #ff5555;
+  --green-bg: #0a0a55;
+  --surface-3: #0a2b12;
+  --accent-ink: #00002b;
+  --on-cyan: #00002b;
+  --on-pink: #e8e8d0;
+  --bg-2: #000040;
+  --black: #00002b;
+  --blue: #00ffff;
+  --chip: color-mix(in srgb, #0a0a55 72%, #00002b);
+  --chroma-c: color-mix(in srgb, #00ffff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ffd700 38%, transparent);
+  --cream: #0a0a55;
+  --faint: #8a8ab8;
+  --gold: #ffd700;
+  --green-soft: color-mix(in srgb, #00ff66 55%, #e8e8d0);
+  --halftone: color-mix(in srgb, #00ff66 7%, transparent);
+  --ink-dim: #8a8ab8;
+  --pale: #e8e8d0;
+  --panel: #000040;
+  --panel2: #0a0a55;
+  --paper: #00002b;
+  --pink: #ffd700;
+  --scan: color-mix(in srgb, #e8e8d0 3%, transparent);
+}
+
+/* bbs / Teal */
+:root[data-theme="bbs"][data-palette="teal"] {
+  --bg: #00181c;
+  --surface: #00262b;
+  --surface-2: #00202b;
+  --line: #0f4c52;
+  --line-strong: #14606a;
+  --dim: #7fb3ad;
+  --ink: #d0f4f0;
+  --muted: #7fb3ad;
+  --green: #00ff9d;
+  --amber: #ffd94d;
+  --amber-bg: #2e2b08;
+  --magenta: #c9a227;
+  --cyan: #00e5d0;
+  --red: #ff6b81;
+  --green-bg: #06333d;
+  --surface-3: #06331f;
+  --accent-ink: #00181c;
+  --on-cyan: #00181c;
+  --on-pink: #d0f4f0;
+  --bg-2: #00262b;
+  --black: #00181c;
+  --blue: #00e5d0;
+  --chip: color-mix(in srgb, #00202b 72%, #00181c);
+  --chroma-c: color-mix(in srgb, #00e5d0 38%, transparent);
+  --chroma-p: color-mix(in srgb, #c9a227 38%, transparent);
+  --cream: #00202b;
+  --faint: #7fb3ad;
+  --gold: #ffd94d;
+  --green-soft: color-mix(in srgb, #00ff9d 55%, #d0f4f0);
+  --halftone: color-mix(in srgb, #00ff9d 7%, transparent);
+  --ink-dim: #7fb3ad;
+  --pale: #d0f4f0;
+  --panel: #00262b;
+  --panel2: #00202b;
+  --paper: #00181c;
+  --pink: #c9a227;
+  --scan: color-mix(in srgb, #d0f4f0 3%, transparent);
+}
+
+/* bbs / Magenta */
+:root[data-theme="bbs"][data-palette="magenta"] {
+  --bg: #1c002b;
+  --surface: #2b0040;
+  --surface-2: #33004d;
+  --line: #5c2a8a;
+  --line-strong: #7a3aa8;
+  --dim: #b88ac4;
+  --ink: #f4d0f7;
+  --muted: #b88ac4;
+  --green: #00ff66;
+  --amber: #ffd700;
+  --amber-bg: #3a2b05;
+  --magenta: #ffd700;
+  --cyan: #ff00ff;
+  --red: #ff5f5f;
+  --green-bg: #3d0a55;
+  --surface-3: #0a2b12;
+  --accent-ink: #1c002b;
+  --on-cyan: #1c002b;
+  --on-pink: #f4d0f7;
+  --bg-2: #2b0040;
+  --black: #1c002b;
+  --blue: #ff00ff;
+  --chip: color-mix(in srgb, #33004d 72%, #1c002b);
+  --chroma-c: color-mix(in srgb, #ff00ff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ffd700 38%, transparent);
+  --cream: #33004d;
+  --faint: #b88ac4;
+  --gold: #ffd700;
+  --green-soft: color-mix(in srgb, #00ff66 55%, #f4d0f7);
+  --halftone: color-mix(in srgb, #00ff66 7%, transparent);
+  --ink-dim: #b88ac4;
+  --pale: #f4d0f7;
+  --panel: #2b0040;
+  --panel2: #33004d;
+  --paper: #1c002b;
+  --pink: #ffd700;
+  --scan: color-mix(in srgb, #f4d0f7 3%, transparent);
+}
+
+/* bbs / Mono */
+:root[data-theme="bbs"][data-palette="mono"] {
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --surface-2: #101010;
+  --line: #333333;
+  --line-strong: #444444;
+  --dim: #949494;
+  --ink: #e8e8e8;
+  --muted: #949494;
+  --green: #b7ffb7;
+  --amber: #ffe98f;
+  --amber-bg: #2b2b1c;
+  --magenta: #a8a86b;
+  --cyan: #ffffff;
+  --red: #ff9f9f;
+  --green-bg: #222222;
+  --surface-3: #1c2018;
+  --accent-ink: #0a0a0a;
+  --on-cyan: #0a0a0a;
+  --on-pink: #e8e8e8;
+  --bg-2: #141414;
+  --black: #0a0a0a;
+  --blue: #ffffff;
+  --chip: color-mix(in srgb, #101010 72%, #0a0a0a);
+  --chroma-c: color-mix(in srgb, #ffffff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #a8a86b 38%, transparent);
+  --cream: #101010;
+  --faint: #949494;
+  --gold: #ffe98f;
+  --green-soft: color-mix(in srgb, #b7ffb7 55%, #e8e8e8);
+  --halftone: color-mix(in srgb, #b7ffb7 7%, transparent);
+  --ink-dim: #949494;
+  --pale: #e8e8e8;
+  --panel: #141414;
+  --panel2: #101010;
+  --paper: #0a0a0a;
+  --pink: #a8a86b;
+  --scan: color-mix(in srgb, #e8e8e8 3%, transparent);
+}
+
+/* bbs / Amber Phosphor */
+:root[data-theme="bbs"][data-palette="amber"] {
+  color-scheme: dark;
+  --bg: #120b00;
+  --surface: #231700;
+  --surface-2: #312000;
+  --line: #6b4a00;
+  --line-strong: #412c00;
+  --dim: #654500;
+  --ink: #ffb000;
+  --muted: #b87e00;
+  --green: #ffc21a;
+  --amber: #ffb000;
+  --amber-bg: #3a2805;
+  --magenta: #ff8c00;
+  --cyan: #ffe08a;
+  --red: #ff5c00;
+  --green-bg: #312000;
+  --surface-3: #2e2103;
+  --accent-ink: #04140a;
+  --on-cyan: #04140a;
+  --on-pink: #ffb000;
+  --bg-2: #231700;
+  --black: #120b00;
+  --blue: #ffe08a;
+  --chip: color-mix(in srgb, #312000 72%, #120b00);
+  --chroma-c: color-mix(in srgb, #ffe08a 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ff8c00 38%, transparent);
+  --cream: #312000;
+  --faint: #654500;
+  --gold: #ffb000;
+  --green-soft: color-mix(in srgb, #ffc21a 55%, #ffb000);
+  --halftone: color-mix(in srgb, #ffc21a 7%, transparent);
+  --ink-dim: #b87e00;
+  --pale: #ffb000;
+  --panel: #231700;
+  --panel2: #312000;
+  --paper: #120b00;
+  --pink: #ff8c00;
+  --scan: color-mix(in srgb, #ffb000 3%, transparent);
+}
+
+/* bbs / Green Phosphor */
+:root[data-theme="bbs"][data-palette="green"] {
+  color-scheme: dark;
+  --bg: #001203;
+  --surface: #04230a;
+  --surface-2: #073110;
+  --line: #145c22;
+  --line-strong: #0a4117;
+  --dim: #126526;
+  --ink: #33ff66;
+  --muted: #24b848;
+  --green: #33ff66;
+  --amber: #b6ff5c;
+  --amber-bg: #0a2b12;
+  --magenta: #7dffb0;
+  --cyan: #a8ffce;
+  --red: #ff6b4a;
+  --green-bg: #073110;
+  --surface-3: #062e0f;
+  --accent-ink: #04140a;
+  --on-cyan: #04140a;
+  --on-pink: #33ff66;
+  --bg-2: #04230a;
+  --black: #001203;
+  --blue: #a8ffce;
+  --chip: color-mix(in srgb, #073110 72%, #001203);
+  --chroma-c: color-mix(in srgb, #a8ffce 38%, transparent);
+  --chroma-p: color-mix(in srgb, #7dffb0 38%, transparent);
+  --cream: #073110;
+  --faint: #126526;
+  --gold: #b6ff5c;
+  --green-soft: color-mix(in srgb, #33ff66 55%, #33ff66);
+  --halftone: color-mix(in srgb, #33ff66 7%, transparent);
+  --ink-dim: #24b848;
+  --pale: #33ff66;
+  --panel: #04230a;
+  --panel2: #073110;
+  --paper: #001203;
+  --pink: #7dffb0;
+  --scan: color-mix(in srgb, #33ff66 3%, transparent);
+}
+
+/* bbs / White Phosphor */
+:root[data-theme="bbs"][data-palette="white"] {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --surface: #1a1a1a;
+  --surface-2: #282827;
+  --line: #4a4a4a;
+  --line-strong: #383836;
+  --dim: #5b5b58;
+  --ink: #f2f2e8;
+  --muted: #acaca5;
+  --green: #e8e8d0;
+  --amber: #fff2b0;
+  --amber-bg: #2b2b24;
+  --magenta: #ffffff;
+  --cyan: #d8d8d8;
+  --red: #ff9a8a;
+  --green-bg: #282827;
+  --surface-3: #252522;
+  --accent-ink: #04140a;
+  --on-cyan: #04140a;
+  --on-pink: #f2f2e8;
+  --bg-2: #1a1a1a;
+  --black: #0a0a0a;
+  --blue: #d8d8d8;
+  --chip: color-mix(in srgb, #282827 72%, #0a0a0a);
+  --chroma-c: color-mix(in srgb, #d8d8d8 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ffffff 38%, transparent);
+  --cream: #282827;
+  --faint: #5b5b58;
+  --gold: #fff2b0;
+  --green-soft: color-mix(in srgb, #e8e8d0 55%, #f2f2e8);
+  --halftone: color-mix(in srgb, #e8e8d0 7%, transparent);
+  --ink-dim: #acaca5;
+  --pale: #f2f2e8;
+  --panel: #1a1a1a;
+  --panel2: #282827;
+  --paper: #0a0a0a;
+  --pink: #ffffff;
+  --scan: color-mix(in srgb, #f2f2e8 3%, transparent);
+}
+
+/* bbs / Commodore 64 */
+:root[data-theme="bbs"][data-palette="c64"] {
+  color-scheme: dark;
+  --bg: #40318d;
+  --surface: #473995;
+  --surface-2: #4e3f9c;
+  --line: #505050;
+  --line-strong: #5547a4;
+  --dim: #6457b5;
+  --ink: #ccc4ff;
+  --muted: #b8afff;
+  --green: #55a049;
+  --amber: #bfce72;
+  --amber-bg: #5547a4;
+  --magenta: #8b3f96;
+  --cyan: #67b6bd;
+  --red: #883932;
+  --green-bg: #4e3f9c;
+  --surface-3: #433e85;
+  --accent-ink: #04140a;
+  --on-cyan: #04140a;
+  --on-pink: #f8f8f2;
+  --bg-2: #473995;
+  --black: #40318d;
+  --blue: #67b6bd;
+  --chip: color-mix(in srgb, #4e3f9c 72%, #40318d);
+  --chroma-c: color-mix(in srgb, #67b6bd 38%, transparent);
+  --chroma-p: color-mix(in srgb, #8b3f96 38%, transparent);
+  --cream: #4e3f9c;
+  --faint: #6457b5;
+  --gold: #bfce72;
+  --green-soft: color-mix(in srgb, #55a049 55%, #ccc4ff);
+  --halftone: color-mix(in srgb, #55a049 7%, transparent);
+  --ink-dim: #b8afff;
+  --pale: #ccc4ff;
+  --panel: #473995;
+  --panel2: #4e3f9c;
+  --paper: #40318d;
+  --pink: #8b3f96;
+  --scan: color-mix(in srgb, #ccc4ff 3%, transparent);
+}
+
+/* bbs structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="bbs"] {
+  color-scheme: dark;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 3px;
+  --theme-border-style: double;
+  --theme-border-emphasis-width: 3px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 4px 4px 0 rgba(0,0,0,.6);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .07em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.45;
+  --theme-markers-section: "── ";
+  --theme-markers-group-closed: "[+] ";
+  --theme-markers-group-open: "[-] ";
+  --theme-markers-cursor: none;
+  --theme-selection-background: text;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 10px;
+  --theme-chrome-topbar: pane;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 0px;
+  --radius-control: 0px;
+  --radius-sheet: 0px;
+  --shadow: 4px 4px 0 rgba(0,0,0,.6);
+}
+
+:root[data-theme="bbs"] ::selection{background: var(--ink);color: var(--bg)}
+:root[data-theme="bbs"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="bbs"] h1,:root[data-theme="bbs"] h2{text-transform:uppercase;letter-spacing:.07em}
+
+/* classic theme — generated from ozmos343/themes
+   (themes/classic.json). regenerate, don't hand-edit:
+   python3 generate.py themes/classic.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: system). */
+
+/* classic: The original dashboard look, light and dark. */
+:root[data-theme="classic"] {
+  --bg: #f6f7f3;
+  --surface: #fff;
+  --surface-2: #eff1e6;
+  --line: #e8eae2;
+  --line-strong: #e1e5da;
+  --dim: #5e615b;
+  --ink: #242722;
+  --muted: #5e615b;
+  --green: #2e7d32;
+  --amber: #8a6d1b;
+  --amber-bg: #f5e9a6;
+  --magenta: #eadf9f;
+  --cyan: #315bea;
+  --red: #c2274b;
+  --green-bg: #eef2ff;
+  --surface-3: #eff3e8;
+  --accent-ink: #f6f7f3;
+  --on-cyan: #f6f7f3;
+  --on-pink: #242722;
+  --bg-2: #fff;
+  --black: #f6f7f3;
+  --blue: #315bea;
+  --chip: color-mix(in srgb, #eff1e6 72%, #f6f7f3);
+  --chroma-c: color-mix(in srgb, #315bea 38%, transparent);
+  --chroma-p: color-mix(in srgb, #eadf9f 38%, transparent);
+  --cream: #eff1e6;
+  --faint: #5e615b;
+  --gold: #8a6d1b;
+  --green-soft: color-mix(in srgb, #2e7d32 55%, #242722);
+  --halftone: color-mix(in srgb, #2e7d32 7%, transparent);
+  --ink-dim: #5e615b;
+  --pale: #242722;
+  --panel: #fff;
+  --panel2: #eff1e6;
+  --paper: #f6f7f3;
+  --pink: #eadf9f;
+  --scan: color-mix(in srgb, #242722 3%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+/* classic dark (scheme auto) */
+:root[data-theme="classic"] {
+  --bg: #1c1e1a;
+  --surface: #262824;
+  --surface-2: #2c3325;
+  --line: #3a3d36;
+  --line-strong: #3a3d36;
+  --dim: #a9afa6;
+  --ink: #eceee8;
+  --muted: #a9afa6;
+  --green: #41ff70;
+  --amber: #e8d488;
+  --amber-bg: #4a4423;
+  --magenta: #6b622f;
+  --cyan: #859ef3;
+  --red: #ff2e88;
+  --green-bg: #26315e;
+  --surface-3: #2c3325;
+  --accent-ink: #1c1e1a;
+  --on-cyan: #1c1e1a;
+  --on-pink: #eceee8;
+  --bg-2: #262824;
+  --black: #1c1e1a;
+  --blue: #859ef3;
+  --chip: color-mix(in srgb, #2c3325 72%, #1c1e1a);
+  --chroma-c: color-mix(in srgb, #859ef3 38%, transparent);
+  --chroma-p: color-mix(in srgb, #6b622f 38%, transparent);
+  --cream: #2c3325;
+  --faint: #a9afa6;
+  --gold: #e8d488;
+  --green-soft: color-mix(in srgb, #41ff70 55%, #eceee8);
+  --halftone: color-mix(in srgb, #41ff70 7%, transparent);
+  --ink-dim: #a9afa6;
+  --pale: #eceee8;
+  --panel: #262824;
+  --panel2: #2c3325;
+  --paper: #1c1e1a;
+  --pink: #6b622f;
+  --scan: color-mix(in srgb, #eceee8 3%, transparent);
+}
+
+}
+
+/* classic structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="classic"] {
+  --theme-radius-card: 16px;
+  --theme-radius-control: 10px;
+  --theme-radius-sheet: 16px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: soft;
+  --theme-shadow-value: 0 6px 24px #28302104;
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: default;
+  --theme-selection-color: default;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: roomy;
+  --theme-density-row-padding-y: 11px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 16px;
+  --radius-control: 10px;
+  --radius-sheet: 16px;
+  --shadow: 0 6px 24px #28302104;
+}
+
+:root[data-theme="classic"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* gameboy theme — generated from ozmos343/themes
+   (themes/gameboy.json). regenerate, don't hand-edit:
+   python3 generate.py themes/gameboy.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: proggyclean). */
+
+/* gameboy: DMG greens, chunky pixels. */
+:root[data-theme="gameboy"] {
+  --bg: #9bbc0f;
+  --surface: #8bac0f;
+  --surface-2: #8bac0f;
+  --line: #306230;
+  --line-strong: #0f380f;
+  --dim: #122412;
+  --ink: #0f380f;
+  --muted: #122412;
+  --green: #0b280b;
+  --amber: #122412;
+  --amber-bg: #306230;
+  --magenta: #0f380f;
+  --cyan: #0f380f;
+  --red: #0b280b;
+  --green-bg: #9bbc0f;
+  --surface-3: #8bac0f;
+  --accent-ink: #9bbc0f;
+  --on-cyan: #9bbc0f;
+  --on-pink: #bae212;
+  --bg-2: #8bac0f;
+  --black: #9bbc0f;
+  --blue: #0f380f;
+  --chip: color-mix(in srgb, #8bac0f 72%, #9bbc0f);
+  --chroma-c: color-mix(in srgb, #0f380f 38%, transparent);
+  --chroma-p: color-mix(in srgb, #0f380f 38%, transparent);
+  --cream: #8bac0f;
+  --faint: #122412;
+  --gold: #122412;
+  --green-soft: color-mix(in srgb, #0b280b 55%, #0f380f);
+  --halftone: color-mix(in srgb, #0b280b 7%, transparent);
+  --ink-dim: #122412;
+  --pale: #0f380f;
+  --panel: #8bac0f;
+  --panel2: #8bac0f;
+  --paper: #9bbc0f;
+  --pink: #0f380f;
+  --scan: color-mix(in srgb, #0f380f 3%, transparent);
+}
+
+/* gameboy structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="gameboy"] {
+  color-scheme: light;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 3px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 3px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 4px 4px 0 #0f380f;
+  --theme-overlay-kind: halftone;
+  --theme-overlay-intensity: 0.25;
+  --theme-background-kind: halftone;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .05em;
+  --theme-typography-button-case: uppercase;
+  --theme-typography-button-letter-spacing: .04em;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.45;
+  --theme-markers-section: "▶ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: text;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 9px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 0px;
+  --radius-control: 0px;
+  --radius-sheet: 0px;
+  --shadow: 4px 4px 0 #0f380f;
+}
+
+:root[data-theme="gameboy"] ::selection{background: var(--ink);color: var(--bg)}
+:root[data-theme="gameboy"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="gameboy"] h1,:root[data-theme="gameboy"] h2{text-transform:uppercase;letter-spacing:.05em}
+:root[data-theme="gameboy"] button{text-transform:uppercase;letter-spacing:.04em}
+
+/* c64 theme — generated from ozmos343/themes
+   (themes/c64.json). regenerate, don't hand-edit:
+   python3 generate.py themes/c64.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: shuretechmono). */
+
+/* c64: Commodore blue, screen frame and all. */
+:root[data-theme="c64"] {
+  --bg: #352879;
+  --surface: #3a2f8f;
+  --surface-2: #2a2070;
+  --line: #7c70da;
+  --line-strong: #7c70da;
+  --dim: #c9c5e7;
+  --ink: #b8b0e8;
+  --muted: #c9c5e7;
+  --green: #6ee86e;
+  --amber: #e8e06e;
+  --amber-bg: #7c70da;
+  --magenta: #b8b0e8;
+  --cyan: #b2aae5;
+  --red: #ffb8b8;
+  --green-bg: #2a2070;
+  --surface-3: #2a2070;
+  --accent-ink: #352879;
+  --on-cyan: #352879;
+  --on-pink: #100c25;
+  --bg-2: #3a2f8f;
+  --black: #352879;
+  --blue: #b2aae5;
+  --chip: color-mix(in srgb, #2a2070 72%, #352879);
+  --chroma-c: color-mix(in srgb, #b2aae5 38%, transparent);
+  --chroma-p: color-mix(in srgb, #b8b0e8 38%, transparent);
+  --cream: #2a2070;
+  --faint: #c9c5e7;
+  --gold: #e8e06e;
+  --green-soft: color-mix(in srgb, #6ee86e 55%, #b8b0e8);
+  --halftone: color-mix(in srgb, #6ee86e 7%, transparent);
+  --ink-dim: #c9c5e7;
+  --pale: #b8b0e8;
+  --panel: #3a2f8f;
+  --panel2: #2a2070;
+  --paper: #352879;
+  --pink: #b8b0e8;
+  --scan: color-mix(in srgb, #b8b0e8 3%, transparent);
+}
+
+/* c64 structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="c64"] {
+  color-scheme: dark;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+  --theme-radius-sheet: 0px;
+  --theme-border-width: 2px;
+  --theme-border-style: double;
+  --theme-border-emphasis-width: 2px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 4px 4px 0 rgba(0,0,0,.35);
+  --theme-overlay-kind: frame;
+  --theme-overlay-intensity: 1;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .06em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "█ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: boxed-sections;
+  --theme-chrome-card-blur: 0;
+  --radius: 0px;
+  --radius-control: 0px;
+  --radius-sheet: 0px;
+  --shadow: 4px 4px 0 rgba(0,0,0,.35);
+}
+
+:root[data-theme="c64"] ::selection{background: var(--magenta);color: var(--bg)}
+:root[data-theme="c64"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="c64"] h1,:root[data-theme="c64"] h2{text-transform:uppercase;letter-spacing:.06em}
+
+/* vhs theme — generated from ozmos343/themes
+   (themes/vhs.json). regenerate, don't hand-edit:
+   python3 generate.py themes/vhs.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: hack). */
+
+/* vhs: Tracking lines, neon pink and cyan. */
+:root[data-theme="vhs"] {
+  --bg: #0d0d12;
+  --surface: #14141d;
+  --surface-2: #10101a;
+  --line: #2c2c3d;
+  --line-strong: #3d3d55;
+  --dim: #9a97ad;
+  --ink: #f2f0fa;
+  --muted: #9a97ad;
+  --green: #00ff9d;
+  --amber: #ffe14d;
+  --amber-bg: #2e1030;
+  --magenta: #ff2fb3;
+  --cyan: #00e5ff;
+  --red: #ff2fb3;
+  --green-bg: #122b36;
+  --surface-3: #0f2b26;
+  --accent-ink: #0d0d12;
+  --on-cyan: #0d0d12;
+  --on-pink: #f2f0fa;
+  --bg-2: #14141d;
+  --black: #0d0d12;
+  --blue: #00e5ff;
+  --chip: color-mix(in srgb, #10101a 72%, #0d0d12);
+  --chroma-c: color-mix(in srgb, #00e5ff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ff2fb3 38%, transparent);
+  --cream: #10101a;
+  --faint: #9a97ad;
+  --gold: #ffe14d;
+  --green-soft: color-mix(in srgb, #00ff9d 55%, #f2f0fa);
+  --halftone: color-mix(in srgb, #00ff9d 7%, transparent);
+  --ink-dim: #9a97ad;
+  --pale: #f2f0fa;
+  --panel: #14141d;
+  --panel2: #10101a;
+  --paper: #0d0d12;
+  --pink: #ff2fb3;
+  --scan: color-mix(in srgb, #f2f0fa 3%, transparent);
+}
+
+/* vhs structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="vhs"] {
+  color-scheme: dark;
+  --theme-radius-card: 6px;
+  --theme-radius-control: 4px;
+  --theme-radius-sheet: 6px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 16px rgba(255,47,179,.15);
+  --theme-overlay-kind: scanlines;
+  --theme-overlay-intensity: 0.35;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: chroma;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "▶ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: boxed-sections;
+  --theme-chrome-card-blur: 0;
+  --radius: 6px;
+  --radius-control: 4px;
+  --radius-sheet: 6px;
+  --shadow: 0 0 16px rgba(255,47,179,.15);
+}
+
+:root[data-theme="vhs"] ::selection{background: var(--magenta);color: var(--bg)}
+:root[data-theme="vhs"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* paper theme — generated from ozmos343/themes
+   (themes/paper.json). regenerate, don't hand-edit:
+   python3 generate.py themes/paper.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: daddytimemono). */
+
+/* paper: Typewriter ink on a ruled sheet. */
+:root[data-theme="paper"] {
+  --bg: #f7f2e7;
+  --surface: #fffdf4;
+  --surface-2: #f1ead8;
+  --line: #ddd3bd;
+  --line-strong: #cfc4a6;
+  --dim: #625e4e;
+  --ink: #26221a;
+  --muted: #625e4e;
+  --green: #366c2d;
+  --amber: #705916;
+  --amber-bg: #f3e5bb;
+  --magenta: #d9c586;
+  --cyan: #2f4d8a;
+  --red: #b03a2e;
+  --green-bg: #ece5d3;
+  --surface-3: #e9ecd9;
+  --accent-ink: #f7f2e7;
+  --on-cyan: #f7f2e7;
+  --on-pink: #26221a;
+  --bg-2: #fffdf4;
+  --black: #f7f2e7;
+  --blue: #2f4d8a;
+  --chip: color-mix(in srgb, #f1ead8 72%, #f7f2e7);
+  --chroma-c: color-mix(in srgb, #2f4d8a 38%, transparent);
+  --chroma-p: color-mix(in srgb, #d9c586 38%, transparent);
+  --cream: #f1ead8;
+  --faint: #625e4e;
+  --gold: #705916;
+  --green-soft: color-mix(in srgb, #366c2d 55%, #26221a);
+  --halftone: color-mix(in srgb, #366c2d 7%, transparent);
+  --ink-dim: #625e4e;
+  --pale: #26221a;
+  --panel: #fffdf4;
+  --panel2: #f1ead8;
+  --paper: #f7f2e7;
+  --pink: #d9c586;
+  --scan: color-mix(in srgb, #26221a 3%, transparent);
+}
+
+/* paper structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --theme-radius-card: 2px;
+  --theme-radius-control: 1px;
+  --theme-radius-sheet: 2px;
+  --theme-border-width: 1px;
+  --theme-border-style: dashed;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: hard;
+  --theme-shadow-value: 0 2px 0 rgba(38,34,26,.1);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: .01em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.65;
+  --theme-markers-section: "§ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: warning;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: roomy;
+  --theme-density-row-padding-y: 14px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 2px;
+  --radius-control: 1px;
+  --radius-sheet: 2px;
+  --shadow: 0 2px 0 rgba(38,34,26,.1);
+}
+
+:root[data-theme="paper"] ::selection{background: var(--amber);color: var(--bg)}
+:root[data-theme="paper"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="paper"] h1,:root[data-theme="paper"] h2{letter-spacing:.01em}
+
+/* midnight theme — generated from ozmos343/themes
+   (themes/midnight.json). regenerate, don't hand-edit:
+   python3 generate.py themes/midnight.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: lekton). */
+
+/* midnight: Dark and minimal, almost no chrome. */
+:root[data-theme="midnight"] {
+  --bg: #0b0e13;
+  --surface: #10141b;
+  --surface-2: #0e1219;
+  --line: #1e242e;
+  --line-strong: #232a36;
+  --dim: #8e96a2;
+  --ink: #d7dde6;
+  --muted: #8e96a2;
+  --green: #4caf7d;
+  --amber: #c9a227;
+  --amber-bg: #1d1a10;
+  --magenta: #4a4020;
+  --cyan: #7aa2f7;
+  --red: #dd6f7d;
+  --green-bg: #16203a;
+  --surface-3: #121c16;
+  --accent-ink: #0b0e13;
+  --on-cyan: #0b0e13;
+  --on-pink: #d7dde6;
+  --bg-2: #10141b;
+  --black: #0b0e13;
+  --blue: #7aa2f7;
+  --chip: color-mix(in srgb, #0e1219 72%, #0b0e13);
+  --chroma-c: color-mix(in srgb, #7aa2f7 38%, transparent);
+  --chroma-p: color-mix(in srgb, #4a4020 38%, transparent);
+  --cream: #0e1219;
+  --faint: #8e96a2;
+  --gold: #c9a227;
+  --green-soft: color-mix(in srgb, #4caf7d 55%, #d7dde6);
+  --halftone: color-mix(in srgb, #4caf7d 7%, transparent);
+  --ink-dim: #8e96a2;
+  --pale: #d7dde6;
+  --panel: #10141b;
+  --panel2: #0e1219;
+  --paper: #0b0e13;
+  --pink: #4a4020;
+  --scan: color-mix(in srgb, #d7dde6 3%, transparent);
+}
+
+/* midnight structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --theme-radius-card: 14px;
+  --theme-radius-control: 8px;
+  --theme-radius-sheet: 14px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: none;
+  --theme-shadow-value: none;
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: lowercase;
+  --theme-typography-heading-letter-spacing: .02em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.6;
+  --theme-markers-section: "";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: info;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: roomy;
+  --theme-density-row-padding-y: 14px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 14px;
+  --radius-control: 8px;
+  --radius-sheet: 14px;
+  --shadow: none;
+}
+
+:root[data-theme="midnight"] ::selection{background: var(--cyan);color: var(--bg)}
+:root[data-theme="midnight"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="midnight"] h1,:root[data-theme="midnight"] h2{text-transform:lowercase;letter-spacing:.02em}
+
+/* synthwave theme — generated from ozmos343/themes
+   (themes/synthwave.json). regenerate, don't hand-edit:
+   python3 generate.py themes/synthwave.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: fantasquesansm). */
+
+/* synthwave: Pink and cyan over a grid sunset. */
+:root[data-theme="synthwave"] {
+  --bg: #160a2e;
+  --surface: #1f1140;
+  --surface-2: #1a0d33;
+  --line: #3a2166;
+  --line-strong: #4a2a7a;
+  --dim: #a58fd0;
+  --ink: #f5e9ff;
+  --muted: #a58fd0;
+  --green: #00ffa3;
+  --amber: #ffd319;
+  --amber-bg: #33103d;
+  --magenta: #ff2fb3;
+  --cyan: #00e5ff;
+  --red: #ff5c96;
+  --green-bg: #122a4a;
+  --surface-3: #0f2b3a;
+  --accent-ink: #160a2e;
+  --on-cyan: #160a2e;
+  --on-pink: #f5e9ff;
+  --bg-2: #1f1140;
+  --black: #160a2e;
+  --blue: #00e5ff;
+  --chip: color-mix(in srgb, #1a0d33 72%, #160a2e);
+  --chroma-c: color-mix(in srgb, #00e5ff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ff2fb3 38%, transparent);
+  --cream: #1a0d33;
+  --faint: #a58fd0;
+  --gold: #ffd319;
+  --green-soft: color-mix(in srgb, #00ffa3 55%, #f5e9ff);
+  --halftone: color-mix(in srgb, #00ffa3 7%, transparent);
+  --ink-dim: #a58fd0;
+  --pale: #f5e9ff;
+  --panel: #1f1140;
+  --panel2: #1a0d33;
+  --paper: #160a2e;
+  --pink: #ff2fb3;
+  --scan: color-mix(in srgb, #f5e9ff 3%, transparent);
+}
+
+/* synthwave structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="synthwave"] {
+  color-scheme: dark;
+  --theme-radius-card: 10px;
+  --theme-radius-control: 6px;
+  --theme-radius-sheet: 10px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 18px rgba(0,229,255,.13);
+  --theme-overlay-kind: grid-floor;
+  --theme-overlay-intensity: 0.5;
+  --theme-background-kind: gradient;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: glow;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "◆ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: highlight;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 10px;
+  --radius-control: 6px;
+  --radius-sheet: 10px;
+  --shadow: 0 0 18px rgba(0,229,255,.13);
+}
+
+:root[data-theme="synthwave"] ::selection{background: var(--magenta);color: var(--bg)}
+:root[data-theme="synthwave"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* studio theme — generated from ozmos343/themes
+   (themes/studio.json). regenerate, don't hand-edit:
+   python3 generate.py themes/studio.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: hack). */
+
+/* studio: DAW / mixing console — channel strips, faders, VU meters. */
+:root[data-theme="studio"] {
+  --bg: #17181a;
+  --surface: #1f2023;
+  --surface-2: #1a1b1e;
+  --line: #2e2f33;
+  --line-strong: #3a3b40;
+  --dim: #a9a69f;
+  --ink: #e8e6e1;
+  --muted: #a9a69f;
+  --green: #7ac74f;
+  --amber: #ffb000;
+  --amber-bg: #2b2110;
+  --magenta: #8a6d1b;
+  --cyan: #ffb000;
+  --red: #ec7578;
+  --green-bg: #33270a;
+  --surface-3: #14260f;
+  --accent-ink: #17181a;
+  --on-cyan: #17181a;
+  --on-pink: #e8e6e1;
+  --bg-2: #1f2023;
+  --black: #17181a;
+  --blue: #ffb000;
+  --chip: color-mix(in srgb, #1a1b1e 72%, #17181a);
+  --chroma-c: color-mix(in srgb, #ffb000 38%, transparent);
+  --chroma-p: color-mix(in srgb, #8a6d1b 38%, transparent);
+  --cream: #1a1b1e;
+  --faint: #a9a69f;
+  --gold: #ffb000;
+  --green-soft: color-mix(in srgb, #7ac74f 55%, #e8e6e1);
+  --halftone: color-mix(in srgb, #7ac74f 7%, transparent);
+  --ink-dim: #a9a69f;
+  --pale: #e8e6e1;
+  --panel: #1f2023;
+  --panel2: #1a1b1e;
+  --paper: #17181a;
+  --pink: #8a6d1b;
+  --scan: color-mix(in srgb, #e8e6e1 3%, transparent);
+}
+
+/* studio structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="studio"] {
+  color-scheme: dark;
+  --theme-radius-card: 6px;
+  --theme-radius-control: 4px;
+  --theme-radius-sheet: 6px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 6px;
+  --theme-shadow-style: inset;
+  --theme-shadow-value: 0 4px 0 rgba(0,0,0,.45);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .09em;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "● ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: warning;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: compact;
+  --theme-density-row-padding-y: 10px;
+  --theme-chrome-topbar: boxed;
+  --theme-chrome-card: accent-edge;
+  --theme-chrome-card-blur: 0;
+  --radius: 6px;
+  --radius-control: 4px;
+  --radius-sheet: 6px;
+  --shadow: 0 4px 0 rgba(0,0,0,.45);
+}
+
+:root[data-theme="studio"] ::selection{background: var(--amber);color: var(--bg)}
+:root[data-theme="studio"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="studio"] h1,:root[data-theme="studio"] h2{text-transform:uppercase;letter-spacing:.09em}
+
+/* helm theme — generated from ozmos343/themes
+   (themes/helm.json). regenerate, don't hand-edit:
+   python3 generate.py themes/helm.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: 3270). */
+
+/* helm: Futuristic control surface — HUD glass and glowing readouts. */
+:root[data-theme="helm"] {
+  --bg: #04090f;
+  --surface: #0a1926;
+  --surface-2: #071522;
+  --line: #14405c;
+  --line-strong: #1a5a7a;
+  --dim: #7ca0b5;
+  --ink: #d6f4ff;
+  --muted: #7ca0b5;
+  --green: #00ff9d;
+  --amber: #ffc400;
+  --amber-bg: #0d2436;
+  --magenta: #00b3cc;
+  --cyan: #00e5ff;
+  --red: #ff4778;
+  --green-bg: #082a3d;
+  --surface-3: #07271f;
+  --accent-ink: #04090f;
+  --on-cyan: #04090f;
+  --on-pink: #d6f4ff;
+  --bg-2: #0a1926;
+  --black: #04090f;
+  --blue: #00e5ff;
+  --chip: color-mix(in srgb, #071522 72%, #04090f);
+  --chroma-c: color-mix(in srgb, #00e5ff 38%, transparent);
+  --chroma-p: color-mix(in srgb, #00b3cc 38%, transparent);
+  --cream: #071522;
+  --faint: #7ca0b5;
+  --gold: #ffc400;
+  --green-soft: color-mix(in srgb, #00ff9d 55%, #d6f4ff);
+  --halftone: color-mix(in srgb, #00ff9d 7%, transparent);
+  --ink-dim: #7ca0b5;
+  --pale: #d6f4ff;
+  --panel: #0a1926;
+  --panel2: #071522;
+  --paper: #04090f;
+  --pink: #00b3cc;
+  --scan: color-mix(in srgb, #d6f4ff 3%, transparent);
+}
+
+/* helm structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="helm"] {
+  color-scheme: dark;
+  --theme-radius-card: 4px;
+  --theme-radius-control: 2px;
+  --theme-radius-sheet: 4px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: glow;
+  --theme-shadow-value: 0 0 14px rgba(0,229,255,.14);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: uppercase;
+  --theme-typography-heading-letter-spacing: .11em;
+  --theme-typography-button-case: uppercase;
+  --theme-typography-button-letter-spacing: .06em;
+  --theme-typography-heading-shadow: glow;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "◈ ";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: info;
+  --theme-selection-color: background;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: glass;
+  --theme-chrome-card-blur: 5px;
+  --radius: 4px;
+  --radius-control: 2px;
+  --radius-sheet: 4px;
+  --shadow: 0 0 14px rgba(0,229,255,.14);
+}
+
+:root[data-theme="helm"] ::selection{background: var(--cyan);color: var(--bg)}
+:root[data-theme="helm"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:root[data-theme="helm"] h1,:root[data-theme="helm"] h2{text-transform:uppercase;letter-spacing:.11em}
+:root[data-theme="helm"] button{text-transform:uppercase;letter-spacing:.06em}
+
+/* playa theme — generated from ozmos343/themes
+   (themes/playa.json). regenerate, don't hand-edit:
+   python3 generate.py themes/playa.json --adapter gigglebitch --out <this file>
+   model: theme = reskin, palette = color scheme inside a
+   theme, font follows theme (preferred: gohu). */
+
+/* playa: la.playa's current look, kept exactly: true black, pale mint text, phosphor green + teal cyan + hot pink. the default before themes existed. */
+:root[data-theme="playa"] {
+  --bg: #050505;
+  --surface: #0a0a0a;
+  --surface-2: #111111;
+  --line: #222222;
+  --line-strong: #333333;
+  --dim: #555555;
+  --ink: #d8ffe9;
+  --muted: #9aa79f;
+  --green: #00ff66;
+  --amber: #ffb000;
+  --amber-bg: #241a02;
+  --magenta: #ff00c8;
+  --cyan: #00e5d0;
+  --red: #ff5d8f;
+  --green-bg: #131a13;
+  --surface-3: #0d2b18;
+  --accent-ink: #050505;
+  --on-cyan: #050505;
+  --on-pink: #050505;
+  --bg-2: #0a0a0a;
+  --black: #050505;
+  --blue: #00e5d0;
+  --chip: color-mix(in srgb, #111111 72%, #050505);
+  --chroma-c: color-mix(in srgb, #00e5d0 38%, transparent);
+  --chroma-p: color-mix(in srgb, #ff00c8 38%, transparent);
+  --cream: #111111;
+  --faint: #555555;
+  --gold: #ffb000;
+  --green-soft: color-mix(in srgb, #00ff66 55%, #d8ffe9);
+  --halftone: color-mix(in srgb, #00ff66 7%, transparent);
+  --ink-dim: #9aa79f;
+  --pale: #d8ffe9;
+  --panel: #0a0a0a;
+  --panel2: #111111;
+  --paper: #050505;
+  --pink: #ff00c8;
+  --scan: color-mix(in srgb, #d8ffe9 3%, transparent);
+}
+
+/* playa structure tokens (the reskin layer; projects map these onto their components) */
+:root[data-theme="playa"] {
+  color-scheme: dark;
+  --theme-radius-card: 8px;
+  --theme-radius-control: 8px;
+  --theme-radius-sheet: 14px;
+  --theme-border-width: 1px;
+  --theme-border-style: solid;
+  --theme-border-emphasis-width: 1px;
+  --theme-shadow-style: soft;
+  --theme-shadow-value: 0 8px 28px rgba(0,0,0,.65);
+  --theme-overlay-kind: none;
+  --theme-overlay-intensity: 0.2;
+  --theme-background-kind: flat;
+  --theme-typography-heading-case: none;
+  --theme-typography-heading-letter-spacing: 0;
+  --theme-typography-button-case: none;
+  --theme-typography-button-letter-spacing: 0;
+  --theme-typography-heading-shadow: none;
+  --theme-typography-line-height: 1.5;
+  --theme-markers-section: "";
+  --theme-markers-group-closed: "";
+  --theme-markers-group-open: "";
+  --theme-markers-cursor: none;
+  --theme-selection-background: default;
+  --theme-selection-color: default;
+  --theme-focus-outline-width: 2px;
+  --theme-focus-outline-color: info;
+  --theme-focus-outline-offset: 2px;
+  --theme-density-scale: normal;
+  --theme-density-row-padding-y: 12px;
+  --theme-chrome-topbar: plain;
+  --theme-chrome-card: plain;
+  --theme-chrome-card-blur: 0;
+  --radius: 8px;
+  --radius-control: 8px;
+  --radius-sheet: 14px;
+  --shadow: 0 8px 28px rgba(0,0,0,.65);
+}
+
+:root[data-theme="playa"] :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
