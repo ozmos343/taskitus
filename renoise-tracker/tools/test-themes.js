@@ -48,6 +48,7 @@ const chromeJs = read('js/chrome.js');
 const pianoJs = read('js/piano.js');
 const scalesJs = read('js/scales.js');
 const hubBgJs = read('js/hub-bg.js');
+const fieldsJs = read('js/fields.js');
 const modelJs = read('js/model.js');
 const palettes = JSON.parse(read('tools/palettes.json'));
 
@@ -200,16 +201,47 @@ check('chrome: drawer slides from left, backdrop, 44px chrome buttons',
 check('index.html: chrome.js loaded after nano.js',
   indexHtml.indexOf('src="./js/nano.js') < indexHtml.indexOf('src="./js/chrome.js'));
 
-check('piano: toggle in transport strip, sheet + keys present, starts hidden',
-  indexHtml.indexOf('id="transport-scroll"') < indexHtml.indexOf('id="btn-piano-toggle"') &&
-  indexHtml.indexOf('id="btn-piano-toggle"') < indexHtml.indexOf('id="btn-appearance"') &&
+check('piano: toggle in bottom bar right of REC badge, sheet + keys present, starts hidden',
+  indexHtml.indexOf('id="edit-badge"') < indexHtml.indexOf('id="btn-piano-toggle"') &&
+  indexHtml.indexOf('id="btn-piano-toggle"') < indexHtml.indexOf('id="status-pos"') &&
+  indexHtml.indexOf('id="btn-piano-toggle"') > indexHtml.indexOf('id="transport-scroll"') &&
+  !indexHtml.slice(indexHtml.indexOf('id="transport-scroll"'), indexHtml.indexOf('id="btn-appearance"')).includes('btn-piano-toggle') &&
   /id="piano-sheet" hidden/.test(indexHtml) &&
   ['piano-keys', 'piano-hint', 'piano-oct-down', 'piano-oct-up', 'piano-octave-label']
     .every((id) => indexHtml.includes(id)));
-check('piano: sheet hidden CSS + touch keys, piano.js loaded after chrome.js',
+check('piano: sheet hidden CSS + touch keys, piano.js loaded after chrome.js, footer button 44px + active state',
   /#piano-sheet\[hidden\] \{ display: none; \}/.test(styleCss) &&
   /\.piano-keys \{[^}]*touch-action: none/.test(styleCss) &&
+  /\.footer-piano-btn \{[^}]*min-height: 44px/.test(styleCss) &&
+  styleCss.includes('.footer-piano-btn.active') &&
   indexHtml.indexOf('src="./js/chrome.js') < indexHtml.indexOf('src="./js/piano.js'));
+check('fields: sheet + context + hint in markup, fields.js loaded after piano.js, starts hidden',
+  /id="field-sheet" hidden/.test(indexHtml) &&
+  ['field-title', 'field-context', 'field-hint', 'field-body', 'btn-field-close']
+    .every((id) => indexHtml.includes(id)) &&
+  indexHtml.indexOf('src="./js/piano.js') < indexHtml.indexOf('src="./js/fields.js') &&
+  /#field-sheet\[hidden\] \{ display: none; \}/.test(styleCss));
+check('fields: scrub surface touch-action none, hex/fx/step buttons 44px, grid scrub class',
+  /\.field-readout \{[^}]*touch-action: none/.test(styleCss) &&
+  /\.field-hex-btn \{ min-height: 44px/.test(styleCss) &&
+  /\.field-fx-btn \{[^}]*min-height: 44px/.test(styleCss) &&
+  styleCss.includes('.pattern-grid.scrubbing { touch-action: none;'));
+check('fields: every theme reskins field sheet + footer piano button',
+  themeSlugs.every((t) => styleCss.includes(`[data-theme="${t}"] #field-sheet`) &&
+    (styleCss.includes(`[data-theme="${t}"] .footer-piano-btn`) ||
+     styleCss.includes(`[data-theme="${t}"] .field-readout`))));
+check('file ui: actions consolidated in drawer explorer, load-local label, drop hint, settings below files',
+  indexHtml.includes('LOAD LOCAL FILE') && !/>📂 OPEN MODULE</.test(indexHtml) &&
+  indexHtml.indexOf('id="panel-files"') < indexHtml.indexOf('id="btn-open"') &&
+  indexHtml.indexOf('id="btn-demo"') < indexHtml.indexOf('id="vfs-search"') &&
+  indexHtml.indexOf('id="file-drop-hint"') > indexHtml.indexOf('id="file-actions"') &&
+  indexHtml.indexOf('SONG / EDIT') > indexHtml.indexOf('id="panel-files"') &&
+  !indexHtml.includes('<h3>MODULE</h3>'));
+check('file ui: drawer drag-over highlight wired in chrome.js, drop bubbles to app loader',
+  chromeJs.includes("menu.addEventListener('dragover'") &&
+  chromeJs.includes("menu.addEventListener('drop'") &&
+  chromeJs.includes('drag-over') &&
+  styleCss.includes('#panel-files.drag-over .file-drop-hint'));
 
 check('nano drag: instrument mode + inst controls in markup',
   indexHtml.includes('value="instrument"') &&
@@ -221,13 +253,13 @@ check('nano modes: pan/delay/effect/effect-value options + controls, no effect p
    'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
     .every((id) => indexHtml.includes(id)) &&
   !indexHtml.includes('id="nano-effect"'));
-check('cache: css/js version bumped from deep-themes-4 and consistent',
+check('cache: css/js version bumped from deep-themes-6 and consistent, 10 refs',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
-    return versions.length >= 8 && new Set(versions).size === 1 &&
+    return versions.length === 10 && new Set(versions).size === 1 &&
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
-      versions[0] !== 'deep-themes-4';
+      versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6';
   })());
 check('piano scales: root/scale/custom controls in sheet, no autocomplete=off',
   ['piano-root', 'piano-scale', 'piano-custom', 'piano-custom-degrees',
@@ -246,7 +278,7 @@ check('nano drag: pointer handlers + threshold + touch-action none',
   nanoJs.includes('onStepPointerDown') && nanoJs.includes('DRAG_THRESHOLD_PX') &&
   /\.nano-step \{[^}]*touch-action: none/.test(styleCss));
 check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
-for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs], ['scales.js', scalesJs]]) {
+for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs], ['scales.js', scalesJs], ['fields.js', fieldsJs]]) {
   const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
   check(`${name}: all ${imports.length} imports resolve`,
     imports.every((i) => fs.existsSync(path.join(DIR, 'js', i.slice(2)))));
@@ -341,19 +373,44 @@ fakeSong.instruments = [new M.Instrument('Pad', 0)];
 let renderCalls = 0, autosaves = 0, vfsLoads = 0; const auditions = [];
 const fakeApp = {
   song: fakeSong, currentPatIdx: 0, currentSeqIdx: 0, currentInstrumentIdx: 0,
-  editMode: false, currentOctave: 4, activeSidebarTab: 'matrix', fxDigitsMode: 4,
+  editMode: false, editStep: 1, currentOctave: 4, activeSidebarTab: 'matrix', fxDigitsMode: 4,
   cursor: { trackIdx: 0, lineIdx: 0, colType: 'note', colIndex: 0, subCol: 0 },
   startAudition(code, inst, midi) { auditions.push({ code, inst, midi }); },
   stopAudition() {},
   setCellData(col, val) {
     const pat = this.song.patterns[this.currentPatIdx];
     const line = pat.tracks[this.cursor.trackIdx].getOrCreateLine(this.cursor.lineIdx);
-    if (!line.noteColumns[0]) line.noteColumns[0] = new M.NoteColumn();
-    if (col === 'note') line.noteColumns[0].note = val;
-    if (col === 'inst') line.noteColumns[0].instrument = val;
+    if (!line.noteColumns[this.cursor.colIndex]) line.noteColumns[this.cursor.colIndex] = new M.NoteColumn();
+    const nc = line.noteColumns[this.cursor.colIndex];
+    if (col === 'note') nc.note = val;
+    if (col === 'inst') nc.instrument = val;
+    if (col === 'vol') nc.volume = val;
+    if (col === 'pan') nc.panning = val;
+    if (col === 'del') nc.delay = val;
+    if (col === 'fxNum' || col === 'fxVal') {
+      if (!line.effectColumns[this.cursor.colIndex]) line.effectColumns[this.cursor.colIndex] = new M.EffectColumn();
+      if (col === 'fxNum') line.effectColumns[this.cursor.colIndex].number = val;
+      if (col === 'fxVal') line.effectColumns[this.cursor.colIndex].value = val;
+    }
     autosaves++;
   },
-  advanceEditCursor() { this.cursor.lineIdx += 1; },
+  getCellData(col) {
+    const pat = this.song.patterns[this.currentPatIdx];
+    const line = pat.tracks[this.cursor.trackIdx].lines[this.cursor.lineIdx];
+    if (!line) return '';
+    const nc = line.noteColumns[this.cursor.colIndex];
+    const ec = line.effectColumns[this.cursor.colIndex];
+    if (col === 'note') return nc ? nc.note : '---';
+    if (col === 'inst') return nc ? nc.instrument : '..';
+    if (col === 'vol') return nc ? nc.volume : '..';
+    if (col === 'pan') return nc ? nc.panning : '..';
+    if (col === 'del') return nc ? nc.delay : '..';
+    if (col === 'fxNum') return ec ? ec.number : '00';
+    if (col === 'fxVal') return ec ? ec.value : '00';
+    return '';
+  },
+  advanceEditCursor() { if (this.editStep > 0) this.cursor.lineIdx += this.editStep; },
+  updateCursorVisual() {}, scrollToLine() {}, updatePosIndicator() {},
   audio: { isPlaying: false, currentSeqIndex: 0, currentLineIndex: 0 },
   renderPattern() { renderCalls++; },
   highlightPlayingLine() {},
@@ -385,6 +442,11 @@ inject(stripExports(chromeJs));
 inject(stripExports(scalesJs));
 inject(stripExports(pianoJs.replace(/^import.*$/gm, '')
   .replace(/\bmidiNoteToString\b/g, 'window.__model.midiNoteToString')));
+// fields.js top-level names (el/app/clamp) collide with piano/nano
+// in the shared jsdom global scope — wrap it in an IIFE, which is
+// what module scope does in the real browser anyway.
+inject('(() => {\n' + stripExports(fieldsJs.replace(/^import.*$/gm, '')
+  .replace(/\bstringToMidiNote\b/g, 'window.__model.stringToMidiNote')) + '\n})();');
 
 setTimeout(() => {
   const doc = window.document;
@@ -1038,6 +1100,165 @@ setTimeout(() => {
   grid()[5].click(); // line 21 in group 2
   check('nano effect: tap clears alias effect (E9 = 0R retrigger)',
     line21.effectColumns[0].number === '00' && line21.effectColumns[0].value === '00');
+
+  // ---- chrome pass: bottom piano, grid scrub, field sheet, file ui ----
+  doc.getElementById('tab-matrix').click();
+  fakeApp.currentPatIdx = 0; fakeApp.editMode = false; fakeApp.editStep = 1;
+  fakeApp.cursor = { trackIdx: 0, lineIdx: 0, colType: 'note', colIndex: 0, subCol: 0 };
+  check('chrome pass: piano button in footer right of REC, toggles aria-pressed',
+    doc.getElementById('btn-piano-toggle').closest('footer') !== null &&
+    doc.getElementById('btn-piano-toggle').previousElementSibling.id === 'edit-badge');
+  doc.getElementById('btn-piano-toggle').click();
+  check('chrome pass: footer piano opens sheet, button active + pressed',
+    doc.getElementById('piano-sheet').hidden === false &&
+    doc.getElementById('btn-piano-toggle').classList.contains('active') &&
+    doc.getElementById('btn-piano-toggle').getAttribute('aria-pressed') === 'true');
+  doc.getElementById('btn-piano-toggle').click();
+  check('chrome pass: footer piano drops back out',
+    doc.getElementById('piano-sheet').hidden === true &&
+    doc.getElementById('btn-piano-toggle').getAttribute('aria-pressed') === 'false');
+  check('file ui: load-local/new/save/demo inside explorer, settings below files',
+    /LOAD LOCAL FILE/.test(doc.getElementById('btn-open').textContent) &&
+    ['btn-open', 'btn-new', 'btn-save', 'btn-demo'].every((id) =>
+      doc.getElementById(id).closest('#panel-files') !== null) &&
+    doc.getElementById('input-bpm').closest('#side-menu') !== null &&
+    doc.getElementById('panel-files').compareDocumentPosition(doc.getElementById('input-bpm')) & 4);
+  const menuEl = doc.getElementById('side-menu');
+  menuEl.dispatchEvent(new window.Event('dragover', { bubbles: true, cancelable: true }));
+  const dragOverOn = menuEl.classList.contains('drag-over') &&
+    doc.getElementById('panel-files').classList.contains('drag-over');
+  menuEl.dispatchEvent(new window.Event('drop', { bubbles: true, cancelable: true }));
+  check('file ui: drag-over paints file surface, drop clears it',
+    dragOverOn && !menuEl.classList.contains('drag-over'));
+
+  // pattern tokens for grid gestures (fake app has no renderer)
+  const gridEl = doc.getElementById('pattern-grid');
+  gridEl.textContent = '';
+  const mkToken = (line, col) => {
+    const t = doc.createElement('span');
+    t.className = `cell-token ${col}`;
+    t.id = `token-0-${line}-${col}-0`;
+    t.textContent = '..';
+    gridEl.appendChild(t);
+    return t;
+  };
+  const ptr = (type, x, y, pointerType = 'touch') => {
+    const e = new window.Event(type, { bubbles: true, cancelable: true });
+    e.clientX = x; e.clientY = y; e.pointerType = pointerType; e.pointerId = 1;
+    return e;
+  };
+  const tapToken = (line, col, pointerType = 'touch') => {
+    const t = mkToken(line, col);
+    t.dispatchEvent(ptr('pointerdown', 100, 100, pointerType));
+    window.dispatchEvent(ptr('pointerup', 100, 100, pointerType));
+    return t;
+  };
+  // grid drag scrubs cursor across fields/lines, values untouched
+  const volBefore = fakeSong.patterns[0].tracks[0].lines[2]?.noteColumns[0]?.volume;
+  const startTok = mkToken(0, 'note');
+  startTok.dispatchEvent(ptr('pointerdown', 100, 100));
+  window.dispatchEvent(ptr('pointermove', 190, 150)); // +90px fields, +50px lines
+  window.dispatchEvent(ptr('pointerup', 190, 150));
+  check('grid scrub: drag moves cursor 3 fields + 2 lines, no value change, sheet closed',
+    fakeApp.cursor.colType === 'pan' && fakeApp.cursor.lineIdx === 2 &&
+    fakeSong.patterns[0].tracks[0].lines[2]?.noteColumns[0]?.volume === volBefore &&
+    doc.getElementById('field-sheet').hidden === true,
+    JSON.stringify(fakeApp.cursor) + ' fields=' + !!window.TrackistFields);
+  // touch tap on volume opens its control; hex pad commits, REC off stays
+  tapToken(5, 'vol');
+  check('field sheet: touch tap vol opens VOLUME control with context, piano closed',
+    doc.getElementById('field-sheet').hidden === false &&
+    doc.getElementById('field-title').textContent === 'VOLUME' &&
+    /line 05/.test(doc.getElementById('field-context').textContent) &&
+    doc.getElementById('piano-sheet').hidden === true);
+  const hexBtn = (d) => [...doc.querySelectorAll('.field-hex-btn')].find((b) => b.textContent === d);
+  hexBtn('4').click();
+  check('field hex: partial entry shows, not yet committed',
+    /4·/.test(doc.getElementById('field-readout').textContent) &&
+    fakeApp.cursor.lineIdx === 5);
+  hexBtn('0').click();
+  const line5 = fakeSong.patterns[0].tracks[0].getOrCreateLine(5);
+  check('field hex: full digits commit 40, REC off no advance',
+    line5.noteColumns[0].volume === '40' && fakeApp.cursor.lineIdx === 5);
+  [...doc.querySelectorAll('.field-step-btn')].find((b) => b.textContent === '+16').click();
+  check('field stepper: +16 writes 50', line5.noteColumns[0].volume === '50');
+  const readout = doc.getElementById('field-readout');
+  readout.dispatchEvent(ptr('pointerdown', 100, 200));
+  readout.dispatchEvent(ptr('pointermove', 100, 100)); // up 100px = +80, clamp 80
+  readout.dispatchEvent(ptr('pointerup', 100, 100));
+  check('field scrub: drag up clamps volume at 80, REC off stays',
+    line5.noteColumns[0].volume === '80' && fakeApp.cursor.lineIdx === 5);
+  doc.querySelector('.field-clear-btn').click();
+  check('field clear: explicit button clears to ..', line5.noteColumns[0].volume === '..');
+  hexBtn('7').click();
+  [...doc.querySelectorAll('.field-hex-btn')].find((b) => b.textContent === 'CANCEL').click();
+  check('field hex: cancel discards partial entry, value unchanged',
+    line5.noteColumns[0].volume === '..' && window.TrackistFields.getState().hexEntry === '');
+  // REC advance by configured step (3), effect value hex 4-digit
+  fakeApp.editMode = true; fakeApp.editStep = 3;
+  tapToken(10, 'fxVal');
+  check('field sheet: fxVal control shows effect name + REC advance context',
+    doc.getElementById('field-title').textContent === 'EFFECT VALUE' &&
+    /advance 3/.test(doc.getElementById('field-context').textContent));
+  for (const d of '0044') hexBtn(d).click();
+  const line10 = fakeSong.patterns[0].tracks[0].getOrCreateLine(10);
+  check('field fxVal: hex 0044 commits, advances by step 3 to line 13',
+    line10.effectColumns[0].value === '0044' && fakeApp.cursor.lineIdx === 13,
+    JSON.stringify({ v: line10.effectColumns[0].value, line: fakeApp.cursor.lineIdx }));
+  // effect type list: 17 named, ED note delay, pick resets value + advances
+  fakeApp.editStep = 1;
+  tapToken(20, 'fxNum');
+  const fxBtns = [...doc.querySelectorAll('.field-fx-btn')];
+  check('field effect: 17 named effects listed, ED is note delay, 0R retrigger',
+    fxBtns.length === 17 &&
+    fxBtns.find((b) => b.dataset.fx === 'ED').textContent.includes('note delay') &&
+    fxBtns.find((b) => b.dataset.fx === '0R').textContent.includes('retrigger'));
+  fxBtns.find((b) => b.dataset.fx === 'ED').click();
+  const line20fx = fakeSong.patterns[0].tracks[0].getOrCreateLine(20);
+  check('field effect: pick ED writes type + default value, REC advances 1',
+    line20fx.effectColumns[0].number === 'ED' &&
+    line20fx.effectColumns[0].value === '0003' && fakeApp.cursor.lineIdx === 21);
+  // effect scrub wraps: from ED (index 15) up 30px = +3 -> index 1 (01)
+  tapToken(20, 'fxNum');
+  const fxReadout = doc.getElementById('field-readout');
+  fxReadout.dispatchEvent(ptr('pointerdown', 100, 200));
+  fxReadout.dispatchEvent(ptr('pointermove', 100, 170));
+  fxReadout.dispatchEvent(ptr('pointerup', 100, 170));
+  check('field effect: scrub cycles and wraps past end of list (ED -> 01)',
+    line20fx.effectColumns[0].number === '01', line20fx.effectColumns[0].number);
+  tapToken(20, 'fxNum'); // scrub release advanced cursor; go back to line 20
+  doc.querySelector('.field-clear-btn').click();
+  check('field effect: clear empties type + value',
+    line20fx.effectColumns[0].number === '00' && line20fx.effectColumns[0].value === '0000', JSON.stringify(line20fx.effectColumns[0]) + ' cursor ' + JSON.stringify(fakeApp.cursor));
+  // note tap: REC on opens piano; REC off auditions only
+  tapToken(8, 'note');
+  check('note tap REC on: piano sheet opens, field sheet closed',
+    doc.getElementById('piano-sheet').hidden === false &&
+    doc.getElementById('field-sheet').hidden === true);
+  doc.getElementById('btn-piano-close').click();
+  fakeApp.editMode = false;
+  const audBeforeField = auditions.length;
+  const line8 = fakeSong.patterns[0].tracks[0].getOrCreateLine(8);
+  if (!line8.noteColumns[0]) line8.noteColumns[0] = new M.NoteColumn();
+  line8.noteColumns[0].note = 'E-4'; line8.noteColumns[0].instrument = '00';
+  tapToken(8, 'note');
+  check('note tap REC off: auditions cell note, nothing pops up',
+    auditions.length > audBeforeField && auditions[auditions.length - 1].midi === 52 &&
+    doc.getElementById('piano-sheet').hidden === true &&
+    doc.getElementById('field-sheet').hidden === true);
+  // mouse: click selects only, double-click opens control
+  tapToken(6, 'pan', 'mouse');
+  check('mouse tap: selects field, sheet stays closed (desktop preserved)',
+    fakeApp.cursor.colType === 'pan' && fakeApp.cursor.lineIdx === 6 &&
+    doc.getElementById('field-sheet').hidden === true);
+  const panTok = mkToken(6, 'pan');
+  panTok.dispatchEvent(new window.Event('dblclick', { bubbles: true }));
+  check('mouse double-click: opens PAN control',
+    doc.getElementById('field-sheet').hidden === false &&
+    doc.getElementById('field-title').textContent === 'PAN');
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { code: 'Escape', bubbles: true, cancelable: true }));
+  check('field sheet: Escape closes it', doc.getElementById('field-sheet').hidden === true);
+
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -29,9 +29,9 @@
 import { stringToMidiNote } from './model.js';
 
 // named effects the audio engine plays — mirror of js/nano.js
-// EFFECTS (source: js/audio.js + js/interop/effects.js). ED is
+// FIELD_EFFECTS (source: js/audio.js + js/interop/effects.js). ED is
 // note delay, retrigger is 0R (E9 alias).
-const EFFECTS = [
+const FIELD_EFFECTS = [
   { num: '00', name: 'arpeggio', def: '37' },
   { num: '01', name: 'portamento up', def: '10' },
   { num: '02', name: 'portamento down', def: '10' },
@@ -50,27 +50,27 @@ const EFFECTS = [
   { num: 'ED', name: 'note delay', def: '03' },
   { num: '0R', name: 'retrigger', def: '03' },
 ];
-const EFFECT_ALIASES = { E9: '0R', R: '0R', '0J': '00', J: '00' };
-function canonicalEffect(num) {
+const FIELD_EFFECT_ALIASES = { E9: '0R', R: '0R', '0J': '00', J: '00' };
+function canonicalFieldEffect(num) {
   const n = String(num || '').toUpperCase();
-  return EFFECT_ALIASES[n] || n;
+  return FIELD_EFFECT_ALIASES[n] || n;
 }
 
 // numeric field definitions: range in hex units, scrub rate,
 // clear value. volume/pan are 00..80 (pan centre 40), delay and
 // instrument 00..FF, effect value follows the FX digits setting.
-const NUMERIC = {
+const FIELD_NUMERIC = {
   inst: { label: 'INSTRUMENT', min: 0, max: 0xFF, digits: 2, per10px: 1, clear: '..' },
   vol: { label: 'VOLUME', min: 0, max: 0x80, digits: 2, per10px: 8, clear: '..' },
   pan: { label: 'PAN', min: 0, max: 0x80, digits: 2, per10px: 8, clear: '..' },
   del: { label: 'DELAY', min: 0, max: 0xFF, digits: 2, per10px: 16, clear: '..' },
   fxVal: { label: 'EFFECT VALUE', min: 0, max: 0xFF, digits: 2, per10px: 4, clear: '00' },
 };
-const COL_LABEL = {
+const FIELD_COL_LABEL = {
   note: 'NOTE', inst: 'INSTRUMENT', vol: 'VOLUME', pan: 'PAN',
   del: 'DELAY', fxNum: 'EFFECT', fxVal: 'EFFECT VALUE',
 };
-const DRAG_THRESHOLD_PX = 8;
+const FIELD_DRAG_THRESHOLD_PX = 8;
 
 function el(id) { return document.getElementById(id); }
 function app() { return window.trackerApp || null; }
@@ -88,7 +88,7 @@ function fxDigits() {
   return a && a.fxDigitsMode === 2 ? 2 : 4;
 }
 function numericDef(col) {
-  const def = { ...NUMERIC[col] };
+  const def = { ...FIELD_NUMERIC[col] };
   if (col === 'fxVal') {
     def.digits = fxDigits();
     def.max = def.digits === 4 ? 0xFFFF : 0xFF;
@@ -123,7 +123,7 @@ function contextText() {
   const name = track ? track.name : `track ${a.cursor.trackIdx}`;
   const line = String(a.cursor.lineIdx).padStart(2, '0');
   const rec = a.editMode ? `REC on · advance ${a.editStep}` : 'REC off · stays put';
-  return `${name} · line ${line} · ${COL_LABEL[a.cursor.colType] || a.cursor.colType} · ${rec}`;
+  return `${name} · line ${line} · ${FIELD_COL_LABEL[a.cursor.colType] || a.cursor.colType} · ${rec}`;
 }
 function hintText(col) {
   if (col === 'fxNum') return 'Tap an effect, or drag the readout to cycle (wraps). Clear empties the effect.';
@@ -162,7 +162,7 @@ function openField(col) {
     if (window.TrackistPiano) window.TrackistPiano.setPianoOpen(true);
     return true;
   }
-  if (!NUMERIC[col] && col !== 'fxNum') return false;
+  if (!FIELD_NUMERIC[col] && col !== 'fxNum') return false;
   if (window.TrackistPiano) window.TrackistPiano.setPianoOpen(false);
   openCol = col;
   hexEntry = '';
@@ -305,13 +305,13 @@ function renderNumeric(body, col) {
 }
 
 function effectNameFor(num) {
-  const fx = EFFECTS.find((e) => e.num === canonicalEffect(num));
+  const fx = FIELD_EFFECTS.find((e) => e.num === canonicalFieldEffect(num));
   return fx ? `${fx.num} ${fx.name}` : (num && num !== '00' ? `${num} effect` : 'no effect');
 }
 
 function renderEffect(body) {
-  const current = canonicalEffect(currentRaw('fxNum'));
-  const list = [...EFFECTS];
+  const current = canonicalFieldEffect(currentRaw('fxNum'));
+  const list = [...FIELD_EFFECTS];
   if (current && current !== '00' && !list.some((e) => e.num === current)) {
     list.unshift({ num: current, name: 'current effect', def: currentRaw('fxVal') || '00' });
   }
@@ -332,7 +332,7 @@ function renderEffect(body) {
   const pick = (fx, advance) => {
     const a = app();
     if (!a) return;
-    const same = canonicalEffect(currentRaw('fxNum')) === fx.num;
+    const same = canonicalFieldEffect(currentRaw('fxNum')) === fx.num;
     a.setCellData('fxNum', fx.num);
     if (!same) a.setCellData('fxVal', fx.def.padStart(fxDigits(), '0').slice(-fxDigits()));
     if (advance && a.editMode && typeof a.advanceEditCursor === 'function') a.advanceEditCursor();
@@ -340,7 +340,7 @@ function renderEffect(body) {
     render();
   };
   bindScrub(readout,
-    () => Math.max(0, list.findIndex((e) => e.num === canonicalEffect(currentRaw('fxNum')))),
+    () => Math.max(0, list.findIndex((e) => e.num === canonicalFieldEffect(currentRaw('fxNum')))),
     (startIdx, delta) => {
       const idx = ((startIdx + delta) % list.length + list.length) % list.length;
       const fx = list[idx];
@@ -399,7 +399,7 @@ function render() {
   const a = app();
   // cursor may have moved (advance / keyboard): follow its column
   if (a && a.cursor && a.cursor.colType !== openCol &&
-      (NUMERIC[a.cursor.colType] || a.cursor.colType === 'fxNum')) {
+      (FIELD_NUMERIC[a.cursor.colType] || a.cursor.colType === 'fxNum')) {
     openCol = a.cursor.colType;
     hexEntry = '';
   }
@@ -407,7 +407,7 @@ function render() {
   const context = el('field-context');
   const hint = el('field-hint');
   const body = el('field-body');
-  if (title) title.textContent = COL_LABEL[openCol] || openCol;
+  if (title) title.textContent = FIELD_COL_LABEL[openCol] || openCol;
   if (context) context.textContent = contextText();
   if (hint) hint.textContent = hintText(openCol);
   if (!body) return;
@@ -528,7 +528,7 @@ function initGrid() {
     if (!drag) return;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
-    if (!drag.scrubbing && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+    if (!drag.scrubbing && Math.hypot(dx, dy) < FIELD_DRAG_THRESHOLD_PX) return;
     if (!drag.scrubbing) {
       drag.scrubbing = true;
       // select where the finger landed, then steer from there;
@@ -621,6 +621,6 @@ function init() {
 window.TrackistFields = {
   openField, closeField, isFieldOpen, render,
   getState: () => ({ openCol, hexEntry }),
-  effects: EFFECTS,
+  effects: FIELD_EFFECTS,
 };
 init();
