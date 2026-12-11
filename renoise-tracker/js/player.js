@@ -195,6 +195,9 @@ function buildMixer() {
 // into rows and scroll vertically -- either way constrained
 // to the footer band, never spilling down the page. the
 // choice persists; css keys off data-player-mixer-scroll.
+// ONE toggle button cycles SIDE/WRAP (oz, Dec 11), label
+// shows the current mode, and it lives in the compact fields
+// row -- never in the visualizer row, which is full width.
 const MIXER_SCROLL_KEY = 'trackistPlayerMixerScroll';
 let mixerScroll = 'horizontal';
 try {
@@ -204,12 +207,18 @@ try {
 } catch (e) {}
 function applyMixerScroll() {
   document.documentElement.dataset.playerMixerScroll = mixerScroll;
-  for (const dir of ['horizontal', 'vertical']) {
-    const btn = el('btn-mixer-scroll-' + dir);
-    if (!btn) continue;
-    btn.setAttribute('aria-pressed', String(mixerScroll === dir));
-    btn.classList.toggle('active', mixerScroll === dir);
-  }
+  const btn = el('btn-mixer-scroll-toggle');
+  if (!btn) return;
+  const wrap = mixerScroll === 'vertical';
+  btn.textContent = wrap ? '↕ WRAP' : '↔ SIDE';
+  btn.setAttribute('aria-pressed', String(wrap));
+  btn.classList.toggle('active', wrap);
+  btn.title = wrap
+    ? 'Mixer scroll: strips wrap, scrolls down inside the footer (WRAP) — tap for one sideways row'
+    : 'Mixer scroll: one row sideways (SIDE) — tap for wrap + vertical scroll';
+}
+function toggleMixerScroll() {
+  setMixerScroll(mixerScroll === 'vertical' ? 'horizontal' : 'vertical');
 }
 function setMixerScroll(dir) {
   if (dir !== 'horizontal' && dir !== 'vertical') return;
@@ -220,14 +229,29 @@ function setMixerScroll(dir) {
   if (wrap) { wrap.scrollLeft = 0; wrap.scrollTop = 0; }
 }
 
-// empty tracks hidden in player (oz, Dec 11): a sequencer
+// AUTO is the intelligent automatic display (oz, Dec 11):
+// adaptive field fit + empty track hiding + per-column
+// empty hiding, all recomputed per pattern. manual field
+// toggles override field SELECTION only; empty hiding stays
+// sane under manual too (a field switched on shows only its
+// non-empty columns) unless EMPTY is on, which shows every
+// track and column. AUTO returns to intelligent automatic.
+//
+// empty tracks + columns hidden in player (oz, Dec 11): a sequencer
 // track with no notes/effects/values in any line of the
 // CURRENT pattern is hidden from the player pattern, so the
 // display budget goes to tracks that are actually playing.
 // recomputed on pattern change / playback advance / pattern
 // re-render; adaptive field fit budgets by visible count.
-// SHOW EMPTY toggle (persisted, default hide) brings them
-// back. mixer strips follow the same toggle for coherence --
+// per-column too: each note column and effect column is
+// evaluated across every line of the current pattern -- a
+// column with no content anywhere in the pattern for that
+// track is hidden (headers too), a column with content
+// anywhere is shown. demo.xrns is the poster child: one
+// track, 12 note columns, most of them --- forever, FX
+// 00 0000 on the last -- all of that leaves the display.
+// SHOW EMPTY toggle (persisted, default hide) brings tracks
+// and columns back. mixer strips follow the same toggle for coherence --
 // hidden, not removed, so mute/solo state is preserved; a
 // strip with mute/solo active stays visible so its state is
 // always reachable. an all-empty pattern shows everything
@@ -273,6 +297,68 @@ export function computeEmptyTracks(song, patIdx) {
   });
   return { empty, visible };
 }
+// pure: which columns of each sequencer track are empty in
+// one pattern. a column is content if ANY line carries a
+// non-blank value in it; fx 00/0000 everywhere is empty.
+export function computeEmptyColumns(song, patIdx) {
+  const tracks = {};
+  let emptyColumns = 0, visibleColumns = 0;
+  if (!song || !song.patterns || !song.tracks) {
+    return { tracks, emptyColumns, visibleColumns };
+  }
+  const pat = song.patterns[patIdx];
+  song.tracks.forEach((track, i) => {
+    if (track.type && track.type !== 'SequencerTrack') return;
+    const pTrack = pat && pat.tracks ? pat.tracks[i] : null;
+    const rawLines = (pTrack && pTrack.lines) || [];
+    const lines = (Array.isArray(rawLines)
+      ? rawLines : Object.values(rawLines)).filter(Boolean);
+    const colCount = (declared, key) => Math.max(declared || 0,
+      lines.reduce((m, l) => Math.max(m, (l[key] || []).length), 0), 1);
+    const noteCount = colCount(track.visibleNoteColumns, 'noteColumns');
+    const fxCount = colCount(track.visibleEffectColumns, 'effectColumns');
+    const note = [], fx = [];
+    for (let c = 0; c < noteCount; c++) {
+      note.push(lines.every((l) =>
+        noteColumnEmpty((l.noteColumns || [])[c])));
+    }
+    for (let c = 0; c < fxCount; c++) {
+      fx.push(lines.every((l) =>
+        effectColumnEmpty((l.effectColumns || [])[c])));
+    }
+    const visibleNote = note.flatMap((e, c) => e ? [] : [c]);
+    const visibleFx = fx.flatMap((e, c) => e ? [] : [c]);
+    emptyColumns += (noteCount - visibleNote.length) +
+      (fxCount - visibleFx.length);
+    visibleColumns += visibleNote.length + visibleFx.length;
+    tracks[i] = { note, fx, visibleNote, visibleFx, noteCount, fxCount };
+  });
+  return { tracks, emptyColumns, visibleColumns };
+}
+// effective columns to display per track: EMPTY on = all;
+// otherwise content columns only, with a first-note-column
+// fallback so an all-empty track/pattern never renders blank
+let lastColumnDisplay = {};
+function computeColumnDisplay(song, patIdx) {
+  const { tracks, emptyColumns, visibleColumns } =
+    computeEmptyColumns(song, patIdx);
+  const display = {};
+  for (const [i, t] of Object.entries(tracks)) {
+    if (showEmptyTracks) {
+      display[i] = {
+        note: Array.from({ length: t.noteCount }, (_, c) => c),
+        fx: Array.from({ length: t.fxCount }, (_, c) => c),
+        noteCount: t.noteCount, fxCount: t.fxCount };
+    } else if (t.visibleNote.length || t.visibleFx.length) {
+      display[i] = { note: t.visibleNote, fx: t.visibleFx,
+        noteCount: t.noteCount, fxCount: t.fxCount };
+    } else {
+      display[i] = { note: [0], fx: [],
+        noteCount: t.noteCount, fxCount: t.fxCount };
+    }
+  }
+  return { display, emptyColumns, visibleColumns };
+}
 function visibleTrackIndices() {
   const a = app();
   if (!a || !a.song) return null;
@@ -290,7 +376,7 @@ function applyEmptyTracks() {
   }
   document.documentElement.dataset.playerShowEmpty =
     showEmptyTracks ? 'true' : 'false';
-  if (!a || !a.song) { applyPlayerFields(); return; }
+  if (!a || !a.song) { lastColumnDisplay = {}; applyPlayerFields(); return; }
   const { empty, visible } = computeEmptyTracks(a.song, a.currentPatIdx);
   const allEmpty = visible.length === 0 && empty.length > 0;
   document.documentElement.dataset.playerAllEmpty =
@@ -300,12 +386,32 @@ function applyEmptyTracks() {
   document.documentElement.dataset.playerVisibleTracks =
     String(showEmptyTracks || allEmpty ? empty.length + visible.length
       : visible.length);
+  const cols = computeColumnDisplay(a.song, a.currentPatIdx);
+  lastColumnDisplay = cols.display;
+  document.documentElement.dataset.playerEmptyColumns =
+    String(cols.emptyColumns);
+  document.documentElement.dataset.playerVisibleColumns =
+    String(cols.visibleColumns);
   if (btn) {
-    btn.title = empty.length
-      ? `${empty.length} empty track${empty.length === 1 ? '' : 's'} ` +
-        `in this pattern — ${showEmptyTracks ? 'shown' : 'hidden'}`
-      : 'No empty tracks in this pattern';
+    const bits = [];
+    if (empty.length) bits.push(
+      `${empty.length} empty track${empty.length === 1 ? '' : 's'}`);
+    if (cols.emptyColumns) bits.push(
+      `${cols.emptyColumns} empty column${cols.emptyColumns === 1 ? '' : 's'}`);
+    btn.title = bits.length
+      ? `${bits.join(' + ')} in this pattern — ` +
+        `${showEmptyTracks ? 'shown' : 'hidden'}`
+      : 'No empty tracks or columns in this pattern';
   }
+  // tag every column node (cells + subheaders): content
+  // columns stay, empty columns leave unless EMPTY is on
+  document.querySelectorAll('[data-col-kind][data-track-index]')
+    .forEach((node) => {
+      const d = lastColumnDisplay[node.dataset.trackIndex];
+      const shown = d && d[node.dataset.colKind] &&
+        d[node.dataset.colKind].includes(Number(node.dataset.colIndex));
+      node.classList.toggle('player-col-empty', !shown);
+    });
   const emptySet = new Set(empty);
   document.querySelectorAll(
     '.track-header[data-track-index], .track-cell[data-track-index]')
@@ -484,8 +590,11 @@ function moveNodes(toPlayer) {
 // width = budget clamped [min legible width for shown fields,
 // 320px cap]: few tracks flex-spread, many tracks sit at min
 // width and the pattern scrolls sideways. manual toggles
-// override auto and persist; AUTO clears the override and
-// recomputes on resize / song change / mode switch. a saved
+// override auto and persist; AUTO is the intelligent
+// automatic display (this fit + empty track/column hiding):
+// it clears the override and recomputes on resize / song
+// change / mode switch. manual field selection still hides
+// empty columns unless EMPTY is on (see empty section). a saved
 // PRE-adaptive toggle set (unversioned key) migrates to AUTO
 // once: it was saved when fields were fixed toggles, and
 // honouring it made one track eat the phone screen (oz,
@@ -556,24 +665,32 @@ export function computeManualFields(manual, { width, trackCount,
 
 function playerPatternMetrics() {
   const a = app();
-  let noteCols = 1, fxCols = 1, trackCount = 0;
+  let trackCount = 0;
+  const perTrack = [];
   if (a && a.song) {
-    // budget by VISIBLE tracks: sequencer only (master/group/
-    // send hidden in player), minus empty-in-this-pattern
-    // tracks while hide-empty is on (all-empty falls back)
+    // budget by VISIBLE tracks and VISIBLE columns: sequencer
+    // only (master/group/send hidden in player), minus empty
+    // tracks/columns while hide-empty is on (all-empty falls
+    // back). a 12-note-column track with one content column
+    // budgets as one column, not twelve.
     const vis = visibleTrackIndices();
     const visSet = vis ? new Set(vis) : null;
     trackCount = vis ? vis.length : sequencerTracks(a).length;
     for (const { track: t, index } of sequencerTracks(a)) {
       if (visSet && !visSet.has(index)) continue;
-      noteCols = Math.max(noteCols, t.visibleNoteColumns || 1);
-      fxCols = Math.max(fxCols, t.visibleEffectColumns || 1);
+      const d = lastColumnDisplay[index];
+      perTrack.push({ index,
+        noteCols: d ? d.note.length : (t.visibleNoteColumns || 1),
+        fxCols: d ? d.fx.length : (t.visibleEffectColumns || 1) });
     }
   }
+  const avg = (key) => perTrack.length
+    ? perTrack.reduce((sum, t) => sum + t[key], 0) / perTrack.length : 1;
   const scroll = document.querySelector('.pattern-grid-scroll');
   const width = (scroll && scroll.clientWidth) || window.innerWidth || 0;
   const lineWidth = window.innerWidth <= 700 ? 30 : 36;
-  return { width, trackCount: Math.max(1, trackCount), noteCols, fxCols,
+  return { width, trackCount: Math.max(1, trackCount),
+    noteCols: avg('noteCols'), fxCols: avg('fxCols'), perTrack,
     fxDigits: (a && a.fxDigitsMode === 4) ? 4 : 2, lineWidth };
 }
 
@@ -583,6 +700,12 @@ function applyPlayerFields() {
   const fit = playerFieldsManual
     ? computeManualFields(playerFieldsManual, m) : null;
   playerFields = fit ? fit.fields : auto.fields;
+  // no visible columns of a kind: its field reads off in auto
+  // (manual desired state is retained on the buttons)
+  if (!m.fxCols) playerFields.fx = false;
+  if (!m.noteCols) {
+    for (const f of ['inst', 'vol', 'pan', 'del']) playerFields[f] = false;
+  }
   playerFieldsDropped = fit ? fit.dropped : [];
   const hidden = FIELD_GROUPS.filter((f) => !playerFields[f])
     .map((f) => 'hide-' + f).join(' ');
@@ -612,13 +735,51 @@ function applyPlayerFields() {
   }
   // spread evenly when few, min width + sideways scroll when
   // many; never wider than half the display on a phone unless
-  // there are only 1-2 tracks to spread
-  const minW = playerTrackMinWidth(playerFields, m.noteCols, m.fxCols, m.fxDigits);
-  const cap = (m.width <= 700 && m.trackCount > 2)
-    ? Math.min(PLAYER_TRACK_MAX, Math.floor(m.width / 2))
-    : PLAYER_TRACK_MAX;
-  const w = Math.round(Math.min(cap, Math.max(minW, auto.budget)));
-  document.documentElement.style.setProperty('--player-track-width', w + 'px');
+  // there are only 1-2 tracks to spread. widths are per track
+  // now: each track's min width follows its VISIBLE columns,
+  // leftover display width is shared out evenly (waterfill,
+  // capped) so few tracks fill the viewport and a one-content-
+  // column track never inherits a 12-column width.
+  const cap = m.width <= 700
+    ? (m.trackCount > 2
+      ? Math.min(PLAYER_TRACK_MAX, Math.floor(m.width / 2))
+      : Math.max(PLAYER_TRACK_MAX, m.width - m.lineWidth))
+    : (m.trackCount <= 2 ? 480 : PLAYER_TRACK_MAX);
+  const widths = {};
+  if (m.perTrack.length) {
+    const mins = m.perTrack.map((t) => Math.max(40,
+      playerTrackMinWidth(playerFields,
+        t.noteCols, playerFields.fx ? t.fxCols : 0, m.fxDigits)));
+    const available = Math.max(0, m.width - m.lineWidth);
+    const grown = [...mins];
+    let leftover = available - mins.reduce((a, b) => a + b, 0);
+    while (leftover > 0.5) {
+      const growable = grown.map((w, i) => w < cap ? i : -1)
+        .filter((i) => i >= 0);
+      if (!growable.length) break;
+      const share = leftover / growable.length;
+      let used = 0;
+      for (const i of growable) {
+        const add = Math.min(share, cap - grown[i]);
+        grown[i] += add; used += add;
+      }
+      if (used <= 0.5) break;
+      leftover -= used;
+    }
+    m.perTrack.forEach((t, i) => { widths[t.index] = Math.round(grown[i]); });
+  }
+  const fallbackW = Math.round(Math.min(cap,
+    Math.max(playerTrackMinWidth(playerFields, m.noteCols,
+      playerFields.fx ? m.fxCols : 0, m.fxDigits), auto.budget)));
+  document.documentElement.style.setProperty(
+    '--player-track-width', fallbackW + 'px');
+  document.querySelectorAll(
+    '.track-header[data-track-index], .track-cell[data-track-index]')
+    .forEach((node) => {
+      const w = widths[node.dataset.trackIndex];
+      if (w) node.style.setProperty('--player-track-width', w + 'px');
+      else node.style.removeProperty('--player-track-width');
+    });
   return playerFields;
 }
 function setPlayerField(field, on) {
@@ -1041,9 +1202,9 @@ function init() {
   if (btnFieldsAuto) {
     btnFieldsAuto.addEventListener('click', setPlayerFieldsAuto);
   }
-  for (const dir of ['horizontal', 'vertical']) {
-    const btn = el('btn-mixer-scroll-' + dir);
-    if (btn) btn.addEventListener('click', () => setMixerScroll(dir));
+  const btnMixerToggle = el('btn-mixer-scroll-toggle');
+  if (btnMixerToggle) {
+    btnMixerToggle.addEventListener('click', toggleMixerScroll);
   }
   applyMixerScroll();
   const btnShowEmpty = el('btn-player-show-empty');
@@ -1143,7 +1304,9 @@ window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
     ? { ...playerFieldsManual } : null,
   getPlayerFieldsDropped: () => [...playerFieldsDropped],
   setMixerScroll, getMixerScroll: () => mixerScroll,
-  computeEmptyTracks, setShowEmptyTracks, applyEmptyTracks,
+  computeEmptyTracks, computeEmptyColumns, setShowEmptyTracks,
+  applyEmptyTracks, toggleMixerScroll,
+  getColumnDisplay: () => lastColumnDisplay,
   bootOpensDemoDrawer,
   getShowEmptyTracks: () => showEmptyTracks,
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,

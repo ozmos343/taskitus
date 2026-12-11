@@ -4454,3 +4454,57 @@ html[data-mode="player"][data-player-show-empty="false"][data-player-all-empty="
 @media (max-width: 700px) {
   .player-empty-btn { min-height: 36px; }
 }
+
+/* per-column intelligence + mixer toggle relocation (oz,
+   Dec 11): AUTO hides empty columns as well as empty tracks;
+   the SIDE/WRAP control is ONE toggle in the compact fields
+   row, so the visualizer is full width in the bottom band
+   again. fields row is one scrolling row, never two tall
+   rows of big buttons eating the phone. */
+html[data-mode="player"][data-player-show-empty="false"]
+  .note-col.player-col-empty,
+html[data-mode="player"][data-player-show-empty="false"]
+  .effect-col.player-col-empty,
+html[data-mode="player"][data-player-show-empty="false"]
+  .col-labels.player-col-empty {
+  display: none !important;
+}
+.player-field-toggles {
+  flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.player-field-toggles::-webkit-scrollbar { display: none; }
+.player-field-toggles > * { flex: 0 0 auto; }
+.player-field-btn, .player-field-auto-btn, .player-empty-btn,
+.player-field-toggles .player-mixer-scroll-btn {
+  min-height: 36px; min-width: 40px; padding: 4px 7px;
+  font-size: 10px;
+}
+@media (max-width: 700px) {
+  .player-field-label { display: none; }
+  .player-field-btn, .player-field-auto-btn, .player-empty-btn,
+  .player-field-toggles .player-mixer-scroll-btn {
+    min-height: 36px; min-width: 34px; padding: 4px 5px;
+    font-size: 9px; letter-spacing: 0;
+  }
+  .player-field-toggles { gap: 3px; }
+}
+/* bottom band: viz full width on top, mixer full width below */
+html[data-mode="player"] #player-bottom-band {
+  display: flex; flex-direction: column; gap: 8px;
+  grid-template-areas: none; grid-template-columns: none;
+}
+html[data-mode="player"] #player-bottom-band .player-viz-wrap {
+  grid-area: auto; width: 100%; height: 88px; min-height: 0;
+  flex: 0 0 auto;
+}
+html[data-mode="player"] #player-bottom-band .player-mixer {
+  grid-area: auto; width: 100%;
+}
+@media (max-width: 700px) {
+  html[data-mode="player"] #player-bottom-band { gap: 6px; }
+  html[data-mode="player"] #player-bottom-band .player-viz-wrap {
+    height: 56px;
+  }
+}

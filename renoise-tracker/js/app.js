@@ -1961,6 +1961,11 @@ class WebTrackerApp {
       for (let nc = 0; nc < numNoteCols; nc++) {
         const noteLabels = document.createElement('div');
         noteLabels.className = 'col-labels note-labels';
+        // player per-column empty hiding tags columns by
+        // track/kind/index (js/player.js); editor ignores these
+        noteLabels.dataset.trackIndex = String(i);
+        noteLabels.dataset.colKind = 'note';
+        noteLabels.dataset.colIndex = String(nc);
         noteLabels.innerHTML = `
           <span class="col-lbl lbl-note" title="Note (e.g. C-4, OFF)">NOT</span>
           <span class="col-lbl lbl-inst" title="Instrument Index">INS</span>
@@ -1975,6 +1980,9 @@ class WebTrackerApp {
       for (let ec = 0; ec < numFxCols; ec++) {
         const fxLabels = document.createElement('div');
         fxLabels.className = 'col-labels fx-labels';
+        fxLabels.dataset.trackIndex = String(i);
+        fxLabels.dataset.colKind = 'fx';
+        fxLabels.dataset.colIndex = String(ec);
         fxLabels.innerHTML = `
           <span class="col-lbl lbl-fx-num" title="Effect Code">FX</span>
           <span class="col-lbl lbl-fx-val" title="Effect Value">VAL</span>
@@ -2256,6 +2264,9 @@ class WebTrackerApp {
 
           const colEl = document.createElement('div');
           colEl.className = 'note-col';
+          colEl.dataset.trackIndex = String(tIdx);
+          colEl.dataset.colKind = 'note';
+          colEl.dataset.colIndex = String(ncIdx);
 
           colEl.appendChild(this.createCellToken(tIdx, l, 'note', ncIdx, nc ? nc.note : '---'));
           colEl.appendChild(this.createCellToken(tIdx, l, 'inst', ncIdx, nc ? nc.instrument : '..'));
@@ -2272,6 +2283,9 @@ class WebTrackerApp {
 
           const colEl = document.createElement('div');
           colEl.className = 'effect-col';
+          colEl.dataset.trackIndex = String(tIdx);
+          colEl.dataset.colKind = 'fx';
+          colEl.dataset.colIndex = String(ecIdx);
 
           colEl.appendChild(this.createCellToken(tIdx, l, 'fxNum', ecIdx, ec ? ec.number : '00'));
           let valStr = ec ? (ec.value || '00') : '00';
