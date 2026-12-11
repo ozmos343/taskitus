@@ -360,6 +360,12 @@ view_css = """
 
 view_js = """
 /* ---------- read-only view wiring (no gate, no session, no token) ---------- */
+/* toast guard (Dec 10, 2026): the toast div is stripped from the
+   read-only body above, so any stray toast() call is a no-op instead
+   of throwing on a missing element. the copy flow that calls it is
+   gated by !READONLY and never fires here; this declaration comes
+   after the shared artifact JS, so it wins in the view shell only. */
+function toast(){ var t=document.getElementById('toast'); if(!t) return; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); },2600); }
 function showViewErr(msg) {
   document.getElementById('app').classList.add('hidden');
   var e = document.getElementById('viewErr');
@@ -394,6 +400,22 @@ loadData();
 """
 
 view_body = body  # body already carries <div class="wrap hidden" id="app">; loadData() unhides it
+# Dec 10, 2026 (toast loose end): the artifact's static toast div
+# ("Copied. Paste it into Muse to continue.") is opacity:0, not
+# display:none — so its text is in the read-only page's rendered DOM
+# text even though nothing ever shows it. a read-only page must not
+# carry any action-implying strings at all, hidden or not: strip the
+# toast div out of the view body entirely (not a CSS hide — it must
+# not be in the read-only DOM). same treatment for the Customize
+# button, already display:none-gated in readonly but still present in
+# the DOM. the gated shell keeps both untouched — the toast belongs to
+# the copy-request flow there.
+_toast = re.search(r'<div class="toast" id="toast">.*?</div>', view_body, re.S)
+assert _toast, 'toast div not found in export body'
+view_body = view_body.replace(_toast.group(0), '', 1)
+_cust = re.search(r'<button[^>]*id="customizeBtn".*?</button>', view_body, re.S)
+assert _cust, 'customize button not found in export body'
+view_body = view_body.replace(_cust.group(0), '', 1)
 view_err_html = """
 <!-- read-only view: no passcode gate on this page; a load failure shows this -->
 <div id="viewErr" class="hidden"><p></p></div>
@@ -436,5 +458,8 @@ assert 'id="gate"' not in view_html and 'gateForm' not in view_html, 'view shell
 assert 'DASHBOARD_' not in view_html, 'view shell must not contain DASHBOARD_ env names'
 assert '/api/dashboard/view-data' in view_html, 'view shell missing view-data wiring'
 assert '?token=' not in view_html and 'view-token' not in view_html, 'view shell must not contain any token wiring (public since Dec 10, 2026)'
+assert 'Copied. Paste it into Muse' not in view_html, 'view shell must not carry the copy toast string (Dec 10, 2026)'
+assert 'id="toast"' not in view_html, 'view shell must not contain the toast element (Dec 10, 2026)'
+assert 'customizeBtn' not in view_html.split('<script>')[0], 'view shell body must not contain the customize button (Dec 10, 2026)'
 open(VIEW_SHELL, 'w', encoding='utf-8').write(view_html)
 print('wrote', VIEW_SHELL, len(view_html), 'chars')

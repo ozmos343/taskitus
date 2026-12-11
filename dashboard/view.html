@@ -365,7 +365,7 @@ button.day-head{width:100%;background:none;border:none;padding:0;font-family:inh
 
 <div class="wrap hidden" id="app">
   <div class="topbar">
-    <button class="btn" id="customizeBtn" type="button"><svg class="ic sm" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Customize</button>
+    
   </div>
 
   <header class="intro">
@@ -481,7 +481,7 @@ button.day-head{width:100%;background:none;border:none;padding:0;font-family:inh
     <div id="sheetBody"></div>
   </div></div>
 </div>
-<div class="toast" id="toast">Copied. Paste it into Muse to continue.</div>
+
 
 <script>
 "use strict";
@@ -1318,6 +1318,12 @@ function renderAll(){
 dispatchStartPolling();
 
 /* ---------- read-only view wiring (no gate, no session, no token) ---------- */
+/* toast guard (Dec 10, 2026): the toast div is stripped from the
+   read-only body above, so any stray toast() call is a no-op instead
+   of throwing on a missing element. the copy flow that calls it is
+   gated by !READONLY and never fires here; this declaration comes
+   after the shared artifact JS, so it wins in the view shell only. */
+function toast(){ var t=document.getElementById('toast'); if(!t) return; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); },2600); }
 function showViewErr(msg) {
   document.getElementById('app').classList.add('hidden');
   var e = document.getElementById('viewErr');
