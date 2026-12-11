@@ -1426,7 +1426,7 @@ setTimeout(() => {
     styleCss.includes('.player-liner-notes') &&
     styleCss.includes('overflow-y: auto') &&
     styleCss.includes('env(safe-area-inset-bottom)') &&
-    read('js/player.js').includes('trackistPlayerFields') &&
+    read('js/player.js').includes('trackistPlayerFieldsV2') &&
     indexHtml.includes('id="btn-player-fields-auto"'));
   check('player top bar: transport top, filename + tracker link in drawer, theme pinned',
     indexHtml.includes('id="menu-mode-section"') &&
@@ -1451,6 +1451,9 @@ setTimeout(() => {
         js.includes('playerTrackMinWidth') &&
         js.includes('setPlayerFieldsAuto') &&
         js.includes("localStorage.removeItem('trackistPlayerFields')") &&
+        js.includes('computeManualFields') &&
+        js.includes('dropped-for-fit') &&
+        styleCss.includes('.player-field-btn.dropped-for-fit') &&
         js.includes("window.addEventListener('resize'") &&
         js.includes('PLAYER_TRACK_MAX = 320') &&
         styleCss.includes('flex: 0 0 var(--player-track-width');

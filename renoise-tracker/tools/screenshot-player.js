@@ -142,6 +142,20 @@ async function main() {
     await evalJs(`document.getElementById('btn-play').click()`);
     await sleep(1000);
     await shot('mobile-player-32ch.png');
+    // regression state (oz phone, Dec 11): legacy saved
+    // all-fields on the default song, mobile — tracks must
+    // spread, not one track per screen
+    await evalJs(`localStorage.removeItem('trackistPlayerFieldsV2');
+      localStorage.setItem('trackistPlayerFields',
+        JSON.stringify({inst:true,vol:true,fx:true,pan:true,del:true}));
+      location.href = '/player'`);
+    await sleep(7000);
+    console.log('mobile saved-all-fields', await evalJs(`JSON.stringify({
+      mode: window.TrackistPlayer.getPlayerFieldsMode(),
+      fields: window.TrackistPlayer.getPlayerFields(),
+      widths: [...document.querySelectorAll('.track-header[data-track-type="SequencerTrack"]')]
+        .map((h) => Math.round(h.getBoundingClientRect().width)) })`));
+    await shot('mobile-player-saved-all-fields.png');
     await evalJs(`location.href = '/player/xm-138'`);
     await sleep(7000);
     await evalJs(`document.getElementById('btn-menu').click();`);

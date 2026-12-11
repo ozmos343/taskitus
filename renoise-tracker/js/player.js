@@ -338,14 +338,26 @@ function moveNodes(toPlayer) {
 // width and the pattern scrolls sideways. manual toggles
 // override auto and persist; AUTO clears the override and
 // recomputes on resize / song change / mode switch. a saved
-// pre-adaptive toggle set counts as a manual override.
+// PRE-adaptive toggle set (unversioned key) migrates to AUTO
+// once: it was saved when fields were fixed toggles, and
+// honouring it made one track eat the phone screen (oz,
+// Dec 11). manual sets saved after adaptive live under a
+// versioned key and still override -- but intelligently:
+// fields that do not fit the per-track budget drop visually
+// lowest-priority first, toggle state retained and marked
+// dropped-for-fit, so manual can never produce the
+// one-track-per-screen absurdity either.
 const FIELD_GROUPS = ['inst', 'vol', 'fx', 'pan', 'del'];
 const PLAYER_TRACK_MAX = 320;
-let playerFields = null;      // effective fields
+let playerFields = null;      // effective (shown) fields
 let playerFieldsManual = null; // persisted override, or null = auto
+let playerFieldsDropped = [];  // manual fields hidden to fit budget
+const PLAYER_FIELDS_KEY = 'trackistPlayerFieldsV2';
 try {
-  const saved = JSON.parse(localStorage.getItem('trackistPlayerFields') || 'null');
-  if (saved && typeof saved === 'object') playerFieldsManual = saved;
+  const saved = JSON.parse(localStorage.getItem(PLAYER_FIELDS_KEY) || 'null');
+  if (saved && saved.v === 2 && saved.fields) playerFieldsManual = saved.fields;
+  // one-time migration: pre-adaptive set -> AUTO (see above)
+  localStorage.removeItem('trackistPlayerFields');
 } catch (e) {}
 
 // min legible track width for a field set, from the player
@@ -374,12 +386,34 @@ export function computeAutoFields({ width, trackCount, noteCols = 1,
     minWidth: playerTrackMinWidth(fields, noteCols, fxCols, fxDigits) };
 }
 
+// pure manual fit: desired fields, greedily kept in priority
+// order while they fit the per-track budget; the rest are
+// dropped-for-fit (desired state retained by the caller)
+export function computeManualFields(manual, { width, trackCount,
+    noteCols = 1, fxCols = 1, fxDigits = 2, lineWidth = 36 }) {
+  const count = Math.max(1, trackCount || 1);
+  const budget = Math.max(0, (width || 0) - lineWidth) / count;
+  const fields = Object.fromEntries(FIELD_GROUPS.map((f) => [f, false]));
+  const dropped = [];
+  for (const f of FIELD_GROUPS) {
+    if (!manual || !manual[f]) continue;
+    const trial = { ...fields, [f]: true };
+    if (playerTrackMinWidth(trial, noteCols, fxCols, fxDigits) <= budget) {
+      fields[f] = true;
+    } else dropped.push(f);
+  }
+  return { fields, dropped, budget,
+    minWidth: playerTrackMinWidth(fields, noteCols, fxCols, fxDigits) };
+}
+
 function playerPatternMetrics() {
   const a = app();
   let noteCols = 1, fxCols = 1, trackCount = 0;
   if (a && a.song) {
     trackCount = sequencerTracks(a).length;
-    for (const t of a.song.tracks) {
+    // sequencer tracks only: master/group/send columns are
+    // hidden in player and must not inflate the min width
+    for (const { track: t } of sequencerTracks(a)) {
       noteCols = Math.max(noteCols, t.visibleNoteColumns || 1);
       fxCols = Math.max(fxCols, t.visibleEffectColumns || 1);
     }
@@ -399,49 +433,72 @@ function playerPatternMetrics() {
 function applyPlayerFields() {
   const m = playerPatternMetrics();
   const auto = computeAutoFields(m);
-  playerFields = playerFieldsManual
-    ? Object.fromEntries(FIELD_GROUPS.map((f) => [f, !!playerFieldsManual[f]]))
-    : auto.fields;
+  const fit = playerFieldsManual
+    ? computeManualFields(playerFieldsManual, m) : null;
+  playerFields = fit ? fit.fields : auto.fields;
+  playerFieldsDropped = fit ? fit.dropped : [];
   const hidden = FIELD_GROUPS.filter((f) => !playerFields[f])
     .map((f) => 'hide-' + f).join(' ');
   document.documentElement.dataset.playerFields = hidden;
   document.documentElement.dataset.playerFieldsMode =
     playerFieldsManual ? 'manual' : 'auto';
+  document.documentElement.dataset.playerFieldsDropped =
+    playerFieldsDropped.join(' ');
   document.querySelectorAll('.player-field-btn').forEach((b) => {
-    const on = !!playerFields[b.dataset.field];
-    b.setAttribute('aria-pressed', String(on));
-    b.classList.toggle('active', on);
+    const f = b.dataset.field;
+    // aria/active reflect desired state; dropped-for-fit is
+    // marked so a retained-but-hidden field reads as such
+    const desired = playerFieldsManual
+      ? !!playerFieldsManual[f] : !!playerFields[f];
+    const dropped = playerFieldsDropped.includes(f);
+    b.setAttribute('aria-pressed', String(desired));
+    b.classList.toggle('active', desired && !dropped);
+    b.classList.toggle('dropped-for-fit', dropped);
+    b.title = dropped
+      ? 'on, hidden to fit — fewer tracks, wider display, or turn other fields off'
+      : '';
   });
   const autoBtn = el('btn-player-fields-auto');
   if (autoBtn) {
     autoBtn.setAttribute('aria-pressed', String(!playerFieldsManual));
     autoBtn.classList.toggle('active', !playerFieldsManual);
   }
-  // spread evenly when few, min width + sideways scroll when many
+  // spread evenly when few, min width + sideways scroll when
+  // many; never wider than half the display on a phone unless
+  // there are only 1-2 tracks to spread
   const minW = playerTrackMinWidth(playerFields, m.noteCols, m.fxCols, m.fxDigits);
-  const w = Math.round(Math.min(PLAYER_TRACK_MAX, Math.max(minW, auto.budget)));
+  const cap = (m.width <= 700 && m.trackCount > 2)
+    ? Math.min(PLAYER_TRACK_MAX, Math.floor(m.width / 2))
+    : PLAYER_TRACK_MAX;
+  const w = Math.round(Math.min(cap, Math.max(minW, auto.budget)));
   document.documentElement.style.setProperty('--player-track-width', w + 'px');
   return playerFields;
 }
 function setPlayerField(field, on) {
   if (!FIELD_GROUPS.includes(field)) return;
-  // manual override starts from what is currently shown
-  playerFieldsManual = { ...(playerFields || {}), [field]: !!on };
+  // manual override starts from desired state if there is
+  // one (dropped-for-fit fields stay desired), else shown
+  playerFieldsManual = { ...(playerFieldsManual || playerFields || {}),
+    [field]: !!on };
   try {
-    localStorage.setItem('trackistPlayerFields',
-      JSON.stringify(playerFieldsManual));
+    localStorage.setItem(PLAYER_FIELDS_KEY,
+      JSON.stringify({ v: 2, fields: playerFieldsManual }));
   } catch (e) {}
   applyPlayerFields();
 }
 function setPlayerFieldsAuto() {
   playerFieldsManual = null;
-  try { localStorage.removeItem('trackistPlayerFields'); } catch (e) {}
+  try {
+    localStorage.removeItem(PLAYER_FIELDS_KEY);
+    localStorage.removeItem('trackistPlayerFields');
+  } catch (e) {}
   applyPlayerFields();
 }
-// auto recomputes as the display changes shape; manual stays put
+// refit as the display changes shape: auto recomputes, manual
+// desired state stays but dropped-for-fit fields re-evaluate
 let fieldResizeRaf = null;
 window.addEventListener('resize', () => {
-  if (mode() !== 'player' || playerFieldsManual) return;
+  if (mode() !== 'player') return;
   if (fieldResizeRaf) cancelAnimationFrame(fieldResizeRaf);
   fieldResizeRaf = requestAnimationFrame(() => applyPlayerFields());
 });
@@ -789,8 +846,9 @@ function init() {
   document.querySelectorAll('.btn-share-song').forEach((b) =>
     b.addEventListener('click', shareSong));
   document.querySelectorAll('.player-field-btn').forEach((b) =>
-    b.addEventListener('click', () =>
-      setPlayerField(b.dataset.field, !playerFields[b.dataset.field])));
+    b.addEventListener('click', () => setPlayerField(b.dataset.field,
+      !(playerFieldsManual ? playerFieldsManual[b.dataset.field]
+        : playerFields[b.dataset.field]))));
   const btnFieldsAuto = el('btn-player-fields-auto');
   if (btnFieldsAuto) {
     btnFieldsAuto.addEventListener('click', setPlayerFieldsAuto);
@@ -848,7 +906,10 @@ function init() {
       tries++;
       if (app() && app().song) {
         if (typeof app().loadVfsTree === 'function') app().loadVfsTree(false);
-        buildMixer(); updateSongInfo(); loop();
+        // refit now the real track count exists: the boot-time
+        // fit ran with no song (count 1, one giant track) and
+        // default/autosave loads fire no song-loaded event
+        buildMixer(); updateSongInfo(); applyPlayerFields(); loop();
         clearInterval(wait);
       } else if (tries > 40) clearInterval(wait);
     }, 250);
@@ -862,8 +923,12 @@ window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   parseSongId, canonicalSongUrl, shareSong, nextSong, previousSong,
   pickNextItem, setShuffle, cycleRepeat, setPlayerField,
   setPlayerFieldsAuto, applyPlayerFields, computeAutoFields,
+  computeManualFields,
   getPlayerFields: () => ({ ...playerFields }),
   getPlayerFieldsMode: () => playerFieldsManual ? 'manual' : 'auto',
+  getPlayerFieldsManual: () => playerFieldsManual
+    ? { ...playerFieldsManual } : null,
+  getPlayerFieldsDropped: () => [...playerFieldsDropped],
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
     currentSongId, history: playHistory.length }),
   setRandomForTest: (fn) => { randomFn = fn || (() => Math.random()); },

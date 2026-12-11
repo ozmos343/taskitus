@@ -4338,3 +4338,17 @@ html[data-mode="player"] .track-header:not([data-track-type="SequencerTrack"]),
 html[data-mode="player"] .track-cell:not([data-track-type="SequencerTrack"]) {
   display: none !important;
 }
+
+/* manual field desired but hidden to fit the per-track budget
+   (oz, Dec 11): retained, marked, never one-track-per-screen */
+.player-field-btn.dropped-for-fit {
+  opacity: 0.85; background: transparent; color: var(--accent-amber);
+  border: 1px dashed var(--accent-amber);
+  text-decoration: line-through;
+}
+/* player subheader labels fit their 12px tokens at narrow
+   track widths instead of squeezing into each other */
+html[data-mode="player"] .track-subheaders .col-lbl {
+  font-size: 7px; letter-spacing: 0; overflow: hidden;
+  text-align: center;
+}

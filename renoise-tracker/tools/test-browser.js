@@ -1221,7 +1221,7 @@ async function main() {
     // toggle/persist, mixer one scrollable row at 64 strips.
     await send('Emulation.setDeviceMetricsOverride',
       { width: 1920, height: 959, deviceScaleFactor: 1, mobile: false });
-    await evalJs(`localStorage.removeItem('trackistPlayerFields')`);
+    await evalJs(`localStorage.removeItem('trackistPlayerFields'); localStorage.removeItem('trackistPlayerFieldsV2')`);
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
     await sleep(7000);
     const layout = await evalJs(`(async () => {
@@ -1250,13 +1250,13 @@ async function main() {
       document.querySelector('.player-field-btn[data-field="inst"]').click();
       await new Promise(r2 => setTimeout(r2, 200));
       out.instHidden = getComputedStyle(document.querySelector('.cell-token.inst')).display === 'none';
-      out.fieldPref = localStorage.getItem('trackistPlayerFields');
+      out.fieldPref = localStorage.getItem('trackistPlayerFieldsV2');
       out.manualMode = window.TrackistPlayer.getPlayerFieldsMode();
       out.trackWidth = Math.round(r(document.querySelector('.track-cell')).width);
       document.getElementById('btn-player-fields-auto').click();
       await new Promise(r2 => setTimeout(r2, 200));
       out.autoMode = window.TrackistPlayer.getPlayerFieldsMode();
-      out.autoPrefCleared = localStorage.getItem('trackistPlayerFields') === null;
+      out.autoPrefCleared = localStorage.getItem('trackistPlayerFieldsV2') === null;
       out.instBack = getComputedStyle(document.querySelector('.cell-token.inst')).display !== 'none';
       // 64 strips: one row, sideways scroll, bounded height
       const chan = mixer.querySelector('.player-chan');
@@ -1290,7 +1290,7 @@ async function main() {
     // mobile adaptive: fields fit track count, transport top, viz bottom
     await send('Emulation.setDeviceMetricsOverride',
       { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    await evalJs(`localStorage.removeItem('trackistPlayerFields')`);
+    await evalJs(`localStorage.removeItem('trackistPlayerFields'); localStorage.removeItem('trackistPlayerFieldsV2')`);
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
     await sleep(7000);
     const mob = await evalJs(`(() => {
@@ -1336,7 +1336,7 @@ async function main() {
       fit.d32.inst && fit.d32.vol && !fit.d32.fx &&
       !fit.d64.inst && Object.values(fit.d6).every(Boolean),
       JSON.stringify(fit));
-    await evalJs(`localStorage.removeItem('trackistPlayerFields')`);
+    await evalJs(`localStorage.removeItem('trackistPlayerFields'); localStorage.removeItem('trackistPlayerFieldsV2')`);
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/mod-0` });
     await sleep(7000);
     const spread = await evalJs(`(async () => {
@@ -1353,7 +1353,11 @@ async function main() {
       // width), resize wider, override persists
       document.querySelector('.player-field-btn[data-field="fx"]').click();
       await new Promise(r2 => setTimeout(r2, 200));
-      out.manualFx = window.TrackistPlayer.getPlayerFields().fx;
+      // FX desired manually but dropped-for-fit at phone width;
+      // widening below must bring it back without re-toggling
+      out.manualFx = window.TrackistPlayer.getPlayerFieldsManual().fx;
+      out.manualFxDropped = window.TrackistPlayer
+        .getPlayerFieldsDropped().includes('fx');
       out.manualMode = window.TrackistPlayer.getPlayerFieldsMode();
       return out;
     })()`);
@@ -1367,7 +1371,7 @@ async function main() {
       await new Promise(r2 => setTimeout(r2, 200));
       out.autoMode = window.TrackistPlayer.getPlayerFieldsMode();
       out.autoFields = window.TrackistPlayer.getPlayerFields();
-      out.prefCleared = localStorage.getItem('trackistPlayerFields') === null;
+      out.prefCleared = localStorage.getItem('trackistPlayerFieldsV2') === null;
       return out;
     })()`);
     // resize recompute in auto: back to phone width, fields drop
@@ -1381,12 +1385,62 @@ async function main() {
       spread.noHScroll && !spread.overflow &&
       spread.widths.every((w) => Math.abs(w - spread.widths[0]) <= 1) &&
       spread.headerRight > 330 &&
-      spread.manualFx && spread.manualMode === 'manual' &&
+      spread.manualFx && spread.manualFxDropped && spread.manualMode === 'manual' &&
       afterResize && afterResize.mode === 'manual' && afterResize.fx &&
       afterResize.autoMode === 'auto' && afterResize.prefCleared &&
       Object.values(afterResize.autoFields).every(Boolean) &&
       shrunk && shrunk.inst && shrunk.del && !shrunk.fx,
       JSON.stringify({ spread, afterResize, shrunk }));
+
+    // regression (oz phone, Dec 11): saved all-fields must not
+    // make one track eat the screen. legacy pre-adaptive set
+    // migrates to AUTO; versioned manual all-on drops fields
+    // for fit, desired state retained + marked.
+    await evalJs(`localStorage.removeItem('trackistPlayerFieldsV2');
+      localStorage.setItem('trackistPlayerFields',
+        JSON.stringify({inst:true,vol:true,fx:true,pan:true,del:true}))`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(7000);
+    const legacy = await evalJs(`(() => {
+      const hs = [...document.querySelectorAll(
+        '.track-header[data-track-type="SequencerTrack"]')];
+      return { mode: window.TrackistPlayer.getPlayerFieldsMode(),
+        legacyGone: localStorage.getItem('trackistPlayerFields') === null,
+        fields: window.TrackistPlayer.getPlayerFields(),
+        widths: hs.map((h) => Math.round(h.getBoundingClientRect().width)),
+        lastRight: Math.round(hs[hs.length - 1].getBoundingClientRect().right) };
+    })()`);
+    check('regression: legacy saved all-fields migrates to auto, tracks spread phone',
+      legacy && legacy.mode === 'auto' && legacy.legacyGone &&
+      legacy.widths.length === 4 &&
+      legacy.widths.every((w) => w <= 195) &&
+      legacy.lastRight <= 392 && !legacy.fields.fx,
+      JSON.stringify(legacy));
+    await evalJs(`localStorage.setItem('trackistPlayerFieldsV2',
+      JSON.stringify({v:2,fields:{inst:true,vol:true,fx:true,pan:true,del:true}}))`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(7000);
+    const manualAll = await evalJs(`(() => {
+      const hs = [...document.querySelectorAll(
+        '.track-header[data-track-type="SequencerTrack"]')];
+      const fxBtn = document.querySelector('.player-field-btn[data-field="fx"]');
+      return { mode: window.TrackistPlayer.getPlayerFieldsMode(),
+        fields: window.TrackistPlayer.getPlayerFields(),
+        manual: window.TrackistPlayer.getPlayerFieldsManual(),
+        dropped: window.TrackistPlayer.getPlayerFieldsDropped(),
+        fxMarked: fxBtn.classList.contains('dropped-for-fit') &&
+          fxBtn.getAttribute('aria-pressed') === 'true',
+        widths: hs.map((h) => Math.round(h.getBoundingClientRect().width)),
+        lastRight: Math.round(hs[hs.length - 1].getBoundingClientRect().right) };
+    })()`);
+    check('regression: manual all-fields phone drops for fit, desired retained',
+      manualAll && manualAll.mode === 'manual' &&
+      manualAll.manual.fx && !manualAll.fields.fx &&
+      manualAll.dropped.includes('fx') && manualAll.fxMarked &&
+      manualAll.widths.every((w) => w <= 195) &&
+      manualAll.lastRight <= 392,
+      JSON.stringify(manualAll));
+    await evalJs(`localStorage.removeItem('trackistPlayerFieldsV2')`);
 
     ws.close();
   } finally {
