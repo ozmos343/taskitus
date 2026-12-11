@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en" data-font="gohu" data-theme="renoise" data-palette="renoise" data-mode="tracker">
+<head>
+  <meta charset="UTF-8">
+  <script>
+    // player mode pre-paint (oz, Dec 11 2026): /player deep-links
+    // player mode, ?mode=player works too. set before css paints so
+    // editing chrome never flashes. js/player.js owns the toggle.
+    if (location.pathname === '/player' ||
+        location.pathname.startsWith('/player/') ||
+        new URLSearchParams(location.search).get('mode') === 'player') {
+      document.documentElement.dataset.mode = 'player';
+    }
+  </script>
+  <!-- base / so pretty song paths (/player/xm-138) resolve assets
+     and fetches from the site root, not the song-id segment -->
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trackist Player</title>
+  <meta name="description" content="Trackist Player: module music with the multitrack exposed — visualizer, channel meters, mute and solo, shuffle and repeat, and a chiptune library." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://trackist.casuconsulto.click/player" />
+  <meta property="og:site_name" content="Trackist" />
+  <meta property="og:title" content="Trackist Player — module music, multitrack exposed" />
+  <meta property="og:description" content="Listen to .xrns, .mod, .xm, .s3m and .it modules with visualizer, channel meters, mute and solo, shuffle and repeat." />
+  <meta property="og:image" content="https://trackist.casuconsulto.click/assets/og-image-player.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Trackist Player — waveform and channel meters in neon green, pink and cyan on black" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Trackist Player — module music, multitrack exposed" />
+  <meta name="twitter:description" content="Listen to .xrns, .mod, .xm, .s3m and .it modules with visualizer, channel meters, mute and solo, shuffle and repeat." />
+  <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image-player.png" />
+  <!-- Zero Google Fonts - System Monospace Only -->
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon-player.png">
+  <!-- installable (home-screen standalone): the reliable iOS
+       background-audio path; manifest start_url is /player -->
+  <link rel="manifest" href="/manifest-player.webmanifest">
+  <meta name="theme-color" content="#080a0c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Trackist Player">
+  <link rel="stylesheet" href="./style.css?v=share-1">
+  <link rel="stylesheet" href="./fonts.css?v=share-1">
+  <link rel="stylesheet" href="./themes.css?v=share-1">
+</head>
+<body>
+  <!-- hub living-background layers (js/hub-bg.js): paint only under
+       the hub theme, below drawer/appearance/modals. -->
+  <canvas id="glyphField" aria-hidden="true"></canvas>
+  <div class="hub-pulse" aria-hidden="true"></div>
+  <div id="matrixLayer" aria-hidden="true"></div>
+  <div id="pockets" aria-hidden="true"></div>
+  <div id="scanSweep" aria-hidden="true"></div>
+  <canvas id="vhsStatic" aria-hidden="true"></canvas>
+  <div class="hub-edge" aria-hidden="true"></div>
+  <div class="hub-tracking" aria-hidden="true"></div>
+  <div id="fx" aria-hidden="true"></div>
+  <!-- Header / Transport Bar: hamburger (pinned) + horizontally
+       scrolling transport strip + theme button (pinned, always on
+       screen). Everything else lives in the left slide-in menu so
+       the screen is primarily the tracker. See js/chrome.js. -->
+  <header>
+    <button id="btn-menu" class="chrome-btn" title="Menu: files, module and song settings" aria-label="Open menu" aria-expanded="false" aria-controls="side-menu">☰</button>
+    <div class="transport-scroll" id="transport-scroll">
+      <div class="logo-section">
+        <div class="logo-badge">TRK</div>
+        <div class="song-title-box" id="song-title">Loading song...</div>
+      </div>
+      <div class="transport-section">
+        <button id="btn-play" title="Play / Pause (Space)">▶ PLAY</button>
+        <button id="btn-stop" title="Stop">⏹ STOP</button>
+        <button id="btn-edit" class="edit-btn" title="Toggle Record / Edit Mode (Esc)">REC OFF</button>
+        <button id="btn-follow" class="active" title="Toggle Follow Playback">FOLLOW</button>
+        <button id="btn-loop-mode" class="loop-btn" title="Toggle Loop Mode: SONG / PATTERN / RANGE (L)">LOOP: SONG</button>
+        <button id="btn-prev-song" class="player-queue-btn" title="Previous song in current filter">⏮ PREV</button>
+        <button id="btn-next-song" class="player-queue-btn" title="Next song in current filter (shuffle-aware)">⏭ NEXT</button>
+        <button id="btn-shuffle" class="player-queue-btn" title="Shuffle: next song is random from the current filter" aria-pressed="false">🔀 SHUFFLE</button>
+        <button id="btn-repeat" class="player-queue-btn" title="Repeat: off / one song / all in current filter">🔁 REPEAT OFF</button>
+        <div class="pos-indicator" id="pos-indicator">00.00</div>
+      </div>
+    </div>
+    <button id="btn-mode-toggle" class="chrome-btn mode-pinned" title="Player mode: listen, no editing" aria-pressed="false">▶ PLAYER</button>
+    <button id="btn-appearance" class="chrome-btn theme-pinned" title="Appearance: theme, palette, font" aria-expanded="false">🎨 THEME</button>
+  </header>
+
+  <div id="player-toast" class="player-toast" role="status" aria-live="polite" hidden></div>
+  <div id="song-link-notice" class="song-link-notice" role="status" hidden></div>
+
+  <!-- Left slide-in menu: song/edit settings on top, file explorer underneath (oz, Dec 11) -->
+  <div id="menu-backdrop" hidden></div>
+  <aside id="side-menu" aria-hidden="true" aria-label="Menu">
+    <div class="side-menu-header">
+      <span>MENU</span>
+      <button id="btn-menu-close" class="chrome-btn" title="Close menu" aria-label="Close menu">✕</button>
+    </div>
+    <div class="side-menu-content">
+      <section class="menu-section menu-settings-section">
+        <h3>SONG / EDIT</h3>
+        <div class="numeric-box" title="Beats Per Minute">
+          <label for="input-bpm">BPM</label>
+          <input type="number" id="input-bpm" value="126" min="32" max="999">
+        </div>
+        <div class="numeric-box" title="Lines Per Beat">
+          <label for="input-lpb">LPB</label>
+          <input type="number" id="input-lpb" value="4" min="1" max="64">
+        </div>
+        <div class="numeric-box" title="Current Pattern Number of Lines">
+          <label for="input-lines">LINES</label>
+          <input type="number" id="input-lines" value="64" min="1" max="512">
+        </div>
+        <div class="numeric-box" title="Keyboard Note Octave">
+          <label for="input-octave">OCT</label>
+          <input type="number" id="input-octave" value="4" min="0" max="8">
+        </div>
+        <div class="numeric-box" title="Edit Step / Lines Per Edit (lines to advance on edit)">
+          <label for="input-step">STEP</label>
+          <input type="number" id="input-step" value="1" min="0" max="64">
+        </div>
+        <button id="btn-fx-digits" class="loop-btn active menu-btn" title="Toggle Effect Value Digits: 4-Digit XXYY (Renoise) / 2-Digit XY (Classic)">FX: 4-DIGIT</button>
+        <label class="checkbox-box" id="label-seq-nav" title="Auto-navigate across patterns in sequence when moving past edges">
+          <input type="checkbox" id="chk-seq-nav" checked>
+          <span>SEQ NAV</span>
+        </label>
+      </section>
+      <section class="menu-section menu-files-section">
+        <h3>FILES</h3>
+        <!-- Virtual Filesystem & Chiptune Library Browser -->
+        <div class="menu-files-panel" id="panel-files">
+          <!-- One file component (oz, Dec 11): load local / new /
+               export / refresh / save-to-user-files are internal
+               toolbar rows of the explorer surface itself, not a
+               separate button block above it. EXPORT downloads the
+               module file; SAVE TO USER FILES is the IndexedDB
+               save — no two ambiguous save labels. demos are a
+               DEMO filter pill with ALL/USER/formats, not a tree
+               section (that duplicated library entries). -->
+          <div class="vfs-explorer-bar" id="file-actions" role="toolbar" aria-label="File actions">
+            <input type="file" id="file-input" accept=".xrns,.mod,.xm,.s3m,.it,.spc" style="display: none;">
+            <button id="btn-open" class="vfs-tool-btn vfs-tool-primary" title="Load a module file from this device">📂 LOAD LOCAL</button>
+            <button id="btn-new" class="vfs-tool-btn" title="Start a new empty module">📄 NEW</button>
+            <button id="btn-save" class="vfs-tool-btn" title="Export the current module as a file, with format choice">⬇ EXPORT</button>
+            <button class="vfs-tool-btn btn-share-song" title="Copy a permanent link to the loaded library/demo song">🔗 SHARE</button>
+          </div>
+          <div class="file-drop-hint" id="file-drop-hint">drop a module file here, or load local from this device</div>
+          <div class="panel-toolbar vfs-toolbar">
+            <input type="text" id="vfs-search" placeholder="Search chiptunes / user files..." class="vfs-search-input">
+            <button id="btn-vfs-refresh" class="btn-mini" title="Refresh Tree">🔄</button>
+            <button id="btn-vfs-save-current" class="btn-mini btn-accent" title="Save current song to user files in IndexedDB">💾 SAVE TO USER FILES</button>
+          </div>
+
+          <div class="vfs-filter-bar">
+            <button class="vfs-pill active" data-fmt="ALL">ALL</button>
+            <button class="vfs-pill" data-fmt="DEMO">DEMO</button>
+            <button class="vfs-pill" data-fmt="USER">USER</button>
+            <button class="vfs-pill" data-fmt="MOD">MOD</button>
+            <button class="vfs-pill" data-fmt="XM">XM</button>
+            <button class="vfs-pill" data-fmt="S3M">S3M</button>
+            <button class="vfs-pill" data-fmt="IT">IT</button>
+          </div>
+
+          <div class="vfs-tree-container" id="vfs-tree-container">
+            <div class="vfs-loading">Loading library & virtual disk...</div>
+          </div>
+
+          <div class="vfs-details-card" id="vfs-details-card" style="display: none;">
+            <div class="vfs-details-header">
+              <span class="vfs-details-title" id="vfs-detail-title">Song Title</span>
+              <span class="vfs-details-badge" id="vfs-detail-fmt">[XM]</span>
+            </div>
+            <div class="vfs-details-rows">
+              <div class="vfs-detail-row" id="vfs-row-filename">
+                <span class="vfs-detail-label">FILE:</span>
+                <span class="vfs-detail-val" id="vfs-detail-filename">filename.xm</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-artist">
+                <span class="vfs-detail-label">ARTIST:</span>
+                <span class="vfs-detail-val" id="vfs-detail-artist">Carter</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-game" style="display: none;">
+                <span class="vfs-detail-label">GAME:</span>
+                <span class="vfs-detail-val" id="vfs-detail-game">Game Title</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-stats">
+                <span class="vfs-detail-label">SPECS:</span>
+                <span class="vfs-detail-val" id="vfs-detail-stats">6 Channels • 39 Patterns • 31 Inst</span>
+              </div>
+              <div class="vfs-detail-row" id="vfs-row-storage">
+                <span class="vfs-detail-label">STORAGE:</span>
+                <span class="vfs-detail-val" id="vfs-detail-storage">82.8 KB • Chiptune Library</span>
+              </div>
+              <div class="vfs-detail-message-box" id="vfs-detail-msg-box" style="display: none;">
+                <div class="vfs-detail-msg-title">TRACK COMMENTS / SCROLLER:</div>
+                <pre class="vfs-detail-msg-content" id="vfs-detail-message"></pre>
+              </div>
+            </div>
+            <div class="vfs-details-actions">
+              <button id="btn-vfs-load" class="btn-block btn-accent">▶ OPEN MODULE</button>
+              <div class="vfs-actions-row">
+                <button id="btn-vfs-copy-user" class="btn-mini" title="Save a copy into your IndexedDB tree">💾 COPY TO USER</button>
+                <button id="btn-vfs-export-disk" class="btn-mini" title="Download directly to your device">⬇ EXPORT</button>
+                <button id="btn-vfs-rename" class="btn-mini" style="display: none;" title="Rename file">✏ RENAME</button>
+                <button id="btn-vfs-delete" class="btn-mini btn-danger" style="display: none;" title="Delete file">🗑 DEL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Appearance settings: theme / palette / font (js/themes.js) -->
+  <div class="theme-panel" id="theme-panel" hidden>
+    <h3>APPEARANCE</h3>
+    <div class="theme-row">
+      <label for="themeSelect">THEME — a reskin, not a recolor</label>
+      <select id="themeSelect"></select>
+    </div>
+    <div class="theme-row" id="paletteRow">
+      <label for="paletteSelect">PALETTE — color scheme inside the theme</label>
+      <select id="paletteSelect"></select>
+    </div>
+    <div class="theme-row">
+      <label for="fontSelect">FONT — follows the theme until you pick one</label>
+      <select id="fontSelect"></select>
+    </div>
+  </div>
+
+  <!-- Player mode (js/player.js, oz Dec 11 2026): still Trackist,
+       without editing. file ui stays in the hamburger slide-in menu in both
+       modes (oz, Dec 11: main-surface explorer crowded mobile),
+       song info as liner notes,
+       reserved visualizer band, per-channel mixer meters with
+       mute/solo. read-only shrunk pattern stays in main-workspace
+       below; transport moves to the pinned bottom bar. -->
+  <section id="player-view" hidden aria-label="Player">
+    <div class="player-stage">
+      <div class="player-song-info" id="player-song-info">
+        <div class="player-song-title" id="player-song-title">—</div>
+        <div class="player-song-meta" id="player-song-meta"></div>
+        <pre class="player-song-message" id="player-song-message" hidden></pre>
+        <div class="player-song-instruments" id="player-song-instruments"></div>
+        <div class="player-song-actions">
+          <button class="btn-share-song player-share-btn" title="Share a permanent link to this song">🔗 SHARE SONG</button>
+          <span class="player-share-status" id="player-share-status" role="status"></span>
+        </div>
+      </div>
+      <div class="player-viz-wrap">
+        <canvas id="player-viz" aria-label="Master waveform visualizer"></canvas>
+      </div>
+      <div class="player-mixer" id="player-mixer" aria-label="Channel mixer"></div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <div class="main-workspace">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-tab-bar">
+        <div class="sidebar-tab active" id="tab-matrix">MATRIX</div>
+        <div class="sidebar-tab" id="tab-inst">INST</div>
+        <div class="sidebar-tab" id="tab-sampler">SAMPLER</div>
+        <div class="sidebar-tab" id="tab-mixer">MIXER</div>
+        <div class="sidebar-tab" id="tab-nano">NANO</div>
+      </div>
+
+      <div class="sidebar-content">
+        <!-- Matrix View -->
+        <div class="sidebar-panel" id="panel-matrix">
+          <div class="panel-toolbar">
+            <button id="btn-matrix-add" class="btn-mini" title="Add Pattern to Sequence">+ ADD</button>
+            <button id="btn-matrix-clone" class="btn-mini" title="Clone Pattern">📑 CLONE</button>
+            <button id="btn-matrix-del" class="btn-mini" title="Delete Pattern from Sequence">🗑 DEL</button>
+          </div>
+          <div class="matrix-loop-bar" title="Set sequence range to loop during playback">
+            <label>LOOP RANGE</label>
+            <input type="number" id="input-loop-start" value="0" min="0">
+            <span>to</span>
+            <input type="number" id="input-loop-end" value="0" min="0">
+            <button id="btn-set-loop-range" class="btn-mini" title="Set and activate range loop">SET</button>
+          </div>
+          <div class="matrix-list" id="matrix-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Instrument List View -->
+        <div class="sidebar-panel" id="panel-inst" style="display: none;">
+          <div class="panel-toolbar">
+            <button id="btn-inst-add" class="btn-mini" title="Add New Instrument">+ NEW INST</button>
+            <button id="btn-inst-rename" class="btn-mini" title="Rename Instrument">✏ RENAME</button>
+            <button id="btn-inst-del" class="btn-mini" title="Delete Instrument">🗑 DEL</button>
+          </div>
+          <div class="inst-list" id="inst-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Sampler View -->
+        <div class="sidebar-panel" id="panel-sampler" style="display: none;">
+          <div class="sampler-header" id="sampler-inst-title">00: Pad</div>
+
+          <!-- Sample Audio Actions -->
+          <div class="sampler-source-section">
+            <input type="file" id="sample-file-input" accept=".wav,.flac,.ogg,.mp3" style="display: none;">
+            <button id="btn-upload-sample" class="btn-block">📁 LOAD AUDIO FILE</button>
+            
+            <div class="synth-gen-row">
+              <select id="select-synth-type" class="synth-select">
+                <option value="808-bass">808 Bass / Kick</option>
+                <option value="saw-lead">Saw Lead (C-4)</option>
+                <option value="square-pluck">Square Pluck</option>
+                <option value="chip-pulse">Chip Pulse (25%)</option>
+                <option value="noise-snare">Noise Snare</option>
+                <option value="hi-hat">Hi-Hat</option>
+              </select>
+              <button id="btn-gen-synth" class="btn-mini">⚡ QUICK</button>
+            </div>
+            <button id="btn-open-synth-lab" class="btn-block synth-lab-open-btn">🎛 SYNTHESIS ENGINES LAB</button>
+          </div>
+
+          <!-- Waveform Canvas -->
+          <div class="waveform-box">
+            <canvas id="sampler-canvas" width="260" height="70"></canvas>
+            <div class="waveform-info" id="waveform-info">No sample loaded</div>
+          </div>
+
+          <!-- Sampler Parameters Controls -->
+          <div class="sampler-controls-grid">
+            <div class="param-row">
+              <label>BASE NOTE</label>
+              <input type="number" id="sample-basenote" value="48" min="0" max="119">
+              <span id="sample-basenote-name" class="param-badge">C-4</span>
+            </div>
+
+            <div class="param-row">
+              <label>TRANSPOSE</label>
+              <input type="number" id="sample-transpose" value="0" min="-48" max="48">
+              <label>FINE</label>
+              <input type="number" id="sample-finetune" value="0" min="-128" max="127">
+            </div>
+
+            <div class="param-row">
+              <label>VOLUME</label>
+              <input type="range" id="sample-volume" min="0" max="1" step="0.01" value="1">
+              <span id="sample-vol-val" class="param-badge">100%</span>
+            </div>
+
+            <div class="param-row">
+              <label>PANNING</label>
+              <input type="range" id="sample-panning" min="0" max="1" step="0.01" value="0.5">
+              <span id="sample-pan-val" class="param-badge">CTR</span>
+            </div>
+
+            <div class="param-row">
+              <label>LOOP MODE</label>
+              <select id="sample-loopmode" class="loop-select">
+                <option value="Off">Off</option>
+                <option value="Forward">Forward</option>
+              </select>
+            </div>
+
+            <div class="param-row" id="loop-range-row">
+              <label>START</label>
+              <input type="number" id="sample-loopstart" value="0" min="0">
+              <label>END</label>
+              <input type="number" id="sample-loopend" value="0" min="0">
+            </div>
+
+            <button id="btn-sampler-audition" class="btn-block">🔊 PREVIEW SAMPLE</button>
+          </div>
+        </div>
+
+        <!-- Mixer Container -->
+        <div class="sidebar-panel" id="panel-mixer" style="display: none;">
+          <div class="mixer-container" id="mixer-container" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Nanoloop View: 16-step 4x4 grid for one track + pattern.
+             Maps onto the real song data (16-line groups of the
+             pattern, first note column). See js/nano.js. -->
+        <div class="sidebar-panel nano-panel" id="panel-nano" style="display: none;">
+          <div class="nano-corner">
+            <span class="nano-chan" id="nano-chan-label">CH 01</span>
+            <span class="nano-param" id="nano-param-label">PITCH</span>
+          </div>
+          <div class="nano-pickers">
+            <label for="nano-track">TRACK</label>
+            <select id="nano-track"></select>
+            <label for="nano-pattern">PATTERN</label>
+            <select id="nano-pattern"></select>
+            <label for="nano-param">EDIT</label>
+            <select id="nano-param">
+              <option value="pitch">Pitch</option>
+              <option value="volume">Volume</option>
+              <option value="instrument">Instrument</option>
+              <option value="pan">Pan</option>
+              <option value="delay">Delay</option>
+              <option value="effect">Effect</option>
+              <option value="effect-value">Effect value</option>
+            </select>
+          </div>
+          <div class="nano-group">
+            <button id="nano-group-prev" type="button" title="Previous 16 lines" aria-label="Previous group">‹</button>
+            <span class="nano-group-label" id="nano-group-label">1/4 · lines 00-15</span>
+            <button id="nano-group-next" type="button" title="Next 16 lines" aria-label="Next group">›</button>
+          </div>
+          <div class="nano-grid" id="nano-grid"></div>
+          <div class="nano-edit">
+            <div class="nano-edit-row" data-param="pitch">
+              <span class="nano-edit-label">PITCH</span>
+              <button id="nano-pitch-down" title="Lower pitch one semitone">−</button>
+              <div class="nano-val" id="nano-pitch-val">C-4</div>
+              <button id="nano-pitch-up" title="Raise pitch one semitone">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="volume">
+              <span class="nano-edit-label">VOL</span>
+              <button id="nano-vol-down" title="Lower volume">−</button>
+              <div class="nano-val" id="nano-vol-val">80</div>
+              <button id="nano-vol-up" title="Raise volume">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="instrument">
+              <span class="nano-edit-label">INST</span>
+              <button id="nano-inst-down" title="Previous instrument">−</button>
+              <div class="nano-val" id="nano-inst-val">00</div>
+              <button id="nano-inst-up" title="Next instrument">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="pan">
+              <span class="nano-edit-label">PAN</span>
+              <button id="nano-pan-down" title="Pan left">−</button>
+              <div class="nano-val" id="nano-pan-val">40</div>
+              <button id="nano-pan-up" title="Pan right">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="delay">
+              <span class="nano-edit-label">DELAY</span>
+              <button id="nano-delay-down" title="Less delay">−</button>
+              <div class="nano-val" id="nano-delay-val">00</div>
+              <button id="nano-delay-up" title="More delay">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="effect">
+              <span class="nano-edit-label">FX</span>
+              <button id="nano-fx-down" title="Previous effect type">−</button>
+              <div class="nano-val nano-fx-val" id="nano-fx-val">04 vibrato</div>
+              <button id="nano-fx-up" title="Next effect type">+</button>
+            </div>
+            <div class="nano-edit-row" data-param="effect-value">
+              <span class="nano-edit-label">FX VAL</span>
+              <button id="nano-fxvalue-down" title="Lower effect value">−</button>
+              <div class="nano-val nano-fx-val" id="nano-fxvalue-val">040044</div>
+              <button id="nano-fxvalue-up" title="Raise effect value">+</button>
+            </div>
+          </div>
+          <div class="nano-hint">
+            <b>Tap</b> place/select, tap again removes (pan/delay/effect
+            modes toggle only their own value). <b>Drag up/down</b> edits
+            the EDIT parameter; EFFECT drag cycles the effect type,
+            EFFECT VALUE drag sets its value. ‹ › pages 16-line groups.
+            Opening NANO scopes to your cursor track/pattern/group.
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Pattern View -->
+    <main class="pattern-view-container">
+      <div class="track-headers-container" id="track-headers">
+        <!-- Track Headers dynamically generated -->
+      </div>
+
+      <div class="pattern-grid-scroll" id="pattern-scroll" tabindex="0">
+        <div class="pattern-grid" id="pattern-grid">
+          <!-- Pattern rows dynamically generated -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- On-screen piano (js/piano.js + js/scales.js): audition
+       always; writes only in REC mode (pattern cursor) or onto a
+       selected NANO step. root + scale turn the board into scale
+       pads; chromatic keeps the classic piano layout. -->
+  <section id="piano-sheet" hidden aria-label="On-screen piano">
+    <div class="piano-header">
+      <span class="piano-title">PIANO</span>
+      <span class="piano-hint" id="piano-hint">Audition only — turn REC on to write notes, or select a NANO step.</span>
+      <div class="piano-octave">
+        <button id="piano-oct-down" type="button" title="Octave down" aria-label="Octave down">−</button>
+        <span id="piano-octave-label">OCT 4</span>
+        <button id="piano-oct-up" type="button" title="Octave up" aria-label="Octave up">+</button>
+      </div>
+      <button id="btn-piano-close" type="button" title="Close piano" aria-label="Close piano">✕</button>
+    </div>
+    <div class="piano-scale-controls">
+      <label class="piano-scale-field">ROOT
+        <select id="piano-root" aria-label="Scale root note"></select>
+      </label>
+      <label class="piano-scale-field piano-scale-field-wide">SCALE
+        <select id="piano-scale" aria-label="Scale"></select>
+      </label>
+    </div>
+    <div id="piano-custom" hidden>
+      <div class="piano-custom-degrees" id="piano-custom-degrees"
+           role="group" aria-label="Custom scale degrees"></div>
+      <div class="piano-custom-actions">
+        <input id="piano-custom-name" type="text" maxlength="40"
+               placeholder="Custom scale name" aria-label="Custom scale name">
+        <button id="btn-piano-custom-save" type="button">SAVE</button>
+        <button id="btn-piano-custom-delete" type="button">DELETE</button>
+      </div>
+    </div>
+    <div class="piano-keys" id="piano-keys"></div>
+  </section>
+
+  <!-- Field control sheet (js/fields.js): tap a non-note pattern
+       field and its own control opens here — scrubber, steppers,
+       hex pad, named effect list. grid drag navigates, this edits.
+       note fields use the piano sheet above. -->
+  <section id="field-sheet" hidden aria-label="Field editor">
+    <div class="field-header">
+      <span class="field-title" id="field-title">FIELD</span>
+      <span class="field-context" id="field-context"></span>
+      <span class="field-hint" id="field-hint"></span>
+      <button id="btn-field-close" type="button" title="Close field editor" aria-label="Close field editor">✕</button>
+    </div>
+    <div class="field-body" id="field-body"></div>
+  </section>
+
+  <!-- Footer / Status Bar -->
+  <footer>
+    <div class="status-left">
+      <span class="edit-mode-badge edit-off" id="edit-badge">REC OFF</span>
+      <button id="btn-piano-toggle" class="footer-piano-btn" title="Toggle on-screen piano" aria-pressed="false" aria-controls="piano-sheet">🎹 PIANO</button>
+      <span id="status-pos">TRACK: 00 | LINE: 00 | COL: note</span>
+    </div>
+    <div class="status-right">
+      <span>Keys: Z-M (oct 4), Q-U (oct 5) | Space: Play/Pause | Esc: Rec | A: Note OFF | Del: Clear</span>
+      <span>.xrns &middot; .mod &middot; .xm &middot; .s3m</span>
+    </div>
+  </footer>
+
+  <!-- Synthesis Engines Lab Modal -->
+  <div id="synth-lab-modal" class="modal-backdrop" style="display: none;">
+    <div class="synth-lab-dialog">
+      <div class="synth-lab-header">
+        <div class="synth-lab-title">
+          <span class="lab-badge">SYNTH LAB</span>
+          <span class="lab-header-text">Multi-Engine Synthesis Suite</span>
+        </div>
+        <button id="btn-close-synth-lab" class="btn-mini close-btn" title="Close Lab (Esc)">✕</button>
+      </div>
+
+      <!-- Engine Selector Tabs -->
+      <div class="synth-engine-nav">
+        <button class="engine-tab active" data-engine="drum">🥁 DRUM SYNTH</button>
+        <button class="engine-tab" data-engine="subtractive">🎛 SUBTRACTIVE</button>
+        <button class="engine-tab" data-engine="additive">🌊 ADDITIVE (8-OP)</button>
+        <button class="engine-tab" data-engine="fm">⚡ FM SYNTH (2-OP)</button>
+        <button class="engine-tab" data-engine="basic">🎹 BASIC (1-OP)</button>
+        <button class="engine-tab" data-engine="sfxr">👾 SFXR SYNTH</button>
+      </div>
+
+      <!-- Engine Configuration Panels -->
+      <div class="synth-lab-content">
+
+        <!-- 1. DRUM SYNTH PANEL -->
+        <div class="engine-panel active" id="engine-panel-drum">
+          <div class="subtab-bar">
+            <button type="button" id="btn-drum-mode-basic" class="subtab-btn active">BASIC TEMPLATES</button>
+            <button type="button" id="btn-drum-mode-full" class="subtab-btn">FULL FEATURED SYNTH</button>
+          </div>
+
+          <!-- Basic Drum Controls -->
+          <div class="engine-grid" id="drum-basic-controls">
+            <div class="control-card">
+              <h4>DRUM MODEL & BODY</h4>
+              <div class="control-row">
+                <label>Model</label>
+                <select id="drum-model" class="synth-select">
+                  <option value="kick">Kick Drum</option>
+                  <option value="snare">Snare Drum</option>
+                  <option value="hihat-closed">Closed Hi-Hat</option>
+                  <option value="hihat-open">Open Hi-Hat</option>
+                  <option value="clap">Hand Clap</option>
+                  <option value="tom">Tom</option>
+                  <option value="rimshot">Rimshot / Ping</option>
+                  <option value="crash">Crash Cymbal</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Base Pitch</label>
+                <input type="range" id="drum-pitch" min="30" max="300" step="1" value="48">
+                <span id="drum-pitch-val" class="val-badge">48Hz</span>
+              </div>
+              <div class="control-row">
+                <label>Body Decay</label>
+                <input type="range" id="drum-body-decay" min="0.5" max="35" step="0.5" value="3.5">
+                <span id="drum-body-decay-val" class="val-badge">3.5</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>PITCH SWEEP & SNAP</h4>
+              <div class="control-row">
+                <label>Start Pitch</label>
+                <input type="range" id="drum-start-pitch" min="60" max="500" step="5" value="180">
+                <span id="drum-start-pitch-val" class="val-badge">180Hz</span>
+              </div>
+              <div class="control-row">
+                <label>Pitch Drop Speed</label>
+                <input type="range" id="drum-pitch-decay" min="5" max="80" step="1" value="28">
+                <span id="drum-pitch-decay-val" class="val-badge">28</span>
+              </div>
+              <div class="control-row">
+                <label>Click / Transient</label>
+                <input type="range" id="drum-click" min="0" max="1" step="0.05" value="0.5">
+                <span id="drum-click-val" class="val-badge">50%</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>TONE & DRIVE</h4>
+              <div class="control-row">
+                <label>Tone Filter</label>
+                <input type="range" id="drum-tone" min="200" max="10000" step="100" value="2800">
+                <span id="drum-tone-val" class="val-badge">2800Hz</span>
+              </div>
+              <div class="control-row">
+                <label>Snap / Noise Mix</label>
+                <input type="range" id="drum-snap" min="0" max="1" step="0.05" value="0.7">
+                <span id="drum-snap-val" class="val-badge">70%</span>
+              </div>
+              <div class="control-row">
+                <label>Drive / Saturation</label>
+                <input type="range" id="drum-drive" min="1" max="2.5" step="0.05" value="1.3">
+                <span id="drum-drive-val" class="val-badge">1.3x</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full Featured Modular Drum Controls -->
+          <div class="engine-grid" id="drum-full-controls" style="display: none;">
+            <div class="control-card">
+              <h4>TONE & PITCH ENVELOPE</h4>
+              <div class="control-row">
+                <label>Waveform</label>
+                <select id="drum-full-wave" class="synth-select">
+                  <option value="sine">Sine</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="saw">Sawtooth</option>
+                  <option value="square">Square</option>
+                  <option value="metallic">808 Metallic Cluster</option>
+                  <option value="fm">FM Modulation</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Base Pitch</label>
+                <input type="range" id="drum-full-base-pitch" min="20" max="600" step="2" value="50">
+                <span id="drum-full-base-pitch-val" class="val-badge">50Hz</span>
+              </div>
+              <div class="control-row">
+                <label>Start Pitch</label>
+                <input type="range" id="drum-full-start-pitch" min="20" max="1800" step="10" value="220">
+                <span id="drum-full-start-pitch-val" class="val-badge">220Hz</span>
+              </div>
+              <div class="control-row">
+                <label>Pitch Decay</label>
+                <input type="range" id="drum-full-pitch-decay" min="2" max="100" step="1" value="30">
+                <span id="drum-full-pitch-decay-val" class="val-badge">30</span>
+              </div>
+              <div class="control-row">
+                <label>Tone Decay</label>
+                <input type="range" id="drum-full-tone-decay" min="0.5" max="25" step="0.5" value="4.0">
+                <span id="drum-full-tone-decay-val" class="val-badge">4.0</span>
+              </div>
+              <div class="control-row">
+                <label>Tone Mix</label>
+                <input type="range" id="drum-full-tone-mix" min="0" max="1" step="0.05" value="0.8">
+                <span id="drum-full-tone-mix-val" class="val-badge">80%</span>
+              </div>
+              <div class="control-row">
+                <label>FM Ratio</label>
+                <input type="range" id="drum-full-fm-ratio" min="0.5" max="8.0" step="0.1" value="1.5">
+                <span id="drum-full-fm-ratio-val" class="val-badge">1.5x</span>
+              </div>
+              <div class="control-row">
+                <label>FM Depth</label>
+                <input type="range" id="drum-full-fm-index" min="0" max="10.0" step="0.2" value="2.0">
+                <span id="drum-full-fm-index-val" class="val-badge">2.0</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>NOISE & FILTER</h4>
+              <div class="control-row">
+                <label>Noise Generator</label>
+                <select id="drum-full-noise-type" class="synth-select">
+                  <option value="white">White Noise</option>
+                  <option value="pink">Pink Noise</option>
+                  <option value="metallic">Metallic Cluster Noise</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Filter Type</label>
+                <select id="drum-full-noise-filter" class="synth-select">
+                  <option value="bp">Band-Pass (Snare/Clap)</option>
+                  <option value="lp">Low-Pass (Muffled)</option>
+                  <option value="hp">High-Pass (Hi-Hat/Cymbal)</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Noise Cutoff</label>
+                <input type="range" id="drum-full-noise-cutoff" min="200" max="16000" step="100" value="3200">
+                <span id="drum-full-noise-cutoff-val" class="val-badge">3200Hz</span>
+              </div>
+              <div class="control-row">
+                <label>Filter Q / Reso</label>
+                <input type="range" id="drum-full-noise-reso" min="0.5" max="8" step="0.2" value="1.5">
+                <span id="drum-full-noise-reso-val" class="val-badge">1.5</span>
+              </div>
+              <div class="control-row">
+                <label>Noise Attack</label>
+                <input type="range" id="drum-full-noise-attack" min="0" max="0.04" step="0.002" value="0">
+                <span id="drum-full-noise-attack-val" class="val-badge">0ms</span>
+              </div>
+              <div class="control-row">
+                <label>Noise Decay</label>
+                <input type="range" id="drum-full-noise-decay" min="2" max="60" step="1" value="14">
+                <span id="drum-full-noise-decay-val" class="val-badge">14</span>
+              </div>
+              <div class="control-row">
+                <label>Noise Mix</label>
+                <input type="range" id="drum-full-noise-mix" min="0" max="1" step="0.05" value="0.5">
+                <span id="drum-full-noise-mix-val" class="val-badge">50%</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>TRANSIENT & CLICK</h4>
+              <div class="control-row">
+                <label>Click Type</label>
+                <select id="drum-full-click-type" class="synth-select">
+                  <option value="impulse">Impulse Spike</option>
+                  <option value="pop">Pitch Pop</option>
+                  <option value="snap">Fast Snap</option>
+                  <option value="none">Disabled</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Click Level</label>
+                <input type="range" id="drum-full-click-level" min="0" max="1" step="0.05" value="0.4">
+                <span id="drum-full-click-level-val" class="val-badge">40%</span>
+              </div>
+              <div class="control-row">
+                <label>Click Pitch</label>
+                <input type="range" id="drum-full-click-pitch" min="500" max="8000" step="100" value="2500">
+                <span id="drum-full-click-pitch-val" class="val-badge">2500Hz</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>DYNAMICS & MASTER</h4>
+              <div class="control-row">
+                <label>Drive / Sat</label>
+                <input type="range" id="drum-full-drive" min="1" max="3" step="0.05" value="1.3">
+                <span id="drum-full-drive-val" class="val-badge">1.3x</span>
+              </div>
+              <div class="control-row">
+                <label>Punch / Snap</label>
+                <input type="range" id="drum-full-snap" min="0" max="2" step="0.1" value="0.5">
+                <span id="drum-full-snap-val" class="val-badge">50%</span>
+              </div>
+              <div class="control-row">
+                <label>Master Decay</label>
+                <input type="range" id="drum-full-body-decay" min="0.5" max="20" step="0.5" value="3.5">
+                <span id="drum-full-body-decay-val" class="val-badge">3.5</span>
+              </div>
+              <div class="control-row">
+                <label>Master Gain</label>
+                <input type="range" id="drum-full-master-vol" min="0.2" max="1" step="0.05" value="0.9">
+                <span id="drum-full-master-vol-val" class="val-badge">90%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. SUBTRACTIVE SYNTH PANEL -->
+        <div class="engine-panel" id="engine-panel-subtractive" style="display: none;">
+          <div class="engine-grid">
+            <div class="control-card">
+              <h4>OSCILLATORS</h4>
+              <div class="control-row">
+                <label>Osc 1 Wave</label>
+                <select id="sub-osc1" class="synth-select">
+                  <option value="saw">Saw</option>
+                  <option value="square">Square</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="sine">Sine</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Osc 2 Wave</label>
+                <select id="sub-osc2" class="synth-select">
+                  <option value="saw">Saw</option>
+                  <option value="square">Square</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="sine">Sine</option>
+                  <option value="noise">Noise</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Osc 2 Detune</label>
+                <input type="range" id="sub-detune" min="-40" max="40" step="1" value="12">
+                <span id="sub-detune-val" class="val-badge">+12c</span>
+              </div>
+              <div class="control-row">
+                <label>Osc 2 Mix</label>
+                <input type="range" id="sub-osc2-mix" min="0" max="1" step="0.05" value="0.5">
+                <span id="sub-osc2-mix-val" class="val-badge">50%</span>
+              </div>
+              <div class="control-row">
+                <label>Sub Osc (-1 oct)</label>
+                <input type="range" id="sub-sublevel" min="0" max="1" step="0.05" value="0.25">
+                <span id="sub-sublevel-val" class="val-badge">25%</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>FILTER (SVF)</h4>
+              <div class="control-row">
+                <label>Filter Type</label>
+                <select id="sub-filter-type" class="synth-select">
+                  <option value="lp">Lowpass (LP)</option>
+                  <option value="bp">Bandpass (BP)</option>
+                  <option value="hp">Highpass (HP)</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Cutoff</label>
+                <input type="range" id="sub-cutoff" min="80" max="10000" step="50" value="1800">
+                <span id="sub-cutoff-val" class="val-badge">1800Hz</span>
+              </div>
+              <div class="control-row">
+                <label>Resonance (Q)</label>
+                <input type="range" id="sub-reso" min="0.5" max="8" step="0.1" value="2.5">
+                <span id="sub-reso-val" class="val-badge">2.5</span>
+              </div>
+              <div class="control-row">
+                <label>Filter Env</label>
+                <input type="range" id="sub-filter-env" min="-1" max="1" step="0.05" value="0.5">
+                <span id="sub-filter-env-val" class="val-badge">+50%</span>
+              </div>
+              <div class="control-row">
+                <label>Filter Decay</label>
+                <input type="range" id="sub-filter-decay" min="0.05" max="2.0" step="0.05" value="0.6">
+                <span id="sub-filter-decay-val" class="val-badge">0.6s</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>AMP ENVELOPE & DRIVE</h4>
+              <div class="control-row">
+                <label>Attack</label>
+                <input type="range" id="sub-attack" min="0.002" max="0.5" step="0.005" value="0.01">
+                <span id="sub-attack-val" class="val-badge">10ms</span>
+              </div>
+              <div class="control-row">
+                <label>Decay</label>
+                <input type="range" id="sub-decay" min="0.05" max="2.0" step="0.05" value="0.5">
+                <span id="sub-decay-val" class="val-badge">0.5s</span>
+              </div>
+              <div class="control-row">
+                <label>Sustain</label>
+                <input type="range" id="sub-sustain" min="0" max="1" step="0.05" value="0.7">
+                <span id="sub-sustain-val" class="val-badge">70%</span>
+              </div>
+              <div class="control-row">
+                <label>Drive</label>
+                <input type="range" id="sub-drive" min="1" max="2.5" step="0.05" value="1.2">
+                <span id="sub-drive-val" class="val-badge">1.2x</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. ADDITIVE SYNTH PANEL -->
+        <div class="engine-panel" id="engine-panel-additive" style="display: none;">
+          <div class="engine-grid">
+            <div class="control-card partials-card">
+              <h4>HARMONIC PARTIALS (H1 .. H8)</h4>
+              <div class="partials-slider-container">
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h1" min="0" max="1" step="0.02" value="1.0">
+                  <span class="partial-lbl">H1</span>
+                </div>
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h2" min="0" max="1" step="0.02" value="0.7">
+                  <span class="partial-lbl">H2</span>
+                </div>
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h3" min="0" max="1" step="0.02" value="0.5">
+                  <span class="partial-lbl">H3</span>
+                </div>
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h4" min="0" max="1" step="0.02" value="0.3">
+                  <span class="partial-lbl">H4</span>
+                </div>
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h5" min="0" max="1" step="0.02" value="0.2">
+                  <span class="partial-lbl">H5</span>
+                </div>
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h6" min="0" max="1" step="0.02" value="0.1">
+                  <span class="partial-lbl">H6</span>
+                </div>
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h7" min="0" max="1" step="0.02" value="0.05">
+                  <span class="partial-lbl">H7</span>
+                </div>
+                <div class="partial-col">
+                  <input type="range" class="partial-slider" id="add-h8" min="0" max="1" step="0.02" value="0.02">
+                  <span class="partial-lbl">H8</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>HARMONIC MODIFIERS</h4>
+              <div class="control-row">
+                <label>Inharmonicity (Bells)</label>
+                <input type="range" id="add-inharm" min="0" max="1" step="0.02" value="0">
+                <span id="add-inharm-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>High Damping</label>
+                <input type="range" id="add-damping" min="0" max="1" step="0.05" value="0.25">
+                <span id="add-damping-val" class="val-badge">25%</span>
+              </div>
+              <div class="control-row">
+                <label>Decay Time</label>
+                <input type="range" id="add-decay" min="0.2" max="3.0" step="0.1" value="1.2">
+                <span id="add-decay-val" class="val-badge">1.2s</span>
+              </div>
+              <div class="control-row">
+                <label>Sustain Level</label>
+                <input type="range" id="add-sustain" min="0" max="1" step="0.05" value="0.4">
+                <span id="add-sustain-val" class="val-badge">40%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. FM SYNTH PANEL -->
+        <div class="engine-panel" id="engine-panel-fm" style="display: none;">
+          <div class="engine-grid">
+            <div class="control-card">
+              <h4>FM OPERATOR RATIOS</h4>
+              <div class="control-row">
+                <label>Freq Ratio (Mod/Car)</label>
+                <select id="fm-ratio" class="synth-select">
+                  <option value="0.5">0.5 (Sub)</option>
+                  <option value="1.0" selected>1.0 (Harmonic)</option>
+                  <option value="1.414">1.414 (Metallic/Inharmonic)</option>
+                  <option value="2.0">2.0 (Octave)</option>
+                  <option value="3.0">3.0 (Fifth Octave)</option>
+                  <option value="3.5">3.5 (Tubular Bell)</option>
+                  <option value="4.0">4.0 (Double Octave)</option>
+                  <option value="5.0">5.0 (Bright Horn)</option>
+                  <option value="7.0">7.0 (Chime)</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Modulation Index</label>
+                <input type="range" id="fm-index" min="0" max="12" step="0.2" value="4.0">
+                <span id="fm-index-val" class="val-badge">4.0</span>
+              </div>
+              <div class="control-row">
+                <label>Mod Index Decay</label>
+                <input type="range" id="fm-mod-decay" min="0.05" max="2.0" step="0.05" value="0.5">
+                <span id="fm-mod-decay-val" class="val-badge">0.5s</span>
+              </div>
+              <div class="control-row">
+                <label>Mod Feedback</label>
+                <input type="range" id="fm-feedback" min="0" max="0.8" step="0.02" value="0.1">
+                <span id="fm-feedback-val" class="val-badge">10%</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>CARRIER ENVELOPE</h4>
+              <div class="control-row">
+                <label>Attack</label>
+                <input type="range" id="fm-attack" min="0.002" max="0.3" step="0.005" value="0.005">
+                <span id="fm-attack-val" class="val-badge">5ms</span>
+              </div>
+              <div class="control-row">
+                <label>Decay</label>
+                <input type="range" id="fm-decay" min="0.1" max="2.5" step="0.05" value="0.8">
+                <span id="fm-decay-val" class="val-badge">0.8s</span>
+              </div>
+              <div class="control-row">
+                <label>Sustain</label>
+                <input type="range" id="fm-sustain" min="0" max="1" step="0.05" value="0.25">
+                <span id="fm-sustain-val" class="val-badge">25%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. BASIC 1-OP PANEL -->
+        <div class="engine-panel" id="engine-panel-basic" style="display: none;">
+          <div class="engine-grid">
+            <div class="control-card">
+              <h4>OSCILLATOR & PITCH</h4>
+              <div class="control-row">
+                <label>Waveform</label>
+                <select id="basic-wave" class="synth-select">
+                  <option value="saw">Sawtooth</option>
+                  <option value="square">Square</option>
+                  <option value="pulse">Pulse (PWM)</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="sine">Sine</option>
+                  <option value="noise">White Noise</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Pulse Width</label>
+                <input type="range" id="basic-pw" min="0.05" max="0.95" step="0.05" value="0.5">
+                <span id="basic-pw-val" class="val-badge">50%</span>
+              </div>
+              <div class="control-row">
+                <label>Pitch Mod (st)</label>
+                <input type="range" id="basic-pitch-mod" min="-24" max="24" step="1" value="0">
+                <span id="basic-pitch-mod-val" class="val-badge">0 st</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>ENVELOPE (ADSR)</h4>
+              <div class="control-row">
+                <label>Attack</label>
+                <input type="range" id="basic-attack" min="0.002" max="0.5" step="0.005" value="0.01">
+                <span id="basic-attack-val" class="val-badge">10ms</span>
+              </div>
+              <div class="control-row">
+                <label>Decay</label>
+                <input type="range" id="basic-decay" min="0.05" max="2.0" step="0.05" value="0.6">
+                <span id="basic-decay-val" class="val-badge">0.6s</span>
+              </div>
+              <div class="control-row">
+                <label>Sustain</label>
+                <input type="range" id="basic-sustain" min="0" max="1" step="0.05" value="0.6">
+                <span id="basic-sustain-val" class="val-badge">60%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. SFXR SYNTH PANEL (Retro 8-Bit Procedural Sound Generator) -->
+        <div class="engine-panel" id="engine-panel-sfxr" style="display: none;">
+          <div class="sfxr-preset-bar">
+            <button type="button" class="btn-sfxr-preset" data-preset="coin">🪙 COIN</button>
+            <button type="button" class="btn-sfxr-preset" data-preset="laser">🔫 LASER</button>
+            <button type="button" class="btn-sfxr-preset" data-preset="explosion">💥 EXPLOSION</button>
+            <button type="button" class="btn-sfxr-preset" data-preset="powerup">⚡ POWERUP</button>
+            <button type="button" class="btn-sfxr-preset" data-preset="hit">🥊 HIT</button>
+            <button type="button" class="btn-sfxr-preset" data-preset="jump">🦘 JUMP</button>
+            <button type="button" class="btn-sfxr-preset" data-preset="blip">🔔 BLIP</button>
+            <button type="button" class="btn-sfxr-preset" data-preset="random">🎲 RANDOM</button>
+            <button type="button" id="btn-sfxr-mutate" class="btn-sfxr-preset">🧬 MUTATE</button>
+          </div>
+          <div class="engine-grid">
+            <div class="control-card">
+              <h4>WAVE & ENVELOPE</h4>
+              <div class="control-row">
+                <label>Waveform</label>
+                <select id="sfxr-wave" class="synth-select">
+                  <option value="0">Square (Pulse)</option>
+                  <option value="1">Sawtooth</option>
+                  <option value="2">Sine</option>
+                  <option value="3">Noise</option>
+                  <option value="4">Triangle</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Attack</label>
+                <input type="range" id="sfxr-env-attack" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-env-attack-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Sustain</label>
+                <input type="range" id="sfxr-env-sustain" min="0" max="1" step="0.01" value="0.25">
+                <span id="sfxr-env-sustain-val" class="val-badge">0.25</span>
+              </div>
+              <div class="control-row">
+                <label>Punch</label>
+                <input type="range" id="sfxr-env-punch" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-env-punch-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Decay</label>
+                <input type="range" id="sfxr-env-decay" min="0" max="1" step="0.01" value="0.35">
+                <span id="sfxr-env-decay-val" class="val-badge">0.35</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>FREQUENCY & SLIDE</h4>
+              <div class="control-row">
+                <label>Start Freq</label>
+                <input type="range" id="sfxr-base-freq" min="0" max="1" step="0.01" value="0.45">
+                <span id="sfxr-base-freq-val" class="val-badge">0.45</span>
+              </div>
+              <div class="control-row">
+                <label>Min Freq Limit</label>
+                <input type="range" id="sfxr-freq-limit" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-freq-limit-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Freq Slide</label>
+                <input type="range" id="sfxr-freq-ramp" min="-1" max="1" step="0.01" value="0">
+                <span id="sfxr-freq-ramp-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Vibrato Depth</label>
+                <input type="range" id="sfxr-vib-strength" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-vib-strength-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Vibrato Speed</label>
+                <input type="range" id="sfxr-vib-speed" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-vib-speed-val" class="val-badge">0.00</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>ARPEGGIO & DUTY</h4>
+              <div class="control-row">
+                <label>Pitch Jump</label>
+                <input type="range" id="sfxr-arp-mod" min="-1" max="1" step="0.01" value="0">
+                <span id="sfxr-arp-mod-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Jump Speed</label>
+                <input type="range" id="sfxr-arp-speed" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-arp-speed-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Square Duty</label>
+                <input type="range" id="sfxr-duty" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-duty-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Duty Sweep</label>
+                <input type="range" id="sfxr-duty-ramp" min="-1" max="1" step="0.01" value="0">
+                <span id="sfxr-duty-ramp-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Repeat Speed</label>
+                <input type="range" id="sfxr-repeat-speed" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-repeat-speed-val" class="val-badge">0.00</span>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h4>FILTERS & FLANGER</h4>
+              <div class="control-row">
+                <label>LP Cutoff</label>
+                <input type="range" id="sfxr-lpf-freq" min="0" max="1" step="0.01" value="1">
+                <span id="sfxr-lpf-freq-val" class="val-badge">1.00</span>
+              </div>
+              <div class="control-row">
+                <label>LP Resonance</label>
+                <input type="range" id="sfxr-lpf-resonance" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-lpf-resonance-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>HP Cutoff</label>
+                <input type="range" id="sfxr-hpf-freq" min="0" max="1" step="0.01" value="0">
+                <span id="sfxr-hpf-freq-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Flanger Offset</label>
+                <input type="range" id="sfxr-pha-offset" min="-1" max="1" step="0.01" value="0">
+                <span id="sfxr-pha-offset-val" class="val-badge">0.00</span>
+              </div>
+              <div class="control-row">
+                <label>Flanger Sweep</label>
+                <input type="range" id="sfxr-pha-ramp" min="-1" max="1" step="0.01" value="0">
+                <span id="sfxr-pha-ramp-val" class="val-badge">0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer & Audition Controls -->
+      <div class="synth-lab-footer">
+        <div class="footer-left">
+          <label>PRESET:</label>
+          <select id="synth-lab-preset-select" class="synth-select"></select>
+          <label>DESTINATION:</label>
+          <select id="synth-lab-dest" class="synth-select">
+            <option value="current">Current Instrument</option>
+            <option value="new">+ Create New Instrument</option>
+          </select>
+        </div>
+        <div class="footer-right">
+          <button id="btn-synth-lab-test" class="btn-action">🔊 AUDITION</button>
+          <button id="btn-synth-lab-commit" class="btn-action primary">⚡ GENERATE INTO INSTRUMENT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Module Dialog Modal -->
+  <div id="save-modal" class="modal-backdrop" style="display: none;">
+    <div class="save-dialog">
+      <div class="synth-lab-header">
+        <div class="synth-lab-title">
+          <span class="lab-badge">SAVE</span>
+          <span class="lab-header-text">Save Module</span>
+        </div>
+        <button id="btn-close-save" class="btn-mini close-btn" title="Close (Esc)">✕</button>
+      </div>
+      <div class="save-modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+        <div class="control-row">
+          <label>File Name</label>
+          <input type="text" id="save-filename" class="synth-select" style="padding: 6px 8px; width: 100%;" value="Song">
+        </div>
+        <div class="control-row">
+          <label>Format</label>
+          <select id="save-format" class="synth-select" style="padding: 6px 8px; width: 100%;">
+            <option value="xrns">Renoise Song (.xrns)</option>
+            <option value="xm">FastTracker II (.xm)</option>
+            <option value="s3m">Scream Tracker 3 (.s3m)</option>
+            <option value="mod">ProTracker Module (.mod)</option>
+          </select>
+        </div>
+        <div id="save-format-status" style="display: none; font-size: 11px; line-height: 1.4; padding: 8px 10px; border-radius: 4px;"></div>
+      </div>
+      <div class="synth-lab-footer" style="padding: 12px 16px; display: flex; justify-content: flex-end; gap: 8px;">
+        <button id="btn-save-cancel" class="btn-action">CANCEL</button>
+        <button id="btn-save-confirm" class="btn-action primary">💾 DOWNLOAD</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js?v=share-1"></script>
+  <script type="module" src="./js/themes.js?v=share-1"></script>
+  <script type="module" src="./js/nano.js?v=share-1"></script>
+  <script type="module" src="./js/chrome.js?v=share-1"></script>
+  <script type="module" src="./js/piano.js?v=share-1"></script>
+  <script type="module" src="./js/fields.js?v=share-1"></script>
+  <script type="module" src="./js/player.js?v=share-1"></script>
+  <script src="./js/hub-bg.js?v=share-1"></script>
+</body>
+</html>

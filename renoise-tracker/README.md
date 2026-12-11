@@ -42,5 +42,12 @@ context, never the current song when alternatives exist; shuffle +
 repeat off plays each context song once, shuffle + repeat all is
 endless. Preferences persist in localStorage.
 
-Deploy note: staging copies `index.html` to `player.html` and
-includes `manifest.webmanifest`; see parent deploy recipe.
+Editor and player install as two home-screen icons: `index.html`
+links `manifest.webmanifest` (Trackist, start `/`, editor icon);
+generated `player.html` links `manifest-player.webmanifest`
+(Trackist Player, start `/player`, player icon + og card).
+Regenerate with `node tools/make-player-html.js` after any
+index.html change (body must stay identical; tests assert it) and
+`python3 tools/make-player-assets.py` for og/icons. Deploy staging
+must include `player.html`, both manifests, and `assets/` — never
+hand-copy `index.html` over `player.html`.

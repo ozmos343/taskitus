@@ -922,6 +922,8 @@ async function main() {
     await sleep(4000);
     const player = await evalJs(`(async () => {
       const app = window.trackerApp;
+      document.getElementById('btn-menu').click();
+      await new Promise(r => setTimeout(r, 400));
       document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
       for (let i = 0; i < 50 && document.querySelectorAll('.vfs-demo-node').length < 6; i++) {
         await new Promise(r => setTimeout(r, 100));
@@ -931,7 +933,9 @@ async function main() {
         mode: document.documentElement.dataset.mode,
         path: location.pathname,
         viewVisible: !document.getElementById('player-view').hidden,
-        explorerInPlayer: !!document.querySelector('#player-explorer-slot #panel-files'),
+        explorerInPlayer: !!document.querySelector('#player-view #panel-files'),
+        filesInDrawer: !!document.querySelector('#side-menu #panel-files'),
+        hamburgerVisible: cs('btn-menu') !== 'none',
         demoCount: document.querySelectorAll('.vfs-demo-node').length,
         loadLocalVisible: cs('btn-open') !== 'none',
         newHidden: cs('btn-new') === 'none',
@@ -986,7 +990,8 @@ async function main() {
     })()`);
     check('player: /player route boots player mode, explorer main, demos + load local, no new/save',
       player && player.mode === 'player' && player.path === '/player' &&
-      player.viewVisible && player.explorerInPlayer && player.demoCount === 6 &&
+      player.viewVisible && !player.explorerInPlayer && player.filesInDrawer &&
+      player.hamburgerVisible && player.demoCount === 6 &&
       player.loadLocalVisible && player.newHidden && player.saveHidden,
       JSON.stringify(player));
     check('player: editing chrome hidden (sidebar/piano/rec), transport pinned bottom',
@@ -1027,7 +1032,8 @@ async function main() {
         vizH: Math.round(document.getElementById('player-viz').getBoundingClientRect().height),
         themeRight: Math.round(document.getElementById('btn-appearance').getBoundingClientRect().right),
         modeRight: Math.round(document.getElementById('btn-mode-toggle').getBoundingClientRect().right),
-        explorerVisible: !!document.querySelector('#player-explorer-slot #panel-files'),
+        explorerVisible: !!document.querySelector('#side-menu #panel-files') &&
+        !document.querySelector('#player-view #panel-files'),
       };
       document.getElementById('btn-mode-toggle').click();
       return out;
@@ -1048,7 +1054,7 @@ async function main() {
     const bg = await evalJs(`(async () => {
       const app = window.trackerApp;
       const out = {};
-      out.explorerW = Math.round(document.querySelector('.player-explorer').getBoundingClientRect().width);
+      out.explorerW = Math.round(document.querySelector('.player-stage').getBoundingClientRect().width);
       out.titleMaxW = getComputedStyle(document.getElementById('song-title')).maxWidth;
       document.getElementById('btn-play').click();
       await new Promise(r => setTimeout(r, 1500));
@@ -1095,7 +1101,7 @@ async function main() {
       bg && bg.aheadHidden > 1 && bg.stillPlayingHidden &&
       bg.ctxStateHidden === 'running' && bg.advancedHidden,
       JSON.stringify(bg));
-    check('player layout: desktop explorer wide, title max-width uses space',
+    check('player layout: desktop stage wide (explorer in drawer), title max-width uses space',
       bg && bg.explorerW >= 420 && parseFloat(bg.titleMaxW) >= 500,
       JSON.stringify(bg && { explorerW: bg.explorerW, titleMaxW: bg.titleMaxW }));
 
@@ -1112,12 +1118,15 @@ async function main() {
       out.docTitle = document.title;
       out.shareBtn = !!document.querySelector('.player-share-btn');
       // DEMO context + seeded shuffle: next must change song
+      document.getElementById('btn-menu').click();
+      await new Promise(r => setTimeout(r, 400));
       document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
       await new Promise(r => setTimeout(r, 500));
       window.TrackistPlayer.setRandomForTest(() => 0);
       document.getElementById('btn-shuffle').click();
       out.shuffleOn = window.TrackistPlayer.getQueueState().shuffle;
       out.shufflePref = localStorage.getItem('trackistShuffle');
+      out.shuffleToast = document.getElementById('player-toast').textContent;
       document.getElementById('btn-next-song').click();
       await new Promise(r => setTimeout(r, 3500));
       out.afterShuffleId = app.currentLibraryItem && app.currentLibraryItem.id;
@@ -1132,8 +1141,7 @@ async function main() {
       out.repeatPref = localStorage.getItem('trackistRepeat');
       // repeat all + simulated song end advances
       document.getElementById('btn-shuffle').click(); // shuffle off
-      document.getElementById('btn-repeat').click(); // one
-      document.getElementById('btn-repeat').click(); // all
+      document.getElementById('btn-repeat').click(); // all (off->all->one)
       out.endModeAll = app.audio.songEndMode;
       const beforeEnd = app.currentLibraryItem.id;
       await window.TrackistPlayer.handleSongEnd();
@@ -1149,7 +1157,7 @@ async function main() {
       /dead feelings/i.test(share.docTitle) && share.shareBtn,
       JSON.stringify(share));
     check('shuffle: seeded next changes song within DEMO context, url updates, pref persists',
-      share && share.shuffleOn && share.shufflePref === 'true' &&
+      share && share.shuffleOn && share.shufflePref === 'true' && share.shuffleToast === 'shuffle on' &&
       share.afterShuffleId && share.afterShuffleId !== 'xm-138' &&
       share.afterShuffleUrl === '/player?song=' + share.afterShuffleId,
       JSON.stringify(share));
@@ -1165,7 +1173,7 @@ async function main() {
     const unknown = await evalJs(`(() => ({
       notice: document.getElementById('song-link-notice').textContent,
       noticeVisible: !document.getElementById('song-link-notice').hidden,
-      explorer: !!document.querySelector('#player-explorer-slot #panel-files'),
+      explorer: !!document.querySelector('#side-menu #panel-files'),
       mode: document.documentElement.dataset.mode }))()`);
     check('song url: unknown id graceful notice + explorer, not blank',
       unknown && unknown.noticeVisible && /nope-999/.test(unknown.notice) &&

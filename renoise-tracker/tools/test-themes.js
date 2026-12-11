@@ -290,7 +290,7 @@ check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup'
       v.headers.some((h) => h.source === '/player' && h.headers[0].value.includes('no-cache')) &&
       indexHtml.includes("location.pathname === '/player'") &&
       indexHtml.includes('data-mode="tracker"') &&
-      ['btn-mode-toggle', 'player-view', 'player-explorer-slot', 'player-viz',
+      ['btn-mode-toggle', 'player-view', 'player-viz',
        'player-mixer', 'player-song-title', 'player-song-message']
         .every((id) => indexHtml.includes(`id="${id}"`)) &&
       indexHtml.includes('src="./js/player.js') &&
@@ -1339,16 +1339,26 @@ setTimeout(() => {
     audioJsBg.includes('document.hidden') &&
     audioJsBg.includes('? 2.5 : this.scheduleAheadTime') &&
     audioJsBg.includes("addEventListener('visibilitychange'"));
-  check('bg play: manifest installable, standalone, /player start',
+  check('manifests: two installable identities, editor / + player /player',
     (() => {
       const m = JSON.parse(read('manifest.webmanifest'));
-      return m.display === 'standalone' && m.start_url === '/player' &&
-        m.icons.some((i) => i.sizes === '512x512') &&
-        indexHtml.includes('rel="manifest"') &&
+      const mp = JSON.parse(read('manifest-player.webmanifest'));
+      const playerHtml = read('player.html');
+      return m.name === 'Trackist' && m.start_url === '/' &&
+        mp.name === 'Trackist Player' && mp.short_name !== m.short_name &&
+        mp.start_url === '/player' && mp.id !== m.id &&
+        mp.icons.every((i) => i.src.includes('player')) &&
+        indexHtml.includes('href="/manifest.webmanifest"') &&
+        playerHtml.includes('href="/manifest-player.webmanifest"') &&
+        indexHtml.includes('apple-mobile-web-app-title" content="Trackist"') &&
+        playerHtml.includes('apple-mobile-web-app-title" content="Trackist Player"') &&
+        playerHtml.includes('apple-touch-icon-player.png') &&
         indexHtml.includes('apple-mobile-web-app-capable');
     })());
-  check('player layout: desktop explorer flexible-wide, title uses space',
-    styleCss.includes('clamp(420px, 34vw, 620px)') &&
+  check('player layout: explorer in drawer both modes, hamburger returns, title uses space',
+    styleCss.includes('html[data-mode="player"] #btn-menu { display: inline-flex') &&
+    styleCss.includes('.menu-settings-section { display: none') &&
+    !indexHtml.includes('player-explorer-slot') &&
     styleCss.includes('max-width: min(560px, 40vw)'));
 
   // permanent song urls + shuffle/repeat (oz, Dec 11)
@@ -1385,6 +1395,26 @@ setTimeout(() => {
     read('js/audio.js').includes('onSongEnd') &&
     styleCss.includes('html[data-mode="player"] #btn-loop-mode { display: none') &&
     /\.player-queue-btn/.test(styleCss));
+
+  check('player og: distinct title/card/image 1200x630, body identical to index',
+    (() => {
+      const playerHtml = read('player.html');
+      const body = (h) => h.slice(h.indexOf('<body>'));
+      const png = fs.readFileSync(path.join(DIR, 'assets/og-image-player.png'));
+      const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+      return playerHtml.includes('<title>Trackist Player</title>') &&
+        playerHtml.includes('og:url" content="https://trackist.casuconsulto.click/player"') &&
+        playerHtml.includes('og:image" content="https://trackist.casuconsulto.click/assets/og-image-player.png"') &&
+        playerHtml.includes('twitter:card" content="summary_large_image"') &&
+        indexHtml.includes('assets/og-image.png') &&
+        w === 1200 && h === 630 && body(playerHtml) === body(indexHtml) &&
+        fs.existsSync(path.join(DIR, 'tools/make-player-html.js'));
+    })());
+  check('toast vocabulary: shuffle on/off, repeat off/all/one announced',
+    read('js/player.js').includes("toast(shuffleOn ? 'shuffle on' : 'shuffle off')") &&
+    read('js/player.js').includes('toast(`repeat ${repeatMode}`)') &&
+    read('js/player.js').includes("repeatMode === 'off' ? 'all'") &&
+    indexHtml.includes('id="player-toast"'));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -294,13 +294,8 @@ function loop() {
 }
 
 function moveNodes(toPlayer) {
-  const files = el('panel-files');
-  const slot = el('player-explorer-slot');
-  const drawerSection = document.querySelector('.menu-files-section');
-  if (files && slot && drawerSection) {
-    if (toPlayer) slot.appendChild(files);
-    else drawerSection.appendChild(files);
-  }
+  // file component lives in the hamburger drawer in BOTH modes
+  // (oz, Dec 11: main-surface explorer crowded mobile player).
   const transport = document.querySelector('.transport-section');
   const footer = document.querySelector('footer');
   const strip = el('transport-scroll');
@@ -563,6 +558,16 @@ function updateQueueButtons() {
   }
 }
 
+let toastTimer = null;
+function toast(msg) {
+  const t = el('player-toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+}
+
 function setShuffle(on) {
   shuffleOn = !!on;
   playedKeys = new Set();
@@ -570,12 +575,14 @@ function setShuffle(on) {
   if (cur) playedKeys.add(itemKey(cur));
   try { localStorage.setItem('trackistShuffle', String(shuffleOn)); } catch (e) {}
   updateQueueButtons();
+  toast(shuffleOn ? 'shuffle on' : 'shuffle off');
 }
 function cycleRepeat() {
-  repeatMode = repeatMode === 'off' ? 'one' : repeatMode === 'one' ? 'all' : 'off';
+  repeatMode = repeatMode === 'off' ? 'all' : repeatMode === 'all' ? 'one' : 'off';
   try { localStorage.setItem('trackistRepeat', repeatMode); } catch (e) {}
   updateQueueButtons();
   applyRepeatToAudio();
+  toast(`repeat ${repeatMode}`);
 }
 
 async function bootSongFromUrl() {
@@ -632,6 +639,9 @@ function init() {
     currentSongId = (e.detail && e.detail.permanentId) || null;
     if (currentSongId) playedKeys.add(currentSongId);
     updateUrlForSong(currentSongId);
+    if (mode() === 'player' && window.TrackistChrome) {
+      window.TrackistChrome.closeMenu();
+    }
     shareStatus('');
     updateSongInfo(); updateTitle();
   });

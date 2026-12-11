@@ -36,7 +36,7 @@ async function main() {
     '--headless=new', '--no-sandbox', '--disable-gpu',
     `--user-data-dir=${PROFILE}`, '--remote-debugging-port=9225',
     '--window-size=1280,900', '--autoplay-policy=no-user-gesture-required',
-    `http://127.0.0.1:${PORT}/player`,
+    `http://127.0.0.1:${PORT}/player?song=xm-138`,
   ], { stdio: 'ignore' });
   try {
     let targets;
@@ -82,12 +82,7 @@ async function main() {
     // DEMO filter -> dead feelings (one tap loads), then play
     await evalJs(`(async () => {
       window.confirm = () => true;
-      document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
-      for (let i = 0; i < 50 && !document.querySelector('.vfs-demo-node[data-vfs-id="xm-138"]'); i++) {
-        await new Promise(r => setTimeout(r, 100));
-      }
-      document.querySelector('.vfs-demo-node[data-vfs-id="xm-138"]').click();
-      await new Promise(r => setTimeout(r, 3000));
+      await new Promise(r => setTimeout(r, 3000)); // song-url boot load
       document.getElementById('btn-play').click();
       await new Promise(r => setTimeout(r, 2500));
       return document.getElementById('song-title').textContent;
@@ -113,6 +108,10 @@ async function main() {
       { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await sleep(1000);
     await shot('mobile-player.png');
+    await evalJs(`document.getElementById('btn-menu').click();`);
+    await sleep(700);
+    await shot('mobile-player-drawer.png');
+    await evalJs(`document.getElementById('btn-menu-close').click();`);
     await evalJs(`document.getElementById('btn-mode-toggle').click();
       document.getElementById('btn-menu').click();`);
     await sleep(700);

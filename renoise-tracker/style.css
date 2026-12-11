@@ -3996,3 +3996,33 @@ html[data-mode="player"] #btn-loop-mode { display: none !important; }
   }
   .player-share-btn { min-height: 44px; }
 }
+
+/* player layout correction (oz, Dec 11, phone in hand): file ui
+   stays in the hamburger slide-in menu in both modes; player
+   main surface is song info + viz + mixer + pattern + transport.
+   drawer in player = file component only, settings hidden. */
+html[data-mode="player"] #player-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+html[data-mode="player"] #btn-menu { display: inline-flex !important; }
+html[data-mode="player"] .menu-settings-section { display: none !important; }
+.player-toast {
+  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+  z-index: 1200; padding: 10px 18px; font-size: 14px;
+  background: var(--bg-panel-header); color: var(--text-bright);
+  border: 1px solid var(--accent-amber);
+  box-shadow: 4px 4px 0 rgba(0,0,0,.6); pointer-events: none;
+}
+.player-toast[hidden] { display: none; }
+@media (max-width: 700px) {
+  html[data-mode="player"] #player-view {
+    flex: 0 1 auto; grid-template-rows: minmax(0, auto);
+  }
+  html[data-mode="player"] .player-mixer { max-height: none; }
+}
+@media (max-width: 700px) {
+  html[data-mode="player"] #player-view { flex: 0 0 auto; }
+  html[data-mode="player"] .player-stage { flex: 0 0 auto; }
+  html[data-mode="player"] .player-mixer { flex: 0 0 auto; }
+}
+html[data-mode="player"] .player-mixer { grid-auto-rows: max-content; }

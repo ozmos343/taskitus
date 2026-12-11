@@ -1,9 +1,9 @@
 {
   "name": "Trackist",
   "short_name": "Trackist",
-  "description": "A Renoise-style tracker in the browser, with player mode for module music.",
+  "description": "A Renoise-style tracker in the browser: pattern editor, sampler, mixer, synth lab and chiptune library.",
   "id": "/",
-  "start_url": "/player",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#101010",

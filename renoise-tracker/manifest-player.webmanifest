@@ -1,0 +1,16 @@
+{
+  "name": "Trackist Player",
+  "short_name": "Player",
+  "description": "Trackist player: module music with the multitrack exposed — visualizer, channel meters, mute and solo, shuffle and repeat.",
+  "id": "/player",
+  "start_url": "/player",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080a0c",
+  "theme_color": "#080a0c",
+  "icons": [
+    { "src": "/assets/apple-touch-icon-player.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/assets/icon-player-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-player-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

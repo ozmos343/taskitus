@@ -85,6 +85,7 @@
     <button id="btn-appearance" class="chrome-btn theme-pinned" title="Appearance: theme, palette, font" aria-expanded="false">🎨 THEME</button>
   </header>
 
+  <div id="player-toast" class="player-toast" role="status" aria-live="polite" hidden></div>
   <div id="song-link-notice" class="song-link-notice" role="status" hidden></div>
 
   <!-- Left slide-in menu: song/edit settings on top, file explorer underneath (oz, Dec 11) -->
@@ -95,7 +96,7 @@
       <button id="btn-menu-close" class="chrome-btn" title="Close menu" aria-label="Close menu">✕</button>
     </div>
     <div class="side-menu-content">
-      <section class="menu-section">
+      <section class="menu-section menu-settings-section">
         <h3>SONG / EDIT</h3>
         <div class="numeric-box" title="Beats Per Minute">
           <label for="input-bpm">BPM</label>
@@ -227,16 +228,13 @@
   </div>
 
   <!-- Player mode (js/player.js, oz Dec 11 2026): still Trackist,
-       without editing. explorer is a main surface (panel-files is
-       moved into #player-explorer-slot), song info as liner notes,
+       without editing. file ui stays in the hamburger slide-in menu in both
+       modes (oz, Dec 11: main-surface explorer crowded mobile),
+       song info as liner notes,
        reserved visualizer band, per-channel mixer meters with
        mute/solo. read-only shrunk pattern stays in main-workspace
        below; transport moves to the pinned bottom bar. -->
   <section id="player-view" hidden aria-label="Player">
-    <div class="player-explorer">
-      <h3 class="player-heading">LIBRARY</h3>
-      <div id="player-explorer-slot"></div>
-    </div>
     <div class="player-stage">
       <div class="player-song-info" id="player-song-info">
         <div class="player-song-title" id="player-song-title">—</div>
