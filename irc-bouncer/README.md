@@ -21,14 +21,20 @@ irc-bouncer/
   hardchats/index.html   static ui (served at /hardchats)
   hardchats/app.js       login, channels, polling log, composer
   hardchats/style.css    direction 04: true black, phosphor green + amber
-  api/bouncer/_lib.js  kv rest client, auth, validation (not a route)
-  api/bouncer/auth.js     POST /api/bouncer/auth        (ui login, sets cookie)
-  api/bouncer/ingest.js   POST /api/bouncer/ingest      (daemon bearer)
-  api/bouncer/messages.js GET  /api/bouncer/messages    (ui session)
-  api/bouncer/send.js     POST /api/bouncer/send        (ui session)
-  api/bouncer/outbox.js   GET  /api/bouncer/outbox      (daemon bearer)
-  api/bouncer/ack.js      POST /api/bouncer/ack         (daemon bearer)
-  api/bouncer/status.js   GET  /api/bouncer/status      (ui session, cheap poll)
+  api/bouncer/router.js   the ONE serverless function (dec 11, 2026
+                          consolidation, mirroring the hub): vercel.json
+                          rewrites every /api/bouncer/* url to it with
+                          ?route=<name>, urls unchanged
+  api/bouncer/_lib.js     kv rest client, auth, validation (not a route)
+  api/bouncer/_auth.js    POST /api/bouncer/auth        (ui login, sets cookie)
+  api/bouncer/_ingest.js  POST /api/bouncer/ingest      (daemon bearer)
+  api/bouncer/_messages.js GET /api/bouncer/messages    (ui session)
+  api/bouncer/_send.js    POST /api/bouncer/send        (ui session)
+  api/bouncer/_outbox.js  GET  /api/bouncer/outbox      (daemon bearer)
+  api/bouncer/_ack.js     POST /api/bouncer/ack         (daemon bearer)
+  api/bouncer/_status.js  GET  /api/bouncer/status      (ui session, cheap poll)
+  api/bouncer/_push-*.js  /api/bouncer/push/{config,subscribe,test,unsubscribe}
+  tests/router.test.js    consolidation checks (node --test)
   scripts/outbox-poller.mjs   daemon-side sketch: peek, send, ack
   scripts/merge-into-hub.sh   copy hardchats/ + api/ into projects-hub
   .env.example  vercel.json  package.json (zero dependencies)

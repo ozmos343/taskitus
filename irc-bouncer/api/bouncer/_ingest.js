@@ -1,4 +1,6 @@
 // POST /api/bouncer/ingest — daemon -> kv. bearer BOUNCER_API_TOKEN.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // body: { "events": [ { channel, nick, text, type?, ts?, id?, direction? } ],
 //         "status": { "nick": "...", "server": "...", "ts": 123 } }
 // events are appended per channel (RPUSH + LTRIM to the history cap),

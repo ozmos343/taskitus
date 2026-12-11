@@ -1,4 +1,6 @@
 // POST /api/bouncer/ack — daemon -> kv. bearer BOUNCER_API_TOKEN.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // body: { "ids": ["<outbox id>", ...] }
 // removes the named items from bouncer:outbox (LREM by exact stored value).
 // ids that are not in the outbox come back in `missing` — acking something

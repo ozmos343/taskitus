@@ -1,4 +1,6 @@
 // POST /api/bouncer/push/test — ui -> push services. session cookie (or
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // bearer session). sends one test notification to every stored
 // subscription and reports what each push service answered, by host only
 // (full endpoints stay out of the response). a 201 from web.push.apple.com
@@ -6,8 +8,8 @@
 // the end-to-end proof the VAPID + encryption path works, short of watching
 // the phone itself. gone (410/404) subscriptions are pruned, same as in
 // the ingest fan-out.
-const lib = require('../_lib');
-const push = require('../_push');
+const lib = require('./_lib');
+const push = require('./_push');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {

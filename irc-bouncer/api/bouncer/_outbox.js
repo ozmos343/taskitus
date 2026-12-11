@@ -1,4 +1,6 @@
 // GET /api/bouncer/outbox — daemon -> kv. bearer BOUNCER_API_TOKEN.
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 //   ?limit=20[&pop=1]
 // default is a peek: items are listed, NOT removed — the daemon acks them
 // with POST /api/bouncer/ack after it has actually sent them to irc, so a

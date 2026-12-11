@@ -1,4 +1,6 @@
 // GET /api/bouncer/status — ui -> kv. session cookie (or bearer session).
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // the cheap poll: channel list + daemon heartbeat state without the message
 // log. the ui uses /messages for data and this only when it wants a status
 // refresh on its own; /messages already includes the same status object.

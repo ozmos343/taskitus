@@ -11,7 +11,16 @@
 #      hardchats/ dirs are new — the old deploy set without them 404s the ui).
 #   3. verify live: /hardchats loads the login, /api/bouncer/status is 401
 #      without a session, and a daemon ingest round-trips.
+# WARNING (dec 11, 2026): the hub copy has since diverged AHEAD of this
+# standalone source (users route, upload-token, push/test removed, newer
+# ingest/messages/send). both now use the same router structure, but
+# copying this tree over the hub would regress those handlers. the script
+# refuses unless FORCE=1, and even then: diff first, merge by hand.
 set -euo pipefail
+if [ "${FORCE:-}" != "1" ]; then
+  echo "refusing: hub bouncer is ahead of standalone; see header. FORCE=1 to override." >&2
+  exit 1
+fi
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 HUB="$HOME/workspace/vercel-apps/projects-hub"
 [ -d "$HUB" ] || { echo "hub source not found at $HUB"; exit 1; }

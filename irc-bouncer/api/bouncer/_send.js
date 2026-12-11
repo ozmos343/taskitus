@@ -1,4 +1,6 @@
 // POST /api/bouncer/send — ui -> outbox. session cookie (or bearer session).
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // body: { "channel": "#chan", "text": "...", "kind": "message" }
 // kind: message | action | join | part. "/me ..." text is rewritten to an
 // action here as well as in the ui, so either path behaves the same.

@@ -1,10 +1,12 @@
 // POST /api/bouncer/push/subscribe — ui -> kv. session cookie (or bearer
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 // session). body is the PushSubscription JSON straight from
 // pushManager.subscribe(): { endpoint, keys: { p256dh, auth } }.
 // stored in the bouncer:push:subs set; re-subscribing the same endpoint is
 // a no-op (a set, not a list).
-const lib = require('../_lib');
-const push = require('../_push');
+const lib = require('./_lib');
+const push = require('./_push');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {

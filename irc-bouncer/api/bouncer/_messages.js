@@ -1,4 +1,6 @@
 // GET /api/bouncer/messages — ui -> kv. session cookie (or bearer session).
+// consolidated dec 11, 2026: underscore module dispatched by router.js;
+// the public url is unchanged (vercel.json rewrite).
 //   ?channel=#chan&after=<id_or_ts>&limit=100
 // no channel: returns just the channel list + daemon status, which is how the
 // ui bootstraps (and how it checks the session without a login round-trip).
