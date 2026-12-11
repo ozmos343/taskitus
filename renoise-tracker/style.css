@@ -1753,9 +1753,17 @@ footer {
   justify-content: center; text-align: center;
 }
 .vfs-tool-btn.vfs-tool-primary {
-  flex-grow: 1.35; background: var(--bg-selected);
+  flex-grow: 1.2; background: var(--bg-selected);
   border-color: var(--accent-amber); color: var(--text-bright);
 }
+.vfs-file-node {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px; min-height: 44px; cursor: pointer; border-radius: 2px;
+}
+.vfs-file-node:hover { background: var(--bg-selected); }
+.vfs-file-node .vfs-item-text { min-width: 0; }
+.vfs-file-node .vfs-badge, .vfs-file-node .vfs-meta, .vfs-file-node .vfs-icon { flex: 0 0 auto; }
+.vfs-meta { font-size: 10px; color: var(--text-muted); }
 .vfs-badge-demo {
   background: var(--accent-amber); color: #000;
 }

@@ -662,11 +662,17 @@ async function main() {
       document.getElementById('btn-menu').click();
       const fileUi = {
         openLabel: document.getElementById('btn-open').textContent.trim(),
-        inExplorer: !!document.querySelector('#panel-files #btn-open'),
-        saveInExplorer: !!document.querySelector('#panel-files #btn-save'),
+        inExplorer: !!document.querySelector('#panel-files .vfs-explorer-bar #btn-open'),
+        newInExplorer: !!document.querySelector('#panel-files .vfs-explorer-bar #btn-new'),
+        saveInExplorer: !!document.querySelector('#panel-files .vfs-explorer-bar #btn-save'),
+        noDemoButton: !document.getElementById('btn-demo'),
+        toolBtnH: Math.round(document.getElementById('btn-open').getBoundingClientRect().height),
         dropHint: !!document.getElementById('file-drop-hint'),
-        settingsBelow: document.getElementById('panel-files')
-          .compareDocumentPosition(document.getElementById('input-bpm')) & 4,
+        settingsAbove: document.getElementById('input-bpm')
+          .compareDocumentPosition(document.getElementById('panel-files')) & 4,
+        demoTitles: [...document.querySelectorAll('.vfs-demo-node .vfs-name')]
+          .map(n => n.textContent),
+        demoBadges: document.querySelectorAll('.vfs-demo-node .vfs-badge-demo').length,
       };
       document.getElementById('btn-menu-close').click();
       document.getElementById('tab-nano').click(); // restore for mobile nano checks
@@ -696,10 +702,14 @@ async function main() {
     check('chrome pass: effect list 17 named, ED pick writes type+default, sheet closes',
       chromePass && chromePass.fxCount === 17 && chromePass.fxBtnH >= 44 &&
       chromePass.fxNum === 'ED' && chromePass.fieldClosed, JSON.stringify(chromePass));
-    check('chrome pass: file actions consolidated in explorer, load-local label, settings below',
-      chromePass && /LOAD LOCAL FILE/.test(chromePass.fileUi.openLabel) &&
-      chromePass.fileUi.inExplorer && chromePass.fileUi.saveInExplorer &&
-      chromePass.fileUi.dropHint && !!chromePass.fileUi.settingsBelow,
+    check('file ui: settings above explorer, toolbar controls, no demo button, 6 demo files listed',
+      chromePass && /LOAD LOCAL/.test(chromePass.fileUi.openLabel) &&
+      chromePass.fileUi.inExplorer && chromePass.fileUi.newInExplorer &&
+      chromePass.fileUi.saveInExplorer && chromePass.fileUi.noDemoButton &&
+      chromePass.fileUi.toolBtnH >= 44 && chromePass.fileUi.dropHint &&
+      !!chromePass.fileUi.settingsAbove && chromePass.fileUi.demoBadges === 6 &&
+      JSON.stringify(chromePass.fileUi.demoTitles) === JSON.stringify(
+        ['dead feelings', 'I Understand Now', 'monday', 'solnedgang', 'sinister sky', 'spooky cavern [ lev. 5 ]']),
       JSON.stringify(chromePass && chromePass.fileUi));
 
     // phone width
@@ -765,15 +775,21 @@ async function main() {
         open: menu.classList.contains('open'),
         width: Math.round(r.width), left: Math.round(r.left),
         filesInDrawer: !!document.querySelector('#side-menu #panel-files'),
+        settingsAbove: !!(document.getElementById('input-bpm')
+          .compareDocumentPosition(document.getElementById('panel-files')) & 4),
+        toolBtnH: Math.round(document.getElementById('btn-open').getBoundingClientRect().height),
+        demoCount: document.querySelectorAll('.vfs-demo-node').length,
         pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
       };
       document.getElementById('btn-menu-close').click();
       out.closed = !menu.classList.contains('open');
       return out;
     })()`);
-    check('mobile: drawer opens within viewport with files, no page overflow, closes',
+    check('mobile: drawer in viewport, settings above files, toolbar 44px, demos listed, no overflow',
       mobileDrawer && mobileDrawer.open && mobileDrawer.width <= 390 &&
       mobileDrawer.left >= 0 && mobileDrawer.filesInDrawer &&
+      mobileDrawer.settingsAbove && mobileDrawer.toolBtnH >= 44 &&
+      mobileDrawer.demoCount === 6 &&
       !mobileDrawer.pageOverflow && mobileDrawer.closed,
       JSON.stringify(mobileDrawer));
     // scale board at phone width: bebop 17 pads, no overflow,
@@ -857,18 +873,25 @@ async function main() {
       fs.writeFileSync('/tmp/trackist-mobile.png', Buffer.from(r.result.data, 'base64'));
     });
 
-    // demo song loads (the DEMO button asks confirm() first — the
-    // native dialog would hang CDP, so stub it to accept).
+    // demo files load by clicking their explorer entries (no demo
+    // button any more): dead feelings (library xm) then demo.xrns.
     await evalJs(`window.confirm = () => true`);
     const demo = await evalJs(`(async () => {
-      document.getElementById('btn-menu').click();
-      document.getElementById('btn-demo').click();
-      await new Promise(r => setTimeout(r, 3000));
       const app = window.trackerApp;
-      return { title: document.getElementById('song-title').textContent,
+      document.getElementById('btn-menu').click();
+      await new Promise(r => setTimeout(r, 600));
+      document.querySelector('.vfs-demo-node[data-vfs-id="xm-138"]').click();
+      await new Promise(r => setTimeout(r, 3000));
+      const dead = { title: document.getElementById('song-title').textContent,
+        patterns: app.song.patterns.length };
+      document.querySelector('.vfs-demo-node[data-vfs-id="demo-xrns"]').click();
+      await new Promise(r => setTimeout(r, 3000));
+      return { dead, title: document.getElementById('song-title').textContent,
         patterns: app.song.patterns.length, rows: document.querySelectorAll('.pattern-row').length };
     })()`);
-    check('demo song loads via DEMO button', demo && demo.patterns > 1 && demo.rows > 0,
+    check('demo files: clicking dead feelings then demo.xrns entries loads both',
+      demo && /dead feelings/i.test(demo.dead.title) && demo.dead.patterns > 1 &&
+      demo.patterns > 1 && demo.rows > 0,
       JSON.stringify(demo));
 
     ws.close();

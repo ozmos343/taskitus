@@ -85,7 +85,7 @@ async function main() {
     // demo song for a populated pattern grid (confirm() stubbed)
     await evalJs(`window.confirm = () => true;
       document.getElementById('btn-menu').click();
-      document.getElementById('btn-demo').click();`);
+      setTimeout(() => document.querySelector('.vfs-demo-node[data-vfs-id="demo-xrns"]').click(), 900);`);
     await sleep(3500);
     await evalJs(`document.getElementById('btn-menu-close').click();
       document.getElementById('tab-nano').click();`);

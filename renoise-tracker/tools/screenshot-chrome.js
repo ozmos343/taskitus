@@ -86,7 +86,7 @@ async function main() {
     await sleep(4000);
     await evalJs(`window.confirm = () => true;
       document.getElementById('btn-menu').click();
-      document.getElementById('btn-demo').click();`);
+      setTimeout(() => document.querySelector('.vfs-demo-node[data-vfs-id="demo-xrns"]').click(), 900);`);
     await sleep(3500);
     const tapField = async (line, col) => {
       await evalJs(`(() => {

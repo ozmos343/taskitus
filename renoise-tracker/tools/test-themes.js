@@ -182,7 +182,7 @@ check('chrome: files panel lives inside the drawer, before the workspace',
   indexHtml.indexOf('id="side-menu"') < indexHtml.indexOf('id="panel-files"') &&
   indexHtml.indexOf('id="panel-files"') < indexHtml.indexOf('main-workspace'));
 check('chrome: moved controls are in the drawer, each id exactly once',
-  ['btn-open', 'btn-new', 'btn-save', 'btn-demo', 'input-bpm', 'input-lpb', 'input-lines',
+  ['btn-open', 'btn-new', 'btn-save', 'input-bpm', 'input-lpb', 'input-lines',
    'input-octave', 'input-step', 'btn-fx-digits', 'chk-seq-nav', 'file-input', 'vfs-search',
    'vfs-tree-container'].every((id) =>
     (indexHtml.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1 &&
@@ -230,13 +230,32 @@ check('fields: every theme reskins field sheet + footer piano button',
   themeSlugs.every((t) => styleCss.includes(`[data-theme="${t}"] #field-sheet`) &&
     (styleCss.includes(`[data-theme="${t}"] .footer-piano-btn`) ||
      styleCss.includes(`[data-theme="${t}"] .field-readout`))));
-check('file ui: actions consolidated in drawer explorer, load-local label, drop hint, settings below files',
-  indexHtml.includes('LOAD LOCAL FILE') && !/>📂 OPEN MODULE</.test(indexHtml) &&
+check('file ui: settings above explorer, toolbar controls inside it, no stacked/demo buttons',
+  indexHtml.includes('LOAD LOCAL') && !/>📂 OPEN MODULE</.test(indexHtml) &&
+  !indexHtml.includes('id="btn-demo"') && !indexHtml.includes('menu-btn file-action') &&
+  indexHtml.indexOf('SONG / EDIT') < indexHtml.indexOf('id="panel-files"') &&
+  indexHtml.indexOf('id="input-bpm"') < indexHtml.indexOf('id="panel-files"') &&
   indexHtml.indexOf('id="panel-files"') < indexHtml.indexOf('id="btn-open"') &&
-  indexHtml.indexOf('id="btn-demo"') < indexHtml.indexOf('id="vfs-search"') &&
+  indexHtml.indexOf('id="btn-save"') < indexHtml.indexOf('id="vfs-search"') &&
   indexHtml.indexOf('id="file-drop-hint"') > indexHtml.indexOf('id="file-actions"') &&
-  indexHtml.indexOf('SONG / EDIT') > indexHtml.indexOf('id="panel-files"') &&
-  !indexHtml.includes('<h3>MODULE</h3>'));
+  /load local from this device/.test(indexHtml) &&
+  /\.vfs-explorer-bar \{[^}]*display: flex/.test(styleCss) &&
+  /\.vfs-tool-btn \{[^}]*min-height: 44px/.test(styleCss) &&
+  /\.menu-files-panel \.vfs-tree-container \{[^}]*max-height: 46vh/.test(styleCss));
+check('file ui: demo set resolves in chiptunes.json by id, approved titles/formats',
+  (() => {
+    const appJs = read('js/app.js');
+    const lib = JSON.parse(read('chiptunes.json')).items;
+    const want = [['xm-138', 'dead feelings', 'xm', 6], ['mod-0', 'monday', 'mod', 4],
+      ['xm-278', 'solnedgang', 'xm', 32], ['s3m-573', 'sinister sky', 's3m', 32],
+      ['it-578', 'spooky cavern [ lev. 5 ]', 'it', 64]];
+    return appJs.includes("DEMO_LIBRARY_IDS = ['xm-138', 'mod-0', 'xm-278', 's3m-573', 'it-578']") &&
+      appJs.includes("id: 'demo-xrns'") && appJs.includes('Demo Files') &&
+      want.every(([id, title, fmt, ch]) => {
+        const hit = lib.find((i) => i.id === id);
+        return hit && hit.title === title && hit.format === fmt && hit.channels === ch;
+      }) && fs.existsSync(path.join(DIR, 'demo.xrns'));
+  })());
 check('file ui: drawer drag-over highlight wired in chrome.js, drop bubbles to app loader',
   chromeJs.includes("menu.addEventListener('dragover'") &&
   chromeJs.includes("menu.addEventListener('drop'") &&
@@ -253,13 +272,13 @@ check('nano modes: pan/delay/effect/effect-value options + controls, no effect p
    'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
     .every((id) => indexHtml.includes(id)) &&
   !indexHtml.includes('id="nano-effect"'));
-check('cache: css/js version bumped from deep-themes-6 and consistent, 10 refs',
+check('cache: css/js version bumped from chrome-2 and consistent, 10 refs',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
     return versions.length === 10 && new Set(versions).size === 1 &&
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
-      versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6';
+      versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' && versions[0] !== 'chrome-2';
   })());
 check('piano scales: root/scale/custom controls in sheet, no autocomplete=off',
   ['piano-root', 'piano-scale', 'piano-custom', 'piano-custom-degrees',
@@ -1117,12 +1136,12 @@ setTimeout(() => {
   check('chrome pass: footer piano drops back out',
     doc.getElementById('piano-sheet').hidden === true &&
     doc.getElementById('btn-piano-toggle').getAttribute('aria-pressed') === 'false');
-  check('file ui: load-local/new/save/demo inside explorer, settings below files',
-    /LOAD LOCAL FILE/.test(doc.getElementById('btn-open').textContent) &&
-    ['btn-open', 'btn-new', 'btn-save', 'btn-demo'].every((id) =>
-      doc.getElementById(id).closest('#panel-files') !== null) &&
-    doc.getElementById('input-bpm').closest('#side-menu') !== null &&
-    doc.getElementById('panel-files').compareDocumentPosition(doc.getElementById('input-bpm')) & 4);
+  check('file ui: settings above explorer, load-local/new/save toolbar controls, no demo button',
+    /LOAD LOCAL/.test(doc.getElementById('btn-open').textContent) &&
+    ['btn-open', 'btn-new', 'btn-save'].every((id) =>
+      doc.getElementById(id).closest('#panel-files .vfs-explorer-bar') !== null) &&
+    doc.getElementById('btn-demo') === null &&
+    doc.getElementById('input-bpm').compareDocumentPosition(doc.getElementById('panel-files')) & 4);
   const menuEl = doc.getElementById('side-menu');
   menuEl.dispatchEvent(new window.Event('dragover', { bubbles: true, cancelable: true }));
   const dragOverOn = menuEl.classList.contains('drag-over') &&
