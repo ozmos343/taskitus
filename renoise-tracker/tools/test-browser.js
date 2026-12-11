@@ -113,6 +113,11 @@ async function main() {
         palette: document.documentElement.dataset.palette,
         font: document.documentElement.dataset.font,
         nanoSteps: document.querySelectorAll('.nano-step').length,
+        themePanelHidden: document.getElementById('theme-panel').hidden,
+        themePanelDisplay: getComputedStyle(document.getElementById('theme-panel')).display,
+        hasFilesTab: !!document.getElementById('tab-files'),
+        filesInDrawer: !!document.querySelector('#side-menu #panel-files'),
+        drawerOpen: document.getElementById('side-menu').classList.contains('open'),
         themeOptions: document.getElementById('themeSelect').options.length,
         paletteOptions: document.getElementById('paletteSelect').options.length,
         fontOptions: document.getElementById('fontSelect').options.length,
@@ -127,6 +132,9 @@ async function main() {
       boot && boot.themeOptions === 11 && boot.paletteOptions === 34 && boot.fontOptions === 20,
       JSON.stringify(boot && { t: boot.themeOptions, p: boot.paletteOptions, f: boot.fontOptions }));
     check('nano grid renders 16 steps on boot', boot && boot.nanoSteps === 16);
+    check('chrome boot: appearance panel starts closed, drawer closed, files in drawer, no FILES tab',
+      boot && boot.themePanelHidden && boot.themePanelDisplay === 'none' &&
+      !boot.hasFilesTab && boot.filesInDrawer && !boot.drawerOpen, JSON.stringify(boot));
 
     const errors = events.filter((e) =>
       (e.method === 'Runtime.exceptionThrown') ||
@@ -199,6 +207,132 @@ async function main() {
       fs.writeFileSync('/tmp/trackist-desktop.png', Buffer.from(r.result.data, 'base64'));
     });
 
+
+    // chrome drawer in the real browser: open, moved controls work, close paths
+    const chrome = await evalJs(`(async () => {
+      const recBefore = window.trackerApp.editMode;
+      document.getElementById('btn-menu').click();
+      await new Promise(r => setTimeout(r, 400));
+      const open1 = document.getElementById('side-menu').classList.contains('open');
+      const filesVisible = !!document.querySelector('#side-menu #panel-files');
+      const vfsKids = document.getElementById('vfs-tree-container').children.length;
+      const bpm = document.getElementById('input-bpm');
+      bpm.value = '140';
+      bpm.dispatchEvent(new Event('input', { bubbles: true }));
+      const bpmApplied = window.trackerApp.song.global.bpm;
+      document.getElementById('btn-fx-digits').click();
+      const fxLabel = document.getElementById('btn-fx-digits').textContent;
+      document.getElementById('menu-backdrop').click();
+      const closedByBackdrop = !document.getElementById('side-menu').classList.contains('open');
+      document.getElementById('btn-menu').click();
+      return { open1, filesVisible, vfsKids, bpmApplied, fxLabel, closedByBackdrop,
+        recBefore, drawerOpenNow: document.getElementById('side-menu').classList.contains('open') };
+    })()`);
+    check('chrome: hamburger opens drawer, files panel inside, vfs tree renders',
+      chrome && chrome.open1 && chrome.filesVisible && chrome.vfsKids > 0, JSON.stringify(chrome));
+    check('chrome: moved BPM + FX controls still work in the drawer',
+      chrome && chrome.bpmApplied === 140 && /FX:/.test(chrome.fxLabel), JSON.stringify(chrome));
+    check('chrome: backdrop tap closes drawer', chrome && chrome.closedByBackdrop);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await sleep(300);
+    const esc = await evalJs(`(() => ({
+      drawerOpen: document.getElementById('side-menu').classList.contains('open'),
+      recMode: window.trackerApp.editMode,
+    }))()`);
+    check('chrome: Escape closes drawer without toggling REC',
+      esc && !esc.drawerOpen && esc.recMode === chrome.recBefore, JSON.stringify(esc));
+    const pinned = await evalJs(`(() => {
+      const theme = document.getElementById('btn-appearance').getBoundingClientRect();
+      const menu = document.getElementById('btn-menu').getBoundingClientRect();
+      const strip = document.getElementById('transport-scroll');
+      return {
+        themeVisible: theme.left >= 0 && theme.right <= window.innerWidth && theme.width > 0,
+        themeInDrawer: !!document.querySelector('#side-menu #btn-appearance'),
+        themeInStrip: !!document.querySelector('#transport-scroll #btn-appearance'),
+        menuVisible: menu.left >= 0 && menu.width >= 44 && menu.height >= 44,
+        stripOverflowX: getComputedStyle(strip).overflowX,
+        stripScrolls: strip.scrollWidth >= strip.clientWidth,
+      };
+    })()`);
+    check('chrome: theme button pinned visible, outside drawer and strip; strip scrolls',
+      pinned && pinned.themeVisible && !pinned.themeInDrawer && !pinned.themeInStrip &&
+      pinned.menuVisible && pinned.stripOverflowX === 'auto' && pinned.stripScrolls,
+      JSON.stringify(pinned));
+
+    // piano in the real browser: audition-only with REC off, writes with REC on
+    const piano = await evalJs(`(async () => {
+      const app = window.trackerApp;
+      document.getElementById('tab-matrix').click();
+      app.cursor = { trackIdx: 0, lineIdx: 10, colType: 'note', colIndex: 0, subCol: 0 };
+      if (app.editMode) document.getElementById('btn-edit').click();
+      document.getElementById('btn-piano-toggle').click();
+      const keys = document.querySelectorAll('.piano-key');
+      const press = (midi) => {
+        const key = [...document.querySelectorAll('.piano-key')].find(k => k.dataset.midi === String(midi));
+        key.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1 }));
+        key.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+      };
+      press(52);
+      const line10AfterAudition = app.song.patterns[0].tracks[0].lines[10];
+      document.getElementById('btn-edit').click(); // REC on
+      press(52);
+      const line10 = app.song.patterns[0].tracks[0].lines[10];
+      const cursorAfter = app.cursor.lineIdx;
+      document.getElementById('btn-edit').click(); // REC off again
+      const hint = document.getElementById('piano-hint').textContent;
+      return {
+        keyCount: keys.length,
+        sheetOpen: !document.getElementById('piano-sheet').hidden,
+        auditionWrote: !!line10AfterAudition,
+        note: line10 && line10.noteColumns[0].note,
+        cursorAfter, hint,
+      };
+    })()`);
+    check('piano: toggle opens sheet with 13 keys, REC off is audition-only',
+      piano && piano.sheetOpen && piano.keyCount === 13 && !piano.auditionWrote,
+      JSON.stringify(piano));
+    check('piano: REC on writes E-4 at cursor and advances',
+      piano && piano.note === 'E-4' && piano.cursorAfter === 11, JSON.stringify(piano));
+
+    // nano drag in the real browser (still on group 2 from paging test)
+    const nanoDrag = await evalJs(`(() => {
+      document.getElementById('tab-nano').click();
+      const sel = document.getElementById('nano-param');
+      sel.value = 'pitch';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      const before = window.trackerApp.song.patterns[0].tracks[0].lines[16].noteColumns[0].note;
+      const btn = document.querySelectorAll('.nano-step')[0];
+      const pe = (type, y) => new PointerEvent(type,
+        { bubbles: true, cancelable: true, pointerId: 2, clientY: y });
+      btn.dispatchEvent(pe('pointerdown', 300));
+      btn.dispatchEvent(pe('pointermove', 276)); // up 24px = +2 semitones
+      const midText = btn.textContent;
+      btn.dispatchEvent(pe('pointerup', 276));
+      btn.click(); // suppressed: must not remove the note
+      const after = window.trackerApp.song.patterns[0].tracks[0].lines[16].noteColumns[0].note;
+      return { before, after, midText,
+        label: document.getElementById('nano-param-label').textContent,
+        group: document.getElementById('nano-group-label').textContent };
+    })()`);
+    check('nano drag: pitch drag in group 2 raises line 16, click suppressed',
+      nanoDrag && nanoDrag.after !== '---' && nanoDrag.after !== nanoDrag.before &&
+      nanoDrag.label === 'PITCH' && nanoDrag.midText.includes(nanoDrag.after),
+      JSON.stringify(nanoDrag));
+    await evalJs(`document.getElementById('btn-piano-close').click()`);
+
+    // smoke: transport actually plays and stops
+    const transport = await evalJs(`(async () => {
+      document.getElementById('btn-play').click();
+      await new Promise(r => setTimeout(r, 1200));
+      const playing = window.trackerApp.audio.isPlaying;
+      document.getElementById('btn-stop').click();
+      await new Promise(r => setTimeout(r, 300));
+      return { playing, stopped: !window.trackerApp.audio.isPlaying };
+    })()`);
+    check('smoke: transport plays then stops',
+      transport && transport.playing && transport.stopped, JSON.stringify(transport));
+
     // phone width
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await sleep(1200);
@@ -222,6 +356,11 @@ async function main() {
         patternW: Math.round(pr.width),
         footerKeysHidden: getComputedStyle(document.querySelector('.status-right span')).display === 'none',
         groupBtnH: Math.round(document.getElementById('nano-group-next').getBoundingClientRect().height),
+        themeRect: (() => { const r = document.getElementById('btn-appearance').getBoundingClientRect();
+          return { left: Math.round(r.left), right: Math.round(r.right), h: Math.round(r.height) }; })(),
+        menuRect: (() => { const r = document.getElementById('btn-menu').getBoundingClientRect();
+          return { left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) }; })(),
+        stripOverflowX: getComputedStyle(document.getElementById('transport-scroll')).overflowX,
       };
     })()`);
     check('mobile 390px: no horizontal page overflow', mobile && mobile.scrollW <= mobile.innerW,
@@ -235,6 +374,30 @@ async function main() {
     check('mobile: footer keyboard hints hidden', mobile && mobile.footerKeysHidden);
     check('mobile: nano group buttons are 44px touch targets',
       mobile && mobile.groupBtnH >= 44, JSON.stringify(mobile && { groupBtnH: mobile.groupBtnH }));
+    check('mobile: hamburger + pinned theme visible in 390px, strip scrolls',
+      mobile && mobile.menuRect.left >= 0 && mobile.menuRect.w >= 44 &&
+      mobile.themeRect.right <= 390 && mobile.themeRect.h >= 44 &&
+      mobile.stripOverflowX === 'auto', JSON.stringify(mobile));
+    const mobileDrawer = await evalJs(`(async () => {
+      document.getElementById('btn-menu').click();
+      await new Promise(r => setTimeout(r, 400));
+      const menu = document.getElementById('side-menu');
+      const r = menu.getBoundingClientRect();
+      const out = {
+        open: menu.classList.contains('open'),
+        width: Math.round(r.width), left: Math.round(r.left),
+        filesInDrawer: !!document.querySelector('#side-menu #panel-files'),
+        pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+      document.getElementById('btn-menu-close').click();
+      out.closed = !menu.classList.contains('open');
+      return out;
+    })()`);
+    check('mobile: drawer opens within viewport with files, no page overflow, closes',
+      mobileDrawer && mobileDrawer.open && mobileDrawer.width <= 390 &&
+      mobileDrawer.left >= 0 && mobileDrawer.filesInDrawer &&
+      !mobileDrawer.pageOverflow && mobileDrawer.closed,
+      JSON.stringify(mobileDrawer));
     await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
       fs.writeFileSync('/tmp/trackist-mobile.png', Buffer.from(r.result.data, 'base64'));
     });
@@ -243,6 +406,7 @@ async function main() {
     // native dialog would hang CDP, so stub it to accept).
     await evalJs(`window.confirm = () => true`);
     const demo = await evalJs(`(async () => {
+      document.getElementById('btn-menu').click();
       document.getElementById('btn-demo').click();
       await new Promise(r => setTimeout(r, 3000));
       const app = window.trackerApp;
