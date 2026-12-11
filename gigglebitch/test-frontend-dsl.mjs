@@ -3,7 +3,7 @@
 // the editor's DOM-facing parts (slotItems, highlightDSL, the completion
 // popup) are NOT covered here — they get a browser check. nudgeAtCaret
 // runs against a stub textarea.
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 
 const HOME = homedir();
@@ -208,6 +208,8 @@ const pieces = [
   extractFn(mainJs, "layoutStore"),
   extractFn(mainJs, "layoutInitial"),
   extractFn(mainJs, "layoutOther"),
+  extractArray(mainJs, /const CASU_FONTS = /),
+  extractFn(mainJs, "casuMountConfig"),
   extractFn(mainJs, "mixedReplaceBoundary"),
   extractFn(mainJs, "createMixedReplaceParser"),
   extractFn(mainJs, "buildParamControl"),
@@ -309,8 +311,8 @@ let fetchImpl = null;
 const fetchStub = (url, opts) => fetchImpl(url, opts);
 const factory = new Function("PRESETS", "REGISTRY", "state", "dslTextEl", "document", "fetch",
   "const API_BASE = \"https://api.casuconsulto.click\";\nfunction onDslInput(){}\nfunction scheduleRender(){}\nlet validateCalls = 0;\nfunction scheduleValidate(){ validateCalls++; }\nfunction $(id) { return document.getElementById(id); }\nfunction renderLayers(){}\nlet toastCalls = [];\nfunction toast(m){ toastCalls.push(m); }\nfunction highlightDSL(){}\nfunction refreshSpinner(){}\nconst dslErrorEl = (document && document.getElementById('dslError')) || { textContent: '' };\nfunction scheduleDocs(){}\nconst dslCompleteEl = { classList: { add(){}, remove(){} } };\nlet showCompletionCalls = 0;\nfunction showCompletion(){ showCompletionCalls++; return true; }\nlet busyOn = false;\nconst busyEl = { classList: { add(){ busyOn = true; }, remove(){ busyOn = false; } } };\nconst readoutEl = { textContent: \"\" };\nlet drawCalls = [];\nconst stage = { width: 0, height: 0 };\nconst stageCtx = { drawImage(bmp){ drawCalls.push(bmp); } };\nasync function createImageBitmap(blob){ return { width: 800, height: 533, close(){} }; }\nlet layerSeq = 0;\nlet validateTimer = null;\nconst dslStatusEl = { textContent: '' };\nlet dslErrorLines = new Set();\n" + pieces +
-  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, spliceMuteLine, spliceDuplicateLine, setValidation, dslStatusText: () => dslStatusEl.textContent, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther };");
-const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, spliceMuteLine, spliceDuplicateLine, setValidation, dslStatusText, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, cloneLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
+  "\nreturn { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, parseNumToken, parseValueToken, parseRange, resolveAllRanges, cloneLayer, newLayer, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue: () => dslDirty, deleteLayerRow, spliceMuteLine, spliceDuplicateLine, setValidation, dslStatusText: () => dslStatusEl.textContent, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState: (v) => { compState = v; }, compStateValue: () => compState, showCompletionCalls: () => showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId: () => RENDER_SESSION_ID, readoutEl, busyOn: () => busyOn, toastCalls: () => toastCalls, drawCalls: () => drawCalls, setRenderTimeout: (ms) => { RENDER_TIMEOUT_MS = ms; }, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, validateCalls: () => validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText: () => dslErrorEl.textContent, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther, CASU_FONTS, casuMountConfig };");
+const { parseDSL, layerToLine, buildParamControl, buildFxPicker, touchParam, stackToDSL, classifyLine, stepNumText, numberSpanAtCaret, nudgeAtCaret, canonDsl, mirrorStackFromText, refreshDslState, syncDsl, dslDirtyValue, deleteLayerRow, spliceMuteLine, spliceDuplicateLine, setValidation, dslStatusText, topLevelLineIndexes, paramEditStart, paramEditEnd, regEffects, fxSpec, paramDisplayValue, paramValueFromRaw, fxPickerEntries, describeAtCaret, scrollTopForItem, moveCompletionSel, blendSection, docStripHtml, insertArgAtCaret, slotItems, completionAnchorValid, acceptCompletion, hideCompletion, setCompState, compStateValue, showCompletionCalls, renderNow, renderStreamed, mintRenderSessionId, renderSessionId, readoutEl, busyOn, toastCalls, drawCalls, setRenderTimeout, newLayer, cloneLayer, builderWebUserId, builderStoredSessionParse, builderSessionExpired, builderTurnPayload, builderPreviewUrl, mixedReplaceBoundary, createMixedReplaceParser, parseRange, validateCalls, goToDefinition, findAllUses, renameName, isNameUse, dslErrorText, buildIdeState, parseIdeState, applyIdeState, ideIdbOpen, ideIdbPut, ideIdbGet, ideIdbDelete, saveIdeState, scheduleIdeSave, restoreIdeState, setSource, loadDemo, stripDslComment, logicalDslLines, dslLineNumbers, authB64urlEncode, authB64urlDecode, authSessionGet, authSessionSet, authSessionClear, authConfiguredProviders, authHandleValid, authEmailValid, authPasswordValid, authProviderName, authWebAuthnOptions, authCredentialToJson, LAYOUT_LS_KEY, LAYOUT_MOBILE_MAX, layoutStored, layoutStore, layoutInitial, layoutOther, CASU_FONTS, casuMountConfig } = factory(PRESETS, REGISTRY, state, stubEl, docStub, fetchStub);
 
 let pass = 0, fail = 0;
 function check(name, ok, extra = "") {
@@ -2417,6 +2419,160 @@ state.layers = parseDSL(stubEl.value, 343).layers;
 setValidation({ valid: true, layers: 2, errors: [] });
 check("validity: no muted suffix when nothing is muted", dslStatusText() === "✓ valid — 2 layers", JSON.stringify(dslStatusText()));
 state.layers = []; state.definitions = [];
+
+// §37 — global theme set adoption (Dec 11, 2026). what the harness
+// can cover: mount config, boot-snippet resolution against stubs
+// (cookie / legacy / unknown values), vendored css + font presence,
+// canonical aliases, editor font pin. what it cannot: the hosted
+// selector component itself (themes repo suite + browser check),
+// actual reskin rendering, glyph tinting on canvas.
+{
+  const cfg = casuMountConfig();
+  check("theme: mount host is gigglebitch", cfg.host === "gigglebitch");
+  check("theme: mount default is hub", cfg.defaultTheme === "hub");
+  check("theme: mount mode both (palette+font in theme interface)",
+    cfg.mode === "both");
+  check("theme: mount offers no subset (whole catalogue)",
+    !("themes" in cfg));
+  check("theme: vendored fonts are the 11 preferred slugs",
+    JSON.stringify(cfg.fonts) === JSON.stringify(
+      ["gohu", "bigblueterm", "shuretechmono", "system",
+       "proggyclean", "3270", "lekton", "daddytimemono", "hack",
+       "fantasquesansm", "mononoki"]), JSON.stringify(cfg.fonts));
+  check("theme: symbols is fallback-only, never selectable",
+    !CASU_FONTS.includes("symbols"));
+
+  // boot snippet: extract the pasted script and run it on stubs
+  const bootMatch = html.match(
+    /<script data-host="gigglebitch"[^>]*>([\s\S]*?)<\/script>/);
+  check("theme: boot snippet pasted inline with gigglebitch config",
+    !!bootMatch && html.includes('data-default-theme="hub"'));
+  const bootSrc = bootMatch ? bootMatch[1] : "";
+  function runBoot({ cookie = "", legacy = null } = {}) {
+    const dataset = {};
+    const document = {
+      cookie,
+      currentScript: { dataset: {
+        host: "gigglebitch", defaultTheme: "hub",
+        fonts: CASU_FONTS.join(",") } },
+      documentElement: { dataset },
+    };
+    const window = { localStorage: {
+      getItem: (k) => (k === "casuconsulto-theme" ? legacy : null),
+    } };
+    new Function("window", "document", bootSrc)(window, document);
+    return { dataset, cookie: document.cookie };
+  }
+  const cookieFor = (state) => "casu-theme=" +
+    encodeURIComponent(JSON.stringify(state));
+  let b = runBoot({ legacy: "light" });
+  check("theme boot: legacy light paints paper + its font",
+    b.dataset.theme === "paper" &&
+    b.dataset.font === "daddytimemono", JSON.stringify(b.dataset));
+  check("theme boot: legacy paint writes no cookie", b.cookie === "");
+  b = runBoot({ legacy: "dark" });
+  check("theme boot: legacy dark paints hub + gohu",
+    b.dataset.theme === "hub" && b.dataset.font === "gohu",
+    JSON.stringify(b.dataset));
+  b = runBoot({});
+  check("theme boot: no cookie, no legacy -> hub default",
+    b.dataset.theme === "hub" && b.dataset.font === "gohu");
+  b = runBoot({ legacy: "light", cookie: cookieFor({
+    v: 1, theme: "vhs", random: false, palettes: {},
+    font: null, fontLock: false }) });
+  check("theme boot: cookie wins over legacy",
+    b.dataset.theme === "vhs" && b.dataset.font === "hack",
+    JSON.stringify(b.dataset));
+  b = runBoot({ cookie: cookieFor({
+    v: 1, theme: "terminal", random: false,
+    palettes: { terminal: "dracula" },
+    font: "hack", fontLock: true }) });
+  check("theme boot: palette + locked font resolve",
+    b.dataset.theme === "terminal" &&
+    b.dataset.palette === "dracula" && b.dataset.font === "hack",
+    JSON.stringify(b.dataset));
+  b = runBoot({ cookie: cookieFor({
+    v: 1, theme: "lsdj", random: false, palettes: {},
+    font: "nope", fontLock: true }) });
+  check("theme boot: unknown theme/font fall back to hub/gohu",
+    b.dataset.theme === "hub" && b.dataset.font === "gohu",
+    JSON.stringify(b.dataset));
+  b = runBoot({ legacy: "light", cookie: cookieFor({
+    v: 99, theme: "vhs" }) });
+  check("theme boot: unknown-version cookie blocks legacy paint",
+    b.dataset.theme === "hub", JSON.stringify(b.dataset));
+
+  // vendored css: whole catalogue, palettes, hub/paper identity
+  const themeCss = readFileSync(
+    `${HOME}/workspace/vercel-apps/gigglebitch/assets/themes-gigglebitch.css`,
+    "utf8");
+  const themeIds = ["hub", "phosphor", "terminal", "bbs", "classic",
+    "gameboy", "c64", "vhs", "paper", "midnight", "synthwave",
+    "studio", "helm", "playa"];
+  check("theme css: all 14 themes vendored",
+    themeIds.every((id) =>
+      themeCss.includes(`:root[data-theme="${id}"]`)));
+  check("theme css: terminal carries 34 palettes, bbs 8",
+    (themeCss.match(/\[data-theme="terminal"\]\[data-palette=/g) || [])
+      .length === 34 &&
+    (themeCss.match(/\[data-theme="bbs"\]\[data-palette=/g) || [])
+      .length === 8);
+  check("theme css: hub ground/ink match the old dark look",
+    themeCss.includes("--bg: #050505;") &&
+    themeCss.includes("--ink: #eceade;"));
+  check("theme css: paper is the light scheme",
+    /data-theme="paper"[\s\S]{0,400}color-scheme: light;/
+      .test(themeCss) ||
+    themeCss.includes(':root[data-theme="paper"]') &&
+    themeCss.includes("color-scheme: light;"));
+
+  // fonts: files for every slug but system, stacks for every slug
+  const fontFiles = {
+    gohu: "gohufont-uni-14.woff2",
+    bigblueterm: "bigblueterm-regular.woff2",
+    shuretechmono: "shuretechmono-regular.woff2",
+    proggyclean: "proggyclean-regular.woff2",
+    "3270": "3270-regular.woff2",
+    lekton: "lekton-regular.woff2",
+    daddytimemono: "daddytimemono-regular.woff2",
+    hack: "hack-regular.woff2",
+    fantasquesansm: "fantasquesansm-regular.woff2",
+    mononoki: "mononoki-regular.woff2",
+  };
+  check("theme fonts: woff2 vendored for every non-system slug",
+    Object.values(fontFiles).every((f) => existsSync(
+      `${HOME}/workspace/vercel-apps/gigglebitch/assets/fonts/${f}`)));
+  check("theme fonts: symbols fallback vendored",
+    existsSync(`${HOME}/workspace/vercel-apps/gigglebitch/assets/fonts/symbols-regular.woff2`));
+  check("theme fonts: data-font stack per slug",
+    CASU_FONTS.every((slug) =>
+      html.includes(`:root[data-font="${slug}"]`)));
+  check("theme fonts: no external font loads",
+    !/fonts\.googleapis|fonts\.gstatic/.test(html));
+
+  // wiring: hosted selector, canonical aliases, old toggle retired
+  check("theme: hosted selector css+js included",
+    html.includes("https://themes.casuconsulto.click/selector.css") &&
+    html.includes("https://themes.casuconsulto.click/selector.js"));
+  check("theme: vendored theme css linked",
+    html.includes('/assets/themes-gigglebitch.css'));
+  check("theme: canonical aliases for selector tinting",
+    html.includes("--theme-background:var(--bg)") &&
+    html.includes("--theme-text:var(--ink)") &&
+    html.includes("--theme-positive:var(--green)"));
+  check("theme: old paper toggle retired",
+    !html.includes('id="themeToggle"') &&
+    !html.includes("theme-toggle.js") &&
+    !html.includes('data-theme="light"'));
+  check("theme: selector entry point + panel present",
+    html.includes('id="btnTheme"') &&
+    html.includes('id="themePanel"') &&
+    html.includes('id="themeSelector"'));
+  check("theme: editor stays gohu 14px (alignment surface)",
+    /#dslText, #dslHighlight\{\s*font-family:"GohuFont"/.test(html));
+  check("theme: no autocomplete=off anywhere",
+    !html.includes('autocomplete="off"'));
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
