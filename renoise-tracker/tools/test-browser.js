@@ -1281,7 +1281,7 @@ async function main() {
       layout.instVisible && layout.instHidden &&
       layout.manualMode === 'manual' && /"inst":/.test(layout.fieldPref || '') &&
       layout.autoMode === 'auto' && layout.autoPrefCleared && layout.instBack &&
-      layout.trackWidth <= 240,
+      layout.trackWidth <= 320,
       JSON.stringify(layout));
     check('mixer bar: 64 strips one row, scrolls sideways, bounded height',
       layout && layout.mixerRows === 1 && layout.mixerScrollsX &&
@@ -1341,7 +1341,7 @@ async function main() {
     await sleep(7000);
     const spread = await evalJs(`(async () => {
       const r = (el) => el.getBoundingClientRect();
-      const headers = [...document.querySelectorAll('.track-header')];
+      const headers = [...document.querySelectorAll('.track-header[data-track-type="SequencerTrack"]')];
       const scroll = document.querySelector('.pattern-grid-scroll');
       const out = { tracks: headers.length,
         fields: window.TrackistPlayer.getPlayerFields(),
@@ -1349,10 +1349,11 @@ async function main() {
         headerRight: Math.round(r(headers[headers.length - 1]).right),
         noHScroll: scroll.scrollWidth <= scroll.clientWidth + 26,
         overflow: document.documentElement.scrollWidth > innerWidth };
-      // manual override: enable DEL, resize wider, override persists
-      document.querySelector('.player-field-btn[data-field="del"]').click();
+      // manual override: enable FX (dropped by auto at 4-digit
+      // width), resize wider, override persists
+      document.querySelector('.player-field-btn[data-field="fx"]').click();
       await new Promise(r2 => setTimeout(r2, 200));
-      out.manualDel = window.TrackistPlayer.getPlayerFields().del;
+      out.manualFx = window.TrackistPlayer.getPlayerFields().fx;
       out.manualMode = window.TrackistPlayer.getPlayerFieldsMode();
       return out;
     })()`);
@@ -1361,7 +1362,7 @@ async function main() {
     await sleep(600);
     const afterResize = await evalJs(`(async () => {
       const out = { mode: window.TrackistPlayer.getPlayerFieldsMode(),
-        del: window.TrackistPlayer.getPlayerFields().del };
+        fx: window.TrackistPlayer.getPlayerFields().fx };
       document.getElementById('btn-player-fields-auto').click();
       await new Promise(r2 => setTimeout(r2, 200));
       out.autoMode = window.TrackistPlayer.getPlayerFieldsMode();
@@ -1375,15 +1376,16 @@ async function main() {
     await sleep(600);
     const shrunk = await evalJs(`window.TrackistPlayer.getPlayerFields()`);
     check('adaptive spread: 4ch mobile fills width, manual persists, AUTO + resize refit',
-      spread && spread.fields.inst && spread.fields.vol && spread.fields.fx &&
+      spread && spread.tracks === 4 && spread.fields.inst && spread.fields.vol &&
+      spread.fields.pan && spread.fields.del && !spread.fields.fx &&
       spread.noHScroll && !spread.overflow &&
       spread.widths.every((w) => Math.abs(w - spread.widths[0]) <= 1) &&
       spread.headerRight > 330 &&
-      spread.manualDel && spread.manualMode === 'manual' &&
-      afterResize && afterResize.mode === 'manual' && afterResize.del &&
+      spread.manualFx && spread.manualMode === 'manual' &&
+      afterResize && afterResize.mode === 'manual' && afterResize.fx &&
       afterResize.autoMode === 'auto' && afterResize.prefCleared &&
       Object.values(afterResize.autoFields).every(Boolean) &&
-      shrunk && shrunk.inst && shrunk.fx && !shrunk.del,
+      shrunk && shrunk.inst && shrunk.del && !shrunk.fx,
       JSON.stringify({ spread, afterResize, shrunk }));
 
     ws.close();

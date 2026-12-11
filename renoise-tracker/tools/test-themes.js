@@ -1452,7 +1452,7 @@ setTimeout(() => {
         js.includes('setPlayerFieldsAuto') &&
         js.includes("localStorage.removeItem('trackistPlayerFields')") &&
         js.includes("window.addEventListener('resize'") &&
-        js.includes('PLAYER_TRACK_MAX = 240') &&
+        js.includes('PLAYER_TRACK_MAX = 320') &&
         styleCss.includes('flex: 0 0 var(--player-track-width');
     })());
   check('share icon: icon-only inline, aria-label, check feedback',

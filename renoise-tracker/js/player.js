@@ -334,13 +334,13 @@ function moveNodes(toPlayer) {
 // line numbers, divided by track count) in priority order, so
 // a narrower field can still slot in when FX cannot. track
 // width = budget clamped [min legible width for shown fields,
-// 240px cap]: few tracks flex-spread, many tracks sit at min
+// 320px cap]: few tracks flex-spread, many tracks sit at min
 // width and the pattern scrolls sideways. manual toggles
 // override auto and persist; AUTO clears the override and
 // recomputes on resize / song change / mode switch. a saved
 // pre-adaptive toggle set counts as a manual override.
 const FIELD_GROUPS = ['inst', 'vol', 'fx', 'pan', 'del'];
-const PLAYER_TRACK_MAX = 240;
+const PLAYER_TRACK_MAX = 320;
 let playerFields = null;      // effective fields
 let playerFieldsManual = null; // persisted override, or null = auto
 try {
