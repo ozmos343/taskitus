@@ -280,7 +280,8 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
       versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
-      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1' && versions[0] !== 'share-1';
+      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1' && versions[0] !== 'share-1' &&
+      versions[0] !== 'player-layout-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1426,7 +1427,7 @@ setTimeout(() => {
     styleCss.includes('overflow-y: auto') &&
     styleCss.includes('env(safe-area-inset-bottom)') &&
     read('js/player.js').includes('trackistPlayerFields') &&
-    read('js/player.js').includes("matchMedia('(max-width: 700px)')"));
+    indexHtml.includes('id="btn-player-fields-auto"'));
   check('player top bar: transport top, filename + tracker link in drawer, theme pinned',
     indexHtml.includes('id="menu-mode-section"') &&
     indexHtml.includes('id="menu-mode-slot"') &&
@@ -1441,6 +1442,25 @@ setTimeout(() => {
     styleCss.includes('overflow-y: hidden') &&
     styleCss.includes('scrollbar-color: var(--accent-amber)') &&
     styleCss.includes('mask-image: linear-gradient'));
+
+  check('adaptive fields: priority fit, auto/manual, spread width',
+    (() => {
+      const js = read('js/player.js');
+      return js.includes("const FIELD_GROUPS = ['inst', 'vol', 'fx', 'pan', 'del']") &&
+        js.includes('export function computeAutoFields') &&
+        js.includes('playerTrackMinWidth') &&
+        js.includes('setPlayerFieldsAuto') &&
+        js.includes("localStorage.removeItem('trackistPlayerFields')") &&
+        js.includes("window.addEventListener('resize'") &&
+        js.includes('PLAYER_TRACK_MAX = 240') &&
+        styleCss.includes('flex: 0 0 var(--player-track-width');
+    })());
+  check('share icon: icon-only inline, aria-label, check feedback',
+    indexHtml.includes('aria-label="Share song"') &&
+    indexHtml.includes('player-share-icon') &&
+    !indexHtml.includes('SHARE SONG') &&
+    styleCss.includes('.player-share-btn.copied') &&
+    read('js/player.js').includes("toast('link copied')"));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

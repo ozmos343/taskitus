@@ -123,6 +123,27 @@ async function main() {
       { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await sleep(1000);
     await shot('mobile-player.png');
+    // adaptive tracks: 4ch spreads + extra fields, 32ch drops
+    await evalJs(`localStorage.removeItem('trackistPlayerFields');
+      location.href = '/player/mod-0'`);
+    await sleep(7000);
+    console.log('mobile 4ch', await evalJs(`JSON.stringify({
+      fields: window.TrackistPlayer.getPlayerFields(),
+      tracks: document.querySelectorAll('.track-header[data-track-type="SequencerTrack"]').length })`));
+    await evalJs(`document.getElementById('btn-play').click()`);
+    await sleep(1000);
+    await shot('mobile-player-4ch.png');
+    await evalJs(`location.href = '/player/xm-278'`);
+    await sleep(8000);
+    console.log('mobile 32ch', await evalJs(`JSON.stringify({
+      fields: window.TrackistPlayer.getPlayerFields(),
+      tracks: document.querySelectorAll('.track-header[data-track-type="SequencerTrack"]').length,
+      title: document.getElementById('player-song-title').textContent })`));
+    await evalJs(`document.getElementById('btn-play').click()`);
+    await sleep(1000);
+    await shot('mobile-player-32ch.png');
+    await evalJs(`location.href = '/player/xm-138'`);
+    await sleep(7000);
     await evalJs(`document.getElementById('btn-menu').click();`);
     await sleep(700);
     await shot('mobile-player-drawer.png');

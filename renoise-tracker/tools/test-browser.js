@@ -1251,8 +1251,13 @@ async function main() {
       await new Promise(r2 => setTimeout(r2, 200));
       out.instHidden = getComputedStyle(document.querySelector('.cell-token.inst')).display === 'none';
       out.fieldPref = localStorage.getItem('trackistPlayerFields');
-      out.trackNarrower = r(document.querySelector('.track-cell')).width < wBefore;
-      document.querySelector('.player-field-btn[data-field="inst"]').click();
+      out.manualMode = window.TrackistPlayer.getPlayerFieldsMode();
+      out.trackWidth = Math.round(r(document.querySelector('.track-cell')).width);
+      document.getElementById('btn-player-fields-auto').click();
+      await new Promise(r2 => setTimeout(r2, 200));
+      out.autoMode = window.TrackistPlayer.getPlayerFieldsMode();
+      out.autoPrefCleared = localStorage.getItem('trackistPlayerFields') === null;
+      out.instBack = getComputedStyle(document.querySelector('.cell-token.inst')).display !== 'none';
       // 64 strips: one row, sideways scroll, bounded height
       const chan = mixer.querySelector('.player-chan');
       for (let i = mixer.children.length; i < 64; i++) {
@@ -1271,16 +1276,18 @@ async function main() {
       layout.linerScrolls && layout.instLines > 5 &&
       layout.patternAboveBand && layout.blankGap <= 2 &&
       layout.bandBottomGap <= 2, JSON.stringify(layout));
-    check('player fields: desktop all on, toggle hides + narrows track + persists',
+    check('player fields: desktop auto all on, manual toggle persists, AUTO refits',
       layout && Object.values(layout.fieldsDesktop).every(Boolean) &&
-      layout.instVisible && layout.instHidden && layout.trackNarrower &&
-      /"inst":/.test(layout.fieldPref || ''),
+      layout.instVisible && layout.instHidden &&
+      layout.manualMode === 'manual' && /"inst":/.test(layout.fieldPref || '') &&
+      layout.autoMode === 'auto' && layout.autoPrefCleared && layout.instBack &&
+      layout.trackWidth <= 240,
       JSON.stringify(layout));
     check('mixer bar: 64 strips one row, scrolls sideways, bounded height',
       layout && layout.mixerRows === 1 && layout.mixerScrollsX &&
       layout.mixerH <= 150 && layout.mixerOverflowY === 'hidden',
       JSON.stringify(layout));
-    // mobile default: notes only, transport top, viz bottom
+    // mobile adaptive: fields fit track count, transport top, viz bottom
     await send('Emulation.setDeviceMetricsOverride',
       { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await evalJs(`localStorage.removeItem('trackistPlayerFields')`);
@@ -1290,7 +1297,15 @@ async function main() {
       const r = (el) => el.getBoundingClientRect();
       return {
         fields: window.TrackistPlayer.getPlayerFields(),
-        instHidden: getComputedStyle(document.querySelector('.cell-token.inst')).display === 'none',
+        fieldsMode: window.TrackistPlayer.getPlayerFieldsMode(),
+        instVisible: getComputedStyle(document.querySelector('.cell-token.inst')).display !== 'none',
+        delHidden: getComputedStyle(document.querySelector('.cell-token.del')).display === 'none',
+        shareW: Math.round(r(document.querySelector('.player-share-btn')).width),
+        shareH: Math.round(r(document.querySelector('.player-share-btn')).height),
+        shareLabel: document.querySelector('.player-share-btn').getAttribute('aria-label'),
+        shareSameRow: Math.abs(r(document.querySelector('.player-share-btn')).top -
+          r(document.querySelector('.player-song-title')).top) < 30,
+        shareText: document.querySelector('.player-share-btn').textContent.trim(),
         noteVisible: getComputedStyle(document.querySelector('.cell-token.note')).display !== 'none',
         transportTop: r(document.querySelector('header .transport-section')).top < 80,
         bandBottomGap: Math.round(innerHeight - r(document.getElementById('player-bottom-band')).bottom),
@@ -1298,11 +1313,78 @@ async function main() {
         shareVisible: r(document.querySelector('.player-share-btn')).width > 0,
       };
     })()`);
-    check('mobile player: notes-only fields default, transport top, viz/mixer bottom, no overflow',
-      mob && Object.values(mob.fields).every((v) => v === false) &&
-      mob.instHidden && mob.noteVisible && mob.transportTop &&
-      mob.bandBottomGap <= 2 && !mob.overflow && mob.shareVisible,
+    check('mobile player: adaptive fields, transport top, viz/mixer bottom, share icon inline',
+      mob && mob.fieldsMode === 'auto' && mob.instVisible && mob.delHidden &&
+      mob.noteVisible && mob.transportTop &&
+      mob.bandBottomGap <= 2 && !mob.overflow && mob.shareVisible &&
+      mob.shareW <= 48 && mob.shareH >= 44 && mob.shareLabel === 'Share song' &&
+      mob.shareSameRow && mob.shareText === '',
       JSON.stringify(mob));
+
+    // adaptive fit pure cases + 4ch mobile spread + manual/resize
+    const fit = await evalJs(`(() => {
+      const c = window.TrackistPlayer.computeAutoFields;
+      const f = (width, trackCount) => c({ width, trackCount,
+        lineWidth: width <= 700 ? 30 : 36 }).fields;
+      return { m4: f(390, 4), m6: f(390, 6), m32: f(390, 32),
+        d32: f(1920, 32), d64: f(1920, 64), d6: f(1920, 6) };
+    })()`);
+    check('adaptive fit: 4ch mobile extra fields, many tracks drop to notes-first',
+      fit && fit.m4.inst && fit.m4.vol && fit.m4.fx && !fit.m4.pan && !fit.m4.del &&
+      fit.m6.inst && fit.m6.vol && !fit.m6.fx &&
+      !fit.m32.inst && !fit.m32.vol && !fit.m32.fx &&
+      fit.d32.inst && fit.d32.vol && !fit.d32.fx &&
+      !fit.d64.inst && Object.values(fit.d6).every(Boolean),
+      JSON.stringify(fit));
+    await evalJs(`localStorage.removeItem('trackistPlayerFields')`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/mod-0` });
+    await sleep(7000);
+    const spread = await evalJs(`(async () => {
+      const r = (el) => el.getBoundingClientRect();
+      const headers = [...document.querySelectorAll('.track-header')];
+      const scroll = document.querySelector('.pattern-grid-scroll');
+      const out = { tracks: headers.length,
+        fields: window.TrackistPlayer.getPlayerFields(),
+        widths: headers.map((h) => Math.round(r(h).width)),
+        headerRight: Math.round(r(headers[headers.length - 1]).right),
+        noHScroll: scroll.scrollWidth <= scroll.clientWidth + 26,
+        overflow: document.documentElement.scrollWidth > innerWidth };
+      // manual override: enable DEL, resize wider, override persists
+      document.querySelector('.player-field-btn[data-field="del"]').click();
+      await new Promise(r2 => setTimeout(r2, 200));
+      out.manualDel = window.TrackistPlayer.getPlayerFields().del;
+      out.manualMode = window.TrackistPlayer.getPlayerFieldsMode();
+      return out;
+    })()`);
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 900, height: 700, deviceScaleFactor: 1, mobile: false });
+    await sleep(600);
+    const afterResize = await evalJs(`(async () => {
+      const out = { mode: window.TrackistPlayer.getPlayerFieldsMode(),
+        del: window.TrackistPlayer.getPlayerFields().del };
+      document.getElementById('btn-player-fields-auto').click();
+      await new Promise(r2 => setTimeout(r2, 200));
+      out.autoMode = window.TrackistPlayer.getPlayerFieldsMode();
+      out.autoFields = window.TrackistPlayer.getPlayerFields();
+      out.prefCleared = localStorage.getItem('trackistPlayerFields') === null;
+      return out;
+    })()`);
+    // resize recompute in auto: back to phone width, fields drop
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await sleep(600);
+    const shrunk = await evalJs(`window.TrackistPlayer.getPlayerFields()`);
+    check('adaptive spread: 4ch mobile fills width, manual persists, AUTO + resize refit',
+      spread && spread.fields.inst && spread.fields.vol && spread.fields.fx &&
+      spread.noHScroll && !spread.overflow &&
+      spread.widths.every((w) => Math.abs(w - spread.widths[0]) <= 1) &&
+      spread.headerRight > 330 &&
+      spread.manualDel && spread.manualMode === 'manual' &&
+      afterResize && afterResize.mode === 'manual' && afterResize.del &&
+      afterResize.autoMode === 'auto' && afterResize.prefCleared &&
+      Object.values(afterResize.autoFields).every(Boolean) &&
+      shrunk && shrunk.inst && shrunk.fx && !shrunk.del,
+      JSON.stringify({ spread, afterResize, shrunk }));
 
     ws.close();
   } finally {
