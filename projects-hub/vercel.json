@@ -1,1 +1,167 @@
-{"$schema": "https://openapi.vercel.sh/vercel.json", "headers": [{"headers": [{"key": "Cache-Control", "value": "no-store"}], "source": "/api/bouncer/(.*)"}, {"headers": [{"key": "Cache-Control", "value": "no-store"}], "source": "/api/iop/(.*)"}, {"headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}], "source": "/hardchats/(.*)"}, {"headers": [{"key": "Cache-Control", "value": "no-store"}], "source": "/hardchats/sw.js"}], "rewrites": [{"source": "/api/bouncer/users", "destination": "/api/bouncer/messages?users=1"}, {"source": "/remote", "destination": "/iop/remote/", "has": [{"type": "host", "value": "iop.casuconsulto.click"}]}, {"source": "/remote/", "destination": "/iop/remote/", "has": [{"type": "host", "value": "iop.casuconsulto.click"}]}, {"source": "/api/(.*)", "destination": "/api/$1", "has": [{"type": "host", "value": "iop.casuconsulto.click"}]}, {"source": "/iop/(.*)", "destination": "/iop/$1", "has": [{"type": "host", "value": "iop.casuconsulto.click"}]}, {"source": "/(.*)", "destination": "/iop/$1", "has": [{"type": "host", "value": "iop.casuconsulto.click"}]}], "redirects": [{"source": "/", "destination": "/iop/", "permanent": false, "has": [{"type": "host", "value": "iop.casuconsulto.click"}]}]}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ],
+      "source": "/api/bouncer/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ],
+      "source": "/api/iop/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ],
+      "source": "/hardchats/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ],
+      "source": "/hardchats/sw.js"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/bouncer/users",
+      "destination": "/api/bouncer/router?route=messages&users=1"
+    },
+    {
+      "source": "/api/bouncer/ingest",
+      "destination": "/api/bouncer/router?route=ingest"
+    },
+    {
+      "source": "/api/bouncer/messages",
+      "destination": "/api/bouncer/router?route=messages"
+    },
+    {
+      "source": "/api/bouncer/send",
+      "destination": "/api/bouncer/router?route=send"
+    },
+    {
+      "source": "/api/bouncer/outbox",
+      "destination": "/api/bouncer/router?route=outbox"
+    },
+    {
+      "source": "/api/bouncer/ack",
+      "destination": "/api/bouncer/router?route=ack"
+    },
+    {
+      "source": "/api/bouncer/auth",
+      "destination": "/api/bouncer/router?route=auth"
+    },
+    {
+      "source": "/api/bouncer/status",
+      "destination": "/api/bouncer/router?route=status"
+    },
+    {
+      "source": "/api/bouncer/upload-token",
+      "destination": "/api/bouncer/router?route=upload-token"
+    },
+    {
+      "source": "/api/bouncer/push/config",
+      "destination": "/api/bouncer/router?route=push-config"
+    },
+    {
+      "source": "/api/bouncer/push/subscribe",
+      "destination": "/api/bouncer/router?route=push-subscribe"
+    },
+    {
+      "source": "/api/bouncer/push/unsubscribe",
+      "destination": "/api/bouncer/router?route=push-unsubscribe"
+    },
+    {
+      "source": "/cad-pems",
+      "destination": "/api/cad-pems/router?route=cad-pems"
+    },
+    {
+      "source": "/cad-pems/",
+      "destination": "/api/cad-pems/router?route=cad-pems"
+    },
+    {
+      "source": "/remote",
+      "destination": "/iop/remote/",
+      "has": [
+        {
+          "type": "host",
+          "value": "iop.casuconsulto.click"
+        }
+      ]
+    },
+    {
+      "source": "/remote/",
+      "destination": "/iop/remote/",
+      "has": [
+        {
+          "type": "host",
+          "value": "iop.casuconsulto.click"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1",
+      "has": [
+        {
+          "type": "host",
+          "value": "iop.casuconsulto.click"
+        }
+      ]
+    },
+    {
+      "source": "/iop/(.*)",
+      "destination": "/iop/$1",
+      "has": [
+        {
+          "type": "host",
+          "value": "iop.casuconsulto.click"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/iop/$1",
+      "has": [
+        {
+          "type": "host",
+          "value": "iop.casuconsulto.click"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/iop/",
+      "permanent": false,
+      "has": [
+        {
+          "type": "host",
+          "value": "iop.casuconsulto.click"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/hub-preview.js": {
+      "includeFiles": "index.html"
+    }
+  }
+}

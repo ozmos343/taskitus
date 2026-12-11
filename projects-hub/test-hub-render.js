@@ -118,5 +118,25 @@ if (template) {
   eq('grid articles balanced', (grid.match(/<article/g) || []).length, (grid.match(/<\/article>/g) || []).length);
 }
 
+// --- bundled preview data stays in sync (build-hub-preview.js) ---
+const seedCopyPath = path.join(here, 'api', '_hub-seed.json');
+if (fs.existsSync(seedCopyPath)) {
+  check('api seed copy identical to registry-seed.json',
+    fs.readFileSync(seedCopyPath).equals(fs.readFileSync(path.join(here, 'registry-seed.json'))));
+} else {
+  check('api seed copy exists (run build-hub-preview.js)', false);
+}
+const snapPath = path.join(here, 'api', '_hub-repos-snapshot.json');
+if (fs.existsSync(snapPath)) {
+  const snap = JSON.parse(fs.readFileSync(snapPath, 'utf8'));
+  check('snapshot repos all public', snap.repos.every(r => r.visibility === 'PUBLIC'));
+  const snapRows = R.computeGithubRows(seed, snap.repos);
+  check('snapshot computed rows exclude card-linked + exclusions',
+    !snapRows.some(r => r.name === 'trackist' || r.name === 'ozmos-343' || r.name === 'ozmos343'));
+  console.log('snapshot: ' + snap.repos.length + ' public repos -> ' + snapRows.length + ' computed github rows');
+} else {
+  check('repo snapshot exists (run build-hub-preview.js)', false);
+}
+
 console.log(passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
