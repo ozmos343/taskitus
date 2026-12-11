@@ -45,6 +45,7 @@ const indexHtml = read('index.html');
 const themesJs = read('js/themes.js');
 const nanoJs = read('js/nano.js');
 const chromeJs = read('js/chrome.js');
+const pianoJs = read('js/piano.js');
 const modelJs = read('js/model.js');
 const palettes = JSON.parse(read('tools/palettes.json'));
 
@@ -125,8 +126,19 @@ check('chrome: drawer slides from left, backdrop, 44px chrome buttons',
   /\.chrome-btn \{[^}]*min-height: 44px/.test(styleCss));
 check('index.html: chrome.js loaded after nano.js',
   indexHtml.indexOf('src="./js/nano.js"') < indexHtml.indexOf('src="./js/chrome.js"'));
+
+check('piano: toggle in transport strip, sheet + keys present, starts hidden',
+  indexHtml.indexOf('id="transport-scroll"') < indexHtml.indexOf('id="btn-piano-toggle"') &&
+  indexHtml.indexOf('id="btn-piano-toggle"') < indexHtml.indexOf('id="btn-appearance"') &&
+  /id="piano-sheet" hidden/.test(indexHtml) &&
+  ['piano-keys', 'piano-hint', 'piano-oct-down', 'piano-oct-up', 'piano-octave-label']
+    .every((id) => indexHtml.includes(id)));
+check('piano: sheet hidden CSS + touch keys, piano.js loaded after chrome.js',
+  /#piano-sheet\[hidden\] \{ display: none; \}/.test(styleCss) &&
+  /\.piano-keys \{[^}]*touch-action: none/.test(styleCss) &&
+  indexHtml.indexOf('src="./js/chrome.js"') < indexHtml.indexOf('src="./js/piano.js"'));
 check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
-for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs]]) {
+for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs]]) {
   const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
   check(`${name}: all ${imports.length} imports resolve`,
     imports.every((i) => fs.existsSync(path.join(DIR, 'js', i.slice(2)))));
@@ -211,9 +223,22 @@ for (let pi = 0; pi < 2; pi++) {
 }
 fakeSong.sequence = [new M.SequenceEntry(0, true, 'Intro'), new M.SequenceEntry(1, false, 'Verse')];
 fakeSong.instruments = [new M.Instrument('Pad', 0)];
-let renderCalls = 0, autosaves = 0, vfsLoads = 0;
+let renderCalls = 0, autosaves = 0, vfsLoads = 0; const auditions = [];
 const fakeApp = {
   song: fakeSong, currentPatIdx: 0, currentSeqIdx: 0, currentInstrumentIdx: 0,
+  editMode: false, currentOctave: 4, activeSidebarTab: 'matrix',
+  cursor: { trackIdx: 0, lineIdx: 0, colType: 'note', colIndex: 0, subCol: 0 },
+  startAudition(code, inst, midi) { auditions.push({ code, inst, midi }); },
+  stopAudition() {},
+  setCellData(col, val) {
+    const pat = this.song.patterns[this.currentPatIdx];
+    const line = pat.tracks[this.cursor.trackIdx].getOrCreateLine(this.cursor.lineIdx);
+    if (!line.noteColumns[0]) line.noteColumns[0] = new M.NoteColumn();
+    if (col === 'note') line.noteColumns[0].note = val;
+    if (col === 'inst') line.noteColumns[0].instrument = val;
+    autosaves++;
+  },
+  advanceEditCursor() { this.cursor.lineIdx += 1; },
   audio: { isPlaying: false, currentSeqIndex: 0, currentLineIndex: 0 },
   renderPattern() { renderCalls++; },
   highlightPlayingLine() {},
@@ -241,6 +266,8 @@ const nanoSrc = nanoJs
   .replace(/\bstringToMidiNote\b/g, 'window.__model.stringToMidiNote');
 inject(nanoSrc);
 inject(stripExports(chromeJs));
+inject(stripExports(pianoJs.replace(/^import.*$/m, '')
+  .replace(/\bmidiNoteToString\b/g, 'window.__model.midiNoteToString')));
 
 setTimeout(() => {
   const doc = window.document;
@@ -419,6 +446,82 @@ setTimeout(() => {
   doc.getElementById('tab-matrix').click();
   check('chrome: tab switch leaves drawer files panel alone',
     doc.getElementById('panel-files').style.display !== 'none');
+
+
+  // ---- on-screen piano ----
+  const pianoKeys = () => [...doc.querySelectorAll('.piano-key')];
+  const pressPiano = (midi) => {
+    const key = pianoKeys().find((k) => k.dataset.midi === String(midi));
+    key.dispatchEvent(new window.Event('pointerdown', { bubbles: true, cancelable: true }));
+    key.dispatchEvent(new window.Event('pointerup', { bubbles: true }));
+    return key;
+  };
+  check('piano: sheet starts hidden, 13 keys (octave + top c) rendered',
+    doc.getElementById('piano-sheet').hidden === true && pianoKeys().length === 13 &&
+    pianoKeys().filter((k) => k.classList.contains('white')).length === 8 &&
+    pianoKeys().filter((k) => k.classList.contains('black')).length === 5);
+  doc.getElementById('btn-piano-toggle').click();
+  check('piano: toggle opens sheet, octave label syncs (OCT 4, C-4 = midi 48)',
+    doc.getElementById('piano-sheet').hidden === false &&
+    doc.getElementById('piano-octave-label').textContent === 'OCT 4' &&
+    pianoKeys()[0].dataset.midi === '48' && pianoKeys()[0].dataset.note === 'C-4');
+  doc.getElementById('piano-oct-up').click();
+  check('piano: octave up syncs app + drawer input + keys (OCT 5, midi 60)',
+    fakeApp.currentOctave === 5 && doc.getElementById('input-octave').value === '5' &&
+    pianoKeys()[0].dataset.midi === '60');
+  doc.getElementById('piano-oct-down').click();
+  check('piano: octave down back to OCT 4', fakeApp.currentOctave === 4 &&
+    pianoKeys()[0].dataset.midi === '48');
+
+  // rec off, pattern view: audition only, writes nothing
+  fakeApp.switchSidebarTab('matrix'); // tab clicks are wired by app.js in the real app
+  fakeApp.editMode = false;
+  fakeApp.cursor = { trackIdx: 0, lineIdx: 10, colType: 'note', colIndex: 0, subCol: 0 };
+  const audBefore = auditions.length;
+  pressPiano(48);
+  check('piano: REC off auditions and writes nothing',
+    auditions.length === audBefore + 1 && auditions[auditions.length - 1].midi === 48 &&
+    !fakeSong.patterns[0].tracks[0].lines[10]);
+
+  // rec on, note column: writes at cursor and advances
+  fakeApp.editMode = true;
+  pressPiano(52); // E-4
+  check('piano: REC on writes note+inst at cursor and advances',
+    fakeSong.patterns[0].tracks[0].lines[10].noteColumns[0].note === 'E-4' &&
+    fakeSong.patterns[0].tracks[0].lines[10].noteColumns[0].instrument === '00' &&
+    fakeApp.cursor.lineIdx === 11);
+  // rec on, non-note column: audition only
+  fakeApp.cursor.colType = 'vol';
+  pressPiano(53);
+  check('piano: REC on but non-note column is audition-only',
+    !fakeSong.patterns[0].tracks[0].lines[11] && fakeApp.cursor.lineIdx === 11);
+  fakeApp.cursor.colType = 'note';
+  fakeApp.editMode = false;
+
+  // nano: selected step gets the piano note even with REC off
+  const patSel2 = doc.getElementById('nano-pattern');
+  patSel2.value = '0';
+  patSel2.dispatchEvent(new window.Event('change', { bubbles: true }));
+  doc.getElementById('tab-nano').click();
+  grid()[2].click(); // places + selects step 2 (line 2)
+  pressPiano(55); // G-4
+  check('piano: NANO selected step receives the note (REC off)',
+    fakeSong.patterns[0].tracks[0].lines[2].noteColumns[0].note === 'G-4');
+  // nano with no selection: audition only
+  patSel2.value = '1';
+  patSel2.dispatchEvent(new window.Event('change', { bubbles: true })); // resets selection
+  const audBefore2 = auditions.length;
+  pressPiano(57);
+  check('piano: NANO with no selected step is audition-only',
+    auditions.length === audBefore2 + 1 &&
+    !(fakeSong.patterns[1].tracks[0].lines[2] &&
+      fakeSong.patterns[1].tracks[0].lines[2].noteColumns[0] &&
+      fakeSong.patterns[1].tracks[0].lines[2].noteColumns[0].note === 'A-4'));
+  check('piano: hint explains the current write rule',
+    /audition only/i.test(doc.getElementById('piano-hint').textContent));
+  doc.getElementById('btn-piano-close').click();
+  check('piano: close button hides sheet',
+    doc.getElementById('piano-sheet').hidden === true);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

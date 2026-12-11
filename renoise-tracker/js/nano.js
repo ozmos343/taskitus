@@ -260,6 +260,32 @@ function adjustVolume(delta) {
   }
 }
 
+
+// api for the on-screen piano (js/piano.js): write a note onto the
+// selected step. returns false when no step is selected, so the
+// piano can stay audition-only instead of guessing a step.
+function placeNoteOnSelected(midi) {
+  if (state.selectedStep === null || !song()) return false;
+  const nc = ensureColumn(state.selectedStep);
+  if (!nc) return false;
+  nc.note = midiNoteToString(midi);
+  nc.instrument = hex2(app().currentInstrumentIdx || 0);
+  if (!nc.volume || nc.volume === '..') nc.volume = state.volume;
+  nc.panning = nc.panning || '..';
+  nc.delay = nc.delay || '..';
+  state.pitch = midi;
+  afterEdit();
+  return true;
+}
+
+function getNanoState() {
+  return {
+    trackIdx: state.trackIdx, patIdx: state.patIdx, group: state.group,
+    selectedStep: state.selectedStep, param: state.param,
+    pitch: state.pitch, volume: state.volume,
+  };
+}
+
 function updatePlaying(lineIndex) {
   const a = app();
   let step = -1;
@@ -392,4 +418,5 @@ function waitForApp(tries = 0) {
   if (tries < 100) setTimeout(() => waitForApp(tries + 1), 100);
 }
 
+window.TrackistNano = { placeNoteOnSelected, getState: getNanoState };
 waitForApp();

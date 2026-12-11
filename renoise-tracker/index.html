@@ -43,6 +43,7 @@
         <button id="btn-follow" class="active" title="Toggle Follow Playback">FOLLOW</button>
         <button id="btn-loop-mode" class="loop-btn" title="Toggle Loop Mode: SONG / PATTERN / RANGE (L)">LOOP: SONG</button>
         <div class="pos-indicator" id="pos-indicator">00.00</div>
+        <button id="btn-piano-toggle" title="Toggle on-screen piano" aria-pressed="false" aria-controls="piano-sheet">🎹 PIANO</button>
       </div>
     </div>
     <button id="btn-appearance" class="chrome-btn theme-pinned" title="Appearance: theme, palette, font" aria-expanded="false">🎨 THEME</button>
@@ -366,6 +367,22 @@
       </div>
     </main>
   </div>
+
+  <!-- On-screen piano (js/piano.js): audition always; writes only
+       in REC mode (pattern cursor) or onto a selected NANO step. -->
+  <section id="piano-sheet" hidden aria-label="On-screen piano">
+    <div class="piano-header">
+      <span class="piano-title">PIANO</span>
+      <span class="piano-hint" id="piano-hint">Audition only — turn REC on to write notes, or select a NANO step.</span>
+      <div class="piano-octave">
+        <button id="piano-oct-down" type="button" title="Octave down" aria-label="Octave down">−</button>
+        <span id="piano-octave-label">OCT 4</span>
+        <button id="piano-oct-up" type="button" title="Octave up" aria-label="Octave up">+</button>
+      </div>
+      <button id="btn-piano-close" type="button" title="Close piano" aria-label="Close piano">✕</button>
+    </div>
+    <div class="piano-keys" id="piano-keys"></div>
+  </section>
 
   <!-- Footer / Status Bar -->
   <footer>
@@ -1091,5 +1108,6 @@
   <script type="module" src="./js/themes.js"></script>
   <script type="module" src="./js/nano.js"></script>
   <script type="module" src="./js/chrome.js"></script>
+  <script type="module" src="./js/piano.js"></script>
 </body>
 </html>
