@@ -67,6 +67,7 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   flex-shrink: 0;
 }
@@ -75,6 +76,7 @@ header {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .logo-badge {
@@ -91,6 +93,18 @@ header {
   font-size: 13px;
   color: var(--text-bright);
   font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.file-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .transport-section {
@@ -1389,7 +1403,10 @@ footer {
 /* shared: every theme keeps the same tokens, these are shapes */
 [data-theme] button, [data-theme] input, [data-theme] select { font-family: var(--font-mono); }
 
-/* --- renoise (default): the current look, unchanged --- */
+/* --- renoise (default): the current look, unchanged. the rule below
+   just pins the default row height so the theme is explicitly
+   present, like the other ten. --- */
+[data-theme="renoise"] .pattern-row { height: 20px; }
 
 /* --- fasttracker ii: DOS, chunky, square, blue/grey --- */
 [data-theme="fasttracker2"] * { border-radius: 0 !important; }

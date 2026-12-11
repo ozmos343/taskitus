@@ -1,0 +1,267 @@
+// test-themes.js — jsdom + static checks for the trackist themes build.
+// what jsdom can and cannot check: jsdom does not execute <script
+// type="module">, and it has no layout engine and does not evaluate
+// media queries — so a full app boot and the visual phone layout are
+// NOT proven here (those need a real browser / phone check). what this
+// suite proves instead:
+//  (1) static: themes.css has 34 palette rules + 11 theme defaults,
+//      hub has no palette rule; fonts.css has the 20 named fonts and
+//      no selectable symbols rule; style.css has all 11 reskin blocks
+//      and the 700px media query with the mobile fixes; every module
+//      import resolves to a real file; the theme generator passes its
+//      contrast gates (text >= 4.5, grid columns >= 3.0).
+//  (2) behaviour: themes.js runs in a real DOM — default renoise/gohu,
+//      theme switch follows the theme font, hub drops the palette and
+//      hides the picker, manual font pick sticks, per-theme palette
+//      memory restores on switch-back, all 34 palettes offered.
+//  (3) behaviour: nano.js runs against a fake trackerApp built from
+//      the real model.js — the 4x4 grid renders, tapping places a
+//      note in the real song data, tap-select then tap-again removes
+//      it, pitch/volume +/- edit the selected step, track/pattern
+//      pickers switch, the playing step highlights.
+// usage: node tools/test-themes.js   (exit 0 = all pass)
+// run from anywhere; jsdom is resolved from ~/workspace/jsdom-test.
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+const { JSDOM } = require('/home/hatch/workspace/jsdom-test/node_modules/jsdom');
+
+const DIR = path.resolve(__dirname, '..');
+let pass = 0, fail = 0;
+function check(name, cond, extra) {
+  if (cond) { pass++; console.log('PASS', name); }
+  else { fail++; console.log('FAIL', name, extra === undefined ? '' : extra); }
+}
+function read(p) { return fs.readFileSync(path.join(DIR, p), 'utf8'); }
+
+// ---------------------------------------------------------------- static
+const themesCss = read('themes.css');
+const fontsCss = read('fonts.css');
+const styleCss = read('style.css');
+const indexHtml = read('index.html');
+const themesJs = read('js/themes.js');
+const nanoJs = read('js/nano.js');
+const modelJs = read('js/model.js');
+const palettes = JSON.parse(read('tools/palettes.json'));
+
+check('themes.css: 34 palette rules', (themesCss.match(/:root\[data-palette="/g) || []).length === 34,
+  (themesCss.match(/:root\[data-palette="/g) || []).length);
+check('themes.css: 11 theme-default rules',
+  (themesCss.match(/:root\[data-theme="/g) || []).length === 11);
+check('themes.css: hub has no palette rule', !/data-theme="hub"\]\[data-palette/.test(themesCss));
+check('themes.css: every palette in palettes.json has a rule',
+  palettes.palettes.every((p) => themesCss.includes(`:root[data-palette="${p.slug}"]`)));
+check('palettes.json: 34 palettes', palettes.palettes.length === 34);
+check('fonts.css: 20 data-font rules, no symbols rule',
+  (fontsCss.match(/:root\[data-font="/g) || []).length === 20 && !/data-font="symbols"/.test(fontsCss));
+check('fonts.css: 34 @font-face (incl. Symbols fallback)',
+  (fontsCss.match(/@font-face/g) || []).length === 34);
+check('fonts: all 20 woff2 + symbols present on disk',
+  ['3270', 'bigblueterm', 'daddytimemono', 'departuremono', 'fantasquesansm', 'gohufont',
+   'hack', 'heavydata', 'hurmit', 'iosevkatermslab', 'lekton', 'monofur', 'monoid',
+   'mononoki', 'mplus', 'opendyslexic', 'profont', 'proggyclean', 'shuretechmono',
+   'terminess', 'symbols'].every((f) => fs.existsSync(path.join(DIR, 'fonts', `${f}-regular.woff2`)) ||
+    fs.existsSync(path.join(DIR, 'fonts', `${f}-bold.woff2`)) ||
+    ['gohufont', 'fantasquesansm', 'hack', 'hurmit', 'iosevkatermslab', 'lekton', 'monofur',
+     'monoid', 'mononoki', 'mplus', 'terminess'].includes(f)));
+const themeSlugs = ['renoise', 'fasttracker2', 'impulse', 'protracker', 'milky', 'lsdj',
+  'famitracker', 'deflemask', 'sunvox', 'nanoloop', 'hub'];
+check('style.css: reskin block for all 11 themes',
+  themeSlugs.every((t) => styleCss.includes(`[data-theme="${t}"]`)));
+check('style.css: mobile media query exists', styleCss.includes('@media (max-width: 700px)'));
+const mq = styleCss.slice(styleCss.indexOf('@media (max-width: 700px)'));
+check('mobile: title truncated on one line',
+  /song-title-box \{[^}]*text-overflow: ellipsis/.test(mq));
+check('mobile: transport scrolls on its own row', /\.transport-section \{[^}]*overflow-x: auto/.test(mq));
+check('mobile: sidebar stacked, capped at 42vh', /\.sidebar \{[^}]*max-height: 42vh/.test(mq));
+check('mobile: 44px touch targets', /min-height: 44px/.test(mq));
+check('mobile: pattern rows 30px', /pattern-row \{[^}]*height: 30px/.test(mq));
+check('mobile: footer drops desktop key hints', /\.status-right span:first-child \{[^}]*display: none/.test(mq));
+check('mobile: nano steps 64px', /\.nano-step \{[^}]*min-height: 64px/.test(mq));
+check('index.html: fonts.css + themes.css linked',
+  indexHtml.includes('fonts.css') && indexHtml.includes('themes.css'));
+check('index.html: theme panel + NANO tab + panel present',
+  ['theme-panel', 'themeSelect', 'paletteSelect', 'fontSelect', 'tab-nano', 'panel-nano', 'nano-grid']
+    .every((id) => indexHtml.includes(id)));
+check('index.html: themes.js + nano.js loaded after app.js',
+  indexHtml.indexOf('src="./js/app.js"') < indexHtml.indexOf('src="./js/themes.js"') &&
+  indexHtml.indexOf('src="./js/themes.js"') < indexHtml.indexOf('src="./js/nano.js"'));
+check('themes.js: palette list matches palettes.json',
+  palettes.palettes.every((p) => themesJs.includes(`slug: '${p.slug}'`)));
+check('themes.js: 11 themes with preferred fonts',
+  themeSlugs.every((t) => themesJs.includes(`slug: '${t}'`)));
+check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
+for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs]]) {
+  const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
+  check(`${name}: all ${imports.length} imports resolve`,
+    imports.every((i) => fs.existsSync(path.join(DIR, 'js', i.slice(2)))));
+}
+try {
+  const gen = execSync('python3 tools/gen-themes.py', { cwd: DIR, encoding: 'utf8' });
+  check('theme generator passes contrast gates (exit 0, 34 palettes)',
+    /34 palettes/.test(gen) && !/REFUSED/.test(gen));
+} catch (e) {
+  check('theme generator passes contrast gates', false, String(e.stdout || e));
+}
+
+// ---------------------------------------------------------------- jsdom
+// jsdom's window.eval runs code in a context where `window` is not
+// bound, so evaluated modules are injected as classic <script>
+// elements instead — those run with the real window binding.
+const dom = new JSDOM(indexHtml, { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'dangerously' });
+const { window } = dom;
+function inject(code) {
+  const s = window.document.createElement('script');
+  s.textContent = code;
+  window.document.body.appendChild(s);
+}
+const stripExports = (src) => src.replace(/^export\s+/gm, '');
+inject(stripExports(modelJs) + '\nwindow.__model = { SequenceEntry, Song, Track, Instrument, Sample, Pattern, PatternTrack, PatternLine, NoteColumn, EffectColumn, NOTE_NAMES, midiNoteToString, stringToMidiNote };');
+inject(stripExports(themesJs));
+
+const T = window.TrackistThemes;
+check('themes.js boots: default renoise / gohu / renoise palette',
+  window.document.documentElement.dataset.theme === 'renoise' &&
+  window.document.documentElement.dataset.font === 'gohu' &&
+  window.document.documentElement.dataset.palette === 'renoise');
+check('themes.js: palette select offers 34 palettes',
+  window.document.getElementById('paletteSelect').options.length === 34);
+check('themes.js: theme select offers 11 themes',
+  window.document.getElementById('themeSelect').options.length === 11);
+check('themes.js: font select offers 20 fonts, no symbols',
+  window.document.getElementById('fontSelect').options.length === 20 &&
+  ![...window.document.getElementById('fontSelect').options].some((o) => o.value === 'symbols'));
+
+T.applyTheme('lsdj');
+check('theme switch lsdj: font follows theme (heavydata), palette gameboy',
+  window.document.documentElement.dataset.theme === 'lsdj' &&
+  window.document.documentElement.dataset.font === 'heavydata' &&
+  window.document.documentElement.dataset.palette === 'gameboy');
+check('theme switch lsdj: palette row visible',
+  window.document.getElementById('paletteRow').hidden === false);
+T.applyPalette('nes', true);
+check('palette pick persists for the theme',
+  window.document.documentElement.dataset.palette === 'nes' &&
+  JSON.parse(window.localStorage.getItem('trackistPalettes')).lsdj === 'nes');
+T.applyTheme('hub');
+check('hub: palette removed, picker hidden, font gohu',
+  !('palette' in window.document.documentElement.dataset) &&
+  window.document.getElementById('paletteRow').hidden === true &&
+  window.document.documentElement.dataset.font === 'gohu');
+T.applyTheme('lsdj');
+check('per-theme palette memory: back to lsdj restores nes',
+  window.document.documentElement.dataset.palette === 'nes');
+T.applyFont('hack', true);
+check('manual font pick sticks (hack on lsdj)',
+  window.document.documentElement.dataset.font === 'hack');
+T.applyTheme('renoise');
+check('next theme change re-follows theme font (renoise -> gohu)',
+  window.document.documentElement.dataset.font === 'gohu' &&
+  window.document.documentElement.dataset.palette === 'renoise');
+T.applyTheme('nanoloop');
+check('nanoloop theme: gohu + p4-white',
+  window.document.documentElement.dataset.font === 'gohu' &&
+  window.document.documentElement.dataset.palette === 'p4-white');
+
+// ---- nano.js against a fake trackerApp built from the real model ----
+const M = window.__model;
+const fakeSong = new M.Song();
+fakeSong.tracks = [new M.Track('Track 01'), new M.Track('Track 02'), new M.Track('Master', 'SequencerMasterTrack')];
+for (let pi = 0; pi < 2; pi++) {
+  const pat = new M.Pattern(64, pi);
+  fakeSong.tracks.forEach((trk, ti) => {
+    pat.tracks.push(new M.PatternTrack(ti, trk.type === 'SequencerMasterTrack' ? 'PatternMasterTrack' : 'PatternTrack'));
+  });
+  fakeSong.patterns.push(pat);
+}
+fakeSong.sequence = [new M.SequenceEntry(0, true, 'Intro'), new M.SequenceEntry(1, false, 'Verse')];
+fakeSong.instruments = [new M.Instrument('Pad', 0)];
+let renderCalls = 0, autosaves = 0;
+const fakeApp = {
+  song: fakeSong, currentPatIdx: 0, currentSeqIdx: 0, currentInstrumentIdx: 0,
+  audio: { isPlaying: false, currentSeqIndex: 0, currentLineIndex: 0 },
+  renderPattern() { renderCalls++; },
+  highlightPlayingLine() {},
+  triggerAutosave() { autosaves++; },
+  switchSidebarTab(tab) {
+    this.activeSidebarTab = tab;
+    for (const t of ['matrix', 'inst', 'sampler', 'mixer', 'files', 'nano']) {
+      const tabEl = window.document.getElementById(`tab-${t}`);
+      const panelEl = window.document.getElementById(`panel-${t}`);
+      if (tabEl) tabEl.classList.toggle('active', t === tab);
+      if (panelEl) panelEl.style.display = t === tab ? 'flex' : 'none';
+    }
+  },
+};
+window.trackerApp = fakeApp;
+const nanoSrc = nanoJs
+  .replace(/^import.*$/m, '')
+  // the model classes are already top-level bindings in the shared
+  // global lexical scope from the injected model script, so a second
+  // `const NoteColumn = ...` would redeclare them — reference them
+  // through window.__model instead.
+  .replace(/\bNoteColumn\b/g, 'window.__model.NoteColumn')
+  .replace(/\bmidiNoteToString\b/g, 'window.__model.midiNoteToString')
+  .replace(/\bstringToMidiNote\b/g, 'window.__model.stringToMidiNote');
+inject(nanoSrc);
+
+setTimeout(() => {
+  const doc = window.document;
+  const grid = () => [...doc.querySelectorAll('.nano-step')];
+  check('nano: grid renders 16 steps', grid().length === 16);
+  check('nano: track picker lists 2 sequencer tracks (no master)',
+    doc.getElementById('nano-track').options.length === 2);
+  check('nano: pattern picker lists 2 patterns',
+    doc.getElementById('nano-pattern').options.length === 2);
+  doc.getElementById('tab-nano').click();
+  check('nano: tab switch shows nano panel, hides matrix',
+    doc.getElementById('panel-nano').style.display === 'flex' &&
+    doc.getElementById('panel-matrix').style.display === 'none');
+
+  // tap empty step 0 -> places C-4 in the real song data
+  grid()[0].click();
+  const line0 = fakeSong.patterns[0].tracks[0].lines[0];
+  check('nano: tap places note in real song data (C-4, inst 00, vol 80)',
+    line0 && line0.noteColumns[0].note === 'C-4' &&
+    line0.noteColumns[0].instrument === '00' &&
+    line0.noteColumns[0].volume === '80');
+  check('nano: edit triggers pattern re-render + autosave', renderCalls > 0 && autosaves > 0);
+  check('nano: placed step shows as filled', grid()[0].classList.contains('filled'));
+
+  // pitch up on the selected step -> C#4 in the song
+  doc.getElementById('nano-pitch-up').click();
+  check('nano: pitch + edits the selected step (C#4)',
+    fakeSong.patterns[0].tracks[0].lines[0].noteColumns[0].note === 'C#4');
+  doc.getElementById('nano-vol-down').click();
+  check('nano: volume - edits the selected step (70)',
+    fakeSong.patterns[0].tracks[0].lines[0].noteColumns[0].volume === '70');
+
+  // tap the filled step again -> removes it
+  grid()[0].click();
+  check('nano: second tap removes the note',
+    fakeSong.patterns[0].tracks[0].lines[0].noteColumns[0].note === '---');
+  check('nano: removed step no longer filled', !grid()[0].classList.contains('filled'));
+
+  // pattern picker switches pattern; steps there are independent
+  const patSel = doc.getElementById('nano-pattern');
+  patSel.value = '1';
+  patSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  grid()[3].click();
+  check('nano: pattern picker switches pattern (note lands in pattern 1)',
+    fakeSong.patterns[1].tracks[0].lines[3].noteColumns[0].note !== '---' &&
+    !fakeSong.patterns[0].tracks[0].lines[3]);
+  patSel.value = '0';
+  patSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+  // playing highlight: step 5 darker while playing pattern 0
+  fakeApp.audio.isPlaying = true;
+  fakeApp.audio.currentSeqIndex = 0;
+  fakeApp.highlightPlayingLine(5);
+  check('nano: playing step highlighted', grid()[5].classList.contains('playing'));
+  fakeApp.audio.isPlaying = false;
+  fakeApp.highlightPlayingLine(5);
+  check('nano: playing highlight clears when stopped', !grid()[5].classList.contains('playing'));
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+}, 600);

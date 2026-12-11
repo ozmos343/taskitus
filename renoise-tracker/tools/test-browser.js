@@ -1,0 +1,238 @@
+// test-browser.js — REAL headless-chromium check for the trackist themes
+// build (jsdom cannot run <script type="module> and has no layout).
+// Serves renoise-tracker over local HTTP, drives /opt/meta-chromium/chrome
+// over CDP with Node's built-in WebSocket client, and checks:
+//  (1) the app boots with no page errors / failed requests, the demo
+//      song loads (new module), pattern grid renders;
+//  (2) theme switching works in the real browser (lsdj -> heavydata
+//      font, gameboy palette, computed colors change);
+//  (3) the NANO tab + grid work and a tap edits the real song data;
+//  (4) at 390px wide there is no horizontal page overflow, the title
+//      is on one truncated line, transport is on its own row, and the
+//      sidebar stacks above the pattern editor.
+// usage: node tools/test-browser.js   (exit 0 = all pass)
+// chrome path: /opt/meta-chromium/chrome (falls back to $CHROME_BIN).
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { spawn, execFile } = require('child_process');
+
+const DIR = path.resolve(__dirname, '..');
+const PORT = 8123;
+const CHROME = process.env.CHROME_BIN || '/home/hatch/tmp-browsers/chrome-linux64/chrome';
+// NOTE: /opt/meta-chromium/chrome refuses to start here ("Hatch WebGL
+// domain policy is required for browser startup") — the tmp-browsers
+// build above works headless (dbus noise only).
+const PROFILE = fs.mkdtempSync('/tmp/trackist-chrome-profile-');
+// fresh profile per run: the app autosaves to IndexedDB, and a stale
+// profile would load last run's song instead of a clean new module.
+
+let pass = 0, fail = 0;
+function check(name, cond, extra) {
+  if (cond) { pass++; console.log('PASS', name); }
+  else { fail++; console.log('FAIL', name, extra === undefined ? '' : extra); }
+}
+
+// ---- static file server (no directory listing beyond the app) ----
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xrns': 'application/zip' };
+const server = http.createServer((req, res) => {
+  const url = decodeURIComponent(req.url.split('?')[0]);
+  let p = path.join(DIR, url === '/' ? 'index.html' : url);
+  if (!p.startsWith(DIR)) { res.writeHead(403); return res.end(); }
+  fs.readFile(p, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+async function getJson(url) {
+  const res = await fetch(url);
+  return res.json();
+}
+
+async function main() {
+  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
+  const chrome = spawn(CHROME, [
+    '--headless=new', '--no-sandbox', '--disable-gpu',
+    `--user-data-dir=${PROFILE}`, '--remote-debugging-port=9222',
+    '--window-size=1280,900', '--autoplay-policy=no-user-gesture-required',
+    `http://127.0.0.1:${PORT}/`,
+  ], { stdio: 'ignore' });
+  try {
+    let targets;
+    for (let i = 0; i < 50; i++) {
+      await sleep(300);
+      try { targets = await getJson('http://127.0.0.1:9222/json/list'); break; }
+      catch { /* chrome not up yet */ }
+    }
+    if (!targets) throw new Error('chrome devtools did not come up');
+    const page = targets.find((t) => t.type === 'page');
+    const ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    let id = 0;
+    const pending = new Map();
+    const events = [];
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+      else if (msg.method) events.push(msg);
+    };
+    const send = (method, params = {}) => new Promise((resolve, reject) => {
+      const mid = ++id;
+      const timer = setTimeout(() => {
+        pending.delete(mid);
+        reject(new Error(`CDP timeout: ${method}`));
+      }, 20000);
+      pending.set(mid, (msg) => { clearTimeout(timer); resolve(msg); });
+      ws.send(JSON.stringify({ id: mid, method, params }));
+    });
+    const evalJs = async (expr) => {
+      const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+      if (r.result && r.result.exceptionDetails) {
+        return { error: r.result.exceptionDetails.text + ' ' + (r.result.exceptionDetails.exception?.description || '') };
+      }
+      return r.result?.result?.value;
+    };
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await sleep(4000); // boot: module load + autosave check + new song
+
+    const boot = await evalJs(`(() => {
+      const app = window.trackerApp;
+      return {
+        hasApp: !!app, hasSong: !!(app && app.song),
+        patterns: app && app.song ? app.song.patterns.length : 0,
+        tracks: app && app.song ? app.song.tracks.length : 0,
+        rows: document.querySelectorAll('.pattern-row').length,
+        title: document.getElementById('song-title').textContent,
+        theme: document.documentElement.dataset.theme,
+        palette: document.documentElement.dataset.palette,
+        font: document.documentElement.dataset.font,
+        nanoSteps: document.querySelectorAll('.nano-step').length,
+        themeOptions: document.getElementById('themeSelect').options.length,
+        paletteOptions: document.getElementById('paletteSelect').options.length,
+        fontOptions: document.getElementById('fontSelect').options.length,
+      };
+    })()`);
+    check('app boots: trackerApp + song exist', boot && boot.hasApp && boot.hasSong, JSON.stringify(boot));
+    check('new song: 1 pattern, 64-row grid rendered',
+      boot && boot.patterns === 1 && boot.rows === 64, JSON.stringify(boot && { patterns: boot.patterns, rows: boot.rows }));
+    check('defaults: renoise / renoise palette / gohu',
+      boot && boot.theme === 'renoise' && boot.palette === 'renoise' && boot.font === 'gohu');
+    check('selects populated: 11 themes, 34 palettes, 20 fonts',
+      boot && boot.themeOptions === 11 && boot.paletteOptions === 34 && boot.fontOptions === 20,
+      JSON.stringify(boot && { t: boot.themeOptions, p: boot.paletteOptions, f: boot.fontOptions }));
+    check('nano grid renders 16 steps on boot', boot && boot.nanoSteps === 16);
+
+    const errors = events.filter((e) =>
+      (e.method === 'Runtime.exceptionThrown') ||
+      (e.method === 'Log.entryAdded' && e.params.entry.level === 'error') ||
+      (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error'));
+    check('no page errors / failed requests during boot', errors.length === 0,
+      JSON.stringify(errors.slice(0, 3)));
+
+    // theme switch in the real browser
+    const switched = await evalJs(`(() => {
+      window.TrackistThemes.applyTheme('lsdj');
+      const cs = getComputedStyle(document.body);
+      return {
+        theme: document.documentElement.dataset.theme,
+        font: document.documentElement.dataset.font,
+        palette: document.documentElement.dataset.palette,
+        bg: cs.backgroundColor, color: cs.color,
+        fontFamily: cs.fontFamily.slice(0, 30),
+      };
+    })()`);
+    check('theme switch lsdj: heavydata + gameboy palette',
+      switched && switched.theme === 'lsdj' && switched.font === 'heavydata' && switched.palette === 'gameboy',
+      JSON.stringify(switched));
+    check('theme switch changes computed colors (gameboy green bg)',
+      switched && switched.bg === 'rgb(155, 188, 15)', JSON.stringify(switched && switched.bg));
+    check('theme switch changes computed font family',
+      switched && /HeavyData/.test(switched.fontFamily), switched && switched.fontFamily);
+    await evalJs(`window.TrackistThemes.applyTheme('renoise')`);
+
+    // nano: tap a step, verify real song data
+    const nano = await evalJs(`(() => {
+      document.getElementById('tab-nano').click();
+      const steps = document.querySelectorAll('.nano-step');
+      steps[0].click();
+      const line = window.trackerApp.song.patterns[0].tracks[0].lines[0];
+      // the grid re-renders on edit, so re-query the (new) step button
+      const fresh = document.querySelectorAll('.nano-step');
+      return {
+        panelVisible: document.getElementById('panel-nano').style.display,
+        note: line && line.noteColumns[0].note,
+        vol: line && line.noteColumns[0].volume,
+        filled: fresh[0].classList.contains('filled'),
+      };
+    })()`);
+    check('nano tab opens the panel', nano && nano.panelVisible === 'flex', JSON.stringify(nano));
+    check('nano tap places C-4 in the song', nano && nano.note === 'C-4' && nano.vol === '80' && nano.filled,
+      JSON.stringify(nano));
+    await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
+      fs.writeFileSync('/tmp/trackist-desktop.png', Buffer.from(r.result.data, 'base64'));
+    });
+
+    // phone width
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await sleep(1200);
+    const mobile = await evalJs(`(() => {
+      const title = document.getElementById('song-title');
+      const header = document.querySelector('header');
+      const sidebar = document.querySelector('.sidebar');
+      const pattern = document.querySelector('.pattern-view-container');
+      const sr = sidebar.getBoundingClientRect();
+      const pr = pattern.getBoundingClientRect();
+      return {
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        titleLines: Math.round(title.getBoundingClientRect().height / 16),
+        titleClipped: title.scrollWidth > title.clientWidth,
+        titleEllipsis: getComputedStyle(title).textOverflow === 'ellipsis' &&
+          getComputedStyle(title).whiteSpace === 'nowrap',
+        headerH: Math.round(header.getBoundingClientRect().height),
+        stacked: pr.top >= sr.bottom - 2,
+        sidebarW: Math.round(sr.width),
+        patternW: Math.round(pr.width),
+        footerKeysHidden: getComputedStyle(document.querySelector('.status-right span')).display === 'none',
+      };
+    })()`);
+    check('mobile 390px: no horizontal page overflow', mobile && mobile.scrollW <= mobile.innerW,
+      JSON.stringify(mobile && { scrollW: mobile.scrollW, innerW: mobile.innerW }));
+    check('mobile: title is one line (ellipsis armed for long titles)',
+      mobile && mobile.titleLines <= 1 && mobile.titleEllipsis,
+      JSON.stringify(mobile && { lines: mobile.titleLines, ellipsis: mobile.titleEllipsis }));
+    check('mobile: sidebar stacks above pattern editor (not side-by-side)',
+      mobile && mobile.stacked && mobile.sidebarW === 390 && mobile.patternW === 390,
+      JSON.stringify(mobile && { stacked: mobile.stacked, sw: mobile.sidebarW, pw: mobile.patternW }));
+    check('mobile: footer keyboard hints hidden', mobile && mobile.footerKeysHidden);
+    await send('Page.captureScreenshot', { format: 'png' }).then((r) => {
+      fs.writeFileSync('/tmp/trackist-mobile.png', Buffer.from(r.result.data, 'base64'));
+    });
+
+    // demo song loads (the DEMO button asks confirm() first — the
+    // native dialog would hang CDP, so stub it to accept).
+    await evalJs(`window.confirm = () => true`);
+    const demo = await evalJs(`(async () => {
+      document.getElementById('btn-demo').click();
+      await new Promise(r => setTimeout(r, 3000));
+      const app = window.trackerApp;
+      return { title: document.getElementById('song-title').textContent,
+        patterns: app.song.patterns.length, rows: document.querySelectorAll('.pattern-row').length };
+    })()`);
+    check('demo song loads via DEMO button', demo && demo.patterns > 1 && demo.rows > 0,
+      JSON.stringify(demo));
+
+    ws.close();
+  } finally {
+    chrome.kill();
+    server.close();
+  }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+}
+
+main().catch((e) => { console.error('HARNESS ERROR', e); process.exit(2); });
