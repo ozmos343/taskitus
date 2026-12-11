@@ -1776,9 +1776,9 @@ body.grid-scrubbing { user-select: none; -webkit-user-select: none; }
   padding-bottom: 6px;
 }
 .field-title { font-weight: bold; letter-spacing: 2px; font-size: 11px; }
-.field-context { font-size: 11px; color: var(--accent-amber); white-space: nowrap; }
+.field-context { font-size: 11px; color: var(--accent-amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .field-hint { flex: 1 1 200px; font-size: 11px; color: var(--text-dim); }
-#btn-field-close { min-width: 44px; min-height: 44px; justify-content: center; font-size: 16px; }
+#btn-field-close { min-width: 44px; min-height: 44px; justify-content: center; font-size: 16px; margin-left: auto; flex: 0 0 auto; }
 .field-body { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
 .field-main {
   display: flex; flex-direction: column; gap: 6px;
@@ -3644,6 +3644,8 @@ body.bg-off .hub-pulse, body.bg-off .hub-edge, body.bg-off .hub-tracking { displ
   [data-theme="hub"] #field-sheet { margin: 0 8px 8px; }
   #field-sheet { max-height: 58vh; padding: 6px 8px 8px; }
   .field-hint { flex-basis: 100%; order: 3; }
+  .field-context { font-size: 10px; flex: 1 1 0; }
+  .status-left { flex-wrap: nowrap; }
   .field-body { gap: 8px; }
   .field-main { flex-basis: 100%; }
   .field-readout { min-height: 84px; }

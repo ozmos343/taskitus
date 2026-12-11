@@ -232,7 +232,7 @@ function renderNumeric(body, col) {
   big.className = 'field-readout-value';
   big.textContent = hexEntry
     ? hexEntry.padEnd(def.digits, '·')
-    : (empty ? '..' : hex(value, def.digits));
+    : (empty ? '--' : hex(value, def.digits));
   const sub = document.createElement('span');
   sub.className = 'field-readout-sub';
   sub.textContent = col === 'fxVal'
@@ -301,7 +301,7 @@ function renderNumeric(body, col) {
   actions.appendChild(button('CLEAR', 'field-clear-btn', `Clear ${def.label.toLowerCase()}`, () => {
     commit(col, def.clear);
   }));
-  body.appendChild(actions);
+  main.appendChild(actions); // under the steppers, not a tall side column
 }
 
 function effectNameFor(num) {
