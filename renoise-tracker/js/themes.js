@@ -198,7 +198,10 @@ function init() {
   const panel = document.getElementById('theme-panel');
   const toggle = document.getElementById('btn-appearance');
   if (toggle && panel) {
-    toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    });
   }
   if (themeSel) themeSel.addEventListener('change', () => applyTheme(themeSel.value));
   if (paletteSel) paletteSel.addEventListener('change', () => applyPalette(paletteSel.value, true));
