@@ -3886,3 +3886,65 @@ html[data-mode="player"] .track-header { font-size: 9px; }
   html[data-mode="player"] .track-headers-container { padding-left: 30px; }
   html[data-mode="player"] .line-number-cell { width: 30px; }
 }
+
+/* file component integration (oz, Dec 11): load local / new /
+   export / refresh / save-to-user-files are internal toolbar
+   rows of the one explorer surface, not a separate button block
+   above it. EXPORT = module file download; SAVE TO USER FILES
+   = IndexedDB save. */
+.menu-files-panel {
+  gap: 0; border: 1px solid var(--border-color);
+  background: var(--bg-panel-dark); overflow: hidden;
+}
+.menu-files-panel .vfs-explorer-bar {
+  border: none; border-bottom: 1px solid var(--border-color);
+  background: var(--bg-panel-header); padding: 6px;
+}
+.menu-files-panel .file-drop-hint {
+  border: none; border-bottom: 1px dashed var(--border-color);
+  border-radius: 0; padding: 5px 8px; font-size: 10px;
+}
+.menu-files-panel .panel-toolbar.vfs-toolbar {
+  padding: 6px; border-bottom: 1px solid var(--border-color);
+}
+.menu-files-panel .vfs-filter-bar { padding: 6px; }
+.menu-files-panel .vfs-details-card { margin: 6px; }
+#btn-vfs-save-current {
+  min-height: 44px; flex: 0 1 auto; white-space: normal;
+  font-size: 10px; line-height: 1.15; padding: 4px 8px;
+  justify-content: center; text-align: center;
+}
+#btn-vfs-refresh { min-width: 44px; min-height: 44px; justify-content: center; }
+@media (max-width: 700px) {
+  .menu-files-panel .vfs-search-input { flex: 1 1 90px; min-width: 0; }
+  #btn-vfs-save-current { max-width: 104px; }
+  .vfs-tool-btn { font-size: 10px; padding: 8px 2px; }
+}
+
+/* player layout allocation fixes from screenshots: filter pills
+   and mixer buttons must never clip; details card duplicates
+   liner notes in player, hide it there. */
+html[data-mode="player"] #vfs-details-card { display: none !important; }
+#player-explorer-slot .vfs-explorer-bar,
+#player-explorer-slot .file-drop-hint,
+#player-explorer-slot .vfs-toolbar,
+#player-explorer-slot .vfs-filter-bar { flex: 0 0 auto; }
+#player-explorer-slot .vfs-tree-container { min-height: 60px; }
+.player-song-info { flex: 0 0 auto; max-height: 122px; overflow: hidden; }
+.player-mixer { min-height: 104px; }
+@media (max-width: 700px) {
+  html[data-mode="player"] #player-view {
+    grid-template-rows: 32vh minmax(0, auto); flex-basis: 62vh;
+  }
+  .player-viz-wrap { flex-basis: 64px; }
+  .player-mixer { max-height: 124px; min-height: 0; }
+  .player-song-info { max-height: 52px; }
+}
+html[data-mode="player"] #player-view { flex-basis: 54vh; }
+.player-viz-wrap { flex-basis: 88px; }
+.player-song-info { max-height: 104px; }
+@media (max-width: 700px) { .player-viz-wrap { flex-basis: 64px; } }
+@media (max-width: 700px) {
+  .player-chan-wave { height: 16px; }
+  .player-mixer { max-height: 112px; }
+}

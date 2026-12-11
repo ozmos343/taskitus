@@ -2844,6 +2844,7 @@ class WebTrackerApp {
       if ((item.format || '').toUpperCase() === 'SPC') return false;
       if (filterFmt === 'ALL') return true;
       if (filterFmt === 'USER') return item.source === 'user';
+      if (filterFmt === 'DEMO') return !!item.demo;
       return (item.format || '').toUpperCase() === filterFmt;
     };
 
@@ -2854,7 +2855,7 @@ class WebTrackerApp {
 
     // Library items section
     const rawLib = Array.isArray(this.vfsLibrary) ? this.vfsLibrary : (this.vfsLibrary ? this.vfsLibrary.items || [] : []);
-    const libItems = rawLib
+    const allLib = rawLib
       .map(f => {
         const itemSub = f.subpath || f.name;
         const itemUrl = f.url || ('chiptunes/' + itemSub);
@@ -2865,24 +2866,27 @@ class WebTrackerApp {
           url: itemUrl,
           source: 'library'
         };
-      })
-      .filter(item => (filterFmt === 'USER' ? false : matchesFmt(item) && matchesQuery(item)));
+      });
+    const libItems = allLib
+      .filter(item => (filterFmt === 'USER' || filterFmt === 'DEMO'
+        ? false : matchesFmt(item) && matchesQuery(item)));
 
-    // Demo files: curated entries at the top of the explorer.
-    // Search matches by title/artist like everything else; format
-    // filters apply (USER hides them, XRNS demo shows under ALL).
+    // Demo files: a DEMO collection filter pill alongside
+    // ALL/USER/formats (oz, Dec 11), not a tree section — the
+    // section duplicated entries that also live in the library.
+    // Search still matches by title/artist within DEMO.
     const demoItems = [];
-    const deadFeelings = libItems.find(i => i.id === 'xm-138');
+    const deadFeelings = allLib.find(i => i.id === 'xm-138');
     const demoOrder = [];
     if (deadFeelings) demoOrder.push(deadFeelings);
     demoOrder.push({ ...DEMO_XRNS_ITEM });
     DEMO_LIBRARY_IDS.slice(1).forEach(id => {
-      const hit = libItems.find(i => i.id === id);
+      const hit = allLib.find(i => i.id === id);
       if (hit) demoOrder.push(hit);
     });
     demoOrder.forEach(item => {
       const demoItem = { ...item, source: 'demo', demo: true };
-      if (filterFmt !== 'USER' && matchesFmt(demoItem) && matchesQuery(demoItem)) {
+      if (filterFmt === 'DEMO' && matchesQuery(demoItem)) {
         demoItems.push(demoItem);
       }
     });
@@ -2965,37 +2969,18 @@ class WebTrackerApp {
       return node;
     };
 
-    // 0. Demo Files (curated; hidden only when filter/search excludes all)
-    if (demoItems.length > 0) {
-      const demoFolder = document.createElement('div');
-      demoFolder.className = 'vfs-tree-group vfs-demo-group';
-      const header = document.createElement('div');
-      header.className = 'vfs-tree-item vfs-folder-header vfs-demo-header';
-      const isCollapsed = this.vfsCollapsedFolders.has('demo_root');
-      if (isCollapsed) header.classList.add('collapsed');
-      header.innerHTML = `
-        <span class="vfs-folder-toggle">${isCollapsed ? '▶' : '▼'}</span>
-        <span class="vfs-icon">🎵</span>
-        <span class="vfs-name">Demo Files</span>
-        <span class="vfs-badge vfs-badge-demo">DEMO</span>
-        <span class="vfs-meta">${demoItems.length}</span>
-      `;
-      header.addEventListener('click', () => {
-        if (this.vfsCollapsedFolders.has('demo_root')) {
-          this.vfsCollapsedFolders.delete('demo_root');
-        } else {
-          this.vfsCollapsedFolders.add('demo_root');
-        }
-        this.renderVfsTree();
-      });
-      demoFolder.appendChild(header);
-      if (!isCollapsed) {
-        const body = document.createElement('div');
-        body.className = 'vfs-folder-contents';
-        demoItems.forEach(item => body.appendChild(createFileNode(item)));
-        demoFolder.appendChild(body);
+    // 0. DEMO filter: exactly the approved demos, flat list,
+    // badge retained, one tap loads. no tree section, so no
+    // duplication with the library entries underneath ALL.
+    if (filterFmt === 'DEMO') {
+      if (demoItems.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'vfs-empty';
+        empty.textContent = query ? 'No matching demo files' : 'No demo files';
+        container.appendChild(empty);
+      } else {
+        demoItems.forEach(item => container.appendChild(createFileNode(item)));
       }
-      container.appendChild(demoFolder);
     }
 
     // 1. User Files Folder (unless format filter hides it)
@@ -3032,7 +3017,7 @@ class WebTrackerApp {
         if (userItems.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'vfs-empty';
-          empty.textContent = query ? 'No matching user files' : 'No saved files yet. Click SAVE to store songs here.';
+          empty.textContent = query ? 'No matching user files' : 'No saved files yet. Click SAVE TO USER FILES to store songs here.';
           body.appendChild(empty);
         } else {
           userItems.forEach(item => body.appendChild(createFileNode(item)));
@@ -3043,8 +3028,8 @@ class WebTrackerApp {
       container.appendChild(userFolder);
     }
 
-    // 2. Library Folder (if not filtered strictly to USER)
-    if (filterFmt !== 'USER') {
+    // 2. Library Folder (not under USER/DEMO collection filters)
+    if (filterFmt !== 'USER' && filterFmt !== 'DEMO') {
       const libFolder = document.createElement('div');
       libFolder.className = 'vfs-tree-group';
 
@@ -3187,7 +3172,7 @@ class WebTrackerApp {
           if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
           return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         };
-        const srcTag = item.source === 'user' ? 'User Files (IndexedDB)' : (item.demo ? 'Demo Files' : 'Chiptune Library');
+        const srcTag = item.source === 'user' ? 'User Files (IndexedDB)' : (item.demo ? 'Demo' : 'Chiptune Library');
         this.dom.vfsDetailStorage.textContent = `${formatBytes(item.size)} • ${srcTag}`;
       }
       if (this.dom.vfsDetailMsgBox && this.dom.vfsDetailMessage) {

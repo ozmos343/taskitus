@@ -660,7 +660,12 @@ async function main() {
       document.getElementById('btn-field-close').click();
       // drawer file ui
       document.getElementById('btn-menu').click();
+      document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
       const fileUi = {
+        exportLabel: document.getElementById('btn-save').textContent.trim(),
+        saveUserLabel: document.getElementById('btn-vfs-save-current').textContent.trim(),
+        demoPill: !!document.querySelector('.vfs-pill[data-fmt="DEMO"]'),
+        noDemoSection: !document.querySelector('.vfs-demo-group'),
         openLabel: document.getElementById('btn-open').textContent.trim(),
         inExplorer: !!document.querySelector('#panel-files .vfs-explorer-bar #btn-open'),
         newInExplorer: !!document.querySelector('#panel-files .vfs-explorer-bar #btn-new'),
@@ -674,6 +679,7 @@ async function main() {
           .map(n => n.textContent),
         demoBadges: document.querySelectorAll('.vfs-demo-node .vfs-badge-demo').length,
       };
+      document.querySelector('.vfs-pill[data-fmt="ALL"]').click();
       document.getElementById('btn-menu-close').click();
       document.getElementById('tab-nano').click(); // restore for mobile nano checks
       return {
@@ -702,8 +708,11 @@ async function main() {
     check('chrome pass: effect list 17 named, ED pick writes type+default, sheet closes',
       chromePass && chromePass.fxCount === 17 && chromePass.fxBtnH >= 44 &&
       chromePass.fxNum === 'ED' && chromePass.fieldClosed, JSON.stringify(chromePass));
-    check('file ui: settings above explorer, toolbar controls, no demo button, 6 demo files listed',
+    check('file ui: settings above, EXPORT + SAVE TO USER FILES, DEMO pill lists exactly 6, no section',
       chromePass && /LOAD LOCAL/.test(chromePass.fileUi.openLabel) &&
+      /EXPORT/.test(chromePass.fileUi.exportLabel) && !/SAVE/.test(chromePass.fileUi.exportLabel) &&
+      /SAVE TO USER FILES/.test(chromePass.fileUi.saveUserLabel) &&
+      chromePass.fileUi.demoPill && chromePass.fileUi.noDemoSection &&
       chromePass.fileUi.inExplorer && chromePass.fileUi.newInExplorer &&
       chromePass.fileUi.saveInExplorer && chromePass.fileUi.noDemoButton &&
       chromePass.fileUi.toolBtnH >= 44 && chromePass.fileUi.dropHint &&
@@ -768,6 +777,7 @@ async function main() {
       mobile.stripOverflowX === 'auto', JSON.stringify(mobile));
     const mobileDrawer = await evalJs(`(async () => {
       document.getElementById('btn-menu').click();
+      document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
       // tree refresh on open is async (IndexedDB); wait for demos
       for (let i = 0; i < 40 && (document.querySelectorAll('.vfs-demo-node').length < 6 ||
         document.getElementById('side-menu').getBoundingClientRect().left < 0); i++) {
@@ -884,6 +894,7 @@ async function main() {
     const demo = await evalJs(`(async () => {
       const app = window.trackerApp;
       document.getElementById('btn-menu').click();
+      document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
       for (let i = 0; i < 50 && !document.querySelector('.vfs-demo-node[data-vfs-id="xm-138"]'); i++) {
         await new Promise(r => setTimeout(r, 100));
       }
@@ -896,7 +907,7 @@ async function main() {
       return { dead, title: document.getElementById('song-title').textContent,
         patterns: app.song.patterns.length, rows: document.querySelectorAll('.pattern-row').length };
     })()`);
-    check('demo files: clicking dead feelings then demo.xrns entries loads both',
+    check('demo files: DEMO filter, clicking dead feelings then demo.xrns loads both',
       demo && /dead feelings/i.test(demo.dead.title) && demo.dead.patterns > 1 &&
       demo.patterns > 1 && demo.rows > 0,
       JSON.stringify(demo));
@@ -911,6 +922,7 @@ async function main() {
     await sleep(4000);
     const player = await evalJs(`(async () => {
       const app = window.trackerApp;
+      document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
       for (let i = 0; i < 50 && document.querySelectorAll('.vfs-demo-node').length < 6; i++) {
         await new Promise(r => setTimeout(r, 100));
       }

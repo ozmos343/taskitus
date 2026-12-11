@@ -250,7 +250,8 @@ check('file ui: demo set resolves in chiptunes.json by id, approved titles/forma
       ['xm-278', 'solnedgang', 'xm', 32], ['s3m-573', 'sinister sky', 's3m', 32],
       ['it-578', 'spooky cavern [ lev. 5 ]', 'it', 64]];
     return appJs.includes("DEMO_LIBRARY_IDS = ['xm-138', 'mod-0', 'xm-278', 's3m-573', 'it-578']") &&
-      appJs.includes("id: 'demo-xrns'") && appJs.includes('Demo Files') &&
+      appJs.includes("id: 'demo-xrns'") && indexHtml.includes('data-fmt="DEMO"') &&
+      !appJs.includes('vfs-demo-group') && !appJs.includes('Demo Files') &&
       want.every(([id, title, fmt, ch]) => {
         const hit = lib.find((i) => i.id === id);
         return hit && hit.title === title && hit.format === fmt && hit.channels === ch;
@@ -272,14 +273,14 @@ check('nano modes: pan/delay/effect/effect-value options + controls, no effect p
    'nano-fx-val', 'nano-fxvalue-down', 'nano-fxvalue-up', 'nano-fxvalue-val']
     .every((id) => indexHtml.includes(id)) &&
   !indexHtml.includes('id="nano-effect"'));
-check('cache: css/js version bumped from file-ui-1 and consistent, 11 refs',
+check('cache: css/js version bumped from player-1 and consistent, 11 refs',
   (() => {
     const versions = [...indexHtml.matchAll(/\?v=([A-Za-z0-9-]+)/g)].map((m) => m[1]);
     return versions.length === 11 && new Set(versions).size === 1 &&
       versions[0] !== '93812d9' && versions[0] !== 'nano-effect-1' &&
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
       versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
-      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1';
+      versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1169,8 +1170,14 @@ setTimeout(() => {
   check('chrome pass: footer piano drops back out',
     doc.getElementById('piano-sheet').hidden === true &&
     doc.getElementById('btn-piano-toggle').getAttribute('aria-pressed') === 'false');
-  check('file ui: settings above explorer, load-local/new/save toolbar controls, no demo button',
+  check('file ui: settings above, load/new/export + save-to-user-files inside component, DEMO pill',
     /LOAD LOCAL/.test(doc.getElementById('btn-open').textContent) &&
+    /EXPORT/.test(doc.getElementById('btn-save').textContent) &&
+    !/SAVE/.test(doc.getElementById('btn-save').textContent) &&
+    /SAVE TO USER FILES/.test(doc.getElementById('btn-vfs-save-current').textContent) &&
+    doc.querySelector('.vfs-pill[data-fmt="DEMO"]') !== null &&
+    doc.getElementById('btn-vfs-save-current').closest('#panel-files') !== null &&
+    doc.getElementById('btn-vfs-refresh').closest('#panel-files') !== null &&
     ['btn-open', 'btn-new', 'btn-save'].every((id) =>
       doc.getElementById(id).closest('#panel-files .vfs-explorer-bar') !== null) &&
     doc.getElementById('btn-demo') === null &&

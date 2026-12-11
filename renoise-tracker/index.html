@@ -29,9 +29,9 @@
   <meta name="twitter:image" content="https://trackist.casuconsulto.click/assets/og-image.png" />
   <!-- Zero Google Fonts - System Monospace Only -->
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=player-1">
-  <link rel="stylesheet" href="./fonts.css?v=player-1">
-  <link rel="stylesheet" href="./themes.css?v=player-1">
+  <link rel="stylesheet" href="./style.css?v=player-5">
+  <link rel="stylesheet" href="./fonts.css?v=player-5">
+  <link rel="stylesheet" href="./themes.css?v=player-5">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -109,24 +109,30 @@
         <h3>FILES</h3>
         <!-- Virtual Filesystem & Chiptune Library Browser -->
         <div class="menu-files-panel" id="panel-files">
-          <!-- File actions are controls of the explorer itself (oz,
-               Dec 11): one compact toolbar row, no stacked buttons,
-               no demo button — demos are files in the list below. -->
+          <!-- One file component (oz, Dec 11): load local / new /
+               export / refresh / save-to-user-files are internal
+               toolbar rows of the explorer surface itself, not a
+               separate button block above it. EXPORT downloads the
+               module file; SAVE TO USER FILES is the IndexedDB
+               save — no two ambiguous save labels. demos are a
+               DEMO filter pill with ALL/USER/formats, not a tree
+               section (that duplicated library entries). -->
           <div class="vfs-explorer-bar" id="file-actions" role="toolbar" aria-label="File actions">
             <input type="file" id="file-input" accept=".xrns,.mod,.xm,.s3m,.it,.spc" style="display: none;">
             <button id="btn-open" class="vfs-tool-btn vfs-tool-primary" title="Load a module file from this device">📂 LOAD LOCAL</button>
             <button id="btn-new" class="vfs-tool-btn" title="Start a new empty module">📄 NEW</button>
-            <button id="btn-save" class="vfs-tool-btn" title="Save / export the current module, with format choice">💾 SAVE/EXPORT</button>
+            <button id="btn-save" class="vfs-tool-btn" title="Export the current module as a file, with format choice">⬇ EXPORT</button>
           </div>
           <div class="file-drop-hint" id="file-drop-hint">drop a module file here, or load local from this device</div>
           <div class="panel-toolbar vfs-toolbar">
             <input type="text" id="vfs-search" placeholder="Search chiptunes / user files..." class="vfs-search-input">
             <button id="btn-vfs-refresh" class="btn-mini" title="Refresh Tree">🔄</button>
-            <button id="btn-vfs-save-current" class="btn-mini btn-accent" title="Save current song to user files in IndexedDB">💾 SAVE</button>
+            <button id="btn-vfs-save-current" class="btn-mini btn-accent" title="Save current song to user files in IndexedDB">💾 SAVE TO USER FILES</button>
           </div>
 
           <div class="vfs-filter-bar">
             <button class="vfs-pill active" data-fmt="ALL">ALL</button>
+            <button class="vfs-pill" data-fmt="DEMO">DEMO</button>
             <button class="vfs-pill" data-fmt="USER">USER</button>
             <button class="vfs-pill" data-fmt="MOD">MOD</button>
             <button class="vfs-pill" data-fmt="XM">XM</button>
@@ -1222,13 +1228,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-1"></script>
-  <script type="module" src="./js/themes.js?v=player-1"></script>
-  <script type="module" src="./js/nano.js?v=player-1"></script>
-  <script type="module" src="./js/chrome.js?v=player-1"></script>
-  <script type="module" src="./js/piano.js?v=player-1"></script>
-  <script type="module" src="./js/fields.js?v=player-1"></script>
-  <script type="module" src="./js/player.js?v=player-1"></script>
-  <script src="./js/hub-bg.js?v=player-1"></script>
+  <script type="module" src="./js/app.js?v=player-5"></script>
+  <script type="module" src="./js/themes.js?v=player-5"></script>
+  <script type="module" src="./js/nano.js?v=player-5"></script>
+  <script type="module" src="./js/chrome.js?v=player-5"></script>
+  <script type="module" src="./js/piano.js?v=player-5"></script>
+  <script type="module" src="./js/fields.js?v=player-5"></script>
+  <script type="module" src="./js/player.js?v=player-5"></script>
+  <script src="./js/hub-bg.js?v=player-5"></script>
 </body>
 </html>
