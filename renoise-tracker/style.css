@@ -3948,3 +3948,17 @@ html[data-mode="player"] #player-view { flex-basis: 54vh; }
   .player-chan-wave { height: 16px; }
   .player-mixer { max-height: 112px; }
 }
+
+/* player desktop allocation (live check Dec 11): explorer is a
+   main surface, not a 380px rail — flexible share of width,
+   stage (info/viz/mixer) takes the rest, pattern below. mobile
+   stacked layout above is untouched. */
+@media (min-width: 701px) {
+  html[data-mode="player"] #player-view {
+    grid-template-columns: clamp(420px, 34vw, 620px) minmax(0, 1fr);
+  }
+  /* header title: use the ample desktop space instead of
+     truncating at 220px; transport strip scrolls if needed */
+  .logo-section { flex: 0 1 auto; }
+  .song-title-box { max-width: min(560px, 40vw); }
+}
