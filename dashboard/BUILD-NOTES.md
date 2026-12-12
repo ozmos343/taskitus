@@ -417,3 +417,23 @@ live-merging it there would break dispatch; see the Dec 11 report.
 - Tests: `tests/cadpems-live.test.js` (shaping, fallback, wiring,
   shell markers) + jsdom behavioral
   `~/workspace/jsdom-test/test-dashboard-cads-skip.js`.
+
+## CADS chart = rolling 30-day time series (Dec 11, 2026)
+
+Oz: "the graph needs to become a time series one. instead of
+graphing just days it becomes about graphing them at the time they
+occurred in a rolling one month window." Chart x is now each
+entry's actual timestamp inside a rolling 30-day window ending now
+(window end clamps to the latest entry if ahead of now); entries
+older than the window are off the graph only (week strip, day
+cards, still-open, latest readout unchanged). Fixed 880×340
+viewBox, date ticks every 5 days ("Dec 6"), no missed-day dashed
+lines. Null dimension = gap; a scored gap over 36h also breaks the
+segment. Point tooltips carry series/value/date/time. Averages +
+highest are window-scoped and labeled "last 30 days". Empty window
+shows a plain note. Same change in the hub cad-pems SSR renderer
+(`projects-hub/api/cad-pems/_render-cad-pems.js`, tests
+`projects-hub/test-cad-pems-chart.js`); hub window/ticks compute in
+server time (UTC), dashboard/space in device local time. Behavior
+pinned in `~/workspace/jsdom-test/test-dashboard-cads-timeseries.js`
++ shell markers in `tests/cadpems-live.test.js`.

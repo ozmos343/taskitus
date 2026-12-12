@@ -95,3 +95,20 @@ test('generated shells carry the skip series', () => {
     assert.ok(html.includes('repeat(4,1fr)'), f + ' 4-up readout');
   }
 });
+
+// oz, dec 11 2026: "the graph needs to become a time series one...
+// graphing them at the time they occurred in a rolling one month
+// window." shell markers pin the rebuild against regressing to
+// day buckets; behavior is pinned in jsdom
+// (~/workspace/jsdom-test/test-dashboard-cads-timeseries.js).
+test('generated shells carry the rolling 30-day time series', () => {
+  for (const f of ['index.html', 'view.html']) {
+    const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(html.includes('rolling 30-day'), f + ' rolling window');
+    assert.ok(html.includes('last 30 days averages'), f + ' window-scoped stats');
+    assert.ok(html.includes('no check-ins in the last 30 days'),
+      f + ' empty-window note');
+    assert.ok(!html.includes('no check-in</text>'),
+      f + ' missed-day labels gone');
+  }
+});

@@ -3771,36 +3771,57 @@ function avg(nums) { var vals = nums.filter(function (n) { return typeof n === "
 function dims(e) { return (e && (e.CADS || e.CAD)) || {}; }
 function skipOf(e) { var v = dims(e).Skip; return (typeof v === "number" && isFinite(v)) ? v : null; }
 
-/* ---------- cad/pems chart: same approach as the tracker ----------
-   plain svg, viewbox 880x340 for a 13-day span (scales with range):
-   x starts at 44, 68 per day; y = 302 - value * 27.8 (0..10).
-   lines break where a day was missed instead of pretending days connect. */
+/* ---------- cad/pems chart: true time series ----------
+   plain svg, fixed viewbox 880x340. x is linear in actual check-in
+   time across a rolling 30-day window (plot 44..860);
+   y = 302 - value * 27.8 (0..10). lines break on unscored
+   dimensions and on gaps over 36 hours instead of pretending
+   the check-ins connect. */
 var SERIES = [
   { key: "Cravings", color: "#41ff70", label: "cravings", slug: "cravings" },
   { key: "Anxiety", color: "#ffb000", label: "anxiety", slug: "anxiety" },
   { key: "Depression", color: "#ff2e88", label: "depression", slug: "depression" },
   { key: "Skip", color: "#00e5ff", label: "\u23ED\uFE0F skip", slug: "skip" }
 ];
-function buildChart(entries, missedSet, days) {
-  var W = 44 + (days.length - 1) * 68 + 20;
-  var byDate = {};
-  entries.forEach(function (e) { byDate[e.date] = e; });
-  var x = function (i) { return 44 + i * 68; };
+var DAY_MS = 86400000;
+function entryMs(e) {
+  var t = (e && e.timestamp) ? Date.parse(e.timestamp) : NaN;
+  if (isFinite(t)) return t;
+  if (e && e.date) {
+    var d = parseDay(e.date); /* fallback: that date at noon local */
+    if (isFinite(d.getTime())) return d.getTime();
+  }
+  return NaN;
+}
+function fmtMonthDayMs(ms) { var d = new Date(ms); return MONTHS[d.getMonth()] + " " + d.getDate(); }
+function fmtDateMs(ms) {
+  var d = new Date(ms);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function chartWindow(entries) {
+  var times = entries.map(entryMs).filter(function (t) { return isFinite(t); });
+  var latestMs = times.length ? Math.max.apply(null, times) : Date.now();
+  var end = Math.max(Date.now(), latestMs);
+  return { start: end - 30 * DAY_MS, end: end };
+}
+function buildChart(entries, win) {
+  if (!entries.length) return '<p class="note" style="margin:8px 4px">no check-ins in the last 30 days</p>';
+  var x = function (ms) { return 44 + (ms - win.start) / (win.end - win.start) * (860 - 44); };
   var y = function (v) { return 302 - v * 27.8; };
-  var s = '<svg viewBox="0 0 ' + W + ' 340" role="img" aria-label="Line chart of cravings, anxiety, depression and \u23ED\uFE0F skip, 0 to 10" class="chart-svg" preserveAspectRatio="xMidYMid meet">';
+  var s = '<svg viewBox="0 0 880 340" role="img" aria-label="Line chart of cravings, anxiety, depression and \u23ED\uFE0F skip, 0 to 10, at actual check-in times in a rolling 30-day window, ' +
+    esc(fmtDateMs(win.start)) + " to " + esc(fmtDateMs(win.end)) + '" class="chart-svg" preserveAspectRatio="xMidYMid meet">';
   [0, 2, 4, 6, 8, 10].forEach(function (v) {
-    s += '<line x1="44" y1="' + y(v).toFixed(1) + '" x2="' + (W - 20) + '" y2="' + y(v).toFixed(1) + '" class="grid" />';
+    s += '<line x1="44" y1="' + y(v).toFixed(1) + '" x2="860" y2="' + y(v).toFixed(1) + '" class="grid" />';
     s += '<text x="36" y="' + (y(v) + 4).toFixed(1) + '" class="axis" text-anchor="end">' + v + "</text>";
   });
-  days.forEach(function (d, i) {
-    if (missedSet.has(d)) {
-      s += '<line x1="' + x(i).toFixed(1) + '" y1="24" x2="' + x(i).toFixed(1) + '" y2="302" class="missed" />';
-      s += '<text x="' + x(i).toFixed(1) + '" y="318" class="axis missed-label" text-anchor="middle">no check-in</text>';
-    }
-    s += '<text x="' + x(i).toFixed(1) + '" y="334" class="axis" text-anchor="middle">' + esc(fmtMonthDay(d)) + "</text>";
-  });
+  for (var i = 0; i <= 6; i++) {
+    var tickMs = win.start + i * 5 * DAY_MS;
+    s += '<line x1="' + x(tickMs).toFixed(1) + '" y1="24" x2="' + x(tickMs).toFixed(1) + '" y2="302" class="grid" />';
+    s += '<text x="' + x(tickMs).toFixed(1) + '" y="334" class="axis" text-anchor="' + (i === 6 ? "end" : "middle") + '">' + esc(fmtMonthDayMs(tickMs)) + "</text>";
+  }
   SERIES.forEach(function (ser) {
     var run = [];
+    var prevMs = null;
     var flush = function () {
       if (run.length > 1) {
         s += '<polyline points="' + run.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") +
@@ -3808,21 +3829,24 @@ function buildChart(entries, missedSet, days) {
       }
       run = [];
     };
-    days.forEach(function (d, i) {
-      var e = byDate[d];
-      var v = e ? dims(e)[ser.key] : null;
+    entries.forEach(function (e) {
+      var ms = entryMs(e);
+      var v = dims(e)[ser.key];
       /* null (Skip before it was scored) is a gap, never a zero */
-      if (typeof v !== "number" || !isFinite(v)) { flush(); return; }
-      run.push([x(i), y(v)]);
+      if (!isFinite(ms) || typeof v !== "number" || !isFinite(v)) { flush(); prevMs = null; return; }
+      /* a missed day shouldn't pretend to connect */
+      if (prevMs !== null && ms - prevMs > 36 * 3600000) flush();
+      run.push([x(ms), y(v)]);
+      prevMs = ms;
     });
     flush();
-    days.forEach(function (d, i) {
-      var e = byDate[d];
-      if (!e) return;
+    entries.forEach(function (e) {
+      var ms = entryMs(e);
       var v = dims(e)[ser.key];
-      if (typeof v !== "number" || !isFinite(v)) return;
-      s += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="4.5" fill="' + ser.color + '" stroke="var(--card)" stroke-width="1.5" class="series series-' + ser.slug + '" />';
-      s += '<text x="' + x(i).toFixed(1) + '" y="' + (y(v) - 10).toFixed(1) + '" class="pt-label series series-' + ser.slug + '" text-anchor="middle" fill="' + ser.color + '">' + v + "</text>";
+      if (!isFinite(ms) || typeof v !== "number" || !isFinite(v)) return;
+      var tip = ser.label + " " + v + " \u00B7 " + (e.date || fmtDateMs(ms)) + (e.time ? " " + e.time : "");
+      s += '<circle cx="' + x(ms).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="4.5" fill="' + ser.color + '" stroke="var(--card)" stroke-width="1.5" class="series series-' + ser.slug + '"><title>' + esc(tip) + "</title></circle>";
+      s += '<text x="' + x(ms).toFixed(1) + '" y="' + (y(v) - 10).toFixed(1) + '" class="pt-label series series-' + ser.slug + '" text-anchor="middle" fill="' + ser.color + '">' + v + "</text>";
     });
   });
   s += "</svg>";
@@ -3834,7 +3858,7 @@ function renderCadpems(c) {
   var secEl = document.getElementById("cadpemsSec");
   if (!host || !secEl) return;
   host.innerHTML = "";
-  var entries = (c.entries || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  var entries = (c.entries || []).slice().sort(function (a, b) { return entryMs(a) - entryMs(b); });
   if (!entries.length) { secEl.style.display = "none"; return; }
   secEl.style.display = "";
   var missedSet = new Set(c.missed || []);
@@ -3847,15 +3871,27 @@ function renderCadpems(c) {
 
   var body = document.createElement("div");
 
-  /* latest readout + stats */
-  var avgC = avg(entries.map(function (e) { return dims(e).Cravings; }));
-  var avgA = avg(entries.map(function (e) { return dims(e).Anxiety; }));
-  var avgD = avg(entries.map(function (e) { return dims(e).Depression; }));
-  var skipVals = entries.map(skipOf).filter(function (v) { return v !== null; });
+  /* rolling 30-day window: scopes the chart + stats only;
+     readout, week strip, day cards and still-open stay full-history */
+  var win = chartWindow(entries);
+  var winEntries = entries.filter(function (e) {
+    var ms = entryMs(e);
+    return isFinite(ms) && ms >= win.start && ms <= win.end;
+  });
+
+  /* latest readout + stats (averages/highest over the window) */
+  var avgC = avg(winEntries.map(function (e) { return dims(e).Cravings; }));
+  var avgA = avg(winEntries.map(function (e) { return dims(e).Anxiety; }));
+  var avgD = avg(winEntries.map(function (e) { return dims(e).Depression; }));
+  var skipVals = winEntries.map(skipOf).filter(function (v) { return v !== null; });
   var avgS = avg(skipVals);
-  var maxD = Math.max.apply(null, entries.map(function (e) { return dims(e).Depression; }));
-  var maxA = Math.max.apply(null, entries.map(function (e) { return dims(e).Anxiety; }));
-  var maxS = skipVals.length ? Math.max.apply(null, skipVals) : null;
+  var maxOf = function (vals) {
+    var nums = vals.filter(function (v) { return typeof v === "number" && isFinite(v); });
+    return nums.length ? Math.max.apply(null, nums) : null;
+  };
+  var maxD = maxOf(winEntries.map(function (e) { return dims(e).Depression; }));
+  var maxA = maxOf(winEntries.map(function (e) { return dims(e).Anxiety; }));
+  var maxS = maxOf(skipVals);
   var latestDims = dims(latest);
   var latestSkip = skipOf(latest);
   body.appendChild(el(
@@ -3871,11 +3907,13 @@ function renderCadpems(c) {
       return "<div><dt>" + k.toLowerCase() + "</dt><dd>" + esc(latest.PEMS[k] || "") + "</dd></div>";
     }).join("") +
     "</dl></div>" +
-    '<p class="stats-line"><span>averages: <b>c ' + avgC.toFixed(1) + " &middot; a " + avgA.toFixed(1) + " &middot; d " + avgD.toFixed(1) +
-      (skipVals.length ? " &middot; \u23ED\uFE0F s " + avgS.toFixed(1) : "") + "</b></span>" +
-    "<span>highest depression: <b>" + maxD + "</b></span>" +
-    "<span>highest anxiety: <b>" + maxA + "</b></span>" +
-    (maxS === null ? "" : "<span>highest \u23ED\uFE0F skip: <b>" + maxS + "</b></span>") + "</p>" +
+    (winEntries.length
+      ? '<p class="stats-line"><span>last 30 days averages: <b>c ' + avgC.toFixed(1) + " &middot; a " + avgA.toFixed(1) + " &middot; d " + avgD.toFixed(1) +
+        (skipVals.length ? " &middot; \u23ED\uFE0F s " + avgS.toFixed(1) : "") + "</b></span>" +
+        (maxD === null ? "" : "<span>highest depression (30d): <b>" + maxD + "</b></span>") +
+        (maxA === null ? "" : "<span>highest anxiety (30d): <b>" + maxA + "</b></span>") +
+        (maxS === null ? "" : "<span>highest \u23ED\uFE0F skip (30d): <b>" + maxS + "</b></span>") + "</p>"
+      : '<p class="stats-line"><span>last 30 days: no check-ins</span></p>') +
     '<p class="note">' + esc(start) + " to " + esc(end) + " &middot; " + entries.length + " check-ins over " + days.length + " days (" + missedSet.size + " day" + (missedSet.size === 1 ? "" : "s") + " missed)</p></div>"));
 
   /* week strip: last 7 calendar days */
@@ -3894,8 +3932,8 @@ function renderCadpems(c) {
   });
   body.appendChild(strip);
 
-  /* full chart */
-  var chartWrap = el('<div class="chart-wrap">' + buildChart(entries, missedSet, days) + "</div>");
+  /* time-series chart, rolling 30-day window */
+  var chartWrap = el('<div class="chart-wrap">' + buildChart(winEntries, win) + "</div>");
   body.appendChild(chartWrap);
   body.appendChild(el('<p class="legend">' + SERIES.map(function (ser) {
     return '<span><span class="sw" style="background:' + ser.color + '"></span>' + esc(ser.label) + "</span>";
@@ -3913,7 +3951,7 @@ function renderCadpems(c) {
     toggles.appendChild(b);
   });
   body.appendChild(toggles);
-  body.appendChild(el('<p class="note">the line breaks where a day was missed instead of pretending the days connect, and \u23ED\uFE0F skip breaks where it wasn\'t scored yet instead of pretending it was zero. the chart is plain svg.</p>'));
+  body.appendChild(el('<p class="note">points sit at the actual time each check-in happened, in a rolling 30-day window. the line breaks where check-ins are more than 36 hours apart or a dimension wasn\'t scored yet, instead of pretending it connects or was zero. the chart is plain svg.</p>'));
 
 
   /* still-open problems */
