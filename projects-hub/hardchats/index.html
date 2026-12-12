@@ -196,6 +196,7 @@ try{var d=document.documentElement;if(document.cookie.indexOf('casu-theme=')<0){
       <span id="statusMeta" class="meta"></span>
       <button id="pushBtn" class="ghost" type="button" hidden>enable notifications</button>
       <button id="logoutBtn" class="ghost" type="button" hidden>log out</button>
+      <button id="searchBtn" class="ghost" type="button" title="search the archive" aria-label="search the archive" aria-expanded="false">⌕</button>
       <button id="settingsBtn" class="ghost" type="button" title="settings" aria-label="settings">⚙</button>
       <button id="refreshBtn" class="refresh" type="button" title="refresh" aria-label="refresh page">↻</button>
     </div>
@@ -204,6 +205,27 @@ try{var d=document.documentElement;if(document.cookie.indexOf('casu-theme=')<0){
   <div id="settingsPanel" class="settings" hidden>
     <div id="theme-selector"><p class="note">theme selector loading…</p></div>
     <p class="note">a theme is a whole look — the font follows it unless you lock one, and the palette is the color scheme inside it, remembered per theme. the selector is the shared casuconsulto.click one, so your pick is remembered across the whole site; fonts stay self-hosted here. the symbols font sits behind every other font, so nerd glyphs render in any of them.</p>
+  </div>
+
+  <!-- archive search: popover under the header, same shape as the
+       settings panel. scope is this conversation or every
+       conversation; results tap through to the message in context.
+       no autocomplete attribute on the input on purpose (standing
+       rule: never autocomplete="off" — it blocks password managers;
+       a search box just leaves the attribute out). -->
+  <div id="searchPanel" class="search-panel" hidden>
+    <form id="searchForm" class="search-form">
+      <input id="searchInput" type="search" placeholder="search the archive…" aria-label="search the archive" maxlength="200">
+      <button id="searchSubmit" type="submit">search</button>
+      <button id="searchClose" class="ghost" type="button" aria-label="close search">×</button>
+    </form>
+    <div class="search-scope" role="group" aria-label="search scope">
+      <button id="scopeCurrent" type="button" aria-pressed="true">this conversation</button>
+      <button id="scopeAll" type="button" aria-pressed="false">all conversations</button>
+    </div>
+    <p id="searchStatus" class="search-status" hidden></p>
+    <div id="searchResults" class="search-results"></div>
+    <button id="searchMore" class="ghost search-more" type="button" hidden>more results</button>
   </div>
 
   <section id="loginView" class="login" hidden>
@@ -230,6 +252,11 @@ try{var d=document.documentElement;if(document.cookie.indexOf('casu-theme=')<0){
     <section class="chat" id="chatPanel">
       <div class="chat-main">
         <div class="log-wrap">
+          <!-- archive scrollback bar: load-older affordance + state
+               line (loading / retry / beginning / unavailable), and
+               the back-to-live exit while viewing search context.
+               app.js owns its contents; it starts as load-older. -->
+          <div id="archiveBar" class="archive-bar"></div>
           <div id="log" class="log" aria-live="polite"></div>
           <div id="emptyState" class="empty">no messages yet — the daemon posts here as they arrive.</div>
         </div>

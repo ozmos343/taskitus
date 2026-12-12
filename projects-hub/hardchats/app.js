@@ -20,6 +20,12 @@ const statusPill = $('statusPill'), statusMeta = $('statusMeta'), logoutBtn = $(
 const refreshBtn = $('refreshBtn');
 const pushBtn = $('pushBtn'), pushStatus = $('pushStatus');
 const ctxMenu = $('ctxMenu');
+const archiveBar = $('archiveBar');
+const searchBtn = $('searchBtn'), searchPanel = $('searchPanel');
+const searchForm = $('searchForm'), searchInput = $('searchInput');
+const searchStatus = $('searchStatus'), searchResults = $('searchResults');
+const searchMore = $('searchMore');
+const scopeCurrent = $('scopeCurrent'), scopeAll = $('scopeAll');
 
 // a conversation is a channel (#chan) or a privmsg partner (a bare
 // nick). the server stores both in the same list, so the client
@@ -72,6 +78,18 @@ async function api(path, opts) {
 function fmtTime(ts) {
   const d = new Date(ts);
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+}
+
+// log rows: time only for today, "dec 9 14:03:22" for older — the kv
+// window already spans days sometimes, and archive scrollback/search
+// context definitely does, so a bare clock time would lie by omission.
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function fmtMsgTime(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return fmtTime(ts);
+  const yr = d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '';
+  return MONTHS[d.getMonth()] + ' ' + d.getDate() + yr + ' ' + fmtTime(ts);
 }
 
 function nickColor(nick) {
@@ -136,7 +154,7 @@ function renderMessage(m) {
 
   const ts = document.createElement('span');
   ts.className = 'ts';
-  ts.textContent = fmtTime(m.ts);
+  ts.textContent = fmtMsgTime(m.ts);
   const nick = document.createElement('span');
   nick.className = 'nick';
   nick.textContent = m.direction === 'out' ? 'you' : m.nick;
@@ -180,6 +198,7 @@ function appendMessages(msgs) {
   for (const m of msgs) {
     if (seenIds.has(m.id)) continue;
     seenIds.add(m.id);
+    noteRendered(m); // archive dedupe key + scrollback cursor (below)
     lastId = m.id;
     if (m.ts > lastTs) lastTs = m.ts;
     // an inbound message matching something you just sent is the daemon's
@@ -324,6 +343,7 @@ function showLogin() {
   appView.hidden = true;
   logoutBtn.hidden = true;
   pushBtn.hidden = true;
+  closeSearchPanel();
   pushStatus.hidden = true;
   clearPending(); // staged attachments don't survive a logout
   mentionNick = null; // neither does the mention
@@ -379,7 +399,10 @@ async function poll() {
     renderChannels();
   }
   renderStatus(data.status);
-  if (data.messages) appendMessages(data.messages);
+  // in archive context (a search result landed mid-history) live
+  // appends would land under the context window with an unmarked gap
+  // of days — hold them until back-to-live reloads the kv window.
+  if (data.messages && !archive.context) appendMessages(data.messages);
 }
 
 function startPolling() {
@@ -415,6 +438,7 @@ function switchChannel(ch) {
   lastId = null;
   lastTs = 0;
   seenIds = new Set();
+  resetArchive(); // scrollback/search-context state is per conversation
   pending = [];
   clearPending(); // staged attachments belong to the old channel
   mentionNick = null; // so does the mention
@@ -1593,5 +1617,420 @@ document.addEventListener('visibilitychange', () => {
   // when the tab comes back so the status line stays honest.
   if (!document.hidden && authed) refreshPushUi();
 });
+
+// ------------------------------------------- archive scrollback + search --
+// the kv window holds the last 500 messages per conversation; older
+// than that lives in the box archive service, reached only through
+// /api/bouncer/archive (the proxy holds the bearer token — it never
+// reaches this page). two ways in:
+//
+//   scrollback — the bar above the log (and scrolling near the top)
+//     fetches history before the oldest rendered message and prepends
+//     it, scroll position preserved, deduped against the kv window by
+//     id and by (ts, nick, text). has_more=false ends at a quiet
+//     "beginning of archive" line.
+//   search — ⌕ in the header opens a panel; scope is this
+//     conversation or all of them. tapping a result loads the archive
+//     context around it (context mode: live poll appends held, the
+//     bar offers back-to-live, which reloads the kv window).
+//
+// archive timestamps are unix seconds (float) per the service
+// contract; everything here converts to ms at the boundary so the
+// render path only ever sees the kv shape. when the archive env is
+// unset the proxy 503s and both surfaces say "archive unavailable" —
+// chat itself never depends on the archive.
+//
+// note on placement: this section sits at the bottom, but
+// appendMessages/poll/switchChannel above call noteRendered /
+// resetArchive / read archive.context. those are function
+// declarations (hoisted) and the state lets below are initialized
+// during the initial script run, before bootstrap() at the very
+// bottom starts any polling — so by the time anything calls them,
+// they exist.
+
+function freshArchive() {
+  return {
+    loading: false,     // a history fetch is in flight
+    error: false,       // last history fetch failed — bar offers retry
+    unavailable: false, // proxy 503: archive not configured
+    beginning: false,   // has_more came back false: nothing older
+    context: false,     // viewing search context, live appends held
+    cursorMs: null,     // oldest rendered/fetched ts — the before_ts
+    autoArmed: true,    // near-top scroll may auto-load (see below)
+  };
+}
+let archive = freshArchive();
+let renderedKeys = new Set();
+
+// dedupe key for the kv/archive seam: the same message can arrive
+// from both with different ids, so identity is (ts, nick, text).
+// system lines key on (type, nick, second) instead — their display
+// text is synthesized (kv) vs however the archive stored it, and the
+// two spellings shouldn't double-render a join.
+function msgKey(m) {
+  const nick = (m.nick || '').toLowerCase();
+  if (SYS_TYPES.has(m.type)) return 'sys|' + m.type + '|' + nick + '|' + Math.round(m.ts / 1000);
+  return Math.round(m.ts) + '|' + nick + '|' + (m.text || '');
+}
+
+function noteRendered(m) {
+  renderedKeys.add(msgKey(m));
+  if (archive.cursorMs === null || m.ts < archive.cursorMs) archive.cursorMs = m.ts;
+}
+
+function resetArchive() {
+  archive = freshArchive();
+  renderedKeys = new Set();
+  renderArchiveBar();
+}
+
+// archive row -> the kv/render shape. echo is your own sent message.
+function archiveToMessage(a) {
+  return {
+    id: a.id,
+    ts: Math.round(Number(a.ts) * 1000),
+    type: a.type || 'message',
+    channel: a.channel,
+    nick: a.nick || 'unknown',
+    text: a.text || '',
+    direction: a.echo ? 'out' : 'in',
+    prefix: a.prefix || '',
+  };
+}
+
+function renderArchiveBar() {
+  if (!archiveBar) return;
+  archiveBar.innerHTML = '';
+  let main;
+  if (archive.loading) {
+    main = document.createElement('span');
+    main.className = 'archive-note';
+    main.textContent = 'loading older…';
+  } else if (archive.unavailable) {
+    main = document.createElement('span');
+    main.className = 'archive-note';
+    main.textContent = 'archive unavailable';
+  } else if (archive.beginning) {
+    main = document.createElement('span');
+    main.className = 'archive-note';
+    main.textContent = 'beginning of archive';
+  } else {
+    main = document.createElement('button');
+    main.type = 'button';
+    main.className = 'archive-btn';
+    main.textContent = archive.error
+      ? "couldn't load older — tap to retry"
+      : '↑ load older messages';
+    main.addEventListener('click', () => loadOlder());
+  }
+  archiveBar.appendChild(main);
+  if (archive.context) {
+    const live = document.createElement('button');
+    live.type = 'button';
+    live.className = 'archive-live';
+    live.textContent = 'back to live ↓';
+    live.addEventListener('click', backToLive);
+    archiveBar.appendChild(live);
+  }
+}
+
+// scroll preservation for a prepend: everything already on screen
+// shifts down by exactly the height that was added above it.
+function prependScrollTop(oldTop, oldHeight, newHeight) {
+  return oldTop + Math.max(0, newHeight - oldHeight);
+}
+
+function prependMessages(msgs) {
+  if (!msgs.length) return 0;
+  const oldHeight = logEl.scrollHeight;
+  const oldTop = logEl.scrollTop;
+  const frag = document.createDocumentFragment();
+  for (const m of msgs) {
+    seenIds.add(m.id);
+    noteRendered(m);
+    frag.appendChild(renderMessage(m));
+  }
+  logEl.insertBefore(frag, logEl.firstChild);
+  logEl.scrollTop = prependScrollTop(oldTop, oldHeight, logEl.scrollHeight);
+  emptyState.hidden = true;
+  return msgs.length;
+}
+
+async function fetchArchive(params) {
+  const qs = new URLSearchParams(params).toString();
+  return api('/archive?' + qs);
+}
+
+// one page older. a page that dedupes to nothing (the archive
+// overlapping the kv window) advances the cursor and chains to the
+// next page, capped, so one tap/scroll always lands new rows or the
+// beginning — never a silent no-op that looks broken.
+async function loadOlder(chain) {
+  chain = chain || 0;
+  if (!authed || !current || archive.loading || archive.beginning || archive.unavailable) return;
+  const st = archive; // switchChannel swaps the object; stale replies check identity
+  const conv = current;
+  st.loading = true;
+  st.error = false;
+  renderArchiveBar();
+  try {
+    const params = { mode: 'history', channel: conv, limit: '100' };
+    if (st.cursorMs !== null) params.before_ts = String(st.cursorMs / 1000);
+    const { res, data } = await fetchArchive(params);
+    if (st !== archive) return; // conversation changed mid-flight
+    if (res.status === 401) { showLogin(); return; }
+    if (res.status === 503) { st.unavailable = true; return; }
+    if (!data || !data.ok || !Array.isArray(data.messages)) { st.error = true; return; }
+    const msgs = data.messages.map(archiveToMessage).sort((a, b) => a.ts - b.ts);
+    if (msgs.length && (st.cursorMs === null || msgs[0].ts < st.cursorMs)) {
+      st.cursorMs = msgs[0].ts; // advance even if every row dedupes
+    }
+    const fresh = msgs.filter((m) => !seenIds.has(m.id) && !renderedKeys.has(msgKey(m)));
+    prependMessages(fresh);
+    if (data.has_more === false) st.beginning = true;
+    st.loading = false;
+    renderArchiveBar();
+    if (!fresh.length && msgs.length && data.has_more && chain < 5) {
+      return await loadOlder(chain + 1);
+    }
+  } catch {
+    if (st === archive) st.error = true;
+  } finally {
+    if (st === archive) { st.loading = false; renderArchiveBar(); }
+  }
+}
+
+// scrolling near the top loads older too — the button is the reliable
+// phone affordance, this is the natural one. auto-load disarms after
+// firing and re-arms once you've scrolled back down past 240px, so a
+// short prepended page can't chain-fetch to the beginning of time.
+logEl.addEventListener('scroll', () => {
+  if (logEl.scrollTop > 240) archive.autoArmed = true;
+  if (logEl.scrollTop < 120 && archive.autoArmed) {
+    archive.autoArmed = false;
+    loadOlder();
+  }
+});
+
+function backToLive() {
+  if (current) switchChannel(current); // full kv-window reload
+}
+
+// ---------------------------------------------------------- search ui --
+let searchScope = 'current'; // 'current' | 'all'
+let searchQuery = '';
+let searchBeforeTs = null;   // oldest result ts (sec), for "more"
+let searchHasMore = false;
+let searchLoading = false;
+
+function openSearchPanel() {
+  if (!authed) return;
+  const settings = document.getElementById('settingsPanel');
+  if (settings) settings.hidden = true; // one popover at a time
+  searchPanel.hidden = false;
+  searchBtn.setAttribute('aria-expanded', 'true');
+  searchInput.focus();
+  searchInput.select();
+}
+
+function closeSearchPanel() {
+  if (!searchPanel) return;
+  searchPanel.hidden = true;
+  if (searchBtn) searchBtn.setAttribute('aria-expanded', 'false');
+}
+
+function setSearchScope(scope) {
+  searchScope = scope;
+  scopeCurrent.setAttribute('aria-pressed', String(scope === 'current'));
+  scopeAll.setAttribute('aria-pressed', String(scope === 'all'));
+}
+
+function setSearchStatus(text) {
+  searchStatus.hidden = !text;
+  searchStatus.textContent = text || '';
+}
+
+// snippet around the first match, as text/mark segments — rendered
+// with textContent only, so message text can never inject markup
+// into the results list (the highlight is a real <mark> element
+// around a text node, never innerHTML).
+function snippetParts(text, q) {
+  const t = String(text || '');
+  const needle = String(q || '').toLowerCase();
+  const i = needle ? t.toLowerCase().indexOf(needle) : -1;
+  if (i < 0) {
+    const cut = t.slice(0, 180);
+    return [{ text: cut + (t.length > 180 ? '…' : ''), mark: false }];
+  }
+  const start = Math.max(0, i - 60);
+  const end = Math.min(t.length, i + needle.length + 100);
+  const parts = [];
+  if (start > 0) parts.push({ text: '…', mark: false });
+  if (i > start) parts.push({ text: t.slice(start, i), mark: false });
+  parts.push({ text: t.slice(i, i + needle.length), mark: true });
+  if (end > i + needle.length) parts.push({ text: t.slice(i + needle.length, end), mark: false });
+  if (end < t.length) parts.push({ text: '…', mark: false });
+  return parts;
+}
+
+function renderSearchResult(r, q) {
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'search-result';
+  const meta = document.createElement('span');
+  meta.className = 'sr-meta';
+  const chan = document.createElement('span');
+  chan.className = 'sr-chan';
+  chan.textContent = r.channel || '';
+  const nick = document.createElement('span');
+  nick.className = 'sr-nick';
+  nick.textContent = r.nick || '';
+  meta.append(chan, document.createTextNode(' · '), nick,
+    document.createTextNode(' · ' + fmtMsgTime(Math.round(Number(r.ts) * 1000))));
+  const body = document.createElement('span');
+  body.className = 'sr-text';
+  for (const part of snippetParts(r.text, q)) {
+    if (part.mark) {
+      const mark = document.createElement('mark');
+      mark.textContent = part.text;
+      body.appendChild(mark);
+    } else {
+      body.appendChild(document.createTextNode(part.text));
+    }
+  }
+  row.append(meta, body);
+  row.addEventListener('click', () => jumpToResult(r));
+  return row;
+}
+
+async function runSearch(more) {
+  if (searchLoading) return;
+  const q = more ? searchQuery : searchInput.value.trim();
+  if (!q) { setSearchStatus('type something to search for.'); return; }
+  if (!more) {
+    searchQuery = q;
+    searchBeforeTs = null;
+    searchResults.innerHTML = '';
+    searchMore.hidden = true;
+  }
+  searchLoading = true;
+  setSearchStatus('searching…');
+  try {
+    const params = { mode: 'search', q, limit: '50' };
+    if (searchScope === 'current' && current) params.channel = current;
+    if (more && searchBeforeTs !== null) params.before_ts = String(searchBeforeTs);
+    const { res, data } = await fetchArchive(params);
+    if (res.status === 401) { showLogin(); return; }
+    if (res.status === 503) { setSearchStatus('archive unavailable — search needs the archive service.'); return; }
+    if (!data || !data.ok || !Array.isArray(data.results)) {
+      setSearchStatus("search failed — try again.");
+      return;
+    }
+    for (const r of data.results) searchResults.appendChild(renderSearchResult(r, q));
+    if (data.results.length) {
+      searchBeforeTs = Number(data.results[data.results.length - 1].ts);
+    }
+    searchHasMore = data.has_more === true;
+    searchMore.hidden = !searchHasMore;
+    const n = searchResults.children.length;
+    setSearchStatus(n ? n + (n === 1 ? ' result' : ' results') + (searchHasMore ? ' — more below' : '') : 'no matches.');
+  } catch {
+    setSearchStatus("search failed — try again.");
+  } finally {
+    searchLoading = false;
+  }
+}
+
+// tap a result: land on that message in its conversation, with the
+// archive context around it. before_ts = result ts + 1s pulls the
+// ~50 messages up to and just past it; the result itself is forced
+// in if the page somehow missed it. context mode holds live poll
+// appends until back-to-live.
+async function jumpToResult(r) {
+  const conv = r.channel;
+  if (!conv) return;
+  closeSearchPanel();
+  if (conv !== current) switchChannel(conv);
+  const st = archive;
+  st.context = true;
+  st.loading = true;
+  st.error = false;
+  renderArchiveBar();
+  try {
+    const { res, data } = await fetchArchive({
+      mode: 'history', channel: conv, limit: '50',
+      before_ts: String(Number(r.ts) + 1),
+    });
+    if (st !== archive) return;
+    if (res.status === 401) { showLogin(); return; }
+    if (res.status === 503) {
+      st.context = false; st.unavailable = true; renderArchiveBar(); poll();
+      return;
+    }
+    if (!data || !data.ok || !Array.isArray(data.messages)) throw new Error('archive');
+    const msgs = data.messages.map(archiveToMessage).sort((a, b) => a.ts - b.ts);
+    const target = archiveToMessage(r);
+    if (!msgs.some((m) => m.id === target.id || msgKey(m) === msgKey(target))) {
+      msgs.push(target);
+      msgs.sort((a, b) => a.ts - b.ts);
+    }
+    logEl.innerHTML = '';
+    seenIds = new Set();
+    renderedKeys = new Set();
+    st.cursorMs = null;
+    let targetRow = null;
+    for (const m of msgs) {
+      seenIds.add(m.id);
+      noteRendered(m);
+      const row = renderMessage(m);
+      if (m.id === target.id || msgKey(m) === msgKey(target)) targetRow = row;
+      logEl.appendChild(row);
+    }
+    emptyState.hidden = msgs.length > 0;
+    st.beginning = data.has_more === false;
+    st.loading = false;
+    renderArchiveBar();
+    if (targetRow) {
+      targetRow.classList.add('context-target');
+      if (targetRow.scrollIntoView) targetRow.scrollIntoView({ block: 'center' });
+    }
+  } catch {
+    if (st !== archive) return;
+    st.context = false;
+    st.loading = false;
+    st.error = true;
+    renderArchiveBar();
+    setTransientStatus("couldn't load that archive context — you're back on the live log.");
+    poll();
+  }
+}
+
+if (searchBtn && searchPanel) {
+  searchBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (searchPanel.hidden) openSearchPanel(); else closeSearchPanel();
+  });
+  document.getElementById('searchClose').addEventListener('click', closeSearchPanel);
+  scopeCurrent.addEventListener('click', () => setSearchScope('current'));
+  scopeAll.addEventListener('click', () => setSearchScope('all'));
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runSearch(false);
+  });
+  searchMore.addEventListener('click', () => runSearch(true));
+  // esc / tap elsewhere dismisses, same contract as the settings
+  // panel (composedPath, so a re-rendered node still counts inside).
+  document.addEventListener('click', (e) => {
+    const path = e.composedPath ? e.composedPath() : [e.target];
+    if (!searchPanel.hidden && !path.includes(searchPanel) && e.target !== searchBtn) {
+      closeSearchPanel();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !searchPanel.hidden) closeSearchPanel();
+  });
+}
+renderArchiveBar();
+
 
 bootstrap();
