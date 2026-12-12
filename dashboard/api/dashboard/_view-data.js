@@ -23,6 +23,7 @@
 
 const lib = require('./_lib');
 const { withLiveTasks } = require('./_tasks-live');
+const { withLiveCadpems } = require('./_cadpems-live');
 
 // field names that must never leave the server in a public payload,
 // wherever they appear in the data tree.
@@ -73,6 +74,7 @@ function publicSubset(data) {
     updatedAt: data.updatedAt,
     // liveness marker only — no reason strings, no upstream detail.
     tasksLive: pick(data.tasksLive, ['live', 'stale', 'fetchedAt']),
+    cadpemsLive: pick(data.cadpemsLive, ['live', 'stale', 'fetchedAt']),
     groups: (Array.isArray(data.groups) ? data.groups : []).map((g) => ({
       area: g.area,
       tone: g.tone,
@@ -122,9 +124,13 @@ module.exports = async (req, res) => {
     } catch {
       return lib.sendError(res, 502, 'stored data is not valid json');
     }
-    const merged = await withLiveTasks(data);
-    res.setHeader('X-Dashboard-Tasks', merged.live ? 'live' : 'snapshot-stale');
-    return lib.sendJson(res, 200, { ok: true, data: publicSubset(merged.data) });
+    const [tasks, cadpems] = await Promise.all([
+      withLiveTasks(data), withLiveCadpems(data)]);
+    const merged = { ...tasks.data, cadpems: cadpems.data.cadpems,
+      cadpemsLive: cadpems.data.cadpemsLive };
+    res.setHeader('X-Dashboard-Tasks', tasks.live ? 'live' : 'snapshot-stale');
+    res.setHeader('X-Dashboard-Cadpems', cadpems.live ? 'live' : 'snapshot-stale');
+    return lib.sendJson(res, 200, { ok: true, data: publicSubset(merged) });
   } catch (e) {
     return lib.sendError(res, e.status || 502, 'kv unavailable');
   }

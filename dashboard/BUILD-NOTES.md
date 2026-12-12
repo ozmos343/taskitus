@@ -393,3 +393,27 @@ change the other (`tests/tasks-live.test.js` pins the shape). The space
 artifact still renders its embedded snapshot for tasks — view-data is
 scrubbed of `request`/dispatch fields the space's dispatch UI needs, so
 live-merging it there would break dispatch; see the Dec 11 report.
+
+## CADS skip + live cadpems (Dec 11, 2026)
+
+- Fourth dimension ⏭️ skip ("desire to change the way i'm feeling",
+  0–10, counselor Tracy's suggestion; set is CADS) wired through the
+  tracker in the artifact (source of truth) and both shells via
+  export + build-shell.py: cyan `#00e5ff` series (hub cad-pems hue),
+  legend + toggle, 4-up latest readout (2×2 at phone width),
+  averages/highest over non-null values only, week-strip/day-card
+  "⏭️ s" only where scored. Pre-Dec-11 nulls are gaps — no dot,
+  label, or zero. Section renamed CADS / PEMS.
+- cadpems is live-computed per request (oz: "live and computed
+  rather than pretendered"): `api/dashboard/_cadpems-live.js`
+  fetches `https://api.casuconsulto.click/cads/entries.json`
+  server-side in both data routes (same pattern as _tasks-live.js),
+  computes entries/measures/range/missed/per-dimension latest, and
+  merges over the KV snapshot. Snapshot cadpems is fallback only,
+  marked stale (`data.cadpemsLive`, `X-Dashboard-Cadpems:
+  snapshot-stale`), never silent. Morning cron / dashboard_sync no
+  longer source cadpems for the dashboard — they refresh the
+  fallback copy and the space snapshot only.
+- Tests: `tests/cadpems-live.test.js` (shaping, fallback, wiring,
+  shell markers) + jsdom behavioral
+  `~/workspace/jsdom-test/test-dashboard-cads-skip.js`.

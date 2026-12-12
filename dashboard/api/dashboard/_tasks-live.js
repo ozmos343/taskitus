@@ -9,9 +9,9 @@
 // (authed _data.js, public _view-data.js) fetch task groups live from
 // the tasks API at request time, server-side, and merge them over the
 // snapshot. The rest of the data object (profile, streaks, agenda,
-// basics, crossword, modules, shared, travel, github, digest,
-// cadpems) stays snapshot-refreshed daily — it changes daily, tasks
-// change whenever oz or tacitus touches one.
+// basics, crossword, modules, shared, travel, github, digest)
+// stays snapshot-refreshed daily. cadpems joined tasks as
+// live-computed later on Dec 11, 2026 — see _cadpems-live.js.
 //
 // The read token (TASKS_READ_TOKEN env, already provisioned on Vercel)
 // never leaves the server: it is only an Authorization header on the

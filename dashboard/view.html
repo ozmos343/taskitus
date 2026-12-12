@@ -415,17 +415,17 @@ a.dg-title:hover{color:var(--blue);text-decoration:underline}
 :root{ --ok:#2e7d32; --warn:#8a6d1b; --bad:#c2274b; }
 @media (prefers-color-scheme: dark){}
 
-.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
 .readout .cell{border:var(--border);background:var(--card);padding:14px;box-shadow:var(--shadow)}
 .readout .cell b{display:block;font-size:2.4rem;line-height:1;font-family:var(--font-display)}
 .readout .cell span{font-size:.82rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.readout .c b{color:#2e9e4f} .readout .a b{color:#b97f0e} .readout .d b{color:#d61f69}
-@media (prefers-color-scheme: dark){:root[data-theme="classic"] .readout .c b{color:#41ff70}:root[data-theme="classic"] .readout .a b{color:#ffb000}:root[data-theme="classic"] .readout .d b{color:#ff2e88}}
+.readout .c b{color:#2e9e4f} .readout .a b{color:#b97f0e} .readout .d b{color:#d61f69} .readout .s b{color:#0e7c9c}
+@media (prefers-color-scheme: dark){:root[data-theme="classic"] .readout .c b{color:#41ff70}:root[data-theme="classic"] .readout .a b{color:#ffb000}:root[data-theme="classic"] .readout .d b{color:#ff2e88}:root[data-theme="classic"] .readout .s b{color:#00e5ff}}
 .pems-now{border:var(--border);background:var(--card);padding:14px 16px;box-shadow:var(--shadow);margin:0 0 8px}
 .pems-now dl,.pems dl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 20px;margin:0}
 .pems-now dt,.pems dt{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .pems-now dd,.pems dd{margin:2px 0 0}
-@media (max-width:640px){.pems-now dl,.pems dl{grid-template-columns:1fr}.readout .cell b{font-size:1.8rem}}
+@media (max-width:640px){.pems-now dl,.pems dl{grid-template-columns:1fr}.readout{grid-template-columns:repeat(2,1fr)}.readout .cell b{font-size:1.8rem}}
 .stats-line{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.9rem;color:var(--ink-dim);margin:14px 0 0}
 .stats-line b{color:var(--ink)}
 .week-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:14px 0 8px}
@@ -2924,7 +2924,7 @@ body:not(.compact) .row{padding-top:var(--theme-density-row-padding-y);padding-b
                 <span class="isq tone-green">
                   <svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.5 3.5 9.3C3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2 .8-1.2 2.2-2 3.8-2 2.5 0 4.7 1.9 4.7 4.8 0 6.2-8.5 11.2-8.5 11.2Z"/></svg>
                 </span>
-                <span class="wtitle">CAD / PEMS</span>
+                <span class="wtitle">CADS / PEMS</span>
                 <span class="wcount" id="cadpemsCount"></span>
                 <svg class="ic sm chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
               </button>
@@ -3491,7 +3491,7 @@ function openCrossword(){
    readonly — zero buttons, inputs or selects rendered. Symbols
    Nerd Font is fallback-only, never a selectable font. */
 var PREF_KEY='muse-dash-prefs';
-var SECTIONS=[{key:'cadpems',label:'CAD / PEMS',id:'cadpemsSec'},{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'travel',label:"today's travel",id:'travelSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'digest',label:'Daily tech digest',id:'digestSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'}];
+var SECTIONS=[{key:'cadpems',label:'CADS / PEMS',id:'cadpemsSec'},{key:'foryou',label:'For you',id:'foryouSec'},{key:'coming',label:'Coming up',id:'comingSec'},{key:'glance',label:'Today at a glance',id:'glanceSec'},{key:'travel',label:"today's travel",id:'travelSec'},{key:'projects',label:'Projects in motion',id:'projectsSec'},{key:'github',label:'GitHub repos',id:'githubSec'},{key:'digest',label:'Daily tech digest',id:'digestSec'},{key:'shared',label:'Shared with you',id:'sharedSec'},{key:'pause',label:'A small pause',id:'pauseSec'}];
 var CASU_FONTS=['gohu','mononoki','bigblueterm','3270','hack','departuremono','daddytimemono','lekton','profont','proggyclean','fantasquesansm','shuretechmono','hurmit','monofur','monoid','mplus','iosevkatermslab','opendyslexic','terminess','heavydata','system'];
 function loadPrefs(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)||'{}'); }catch(e){ return {}; } }
 function savePrefs(p){
@@ -3766,16 +3766,20 @@ function dayRange(start, end) {
   }
   return out;
 }
-function avg(nums) { return nums.length ? nums.reduce(function (a, b) { return a + b; }, 0) / nums.length : 0; }
+function avg(nums) { var vals = nums.filter(function (n) { return typeof n === "number" && isFinite(n); }); return vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : 0; }
+/* CADS carries Skip (null before it was scored); CAD is the legacy shape without it. */
+function dims(e) { return (e && (e.CADS || e.CAD)) || {}; }
+function skipOf(e) { var v = dims(e).Skip; return (typeof v === "number" && isFinite(v)) ? v : null; }
 
 /* ---------- cad/pems chart: same approach as the tracker ----------
    plain svg, viewbox 880x340 for a 13-day span (scales with range):
    x starts at 44, 68 per day; y = 302 - value * 27.8 (0..10).
    lines break where a day was missed instead of pretending days connect. */
 var SERIES = [
-  { key: "Cravings", color: "#41ff70", label: "cravings" },
-  { key: "Anxiety", color: "#ffb000", label: "anxiety" },
-  { key: "Depression", color: "#ff2e88", label: "depression" }
+  { key: "Cravings", color: "#41ff70", label: "cravings", slug: "cravings" },
+  { key: "Anxiety", color: "#ffb000", label: "anxiety", slug: "anxiety" },
+  { key: "Depression", color: "#ff2e88", label: "depression", slug: "depression" },
+  { key: "Skip", color: "#00e5ff", label: "\u23ED\uFE0F skip", slug: "skip" }
 ];
 function buildChart(entries, missedSet, days) {
   var W = 44 + (days.length - 1) * 68 + 20;
@@ -3783,7 +3787,7 @@ function buildChart(entries, missedSet, days) {
   entries.forEach(function (e) { byDate[e.date] = e; });
   var x = function (i) { return 44 + i * 68; };
   var y = function (v) { return 302 - v * 27.8; };
-  var s = '<svg viewBox="0 0 ' + W + ' 340" role="img" aria-label="Line chart of cravings, anxiety and depression, 0 to 10" class="chart-svg" preserveAspectRatio="xMidYMid meet">';
+  var s = '<svg viewBox="0 0 ' + W + ' 340" role="img" aria-label="Line chart of cravings, anxiety, depression and \u23ED\uFE0F skip, 0 to 10" class="chart-svg" preserveAspectRatio="xMidYMid meet">';
   [0, 2, 4, 6, 8, 10].forEach(function (v) {
     s += '<line x1="44" y1="' + y(v).toFixed(1) + '" x2="' + (W - 20) + '" y2="' + y(v).toFixed(1) + '" class="grid" />';
     s += '<text x="36" y="' + (y(v) + 4).toFixed(1) + '" class="axis" text-anchor="end">' + v + "</text>";
@@ -3800,22 +3804,25 @@ function buildChart(entries, missedSet, days) {
     var flush = function () {
       if (run.length > 1) {
         s += '<polyline points="' + run.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") +
-          '" fill="none" stroke="' + ser.color + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" class="series series-' + ser.label + '" />';
+          '" fill="none" stroke="' + ser.color + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" class="series series-' + ser.slug + '" />';
       }
       run = [];
     };
     days.forEach(function (d, i) {
       var e = byDate[d];
-      if (!e) { flush(); return; }
-      run.push([x(i), y(e.CAD[ser.key])]);
+      var v = e ? dims(e)[ser.key] : null;
+      /* null (Skip before it was scored) is a gap, never a zero */
+      if (typeof v !== "number" || !isFinite(v)) { flush(); return; }
+      run.push([x(i), y(v)]);
     });
     flush();
     days.forEach(function (d, i) {
       var e = byDate[d];
       if (!e) return;
-      var v = e.CAD[ser.key];
-      s += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="4.5" fill="' + ser.color + '" stroke="var(--card)" stroke-width="1.5" class="series series-' + ser.label + '" />';
-      s += '<text x="' + x(i).toFixed(1) + '" y="' + (y(v) - 10).toFixed(1) + '" class="pt-label" text-anchor="middle" fill="' + ser.color + '">' + v + "</text>";
+      var v = dims(e)[ser.key];
+      if (typeof v !== "number" || !isFinite(v)) return;
+      s += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="4.5" fill="' + ser.color + '" stroke="var(--card)" stroke-width="1.5" class="series series-' + ser.slug + '" />';
+      s += '<text x="' + x(i).toFixed(1) + '" y="' + (y(v) - 10).toFixed(1) + '" class="pt-label series series-' + ser.slug + '" text-anchor="middle" fill="' + ser.color + '">' + v + "</text>";
     });
   });
   s += "</svg>";
@@ -3841,27 +3848,35 @@ function renderCadpems(c) {
   var body = document.createElement("div");
 
   /* latest readout + stats */
-  var avgC = avg(entries.map(function (e) { return e.CAD.Cravings; }));
-  var avgA = avg(entries.map(function (e) { return e.CAD.Anxiety; }));
-  var avgD = avg(entries.map(function (e) { return e.CAD.Depression; }));
-  var maxD = Math.max.apply(null, entries.map(function (e) { return e.CAD.Depression; }));
-  var maxA = Math.max.apply(null, entries.map(function (e) { return e.CAD.Anxiety; }));
+  var avgC = avg(entries.map(function (e) { return dims(e).Cravings; }));
+  var avgA = avg(entries.map(function (e) { return dims(e).Anxiety; }));
+  var avgD = avg(entries.map(function (e) { return dims(e).Depression; }));
+  var skipVals = entries.map(skipOf).filter(function (v) { return v !== null; });
+  var avgS = avg(skipVals);
+  var maxD = Math.max.apply(null, entries.map(function (e) { return dims(e).Depression; }));
+  var maxA = Math.max.apply(null, entries.map(function (e) { return dims(e).Anxiety; }));
+  var maxS = skipVals.length ? Math.max.apply(null, skipVals) : null;
+  var latestDims = dims(latest);
+  var latestSkip = skipOf(latest);
   body.appendChild(el(
-    "<h3 style=\"margin:14px 0 0\">latest &mdash; " + esc(latest.date) + "</h3>" +
+    "<div><h3 style=\"margin:14px 0 0\">latest &mdash; " + esc(latest.date) + "</h3>" +
     '<div class="readout">' +
-    '<div class="cell c"><b>' + latest.CAD.Cravings + "</b><span>cravings / 10</span></div>" +
-    '<div class="cell a"><b>' + latest.CAD.Anxiety + "</b><span>anxiety / 10</span></div>" +
-    '<div class="cell d"><b>' + latest.CAD.Depression + "</b><span>depression / 10</span></div>" +
+    '<div class="cell c"><b>' + latestDims.Cravings + "</b><span>cravings / 10</span></div>" +
+    '<div class="cell a"><b>' + latestDims.Anxiety + "</b><span>anxiety / 10</span></div>" +
+    '<div class="cell d"><b>' + latestDims.Depression + "</b><span>depression / 10</span></div>" +
+    '<div class="cell s"><b>' + (latestSkip === null ? "\u2014" : latestSkip) + "</b><span>\u23ED\uFE0F skip / 10</span></div>" +
     "</div>" +
     '<div class="pems-now"><dl>' +
     ["Physical", "Emotional", "Mental", "Spiritual"].map(function (k) {
       return "<div><dt>" + k.toLowerCase() + "</dt><dd>" + esc(latest.PEMS[k] || "") + "</dd></div>";
     }).join("") +
     "</dl></div>" +
-    '<p class="stats-line"><span>averages: <b>c ' + avgC.toFixed(1) + " &middot; a " + avgA.toFixed(1) + " &middot; d " + avgD.toFixed(1) + "</b></span>" +
+    '<p class="stats-line"><span>averages: <b>c ' + avgC.toFixed(1) + " &middot; a " + avgA.toFixed(1) + " &middot; d " + avgD.toFixed(1) +
+      (skipVals.length ? " &middot; \u23ED\uFE0F s " + avgS.toFixed(1) : "") + "</b></span>" +
     "<span>highest depression: <b>" + maxD + "</b></span>" +
-    "<span>highest anxiety: <b>" + maxA + "</b></span></p>" +
-    '<p class="note">' + esc(start) + " to " + esc(end) + " &middot; " + entries.length + " check-ins over " + days.length + " days (" + missedSet.size + " day" + (missedSet.size === 1 ? "" : "s") + " missed)</p>"));
+    "<span>highest anxiety: <b>" + maxA + "</b></span>" +
+    (maxS === null ? "" : "<span>highest \u23ED\uFE0F skip: <b>" + maxS + "</b></span>") + "</p>" +
+    '<p class="note">' + esc(start) + " to " + esc(end) + " &middot; " + entries.length + " check-ins over " + days.length + " days (" + missedSet.size + " day" + (missedSet.size === 1 ? "" : "s") + " missed)</p></div>"));
 
   /* week strip: last 7 calendar days */
   var strip = el('<div class="week-strip" role="navigation" aria-label="jump to a day"></div>');
@@ -3870,8 +3885,9 @@ function renderCadpems(c) {
     var tile = el('<a class="week-day" href="#day-' + esc(d) + '">' +
       '<span class="week-date">' + esc(fmtShort(d)) + "</span>" +
       (e
-        ? '<span class="week-cad">c ' + e.CAD.Cravings + " &middot; a " + e.CAD.Anxiety + " &middot; d " + e.CAD.Depression + "</span>" +
-          '<span class="dbar" aria-hidden="true"><span style="width:' + (e.CAD.Depression * 10) + '%"></span></span>'
+        ? '<span class="week-cad">c ' + dims(e).Cravings + " &middot; a " + dims(e).Anxiety + " &middot; d " + dims(e).Depression +
+          (skipOf(e) === null ? "" : " &middot; \u23ED\uFE0F s " + skipOf(e)) + "</span>" +
+          '<span class="dbar" aria-hidden="true"><span style="width:' + (dims(e).Depression * 10) + '%"></span></span>'
         : '<span class="week-cad">no check-in</span><span class="dbar" aria-hidden="true"><span style="width:0%"></span></span>') +
       "</a>");
     strip.appendChild(tile);
@@ -3890,14 +3906,14 @@ function renderCadpems(c) {
     b.addEventListener("click", function () {
       var on = b.getAttribute("aria-pressed") !== "true";
       b.setAttribute("aria-pressed", String(on));
-      chartWrap.querySelectorAll(".series-" + ser.label).forEach(function (n) {
+      chartWrap.querySelectorAll(".series-" + ser.slug).forEach(function (n) {
         n.style.display = on ? "" : "none";
       });
     });
     toggles.appendChild(b);
   });
   body.appendChild(toggles);
-  body.appendChild(el('<p class="note">the line breaks where a day was missed instead of pretending the days connect. the chart is plain svg.</p>'));
+  body.appendChild(el('<p class="note">the line breaks where a day was missed instead of pretending the days connect, and \u23ED\uFE0F skip breaks where it wasn\'t scored yet instead of pretending it was zero. the chart is plain svg.</p>'));
 
 
   /* still-open problems */
@@ -3921,7 +3937,8 @@ function renderCadpems(c) {
     card.className = "day collapsed";
     card.id = "day-" + e.date;
     var headBtn = el('<button class="day-head" type="button" aria-expanded="false"><span class="day-date">' + esc(fmtLong(e.date)) + "</span>" +
-      '<span class="day-cad">c ' + e.CAD.Cravings + " &middot; a " + e.CAD.Anxiety + " &middot; d " + e.CAD.Depression + "</span>" + CHEV + "</button>");
+      '<span class="day-cad">c ' + dims(e).Cravings + " &middot; a " + dims(e).Anxiety + " &middot; d " + dims(e).Depression +
+      (skipOf(e) === null ? "" : " &middot; \u23ED\uFE0F s " + skipOf(e)) + "</span>" + CHEV + "</button>");
     headBtn.addEventListener("click", function () {
       var isCollapsed = card.classList.toggle("collapsed");
       headBtn.setAttribute("aria-expanded", String(!isCollapsed));
@@ -3930,10 +3947,10 @@ function renderCadpems(c) {
     var h = '<div class="day-body">';
     if (e.time) h += '<p class="note">' + esc(e.time) + "</p>";
     if (e.note) h += '<p class="ctx"><strong>note:</strong> ' + esc(e.note) + "</p>";
-    ["Cravings", "Anxiety", "Depression"].forEach(function (k) {
+    ["Cravings", "Anxiety", "Depression", "Skip"].forEach(function (k) {
       ["_context", "_note", "_addendum"].forEach(function (suf) {
-        var v = e.CAD[k + suf];
-        if (v) h += '<p class="ctx"><strong>' + k.toLowerCase() + ":</strong> " + esc(v) + "</p>";
+        var v = (e.CADS && e.CADS[k + suf]) || (e.CAD && e.CAD[k + suf]);
+        if (v) h += '<p class="ctx"><strong>' + (k === "Skip" ? "\u23ED\uFE0F skip" : k.toLowerCase()) + ":</strong> " + esc(v) + "</p>";
       });
     });
     h += '<dl class="pems">' + ["Physical", "Emotional", "Mental", "Spiritual"].map(function (k) {
@@ -3961,7 +3978,7 @@ function renderCadpems(c) {
   });
 
   document.getElementById("cadpemsCount").textContent = entries.length + " check-ins";
-  document.getElementById("cadpemsSub").textContent = "daily check-in around noon \u2014 cravings, anxiety, depression, each 0\u201310, plus physical, emotional, mental, spiritual \u00B7 " + start + " to " + end + " \u00B7 full history mirrors the tracker.";
+  document.getElementById("cadpemsSub").textContent = "daily check-in around noon \u2014 cravings, anxiety, depression and \u23ED\uFE0F skip (desire to change the way i'm feeling), each 0\u201310, plus physical, emotional, mental, spiritual \u00B7 " + start + " to " + end + " \u00B7 full history mirrors the tracker.";
   host.appendChild(body);
   host.querySelectorAll('a[href^="#day-"]').forEach(function (a) {
     a.addEventListener("click", function () {

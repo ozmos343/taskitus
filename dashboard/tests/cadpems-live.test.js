@@ -1,0 +1,97 @@
+// live cadpems checks (dec 11, 2026): oz — "cadpems should be live
+// and computed rather than pretendered yes", plus the ⏭️ skip series
+// wired into the tracker. pins: shaping (skip nulls stay null,
+// legacy CAD derived, range/missed/latest computed, still-open
+// problems ride through), stale-marked fallback, route wiring, and
+// skip markers in both generated shells.
+// run: node --test tests/cadpems-live.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const live = require(path.join(ROOT, 'api/dashboard/_cadpems-live.js'));
+
+const PAYLOAD = {
+  measures: { CADS: { Skip: "0-10, desire to change the way i'm feeling (⏭️)" } },
+  entries: [
+    { id: 1, date: '2026-12-02', timestamp: '2026-12-02T12:00:00-06:00',
+      CADS: { Cravings: 0, Anxiety: 1, Depression: 2, Skip: null },
+      PEMS: { Physical: 'tired' },
+      problems: [{ id: 'p1', text: 'sleep schedule', status: 'open' }] },
+    { id: 2, date: '2026-12-03', timestamp: '2026-12-03T12:00:00-06:00',
+      CADS: { Cravings: 0, Anxiety: 0, Depression: 0, Skip: null },
+      problems: [{ id: 'p2', text: 'port', status: 'resolved' }] },
+    { id: 3, date: '2026-12-11', timestamp: '2026-12-11T12:45:00-06:00',
+      CADS: { Cravings: 0, Anxiety: 0, Depression: 0, Skip: 5 },
+      PEMS: { Physical: 'ok' } },
+  ],
+};
+
+test('shapeCadpems: skip nulls stay null, legacy CAD derived', () => {
+  const c = live.shapeCadpems(PAYLOAD);
+  assert.strictEqual(c.entries[0].CADS.Skip, null);
+  assert.strictEqual(c.entries[2].CADS.Skip, 5);
+  assert.deepStrictEqual(c.entries[0].CAD,
+    { Cravings: 0, Anxiety: 1, Depression: 2 });
+  assert.deepStrictEqual(c.entries[1].PEMS, {});
+  assert.strictEqual(c.source, 'cads-api-live');
+});
+
+test('shapeCadpems: range, missed, per-dimension latest computed', () => {
+  const c = live.shapeCadpems(PAYLOAD);
+  assert.deepStrictEqual(c.range, { start: '2026-12-02', end: '2026-12-11' });
+  assert.ok(c.missed.includes('2026-12-04'));
+  assert.ok(!c.missed.includes('2026-12-11'));
+  assert.strictEqual(c.latest.Skip.value, 5);
+  assert.strictEqual(c.latest.Skip.date, '2026-12-11');
+  assert.strictEqual(c.latest.Anxiety.value, 0);
+});
+
+test('shapeCadpems: still-open problems ride through, closed stay closed', () => {
+  const c = live.shapeCadpems(PAYLOAD);
+  const open = c.entries.flatMap((e) => e.problems || [])
+    .filter((p) => p.status === 'open');
+  assert.deepStrictEqual(open.map((p) => p.id), ['p1']);
+});
+
+test('withLiveCadpems: live merge marks live, snapshot replaced', async () => {
+  const fetchImpl = async () => ({ ok: true, json: async () => PAYLOAD });
+  const r = await live.withLiveCadpems(
+    { cadpems: { entries: [] } }, { fetchImpl });
+  assert.strictEqual(r.live, true);
+  assert.strictEqual(r.data.cadpemsLive.live, true);
+  assert.strictEqual(r.data.cadpems.entries.length, 3);
+});
+
+test('withLiveCadpems: upstream failure -> snapshot, marked stale', async () => {
+  const fetchImpl = async () => { throw new Error('down'); };
+  const snap = { cadpems: { entries: [{ date: '2026-12-01' }] } };
+  const r = await live.withLiveCadpems(snap, { fetchImpl });
+  assert.strictEqual(r.live, false);
+  assert.strictEqual(r.data.cadpemsLive.stale, true);
+  assert.strictEqual(r.data.cadpems, snap.cadpems);
+});
+
+test('routes wire live cadpems + header; view subset carries marker', () => {
+  for (const f of ['api/dashboard/_data.js', 'api/dashboard/_view-data.js']) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(src.includes('withLiveCadpems'), f);
+    assert.ok(src.includes('X-Dashboard-Cadpems'), f);
+  }
+  const view = fs.readFileSync(
+    path.join(ROOT, 'api/dashboard/_view-data.js'), 'utf8');
+  assert.ok(view.includes('cadpemsLive'), 'view liveness marker');
+});
+
+test('generated shells carry the skip series', () => {
+  for (const f of ['index.html', 'view.html']) {
+    const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(html.includes('"Skip"'), f + ' skip series key');
+    assert.ok(html.includes('#00e5ff'), f + ' skip cyan');
+    assert.ok(html.includes('CADS / PEMS'), f + ' renamed section');
+    assert.ok(html.includes('repeat(4,1fr)'), f + ' 4-up readout');
+  }
+});
