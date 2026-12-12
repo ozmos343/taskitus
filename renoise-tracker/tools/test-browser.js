@@ -41,7 +41,7 @@ const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   let p = path.join(DIR, (url === '/' || url === '/player' ||
     /^\/(player|tracker)\//.test(url) ||
-    /^\/((?:mod|xm|s3m|it|spc)-\d+|demo-xrns|proj-[\w-]+|p-[\w-]+)$/.test(url))
+    /^\/([0-9A-Za-z]{8}|[a-z0-9]+(?:-[a-z0-9]+)+)$/.test(url))
     ? 'index.html' : url);
   if (!p.startsWith(DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(p, (err, data) => {
@@ -982,7 +982,7 @@ async function main() {
         const other = app.song.tracks.findIndex((t, i) => t.type === 'SequencerTrack' && i !== soloIdx && i !== 0);
         out.otherGain = other >= 0 ? app.audio.trackNodes[other].gain.gain.value : null;
       }
-      // toggle back to tracker: song + playback preserved, url /demo-xrns
+      // toggle back to tracker: song + playback preserved, url /ffdGLrsp
       document.getElementById('btn-mode-toggle').click();
       await new Promise(r => setTimeout(r, 300));
       out.backMode = document.documentElement.dataset.mode;
@@ -996,7 +996,7 @@ async function main() {
       return out;
     })()`);
     check('player: /player route boots player mode, explorer main, demos + load local, no new/save',
-      player && player.mode === 'player' && player.path === '/player/demo-xrns' &&
+      player && player.mode === 'player' && player.path === '/player/ffdGLrsp' &&
       player.viewVisible && !player.explorerInPlayer && player.filesInDrawer &&
       player.hamburgerVisible && player.demoCount === 6 &&
       player.loadLocalVisible && player.newHidden && player.saveHidden,
@@ -1021,8 +1021,8 @@ async function main() {
       (player.soloIdx <= 0 || (player.soloGain > 0 && player.otherGain === 0)),
       JSON.stringify(player && { muteGain: player.muteGain, soloIdx: player.soloIdx,
         soloGain: player.soloGain, otherGain: player.otherGain }));
-    check('player: toggle to tracker preserves song/playback/mute, url /demo-xrns, files back in drawer',
-      player && player.backMode === 'tracker' && player.backPath === '/demo-xrns' &&
+    check('player: toggle to tracker preserves song/playback/mute, url /ffdGLrsp, files back in drawer',
+      player && player.backMode === 'tracker' && player.backPath === '/ffdGLrsp' &&
       player.backSong === player.songRef && player.backPlaying &&
       player.filesInDrawer && player.transportInHeader && player.mutePersists,
       JSON.stringify(player));
@@ -1160,15 +1160,16 @@ async function main() {
       document.getElementById('btn-stop').click();
       return out;
     })()`);
-    check('song url: legacy /player?song=xm-138 boots player, loads dead feelings, canonicalizes to /player/xm-138 + title',
+    check('song url: legacy /player?song=xm-138 boots player, loads dead feelings, canonicalizes to /player/AUJwv9Mo + title',
       share && share.mode === 'player' && share.id === 'xm-138' &&
-      share.url === '/player/xm-138' && /dead feelings/i.test(share.title) &&
+      share.url === '/player/AUJwv9Mo' && /dead feelings/i.test(share.title) &&
       /dead feelings/i.test(share.docTitle) && share.shareBtn,
       JSON.stringify(share));
     check('shuffle: seeded next changes song within DEMO context, url updates, pref persists',
       share && share.shuffleOn && share.shufflePref === 'true' && share.shuffleToast === 'shuffle on' &&
       share.afterShuffleId && share.afterShuffleId !== 'xm-138' &&
-      share.afterShuffleUrl === '/player/' + share.afterShuffleId,
+      /^\/player\/[0-9A-Za-z]{8}$/.test(share.afterShuffleUrl) &&
+      share.afterShuffleUrl !== '/player/AUJwv9Mo',
       JSON.stringify(share));
     check('repeat: cycles one/all/off with labels + pref, repeat-all song-end advances + plays',
       share && share.repeatLabels.join('|').includes('ONE') &&
@@ -1206,11 +1207,11 @@ async function main() {
       // mobile transport queue buttons 44px
       return out;
     })()`);
-    check('song url: /tracker/mod-0 loads monday, canonicalizes /mod-0, toggle /player/mod-0 and back /mod-0',
+    check('song url: /tracker/mod-0 loads monday, canonicalizes /eEk23O46, toggle /player/eEk23O46 and back',
       editor && editor.mode === 'tracker' && editor.id === 'mod-0' &&
-      editor.url === '/mod-0' && editor.shareInDrawer &&
-      editor.playerMode === 'player' && editor.playerUrl === '/player/mod-0' &&
-      editor.backMode === 'tracker' && editor.backUrl === '/mod-0',
+      editor.url === '/eEk23O46' && editor.shareInDrawer &&
+      editor.playerMode === 'player' && editor.playerUrl === '/player/eEk23O46' &&
+      editor.backMode === 'tracker' && editor.backUrl === '/eEk23O46',
       JSON.stringify(editor));
     // root /:id direct load (editor canonical)
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/xm-138` });
@@ -1220,9 +1221,30 @@ async function main() {
       id: window.trackerApp.currentLibraryItem &&
         window.trackerApp.currentLibraryItem.id,
       url: location.pathname + location.search }))()`);
-    check('song url: root /xm-138 boots editor, loads dead feelings, stays /xm-138',
+    check('song url: root /xm-138 boots editor, loads dead feelings, canonicalizes /AUJwv9Mo',
       rootId && rootId.mode === 'tracker' && rootId.id === 'xm-138' &&
-      rootId.url === '/xm-138', JSON.stringify(rootId));
+      rootId.url === '/AUJwv9Mo', JSON.stringify(rootId));
+    // short id + slug aliases canonicalize to short
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/carter-dead-feelings` });
+    await sleep(6000);
+    const slugId = await evalJs(`(() => ({
+      mode: document.documentElement.dataset.mode,
+      id: window.trackerApp.currentLibraryItem &&
+        window.trackerApp.currentLibraryItem.id,
+      url: location.pathname + location.search }))()`);
+    check('song url: slug /player/carter-dead-feelings loads dead feelings, canonicalizes /player/AUJwv9Mo',
+      slugId && slugId.mode === 'player' && slugId.id === 'xm-138' &&
+      slugId.url === '/player/AUJwv9Mo', JSON.stringify(slugId));
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/AUJwv9Mo` });
+    await sleep(6000);
+    const shortId = await evalJs(`(() => ({
+      mode: document.documentElement.dataset.mode,
+      id: window.trackerApp.currentLibraryItem &&
+        window.trackerApp.currentLibraryItem.id,
+      url: location.pathname + location.search }))()`);
+    check('song url: root short /AUJwv9Mo boots editor, loads dead feelings, stays canonical',
+      shortId && shortId.mode === 'tracker' && shortId.id === 'xm-138' &&
+      shortId.url === '/AUJwv9Mo', JSON.stringify(shortId));
     await evalJs(`document.getElementById('btn-mode-toggle').click()`);
     await sleep(400);
     await send('Emulation.setDeviceMetricsOverride',
@@ -1549,7 +1571,7 @@ async function main() {
     })()`);
     check('player boot: demo pick closes drawer + url, toggle does not force',
       picked && !picked.drawerOpen &&
-      picked.url === '/player/xm-138' &&
+      picked.url === '/player/AUJwv9Mo' &&
       /dead feelings/i.test(picked.title) &&
       !picked.afterToggleDrawerOpen && picked.mode === 'player',
       JSON.stringify(picked));
@@ -1569,7 +1591,7 @@ async function main() {
       reopened && !reopened.drawerOpen &&
       // share identity survives autosave: url canonicalizes
       // back to the permanent id on reopen (oz ~18:19)
-      reopened.url === '/player/xm-138' &&
+      reopened.url === '/player/AUJwv9Mo' &&
       /dead feelings/i.test(reopened.title) && reopened.meaningful,
       JSON.stringify(reopened));
     // share after reopen + edited-locally notice + legacy
@@ -1610,19 +1632,19 @@ async function main() {
     check('share identity: restored dead feelings shares permanent url, autosave carries id',
       shareRestored && shareRestored.ok &&
       shareRestored.id === 'xm-138' &&
-      /\/player\/xm-138$/.test(shareRestored.copied || '') &&
+      /\/player\/AUJwv9Mo$/.test(shareRestored.copied || '') &&
       shareRestored.identity &&
       shareRestored.identity.id === 'xm-138' &&
       shareRestored.modified === true &&
       shareRestored.shareOk &&
-      /\/player\/xm-138$/.test(
+      /\/player\/AUJwv9Mo$/.test(
         (shareRestored.payload || {}).url || '') &&
       ((shareRestored.payload || {}).text || '')
         .includes(shareRestored.payload.url) &&
       /dead feelings/i.test(shareRestored.payload.text) &&
       shareRestored.copied === shareRestored.payload.url &&
       !shareRestored.copied.includes('?') &&
-      new URL(shareRestored.payload.url).pathname === '/player/xm-138',
+      new URL(shareRestored.payload.url).pathname === '/player/AUJwv9Mo',
       JSON.stringify(shareRestored));
     await sleep(4000); // modified autosave lands
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
@@ -1644,10 +1666,10 @@ async function main() {
     })()`);
     check('share identity: edited library song keeps id, notice links original',
       shareModified && shareModified.ok &&
-      shareModified.url === '/player/xm-138' &&
+      shareModified.url === '/player/AUJwv9Mo' &&
       !shareModified.drawerOpen && shareModified.modified &&
       /original library song/.test(shareModified.notice) &&
-      /\/player\/xm-138$/.test(shareModified.copied || ''),
+      /\/player\/AUJwv9Mo$/.test(shareModified.copied || ''),
       JSON.stringify(shareModified));
     // legacy record: strip identity like a pre-fix autosave,
     // reopen -- exact unique match recovers xm-138
@@ -1677,7 +1699,7 @@ async function main() {
       title: document.getElementById('player-song-title').textContent,
     }))()`);
     check('share identity: legacy autosave without id recovers dead feelings',
-      shareLegacy && shareLegacy.url === '/player/xm-138' &&
+      shareLegacy && shareLegacy.url === '/player/AUJwv9Mo' &&
       shareLegacy.id === 'xm-138' && !shareLegacy.drawerOpen &&
       /dead feelings/i.test(shareLegacy.title),
       JSON.stringify(shareLegacy));

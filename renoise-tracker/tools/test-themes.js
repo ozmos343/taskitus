@@ -335,10 +335,10 @@ check('nano drag: pointer handlers + threshold + touch-action none',
   nanoJs.includes('onStepPointerDown') && nanoJs.includes('DRAG_THRESHOLD_PX') &&
   /\.nano-step \{[^}]*touch-action: none/.test(styleCss));
 check('no external font loads', !/fonts\.googleapis|fonts\.gstatic/.test(indexHtml + styleCss + themesCss + fontsCss));
-for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs], ['scales.js', scalesJs], ['fields.js', fieldsJs]]) {
+for (const [name, src] of [['app.js', read('js/app.js')], ['themes.js', themesJs], ['nano.js', nanoJs], ['chrome.js', chromeJs], ['piano.js', pianoJs], ['scales.js', scalesJs], ['fields.js', fieldsJs], ['player.js', read('js/player.js')]]) {
   const imports = [...src.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
   check(`${name}: all ${imports.length} imports resolve`,
-    imports.every((i) => fs.existsSync(path.join(DIR, 'js', i.slice(2)))));
+    imports.every((i) => fs.existsSync(path.join(DIR, 'js', i.slice(2).split('?')[0]))));
 }
 try {
   const gen = execSync('python3 tools/gen-themes.py', { cwd: DIR, encoding: 'utf8' });
@@ -1374,25 +1374,27 @@ setTimeout(() => {
       // root /:id rewrite is id-shape constrained: simulate its
       // pattern to prove assets/routes/manifests cannot match
       const root = v.rewrites.find((r) => r.source.startsWith('/:id('));
-      const rootRe = root && new RegExp('^/' +
-        root.source.slice('/:id('.length, -1) + '$');
+      const rootRe = root && new RegExp('^/(?:' +
+        root.source.slice('/:id('.length, -1) + ')$');
       const rootOk = !!rootRe &&
-        ['/xm-138','/mod-0','/s3m-573','/demo-xrns','/p-abc','/proj-abc']
+        ['/xm-138','/mod-0','/s3m-573','/demo-xrns','/p-abc','/proj-abc',
+         '/AUJwv9Mo','/carter-dead-feelings']
           .every((u) => rootRe.test(u)) &&
         ['/player','/assets','/manifest.webmanifest',
          '/manifest-player.webmanifest','/style.css','/index.html',
-         '/chiptunes.json','/nope-999','/tracker']
+         '/chiptunes.json','/nope','/tracker']
           .every((u) => !rootRe.test(u)) &&
         v.headers.some((h) => h.source === root.source &&
           h.headers[0].value.includes('no-cache'));
       return playerJs.includes("canonicalSongUrl") &&
         playerJs.includes("'/player/'") &&
-        !playerJs.includes("'/tracker/'") &&
+        playerJs.includes("forMode === 'player' ? '/player/' : '/'") &&
         !playerJs.includes('?song=${') &&
         playerJs.includes("q.get('song')") &&
         playerJs.includes('ROOT_SONG_ID') &&
-        read('README.md').includes('/player/xm-138') &&
-        read('README.md').includes('editor: `/xm-138`') &&
+        read('README.md').includes('/player/AUJwv9Mo') &&
+        read('README.md').includes('editor: `/AUJwv9Mo`') &&
+        read('README.md').includes('carter-dead-feelings') &&
         playerJs.includes('parseSongId') &&
         playerJs.includes('/^\\/(?:player|tracker)\\/') &&
         appJs.includes('p-<id>') && appJs.includes('proj-<id>') &&
@@ -1402,6 +1404,38 @@ setTimeout(() => {
         rootOk &&
         indexHtml.includes('<base href="/">');
     })());
+  check('short ids + slugs: la.playa scheme, 849 unique, aliases resolve', (() => {
+    const crypto = require('crypto');
+    const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    const expect = (id) => {
+      let n = BigInt('0x' + crypto.createHash('sha256').update(id)
+        .digest().subarray(0, 6).toString('hex')) % (62n ** 8n);
+      let out = '';
+      for (let i = 0; i < 8; i++) { out = A[Number(n % 62n)] + out; n /= 62n; }
+      return out;
+    };
+    const src = read('js/short-ids.js');
+    const grab = (name) => Object.fromEntries(
+      [...src.match(new RegExp(name + ' = \\{([\\s\\S]*?)\\n\\};'))[1]
+        .matchAll(/'([^']+)': '([^']+)'/g)].map((m) => [m[1], m[2]]));
+    const short = grab('SHORT_BY_ID');
+    const slug = grab('SLUG_BY_ID');
+    const ids = [...JSON.parse(read('chiptunes.json')).items.map((i) => i.id),
+      'demo-xrns'];
+    const routes = ['player','tracker','assets','fonts','chiptunes','manifest','index'];
+    return ids.length === 849 &&
+      Object.keys(short).length === 849 && Object.keys(slug).length === 849 &&
+      ids.every((id) => short[id] === expect(id)) &&
+      new Set(Object.values(short)).size === 849 &&
+      new Set(Object.values(slug)).size === 849 &&
+      !Object.values(short).some((v) => ids.includes(v) || routes.includes(v)) &&
+      !Object.values(slug).some((v) => ids.includes(v) || routes.includes(v) ||
+        Object.values(short).includes(v)) &&
+      Object.values(slug).every((v) => /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(v)) &&
+      short['xm-138'] === 'AUJwv9Mo' && slug['xm-138'] === 'carter-dead-feelings' &&
+      read('js/player.js').includes('shortIdFor(semanticIdFor(id))') &&
+      read('js/app.js').includes('semanticIdFor(id)');
+  })());
   check('song urls: share controls both modes, notice, title updates',
     (indexHtml.match(/btn-share-song/g) || []).length >= 2 &&
     indexHtml.includes('id="player-share-status"') &&
