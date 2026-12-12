@@ -17,7 +17,12 @@ where it is until ssr migration decides otherwise.
   `previewPrefix()` in js/player.js strips/re-adds `/<project>`
   on the preview host and `/preview/<project>` on cloud).
 - per-project vhost: `https://<project>.preview.casuconsulto.click/`
-  (oz, dec 11 2026 evening). one wildcard A record
+  (oz, dec 11 2026 evening). naming rule (oz, dec 11 2026
+  ~22:51 cst): the preview label matches the project's root
+  subdomain — la.playa is `tunes.preview.casuconsulto.click`,
+  not `player.preview`. the label is the public name, not the
+  repo/project slug, so canonical and preview hosts differ by
+  exactly one label. one wildcard A record
   `*.preview.casuconsulto.click` -> 172.86.85.253 at porkbun
   covers every project label, present and future — no dns step
   when adding a project. the vhost is root-shaped, same url
