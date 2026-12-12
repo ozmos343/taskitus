@@ -8,19 +8,19 @@
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="data:," />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-    <title>On Language Design: The Forms and Shapes of Alphabet Characters and Semiosis — Essays Reader</title>
+    <title>On Language Design: The Forms and Shapes of Alphabet Characters and Semiosis — essays reader</title>
     <meta name="description" content="Long-form essays and compendiums, mostly Google Docs. Nearly all of them carry their own AI transparency rider — each one is kept exactly as written, at the end of the piece where it belongs." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://essays.casuconsulto.click/" />
     <meta property="og:site_name" content="casuconsulto.click" />
-    <meta property="og:title" content="Essays &amp; Compendiums" />
+    <meta property="og:title" content="essays &amp; compendiums" />
     <meta property="og:description" content="Long-form essays and compendiums, mostly Google Docs. Nearly all of them carry their own AI transparency rider — each one is kept exactly as written, at the end of the piece where it belongs." />
     <meta property="og:image" content="https://essays.casuconsulto.click/assets/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Essays and Compendiums — long-form essays, kept exactly as written" />
+    <meta property="og:image:alt" content="essays and compendiums — long-form essays, kept exactly as written" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Essays &amp; Compendiums" />
+    <meta name="twitter:title" content="essays &amp; compendiums" />
     <meta name="twitter:description" content="Long-form essays and compendiums, mostly Google Docs. Nearly all of them carry their own AI transparency rider — each one is kept exactly as written, at the end of the piece where it belongs." />
     <meta name="twitter:image" content="https://essays.casuconsulto.click/assets/og-image.png" />
     <link rel="stylesheet" href="/assets/shared/css/living-background.css">
@@ -49,7 +49,7 @@
     <div id="list-view" class="wrap hidden">
       <header class="masthead">
         <span class="glyphs" style="top:6px; right:0" aria-hidden="true">0 1 <span class="c">{ }</span> Æ ?</span>
-        <h1 class="banded" data-text="Essays &amp; Compendiums">Essays &amp; Compendiums</h1>
+        <h1 class="banded" data-text="essays &amp; compendiums">essays &amp; compendiums</h1>
         <p class="note">Long-form essays and compendiums, mostly Google Docs. Nearly all of them carry their own AI transparency rider — each one is kept exactly as written, at the end of the piece where it belongs.</p>
         <p class="stats" id="collection-stats">23 ESSAYS · 44,802 WORDS</p>
       </header>
@@ -306,7 +306,7 @@
           byTitle.forEach(function (e, i) { if (e.slug === slug) idx = i; });
           if (idx === -1) { showList(); return; }
           var e = byTitle[idx];
-          document.title = e.title + " — Essays Reader";
+          document.title = e.title + " — essays reader";
           posEl.textContent = "ESSAY " + (idx + 1) + " OF " + byTitle.length;
           prevNextEl.innerHTML = prevNextHtml(idx);
           listView.classList.add("hidden");
@@ -314,7 +314,7 @@
           window.scrollTo(0, 0);
         }
         function showList() {
-          document.title = "Essays Reader";
+          document.title = "essays reader";
           readerView.classList.add("hidden");
           listView.classList.remove("hidden");
         }

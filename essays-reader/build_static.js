@@ -150,8 +150,8 @@ function buildPage(eOrNull, idx) {
     'essay-list');
   if (eOrNull) {
     const e = eOrNull;
-    page = replaceOnce(page, '<title>Essays Reader</title>',
-      '<title>' + esc(e.title) + ' — Essays Reader</title>', 'title ' + e.slug);
+    page = replaceOnce(page, '<title>essays reader</title>',
+      '<title>' + esc(e.title) + ' — essays reader</title>', 'title ' + e.slug);
     page = replaceOnce(page, '<div id="list-view" class="wrap">',
       '<div id="list-view" class="wrap hidden">', 'list-view ' + e.slug);
     page = replaceOnce(page, '<div id="reader-view" class="wrap read-wrap hidden">',
