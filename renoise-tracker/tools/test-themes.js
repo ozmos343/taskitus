@@ -1686,6 +1686,28 @@ setTimeout(() => {
     read('js/player.js').includes('cycleVizMode') &&
     read('js/audio.js').includes('getMasterFrequencyData'));
 
+  check('per-song og: api/song.js injects title/artist/metadata, aliases canonical short (oz Dec 11)',
+    (() => {
+      const fs2 = require('fs');
+      const path2 = require('path');
+      const handler = require(path2.join(__dirname, '..', 'api', 'song.js'));
+      const { DATA } = handler._test;
+      const vercel = JSON.parse(read('vercel.json'));
+      const dests = vercel.rewrites.map((r) => r.destination);
+      return Object.keys(DATA.songs).length === 849 &&
+        DATA.aliases['AUJwv9Mo'] === 'xm-138' &&
+        DATA.aliases['carter-dead-feelings'] === 'xm-138' &&
+        DATA.aliases['xm-138'] === 'xm-138' &&
+        !JSON.stringify(DATA.songs['xm-138']).includes('@') &&
+        dests.includes('/api/song?mode=player&id=:id') &&
+        dests.includes('/api/song?mode=editor&id=:id') &&
+        handler._test.songTitle(DATA.songs['xm-138'], 'player') ===
+          'dead feelings — carter · trackist player' &&
+        handler._test.songDescription(DATA.songs['xm-138'], 'player')
+          .startsWith('xm module · 6 channels · 39 patterns') &&
+        fs2.existsSync(path2.join(__dirname, '..', 'api', 'song-data.json'));
+    })());
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }, 600);

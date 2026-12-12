@@ -32,8 +32,20 @@ IndexedDB/local — e.g. on EC2). Those will resolve through the same
 URLs, so today's links do not break when that lands. No backend yet;
 reserved ids currently report "not found" gracefully.
 
-Per-song OpenGraph cards are not possible from the static index;
-`document.title` updates with the loaded song instead.
+Per-song OpenGraph cards are server-rendered by the Vercel
+function `api/song.js`: rewrites route `/player/:id`, `/:id`
+and `/tracker/:id` (short, slug and semantic aliases) to it,
+and it serves the app html with lowercase
+`<title> — <artist> · trackist player/editor` plus a
+description built from available `chiptunes.json` metadata
+(format, channels, patterns, instruments, size, game, sanitized
+message excerpt; emails/urls stripped). `og:url` is always the
+canonical short; unknown/reserved ids serve the generic card.
+Metadata is distilled into `api/song-data.json` by
+`tools/gen-song-og-data.py` (regenerate after chiptunes or
+short-id changes). Deploy staging: project rootDirectory is
+`dist`, so copy the whole `api/` dir into `dist/api/` alongside
+the site files, `vercel.json` in both `dist/` and deploy root.
 
 ## Shuffle / repeat (player)
 
@@ -47,9 +59,9 @@ repeat off plays each context song once, shuffle + repeat all is
 endless. Preferences persist in localStorage.
 
 Editor and player install as two home-screen icons: `index.html`
-links `manifest.webmanifest` (Trackist, start `/`, editor icon);
+links `manifest.webmanifest` (trackist, start `/`, editor icon);
 generated `player.html` links `manifest-player.webmanifest`
-(Trackist Player, start `/player`, player icon + og card).
+(trackist player, start `/player`, player icon + og card).
 Regenerate with `node tools/make-player-html.js` after any
 index.html change (body must stay identical; tests assert it) and
 `python3 tools/make-player-assets.py` for og/icons. Deploy staging
