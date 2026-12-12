@@ -237,7 +237,9 @@
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text })
+        // origin: declared submitter label, signed into the manifest
+        // server-side so the job is attributable (tracking, not auth).
+        body: JSON.stringify({ text: text, origin: "bidipoqo-page" })
       });
       if (res.status === 401) { submitBtn.disabled = false; jobStatus.textContent = "session expired — log in again."; lock("session expired — log in again."); return; }
       var data = await res.json();
