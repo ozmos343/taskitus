@@ -251,6 +251,36 @@ env unset -> 503 `archive not configured`, and the ui degrades to
 "archive unavailable" with chat untouched. archive `ts` stays in
 seconds end to end; the ui converts to ms for rendering.
 
+### POST /api/bouncer/prune — daemon bearer only
+
+kv stale-key prune policy (dec 11, 2026): kv is the hot window only
+(500 messages per conversation); the box archive is the safety net
+for old convo, so a conversation nobody has in the ui and that has
+gone quiet can leave kv without losing history. a conversation is a
+candidate iff it is **not** in `bouncer:ui-channels` (dms land there
+too, so they're protected the same way; `#tcpdirect` is protected
+unconditionally) **and** its newest stored message is older than
+`max_age_days` (default 30), or its list is empty. unparseable
+timestamps are kept, always.
+
+```sh
+curl -s -X POST https://casuconsulto.click/api/bouncer/prune \
+  -H "Authorization: Bearer $BOUNCER_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"dry_run": true, "max_age_days": 30}'
+# -> { "ok": true, "dry_run": true, "max_age_days": 30, "scanned": N,
+#      "candidates": [{ "channel", "last_ts" (ms, null if empty), "count" }],
+#      "deleted": [], "capped": false }
+```
+
+`dry_run` defaults to **true** — only an explicit `false` deletes.
+a live run deletes `bouncer:msgs:<chan>` + `bouncer:users:<chan>` for
+candidates only, oldest first, capped at 50 conversations per run
+(`capped: true` when more are waiting; the next run takes the rest).
+the box runs this weekly via `bouncer-prune.timer` in **dry-run
+only** until oz flips it after reading the candidate logs — see the
+bownser repo readme (`tools/prune_kv.py`). tests:
+`node hardchats/tests/test-prune.js`.
+
 ## image + audio + video + text + json uploads
 
 the ui never uploads to vercel: it mints a token, posts the file
