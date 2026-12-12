@@ -208,8 +208,9 @@ function buildMixer() {
       const next = mixerDisplayMode(index) === 'waveform'
         ? 'rolling' : 'waveform';
       setMixerDisplayMode(index, next);
-      toast(`channel ${index + 1} ${next === 'waveform'
-        ? 'waveform' : 'rolling amplitude'}`);
+      toastOnce(`mixer-display:${next}`,
+        `channel ${index + 1} ${next === 'waveform'
+          ? 'waveform' : 'rolling amplitude'}`);
       drawMeters();
     };
     canvas.addEventListener('click', toggleDisplay);
@@ -667,7 +668,7 @@ function setVizMode(next, announce = false) {
   try { localStorage.setItem('trackistPlayerVizMode', vizMode); }
   catch (e) {}
   applyVizSettings();
-  if (announce) toast(`visualizer ${vizMode}`);
+  if (announce) toastOnce(`visualizer:${vizMode}`, `visualizer ${vizMode}`);
   drawViz();
   return vizMode;
 }
@@ -1511,7 +1512,12 @@ async function shareSong() {
   const title = `${g.songName || id} — ${g.artist || 'Unknown'} · Trackist`;
   if (navigator.share) {
     try {
-      await navigator.share({ title, text: title, url });
+      // url goes in text TOO (oz, Dec 11 ~18:37): iOS share
+      // targets that take text drop the url field, so copying
+      // from the sheet pasted artist+song with no link. text
+      // carrying the canonical url survives every target;
+      // clipboard fallback below copies the url alone.
+      await navigator.share({ title, text: `${title}\n${url}`, url });
       if (modifiedNote) notice(modifiedNote);
       return true;
     } catch (e) { if (e && e.name === 'AbortError') return false; }
@@ -1643,14 +1649,38 @@ function updateQueueButtons() {
   }
 }
 
+// toast policy (oz, Dec 11 ~18:36): mode-change hints are
+// educational the first time each control/mode is reached, then
+// silent -- the strip/viz itself already shows the new state, and
+// a bottom popup on every tap is just nagging. seen keys persist
+// in localStorage. transport state toasts (shuffle/repeat, the
+// shared la.playa vocabulary) and link-copied still announce every
+// time, but everything is short: 1.2s, not a few seconds.
+const TOAST_MS = 1200;
+const TOAST_SEEN_KEY = 'trackistPlayerToastSeen';
 let toastTimer = null;
 function toast(msg) {
   const t = el('player-toast');
-  if (!t) return;
+  if (!t) return false;
   t.textContent = msg;
   t.hidden = false;
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => { t.hidden = true; }, TOAST_MS);
+  return true;
+}
+function toastSeen() {
+  try {
+    const seen = JSON.parse(localStorage.getItem(TOAST_SEEN_KEY) || '[]');
+    return Array.isArray(seen) ? seen : [];
+  } catch (e) { return []; }
+}
+function toastOnce(key, msg) {
+  const seen = toastSeen();
+  if (seen.includes(key)) return false;
+  seen.push(key);
+  try { localStorage.setItem(TOAST_SEEN_KEY, JSON.stringify(seen)); }
+  catch (e) {}
+  return toast(msg);
 }
 
 function setShuffle(on) {
@@ -2034,6 +2064,7 @@ window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   getVizSettings: () => ({ mode: vizMode, bands: vizBandCount,
     peakHold: vizPeakHold, smoothing: vizSmoothing }),
   setVizMode, cycleVizMode, setVizBands,
+  toast, toastOnce, toastSeen, toastMs: TOAST_MS,
   getShowEmptyTracks: () => showEmptyTracks,
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
     currentSongId, history: playHistory.length }),
