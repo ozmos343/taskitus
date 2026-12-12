@@ -1446,10 +1446,23 @@ try {
 // without an extension; same pattern in vercel.json).
 const ROOT_SONG_ID =
   /^\/([0-9A-Za-z]{8}|[a-z0-9]+(?:-[a-z0-9]+)+)\/?$/;
+// dev preview prefix (oz, Dec 11 2026): previews live under
+// /preview/<project>/ on the cloudzy box until preview dns
+// exists. url parsing strips the prefix, canonical/share
+// paths re-add it, so a preview link never escapes into
+// production paths. production has no prefix.
+export function previewPrefix(pathname = location.pathname) {
+  const m = String(pathname || '').match(/^(\/preview\/[^/]+)(?:\/|$)/);
+  return m ? m[1] : '';
+}
+function stripPreview(path) {
+  const pre = previewPrefix(path);
+  return pre ? (path.slice(pre.length) || '/') : path;
+}
 // returns the SEMANTIC id: short/slug inbound resolves here,
 // canonicalSongUrl re-emits the short form.
 export function parseSongId(loc = location) {
-  const path = loc.pathname || '/';
+  const path = stripPreview(loc.pathname || '/');
   const pretty = path.match(/^\/(?:player|tracker)\/([^/]+)\/?$/);
   if (pretty) return semanticIdFor(decodeURIComponent(pretty[1]));
   const root = path.match(ROOT_SONG_ID);
@@ -1468,8 +1481,9 @@ export function parseSongId(loc = location) {
 }
 
 export function canonicalSongUrl(id, forMode = mode()) {
-  if (!id) return forMode === 'player' ? '/player' : '/';
-  const base = forMode === 'player' ? '/player/' : '/';
+  const pre = previewPrefix();
+  if (!id) return pre + (forMode === 'player' ? '/player' : '/');
+  const base = pre + (forMode === 'player' ? '/player/' : '/');
   // short id canonical; reserved p-/proj- pass through
   return base + encodeURIComponent(shortIdFor(semanticIdFor(id)) || id);
 }
@@ -1554,7 +1568,7 @@ function setShareVariantPref(v) {
 export function shareUrlVariants(id, forMode = mode()) {
   if (!id) return [];
   const semantic = semanticIdFor(id);
-  const base = forMode === 'player' ? '/player/' : '/';
+  const base = previewPrefix() + (forMode === 'player' ? '/player/' : '/');
   const forms = [
     ['short', 'SHORT', shortIdFor(semantic)],
     ['slug', 'SLUG', slugFor(semantic)],
@@ -2208,8 +2222,9 @@ function init() {
   });
   updateQueueButtons();
   window.addEventListener('popstate', async () => {
-    const toPlayer = location.pathname === '/player' ||
-      location.pathname.startsWith('/player/') ||
+    const bare = stripPreview(location.pathname);
+    const toPlayer = bare === '/player' ||
+      bare.startsWith('/player/') ||
       new URLSearchParams(location.search).get('mode') === 'player';
     setMode(toPlayer ? 'player' : 'tracker', { push: false });
     const id = parseSongId();
@@ -2263,7 +2278,7 @@ function init() {
 
 window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   formatDocumentTitle, updateTitle,
-  parseSongId, canonicalSongUrl, shareSong, shareUrlVariants,
+  parseSongId, canonicalSongUrl, shareSong, shareUrlVariants, previewPrefix,
   copyShareVariant, openShareSheet, closeShareSheet,
   getShareVariantPref: () => shareVariantPref, setShareVariantPref,
   nextSong, previousSong,
