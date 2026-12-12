@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""trackist dev preview server (oz, Dec 11 2026).
+
+stdlib-only shim for the cloudzy preview environment: serves
+the staged dist/ static files under a /preview/<project>/
+prefix and ports api/song.js per-song og injection exactly
+(same song-data.json, same lowercase title/description,
+og:url always canonical production). the box has python3
+and no node; when preview dns exists the prefix drops and
+this same shim serves at the root of preview.<domain>.
+
+usage: preview-server.py --root dist --port 8010 \
+         --prefix /preview/trackist
+"""
+import argparse, html, json, mimetypes, os, re, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlparse
+
+ORIGIN = 'https://trackist.casuconsulto.click'
+ROOT_ID = re.compile(r'^/([0-9A-Za-z]{8}|[a-z0-9]+(?:-[a-z0-9]+)+)/?$')
+
+def lower(s): return str(s or '').strip().lower()
+
+def song_title(song, mode):
+    name = lower(song.get('title')) or 'untitled'
+    artist = lower(song.get('artist'))
+    where = 'trackist player' if mode == 'player' else 'trackist editor'
+    return f'{name} — {artist} · {where}' if artist else f'{name} · {where}'
+
+def song_description(song, mode):
+    bits = []
+    if song.get('format'): bits.append(f"{lower(song['format'])} module")
+    if song.get('channels'): bits.append(f"{song['channels']} channels")
+    if song.get('patterns'): bits.append(f"{song['patterns']} patterns")
+    if song.get('instruments'): bits.append(f"{song['instruments']} instruments")
+    if song.get('size'): bits.append(f"{max(1, round(song['size']/1024))} kb")
+    if song.get('game'): bits.append(f"from {lower(song['game'])}")
+    verb = ('listen in trackist player, multitrack exposed'
+            if mode == 'player' else 'open in the trackist editor')
+    desc = ' · '.join(bits)
+    desc = f'{desc} — {verb}.' if desc else f'{verb}.'
+    if song.get('message'): desc += f" “{lower(song['message'])}”"
+    return desc[:297].rstrip() + '…' if len(desc) > 300 else desc
+
+def inject_meta(page, data, song, semantic_id, mode):
+    short = data['shortById'][semantic_id]
+    title, desc = song_title(song, mode), song_description(song, mode)
+    url = f'{ORIGIN}/player/{short}' if mode == 'player' else f'{ORIGIN}/{short}'
+    image = (f'{ORIGIN}/assets/og-image-player.png' if mode == 'player'
+             else f'{ORIGIN}/assets/og-image.png')
+    esc = lambda s: html.escape(str(s), quote=True)
+    subs = [
+        (r'<title>[^<]*</title>', f'<title>{esc(title)}</title>'),
+        (r'(<meta name="description" content=")[^"]*(")', rf'\g<1>{esc(desc)}\g<2>'),
+        (r'(<meta property="og:url" content=")[^"]*(")', rf'\g<1>{esc(url)}\g<2>'),
+        (r'(<meta property="og:title" content=")[^"]*(")', rf'\g<1>{esc(title)}\g<2>'),
+        (r'(<meta property="og:description" content=")[^"]*(")', rf'\g<1>{esc(desc)}\g<2>'),
+        (r'(<meta property="og:image" content=")[^"]*(")', rf'\g<1>{esc(image)}\g<2>'),
+        (r'(<meta name="twitter:title" content=")[^"]*(")', rf'\g<1>{esc(title)}\g<2>'),
+        (r'(<meta name="twitter:description" content=")[^"]*(")', rf'\g<1>{esc(desc)}\g<2>'),
+        (r'(<meta name="twitter:image" content=")[^"]*(")', rf'\g<1>{esc(image)}\g<2>'),
+    ]
+    for pat, rep in subs:
+        page = re.sub(pat, rep.replace('\\', '\\\\') if False else rep, page, count=1)
+    return page
+
+class Preview(BaseHTTPRequestHandler):
+    root = '.'; prefix = ''; data = {}
+    protocol_version = 'HTTP/1.1'
+    def log_message(self, *a): pass
+    def send_bytes(self, code, body, ctype, cache='no-cache, must-revalidate'):
+        self.send_response(code)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', cache)
+        self.send_header('X-Robots-Tag', 'noindex, nofollow')
+        self.end_headers()
+        if self.command != 'HEAD': self.wfile.write(body)
+    def page(self, mode, raw_id=None):
+        name = 'player.html' if mode == 'player' else 'index.html'
+        with open(os.path.join(self.root, name), encoding='utf-8') as f:
+            page = f.read()
+        # assets/fetches resolve under the preview prefix
+        page = page.replace('<base href="/">', f'<base href="{self.prefix}/">')
+        if raw_id:
+            semantic = self.data.get('aliases', {}).get(raw_id)
+            song = self.data.get('songs', {}).get(semantic) if semantic else None
+            if song: page = inject_meta(page, self.data, song, semantic, mode)
+        self.send_bytes(200, page.encode(), 'text/html; charset=utf-8')
+    def do_HEAD(self): self.do_GET()
+    def do_GET(self):
+        path = unquote(urlparse(self.path).path)
+        if path in ('/', self.prefix):
+            self.send_response(302)
+            self.send_header('Location', self.prefix + '/')
+            self.send_header('Content-Length', '0')
+            self.send_header('X-Robots-Tag', 'noindex, nofollow')
+            self.end_headers(); return
+        if not path.startswith(self.prefix + '/'):
+            return self.send_bytes(404, b'not found', 'text/plain')
+        rel = path[len(self.prefix):] or '/'
+        m = re.match(r'^/(player|tracker)/([^/]+)/?$', rel)
+        if m:
+            return self.page('player' if m.group(1) == 'player' else 'editor', m.group(2))
+        if rel in ('/', '/index.html'): return self.page('editor')
+        if rel in ('/player', '/player.html'): return self.page('player')
+        m = ROOT_ID.match(rel)
+        if m and '.' not in rel:
+            return self.page('editor', m.group(1))
+        # static file, traversal-safe
+        full = os.path.normpath(os.path.join(self.root, rel.lstrip('/')))
+        if not full.startswith(os.path.abspath(self.root)) or not os.path.isfile(full):
+            return self.send_bytes(404, b'not found', 'text/plain')
+        ctype = mimetypes.guess_type(full)[0] or 'application/octet-stream'
+        if full.endswith('.js'): ctype = 'text/javascript'
+        if full.endswith('.webmanifest'): ctype = 'application/manifest+json'
+        with open(full, 'rb') as f: body = f.read()
+        cache = 'public, max-age=3600' if '?v=' in self.path else 'no-cache, must-revalidate'
+        self.send_bytes(200, body, ctype, cache)
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--root', required=True)
+    ap.add_argument('--port', type=int, default=8010)
+    ap.add_argument('--prefix', default='/preview/trackist')
+    a = ap.parse_args()
+    Preview.root = os.path.abspath(a.root)
+    Preview.prefix = a.prefix.rstrip('/')
+    with open(os.path.join(Preview.root, 'api', 'song-data.json'), encoding='utf-8') as f:
+        Preview.data = json.load(f)
+    print(f'preview {Preview.prefix} root={Preview.root} port={a.port}', flush=True)
+    ThreadingHTTPServer(('127.0.0.1', a.port), Preview).serve_forever()
+
+if __name__ == '__main__':
+    main()

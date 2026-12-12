@@ -293,7 +293,7 @@ check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup'
     const playerJs = read('js/player.js');
     return v.rewrites.some((r) => r.source === '/player' && r.destination === '/index.html') &&
       v.headers.some((h) => h.source === '/player' && h.headers[0].value.includes('no-cache')) &&
-      indexHtml.includes("location.pathname === '/player'") &&
+      indexHtml.includes("barePath === '/player'") &&
       indexHtml.includes('data-mode="tracker"') &&
       ['btn-mode-toggle', 'player-view', 'player-viz',
        'player-mixer', 'player-song-title', 'player-song-message']
@@ -1707,6 +1707,17 @@ setTimeout(() => {
           .startsWith('xm module · 6 channels · 39 patterns') &&
         fs2.existsSync(path2.join(__dirname, '..', 'api', 'song-data.json'));
     })());
+
+  check('preview: prefix-aware urls, shim + deploy script + doc (oz Dec 11)', (() => {
+    const player = read('js/player.js');
+    return player.includes('export function previewPrefix') &&
+      player.includes('stripPreview(loc.pathname') &&
+      read('index.html').includes('barePath') &&
+      read('tools/preview-server.py').includes('X-Robots-Tag') &&
+      read('tools/preview-server.py').includes('inject_meta') &&
+      read('tools/deploy-preview.sh').includes('/srv/preview/trackist') &&
+      read('docs/preview-environment.md').includes('preview-<project>');
+  })());
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
