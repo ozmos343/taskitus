@@ -273,6 +273,19 @@ async function main() {
       window.TrackistPlayer.setVizMode('bands')`);
     await sleep(1500);
     await shot('mobile-player-viz-bands.png');
+    // share variant picker (oz ~19:34): bottom sheet rows
+    await evalJs(`window.TrackistPlayer.setShareVariantPref('slug');
+      document.querySelector('.player-share-btn').click()`);
+    await sleep(600);
+    console.log('mobile share variants', await evalJs(`JSON.stringify({
+      open: !document.getElementById('share-sheet').hidden,
+      rows: [...document.querySelectorAll('.share-sheet-option')]
+        .map(r => r.dataset.variant),
+      preferred: document.querySelector(
+        '.share-sheet-option.preferred')?.dataset.variant })`));
+    await shot('mobile-player-share-variants.png');
+    await evalJs(`window.TrackistPlayer.closeShareSheet();
+      window.TrackistPlayer.setShareVariantPref('short')`);
     await evalJs(`window.TrackistPlayer.setVizMode('waveform');
       localStorage.removeItem('trackistPlayerMixerDisplay');
       localStorage.removeItem('trackistPlayerVizMode');

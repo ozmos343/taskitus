@@ -1704,6 +1704,77 @@ async function main() {
       /dead feelings/i.test(shareLegacy.title),
       JSON.stringify(shareLegacy));
 
+    // share variant picker (oz ~19:34): tap share opens
+    // short/slug/semantic rows, tap copies + remembers,
+    // system share uses preferred, editor paths root-level
+    const shareVariants = await evalJs(`(async () => {
+      const out = {};
+      let copied = null; let payload = null;
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (t) => { copied = t; } },
+        configurable: true });
+      Object.defineProperty(navigator, 'share', {
+        value: async (data) => { payload = data; },
+        configurable: true });
+      localStorage.removeItem('trackistShareVariant');
+      window.TrackistPlayer.setShareVariantPref('short');
+      document.querySelector('.player-share-btn').click();
+      await new Promise(r => setTimeout(r, 200));
+      const sheet = document.getElementById('share-sheet');
+      out.open = !sheet.hidden;
+      out.rows = [...document.querySelectorAll('.share-sheet-option')]
+        .map(r => r.dataset.variant + ':' +
+          r.querySelector('.share-sheet-option-url').textContent);
+      out.preferredFirst = document.querySelector(
+        '.share-sheet-option.preferred')?.dataset.variant;
+      document.querySelector('[data-variant="slug"]').click();
+      await new Promise(r => setTimeout(r, 300));
+      out.slugCopied = copied;
+      out.closedAfterCopy = sheet.hidden;
+      out.prefAfterSlug = localStorage.getItem('trackistShareVariant');
+      document.querySelector('.player-share-btn').click();
+      await new Promise(r => setTimeout(r, 200));
+      out.preferredSlug = document.querySelector(
+        '.share-sheet-option.preferred')?.dataset.variant;
+      out.systemLabel = document.getElementById(
+        'share-sheet-system').textContent;
+      document.querySelector('[data-variant="semantic"]').click();
+      await new Promise(r => setTimeout(r, 300));
+      out.semanticCopied = copied;
+      document.querySelector('.player-share-btn').click();
+      await new Promise(r => setTimeout(r, 200));
+      document.getElementById('share-sheet-system').click();
+      await new Promise(r => setTimeout(r, 300));
+      out.systemPayload = payload;
+      out.editorPaths = window.TrackistPlayer
+        .shareUrlVariants('xm-138', 'tracker').map(v => v.path);
+      out.playerPaths = window.TrackistPlayer
+        .shareUrlVariants('xm-138', 'player').map(v => v.path);
+      // reset preference so later checks see canonical short
+      window.TrackistPlayer.setShareVariantPref('short');
+      return out;
+    })()`);
+    check('share variants: picker copies slug/semantic, preferred persists, system uses it',
+      shareVariants && shareVariants.open &&
+      shareVariants.rows.join('|') ===
+        'short:/player/AUJwv9Mo|slug:/player/carter-dead-feelings|semantic:/player/xm-138' &&
+      shareVariants.preferredFirst === 'short' &&
+      /\/player\/carter-dead-feelings$/.test(shareVariants.slugCopied || '') &&
+      shareVariants.closedAfterCopy &&
+      shareVariants.prefAfterSlug === 'slug' &&
+      shareVariants.preferredSlug === 'slug' &&
+      /SLUG/.test(shareVariants.systemLabel) &&
+      /\/player\/xm-138$/.test(shareVariants.semanticCopied || '') &&
+      /\/player\/xm-138$/.test(
+        (shareVariants.systemPayload || {}).url || '') &&
+      (shareVariants.systemPayload || {}).text
+        .includes(shareVariants.systemPayload.url) &&
+      shareVariants.editorPaths.join('|') ===
+        '/AUJwv9Mo|/carter-dead-feelings|/xm-138' &&
+      shareVariants.playerPaths.join('|') ===
+        '/player/AUJwv9Mo|/player/carter-dead-feelings|/player/xm-138',
+      JSON.stringify(shareVariants));
+
     // mixer scroll option + empty tracks, 32ch song link
     // (drawer must boot closed on a song link)
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-278` });

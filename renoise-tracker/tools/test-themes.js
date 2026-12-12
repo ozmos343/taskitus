@@ -284,7 +284,8 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== 'player-layout-1' &&
       versions[0] !== 'player-boot-align-1' &&
       versions[0] !== 'player-share-identity-1' &&
-      versions[0] !== 'player-toast-1';
+      versions[0] !== 'player-toast-1' &&
+      versions[0] !== 'player-shortid-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1474,9 +1475,22 @@ setTimeout(() => {
     read('js/player.js').includes('toast(`repeat ${repeatMode}`)') &&
     read('js/player.js').includes("repeatMode === 'off' ? 'all'") &&
     indexHtml.includes('id="player-toast"'));
+  check('share variants: picker sheet, short/slug/semantic, preferred persisted',
+    indexHtml.includes('id="share-sheet"') &&
+    indexHtml.includes('id="share-sheet-options"') &&
+    indexHtml.includes('id="share-sheet-system"') &&
+    indexHtml.includes('aria-haspopup="dialog"') &&
+    read('js/player.js').includes('export function shareUrlVariants') &&
+    read('js/player.js').includes("'trackistShareVariant'") &&
+    read('js/player.js').includes("['slug', 'SLUG', slugFor(semantic)]") &&
+    read('js/player.js').includes('copyShareVariant') &&
+    read('js/player.js').includes('openShareSheet') &&
+    read('js/player.js').includes('long-press = quick-copy') &&
+    styleCss.includes('.share-sheet-option.preferred') &&
+    styleCss.includes('env(safe-area-inset-bottom)'));
   check('share payload: url in text and url field, clipboard url alone',
     read('js/player.js').includes('text: `${title}\\n${url}`') &&
-    read('js/player.js').includes('navigator.clipboard.writeText(url)'));
+    read('js/player.js').includes('navigator.clipboard.writeText(variant.url)'));
   check('toast policy: mixer/viz hints once per mode persisted, 1.2s, transport every time',
     read('js/player.js').includes('const TOAST_MS = 1200;') &&
     read('js/player.js').includes("'trackistPlayerToastSeen'") &&
