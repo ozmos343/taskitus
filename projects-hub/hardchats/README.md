@@ -226,6 +226,31 @@ curl -s -b cookies.txt https://casuconsulto.click/api/bouncer/upload-token
 # expired token.
 ```
 
+### GET /api/bouncer/archive — ui session
+```sh
+curl -s -b cookies.txt 'https://casuconsulto.click/api/bouncer/archive?mode=history&channel=%23tcpdirect&before_ts=1765500000&limit=100'
+# -> { "ok": true, "messages": [{ "id", "ts", "channel", "nick", "text",
+#      "type", "prefix", "echo" }] ascending, "has_more": bool }
+curl -s -b cookies.txt 'https://casuconsulto.click/api/bouncer/archive?mode=search&q=needle&limit=50'
+# -> { "ok": true, "results": [same shape, newest first], "has_more": bool }
+# search takes an optional &channel= (omit = every conversation) and an
+# optional &before_ts= for paging older results.
+```
+the kv window only holds the last 500 messages per conversation; the
+full history lives in the archive service on the box, and this route
+is the only bridge to it — a proxy that holds the archive bearer
+token server-side (`ARCHIVE_API_BASE` + `ARCHIVE_API_TOKEN` in the
+vercel env) so it never reaches the browser. params are validated
+and clamped here (limit ≤ 200 history / ≤ 100 search, q capped at
+200 chars, channel must be a conversation — channel or dm nick);
+`before_ts` is unix seconds (float), and a millisecond value is
+scaled down rather than rejected. upstream gets an 8s timeout;
+failures map to fixed `{ ok: false, error }` strings (502
+unavailable, 504 timeout) with nothing of the upstream body echoed.
+env unset -> 503 `archive not configured`, and the ui degrades to
+"archive unavailable" with chat untouched. archive `ts` stays in
+seconds end to end; the ui converts to ms for rendering.
+
 ## image + audio + video + text + json uploads
 
 the ui never uploads to vercel: it mints a token, posts the file
@@ -381,6 +406,20 @@ where it is the address. switching channel or logging out clears it.
   opening in a new tab (`target="_blank"` + `rel="noopener"`); the
   text is html-escaped first, so a message can never inject markup.
   trailing punctuation and unbalanced closers stay outside the link.
+- archive scrollback + search: the bar above the log loads older
+  history from the archive (scrolling near the top does too), one
+  100-message page at a time, prepended with the scroll position
+  preserved and deduped against the kv window by id and by
+  (ts, nick, text) — the seam never double-renders. it ends at a
+  quiet "beginning of archive" line; a failed page offers inline
+  retry. ⌕ in the header opens search (this conversation / all
+  conversations, more-results paging); results show channel, nick,
+  date, and the match highlighted, and tapping one switches to that
+  conversation if needed and loads the archive context around the
+  message, flashed, with live poll appends held until "back to
+  live" reloads the kv window. rows older than today carry a date
+  (`dec 9 14:03:22`). when the archive isn't configured both
+  surfaces say so and chat carries on.
 - polling: ~1750ms while the tab is visible, 10s while hidden,
   plus an immediate poll when the tab comes back. the next tick is
   scheduled in a `finally`, so one rejected fetch can stale a single
