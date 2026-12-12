@@ -74,7 +74,7 @@ check('phone: app clamped to viewport, no page scroll',
   !mobileCss.includes('height: auto'));
 check('phone: header controls one nowrap line incl. refresh',
   mobileCss.includes('.top-right { flex-wrap: nowrap') &&
-  mobileCss.includes('.top-right #settingsBtn, .top-right .refresh'));
+  mobileCss.includes('.top-right #settingsBtn, .top-right #searchBtn, .top-right .refresh'));
 check('phone: log flexes (no min-height floor pushing composer out)',
   !styleCss.includes('min-height: 280px') &&
   !styleCss.includes('min-height: 300px') &&
