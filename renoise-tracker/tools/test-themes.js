@@ -1418,6 +1418,16 @@ setTimeout(() => {
     read('js/player.js').includes('toast(`repeat ${repeatMode}`)') &&
     read('js/player.js').includes("repeatMode === 'off' ? 'all'") &&
     indexHtml.includes('id="player-toast"'));
+  check('share payload: url in text and url field, clipboard url alone',
+    read('js/player.js').includes('text: `${title}\\n${url}`') &&
+    read('js/player.js').includes('navigator.clipboard.writeText(url)'));
+  check('toast policy: mixer/viz hints once per mode persisted, 1.2s, transport every time',
+    read('js/player.js').includes('const TOAST_MS = 1200;') &&
+    read('js/player.js').includes("'trackistPlayerToastSeen'") &&
+    read('js/player.js').includes('toastOnce(`mixer-display:${next}`') &&
+    read('js/player.js').includes('toastOnce(`visualizer:${vizMode}`') &&
+    read('js/player.js').includes('toast(shuffleOn') &&
+    read('js/player.js').includes('toast(`repeat ${repeatMode}`)'));
 
   check('player stage: share in info head, liner notes scroll, bottom band, fields toggle',
     indexHtml.includes('player-song-head') &&

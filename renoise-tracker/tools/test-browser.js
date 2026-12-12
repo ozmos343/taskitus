@@ -1556,6 +1556,12 @@ async function main() {
     const shareRestored = await evalJs(`(async () => {
       const out = {};
       let copied = null;
+      let payload = null;
+      Object.defineProperty(navigator, 'share', {
+        value: async (data) => { payload = data; },
+        configurable: true });
+      out.shareOk = await window.TrackistPlayer.shareSong();
+      out.payload = payload;
       Object.defineProperty(navigator, 'share',
         { value: undefined, configurable: true });
       Object.defineProperty(navigator, 'clipboard', {
@@ -1586,7 +1592,14 @@ async function main() {
       /\/player\?song=xm-138$/.test(shareRestored.copied || '') &&
       shareRestored.identity &&
       shareRestored.identity.id === 'xm-138' &&
-      shareRestored.modified === true,
+      shareRestored.modified === true &&
+      shareRestored.shareOk &&
+      /\/player\?song=xm-138$/.test(
+        (shareRestored.payload || {}).url || '') &&
+      ((shareRestored.payload || {}).text || '')
+        .includes(shareRestored.payload.url) &&
+      /dead feelings/i.test(shareRestored.payload.text) &&
+      shareRestored.copied === shareRestored.payload.url,
       JSON.stringify(shareRestored));
     await sleep(4000); // modified autosave lands
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
@@ -2086,6 +2099,7 @@ async function main() {
       localStorage.removeItem('trackistPlayerMixerDisplay');
       localStorage.removeItem('trackistPlayerVizMode');
       localStorage.removeItem('trackistPlayerVizBands');
+      localStorage.removeItem('trackistPlayerToastSeen');
       document.getElementById('btn-play').click();
       await wait(2000);
       const strip = document.querySelector('.player-chan');
@@ -2100,6 +2114,8 @@ async function main() {
       // tap display -> waveform, persisted per track
       strip.querySelector('.player-chan-wave').click();
       await wait(400);
+      out.toastMixer1 = document.getElementById('player-toast').textContent;
+      out.toastMixer1Hidden = document.getElementById('player-toast').hidden;
       out.mode1 = P.getMixerDisplayMode(idx);
       out.dataset1 = strip.dataset.displayMode;
       out.pref = JSON.parse(localStorage.getItem(
@@ -2116,10 +2132,25 @@ async function main() {
       out.stereo = !!(st[idx] && st[idx].stereo);
       out.stereoOtherNull = st[idx + 1] === null ||
         st[idx + 1] === undefined;
-      // tap back to rolling
+      // tap back to rolling (first time that mode: hint shows)
       strip.querySelector('.player-chan-wave').click();
       await wait(300);
+      out.toastMixer2 = document.getElementById('player-toast').textContent;
       out.mode2 = P.getMixerDisplayMode(idx);
+      // toast duration: gone after ~1.2s, repeat taps silent
+      await wait(1300);
+      out.toastHiddenAfter = document.getElementById('player-toast').hidden;
+      strip.querySelector('.player-chan-wave').click();
+      await wait(200);
+      out.toastMixerRepeatHidden =
+        document.getElementById('player-toast').hidden;
+      out.modeRepeat = P.getMixerDisplayMode(idx);
+      strip.querySelector('.player-chan-wave').click();
+      await wait(200);
+      out.toastMixerRepeat2Hidden =
+        document.getElementById('player-toast').hidden;
+      out.toastSeen = P.toastSeen();
+      out.toastMs = P.toastMs;
       // visualizer: pure band aggregation
       const freq = new Uint8Array(1024);
       freq[10] = 255; freq[500] = 128;
@@ -2156,6 +2187,23 @@ async function main() {
         if (px[i] > 0) painted++;
       }
       out.vizPainted = painted;
+      // viz tap-cycle hints: first time per mode, then silent.
+      // bands was already reached by tap above, so after the
+      // toast expires cycling back to bands must not re-toast.
+      await wait(1300);
+      document.getElementById('player-viz').click(); // waveform, first
+      await wait(200);
+      out.toastVizWave = document.getElementById('player-toast').textContent;
+      document.getElementById('player-viz').click(); // spectrogram, first
+      await wait(200);
+      out.toastVizSpec = document.getElementById('player-toast').textContent;
+      await wait(1300);
+      document.getElementById('player-viz').click(); // bands, repeat
+      await wait(200);
+      out.toastVizRepeatHidden =
+        document.getElementById('player-toast').hidden;
+      out.vizFinal = P.getVizSettings();
+      out.toastSeenFinal = P.toastSeen();
       document.getElementById('btn-stop').click();
       return out;
     })()`);
@@ -2170,6 +2218,24 @@ async function main() {
       mixViz.modeAfterMute === 'waveform' &&
       mixViz.stereo && mixViz.stereoOtherNull &&
       mixViz.mode2 === 'rolling',
+      JSON.stringify(mixViz));
+    check('toast policy: mixer/viz first-time only, seen persisted, ~1.2s duration',
+      mixViz && mixViz.toastMs === 1200 &&
+      mixViz.toastMixer1.includes('waveform') &&
+      mixViz.toastMixer1Hidden === false &&
+      mixViz.toastMixer2.includes('rolling amplitude') &&
+      mixViz.toastHiddenAfter === true &&
+      mixViz.toastMixerRepeatHidden === true &&
+      mixViz.modeRepeat === 'waveform' &&
+      mixViz.toastMixerRepeat2Hidden === true &&
+      mixViz.toastSeen.includes('mixer-display:waveform') &&
+      mixViz.toastSeen.includes('mixer-display:rolling') &&
+      mixViz.toastVizWave === 'visualizer waveform' &&
+      mixViz.toastVizSpec === 'visualizer waveform' &&
+      mixViz.toastSeenFinal.includes('visualizer:spectrogram') &&
+      mixViz.toastSeenFinal.includes('visualizer:waveform') &&
+      mixViz.toastVizRepeatHidden === true &&
+      mixViz.vizFinal.mode === 'bands',
       JSON.stringify(mixViz));
     check('visualizer: spectrogram/bands settings, tap cycles, bands+peak persist, painted',
       mixViz && mixViz.bandCount === 24 && mixViz.bandMax === 1 &&
