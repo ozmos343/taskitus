@@ -1114,6 +1114,131 @@ async function main() {
       bg && bg.explorerW >= 420 && bg.logoInDrawer,
       JSON.stringify(bg && { explorerW: bg.explorerW, titleMaxW: bg.titleMaxW }));
 
+    // regression (oz, Dec 12): dead feelings looped forever with
+    // repeat OFF on a direct /player boot. boot must apply the
+    // repeat pref to the audio engine without any repeat-button
+    // tap, and playing through the end must advance the context
+    // (DEMO: dead feelings -> demo.xrns), never restart the song.
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
+    await sleep(6000);
+    await evalJs(`(() => {
+      localStorage.setItem('trackistRepeat', 'off');
+      localStorage.setItem('trackistShuffle', 'false');
+      return true;
+    })()`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
+    await sleep(6000);
+    const repeatOff = await evalJs(`(async () => {
+      const app = window.trackerApp;
+      const out = {};
+      out.queue = window.TrackistPlayer.getQueueState();
+      out.bootId = app.currentLibraryItem && app.currentLibraryItem.id;
+      out.bootEndMode = app.audio.songEndMode;
+      out.bootHasOnSongEnd = typeof app.audio.onSongEnd === 'function';
+      // play through the actual end of dead feelings in DEMO
+      // context, repeat off + shuffle off, no repeat tap
+      document.getElementById('btn-menu').click();
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('.vfs-pill[data-fmt="DEMO"]').click();
+      await new Promise((r) => setTimeout(r, 500));
+      const seqLen = app.audio.song.sequence.length;
+      const lastPat = app.audio.song.patterns[
+        app.audio.song.sequence[seqLen - 1].pattern ??
+        app.audio.song.sequence[seqLen - 1]];
+      app.audio.currentSeqIndex = seqLen - 1;
+      app.audio.currentLineIndex = lastPat.numberOfLines - 2;
+      await app.audio.play();
+      const deadline = Date.now() + 12000;
+      while (Date.now() < deadline &&
+             app.currentLibraryItem &&
+             app.currentLibraryItem.id === 'xm-138') {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      out.afterEndId = app.currentLibraryItem && app.currentLibraryItem.id;
+      out.afterEndPlaying = app.audio.isPlaying;
+      out.afterEndSeq = app.audio.currentSeqIndex;
+      // queue semantics at context end, stubbed 2-item context:
+      // repeat off -> null (stop), repeat all -> wrap to first,
+      // repeat one -> null from pickNext (audio loops instead)
+      const savedItem = app.currentLibraryItem;
+      app.playbackContextItems = () => [{ id: 'a' }, { id: 'b' }];
+      app.currentLibraryItem = { id: 'b' };
+      out.pickOffAtEnd = window.TrackistPlayer.pickNextItem({ manual: false });
+      window.TrackistPlayer.cycleRepeat(); // all
+      out.pickAllAtEnd = (window.TrackistPlayer.pickNextItem({ manual: false }) || {}).id;
+      out.endModeAllStub = app.audio.songEndMode;
+      window.TrackistPlayer.cycleRepeat(); // one
+      out.pickOneAtEnd = window.TrackistPlayer.pickNextItem({ manual: false });
+      out.endModeOneStub = app.audio.songEndMode;
+      window.TrackistPlayer.cycleRepeat(); // back to off
+      out.endModeOffStub = app.audio.songEndMode;
+      delete app.playbackContextItems;
+      app.currentLibraryItem = savedItem;
+      // audio-engine jump semantics: a backward Bxx position jump
+      // or a jump/break past the sequence end is the song ending
+      // when songEndMode is 'stop' (repeat off/all); in 'loop'
+      // (tracker / repeat one) it wraps as the module intends.
+      // forward jumps and pattern loops never end the song.
+      const AE = app.audio.constructor;
+      const fakeSong = () => ({
+        global: { bpm: 125, lpb: 4, speed: 6, isTrackerTiming: true },
+        sequence: [0, 1, 2],
+        patterns: [{ numberOfLines: 4 }, { numberOfLines: 4 },
+          { numberOfLines: 4 }],
+      });
+      const jumpCase = async (endMode, fromSeq, jump) => {
+        const a = new AE();
+        a.song = fakeSong();
+        a.songEndMode = endMode;
+        a.isPlaying = true;
+        a.ctx = { currentTime: 0 };
+        a.nextNoteTime = 0;
+        a.currentSeqIndex = fromSeq;
+        a.currentLineIndex = 3;
+        let fired = 0;
+        a.onSongEnd = () => { fired++; };
+        a.scheduledJump = jump;
+        a.advanceLine();
+        await new Promise((r) => setTimeout(r, 250));
+        return { seq: a.currentSeqIndex, ended: a._songEnded, fired };
+      };
+      out.jumpBackStop = await jumpCase('stop', 2,
+        { seq: 0, line: 0, kind: 'position' });
+      out.jumpBackLoop = await jumpCase('loop', 2,
+        { seq: 0, line: 0, kind: 'position' });
+      out.breakPastEndStop = await jumpCase('stop', 2,
+        { seq: 3, line: 0, kind: 'break' });
+      out.jumpForwardStop = await jumpCase('stop', 0,
+        { seq: 2, line: 0, kind: 'position' });
+      out.patternLoopStop = await jumpCase('stop', 1,
+        { seq: 1, line: 0, kind: 'pattern-loop' });
+      app.audio.stop();
+      return out;
+    })()`);
+    check('repeat off boot: pref applied to audio with no tap, end advances DEMO context, never restarts (oz Dec 12)',
+      repeatOff && repeatOff.bootId === 'xm-138' &&
+      repeatOff.queue.repeat === 'off' && repeatOff.queue.shuffle === false &&
+      repeatOff.bootEndMode === 'stop' && repeatOff.bootHasOnSongEnd &&
+      repeatOff.afterEndId === 'demo-xrns' && repeatOff.afterEndPlaying,
+      JSON.stringify(repeatOff));
+    check('repeat semantics: off stops at context end, all wraps, one loops via audio',
+      repeatOff && repeatOff.pickOffAtEnd === null &&
+      repeatOff.pickAllAtEnd === 'a' && repeatOff.endModeAllStub === 'stop' &&
+      repeatOff.pickOneAtEnd === null && repeatOff.endModeOneStub === 'loop' &&
+      repeatOff.endModeOffStub === 'stop',
+      JSON.stringify(repeatOff));
+    check('song-end jumps: backward Bxx / break past end end the song in stop mode, wrap in loop mode',
+      repeatOff &&
+      repeatOff.jumpBackStop.ended && repeatOff.jumpBackStop.fired === 1 &&
+      !repeatOff.jumpBackLoop.ended && repeatOff.jumpBackLoop.seq === 0 &&
+      repeatOff.breakPastEndStop.ended &&
+      repeatOff.breakPastEndStop.fired === 1 &&
+      !repeatOff.jumpForwardStop.ended &&
+      repeatOff.jumpForwardStop.seq === 2 &&
+      !repeatOff.patternLoopStop.ended &&
+      repeatOff.patternLoopStop.seq === 1,
+      JSON.stringify(repeatOff));
+
     // permanent song urls + shuffle/repeat (oz, Dec 11)
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player?song=xm-138` });
     await sleep(6000);

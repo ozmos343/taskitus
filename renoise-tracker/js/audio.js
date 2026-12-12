@@ -780,12 +780,13 @@ export class AudioEngine {
       for (const fx of effects) {
         if (fx.num === '0B' || fx.num === 'B' || fx.num === 'ZB') {
           // Pattern / Position Jump
-          this.scheduledJump = { seq: fx.val, line: 0 };
+          this.scheduledJump = { seq: fx.val, line: 0, kind: 'position' };
         } else if (fx.num === '0D' || fx.num === 'D' || fx.num === 'ZD') {
           // Pattern Break (BCD line)
           const targetLine = (fx.x * 10) + fx.y;
           const targetSeq = this.scheduledJump ? this.scheduledJump.seq : (this.currentSeqIndex + 1);
-          this.scheduledJump = { seq: targetSeq, line: targetLine };
+          this.scheduledJump = { seq: targetSeq, line: targetLine,
+            kind: this.scheduledJump ? this.scheduledJump.kind : 'break' };
         } else if (fx.num === 'ZL' || fx.num === 'E6' || fx.num === '0E6' || (fx.num === '0E' && fx.x === 0x6)) {
           // Pattern Loop: E60 = set loop point; E6x (x > 0) = loop x times
           const loopCount = (fx.num === 'ZL') ? fx.val : fx.y;
@@ -795,13 +796,13 @@ export class AudioEngine {
             if (!this.trackLoopCount.has(tIdx)) {
               this.trackLoopCount.set(tIdx, loopCount);
               const targetLine = this.trackLoopStart.get(tIdx) ?? 0;
-              this.scheduledJump = { seq: this.currentSeqIndex, line: targetLine };
+              this.scheduledJump = { seq: this.currentSeqIndex, line: targetLine, kind: 'pattern-loop' };
             } else {
               const remaining = this.trackLoopCount.get(tIdx) - 1;
               if (remaining > 0) {
                 this.trackLoopCount.set(tIdx, remaining);
                 const targetLine = this.trackLoopStart.get(tIdx) ?? 0;
-                this.scheduledJump = { seq: this.currentSeqIndex, line: targetLine };
+                this.scheduledJump = { seq: this.currentSeqIndex, line: targetLine, kind: 'pattern-loop' };
               } else {
                 this.trackLoopCount.delete(tIdx);
               }
@@ -1399,6 +1400,22 @@ export class AudioEngine {
     });
   }
 
+  // sequence end (natural, or a jump that ends the song):
+  // stop scheduling past the end and fire onSongEnd once when
+  // the last scheduled line finishes sounding (nextNoteTime
+  // is that moment; we schedule ahead).
+  _fireSongEnd() {
+    if (this._songEnded) return;
+    this._songEnded = true;
+    const delayMs = Math.max(0,
+      (this.nextNoteTime - (this.ctx ? this.ctx.currentTime : 0)) * 1000);
+    if (this._songEndTimer) clearTimeout(this._songEndTimer);
+    this._songEndTimer = setTimeout(() => {
+      this._songEndTimer = null;
+      if (this.isPlaying && this.onSongEnd) this.onSongEnd();
+    }, delayMs);
+  }
+
   advanceLine() {
     const speed = this.song.global.speed || this.song.global.tpl;
     const secondsPerLine = (this.song.global.isTrackerTiming && speed)
@@ -1417,7 +1434,32 @@ export class AudioEngine {
       const jump = this.scheduledJump;
       this.scheduledJump = null;
       const prevSeq = this.currentSeqIndex;
-      this.currentSeqIndex = jump.seq % this.song.sequence.length;
+      // song-end via jump (oz, Dec 12 2026): modules commonly
+      // end with a backward 0Bxx to their loop point, and a 0Dxx
+      // break in the final pattern targets past the sequence
+      // end. wrapping those with % length restarted the song
+      // even with player repeat off/all. in 'stop' mode a
+      // position jump to the current-or-earlier sequence, or
+      // any jump/break past the end, IS the song ending: fire
+      // onSongEnd so the queue advances/stops. in 'loop' mode
+      // (tracker LOOP: SONG, repeat one) the module's loop
+      // point is honoured exactly as before. forward position
+      // jumps and pattern loops are ordinary structure, never
+      // an ending.
+      const seqLen = this.song.sequence.length;
+      const jumpEndsSong = this.songEndMode === 'stop' && seqLen > 0 &&
+        jump.kind !== 'pattern-loop' &&
+        (jump.seq >= seqLen ||
+          (jump.kind === 'position' && jump.seq <= prevSeq));
+      if (jumpEndsSong) {
+        this.currentSeqIndex = 0;
+        this.currentLineIndex = 0;
+        this.trackLoopStart.clear();
+        this.trackLoopCount.clear();
+        this._fireSongEnd();
+        return;
+      }
+      this.currentSeqIndex = jump.seq % seqLen;
       this.currentLineIndex = jump.line;
       if (this.currentSeqIndex !== prevSeq) {
         this.trackLoopStart.clear();
@@ -1455,19 +1497,7 @@ export class AudioEngine {
       this.currentSeqIndex++;
       if (this.currentSeqIndex >= this.song.sequence.length) {
         this.currentSeqIndex = 0;
-        if (this.songEndMode === 'stop' && !this._songEnded) {
-          // sequence end: stop scheduling past the end and fire
-          // onSongEnd when the last line finishes sounding
-          // (nextNoteTime is that moment; we schedule ahead).
-          this._songEnded = true;
-          const delayMs = Math.max(0,
-            (this.nextNoteTime - (this.ctx ? this.ctx.currentTime : 0)) * 1000);
-          if (this._songEndTimer) clearTimeout(this._songEndTimer);
-          this._songEndTimer = setTimeout(() => {
-            this._songEndTimer = null;
-            if (this.isPlaying && this.onSongEnd) this.onSongEnd();
-          }, delayMs);
-        }
+        if (this.songEndMode === 'stop') this._fireSongEnd();
       }
     }
   }

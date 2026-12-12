@@ -1470,6 +1470,20 @@ setTimeout(() => {
         w === 1200 && h === 630 && body(playerHtml) === body(indexHtml) &&
         fs.existsSync(path.join(DIR, 'tools/make-player-html.js'));
     })());
+  check('repeat-off boot regression: repeat re-applied when app exists + on song load, jump ends song in stop mode (oz Dec 12)',
+    (() => {
+      const playerJs = read('js/player.js');
+      const audioJs = read('js/audio.js');
+      // init setMode runs before trackerApp exists; both the
+      // app-ready wait and the song-loaded handler must re-apply
+      const applies = (playerJs.match(/applyRepeatToAudio\(\);/g) || []).length;
+      return applies >= 4 &&
+        playerJs.includes('dead\n        // feelings looped forever with repeat OFF') &&
+        audioJs.includes("kind: 'position'") &&
+        audioJs.includes("kind: 'pattern-loop'") &&
+        audioJs.includes('jumpEndsSong') &&
+        audioJs.includes('_fireSongEnd()');
+    })());
   check('toast vocabulary: shuffle on/off, repeat off/all/one announced',
     read('js/player.js').includes("toast(shuffleOn ? 'shuffle on' : 'shuffle off')") &&
     read('js/player.js').includes('toast(`repeat ${repeatMode}`)') &&

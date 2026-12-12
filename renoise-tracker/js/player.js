@@ -2227,6 +2227,9 @@ function init() {
     }
     shareStatus('');
     updateSongInfo(); updateTitle(); buildMixer(); applyEmptyTracks();
+    // repeat state must reach the audio engine on every song
+    // load, not only on mode toggle / repeat tap (see init).
+    applyRepeatToAudio();
   });
   updateQueueButtons();
   window.addEventListener('popstate', async () => {
@@ -2273,8 +2276,15 @@ function init() {
         if (typeof app().loadVfsTree === 'function') app().loadVfsTree(false);
         // refit now the real track count exists: the boot-time
         // fit ran with no song (count 1, one giant track) and
-        // default/autosave loads fire no song-loaded event
+        // default/autosave loads fire no song-loaded event.
+        // same boot-order trap for repeat (oz, Dec 12 2026):
+        // init's setMode runs before DOMContentLoaded creates
+        // trackerApp, so applyRepeatToAudio no-oped and the
+        // engine kept its default songEndMode 'loop' — dead
+        // feelings looped forever with repeat OFF until the
+        // repeat button was tapped. re-apply now the app exists.
         buildMixer(); updateSongInfo(); applyEmptyTracks(); loop();
+        applyRepeatToAudio();
         clearInterval(wait);
       } else if (tries > 40) clearInterval(wait);
     }, 250);
