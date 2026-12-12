@@ -1546,9 +1546,105 @@ async function main() {
     }))()`);
     check('player boot: reopen with restored song keeps drawer closed',
       reopened && !reopened.drawerOpen &&
-      reopened.url === '/player' &&
+      // share identity survives autosave: url canonicalizes
+      // back to the permanent id on reopen (oz ~18:19)
+      reopened.url === '/player?song=xm-138' &&
       /dead feelings/i.test(reopened.title) && reopened.meaningful,
       JSON.stringify(reopened));
+    // share after reopen + edited-locally notice + legacy
+    // autosave (identity stripped, oz's pre-fix record) recovery
+    const shareRestored = await evalJs(`(async () => {
+      const out = {};
+      let copied = null;
+      Object.defineProperty(navigator, 'share',
+        { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (t) => { copied = t; } },
+        configurable: true });
+      out.ok = await window.TrackistPlayer.shareSong();
+      out.copied = copied;
+      out.id = window.TrackistPlayer.getQueueState().currentSongId;
+      out.identity = await new Promise((resolve) => {
+        const req = indexedDB.open('TrackerAutosaveDB', 1);
+        req.onsuccess = () => {
+          const get = req.result.transaction('autosave', 'readonly')
+            .objectStore('autosave').get('active_module');
+          get.onsuccess = () => resolve(get.result &&
+            get.result.identity);
+          get.onerror = () => resolve(null);
+        };
+        req.onerror = () => resolve(null);
+      });
+      // edit locally: identity retained, modified flagged
+      window.trackerApp.triggerAutosave();
+      out.modified = window.trackerApp.currentLibraryModified;
+      return out;
+    })()`);
+    check('share identity: restored dead feelings shares permanent url, autosave carries id',
+      shareRestored && shareRestored.ok &&
+      shareRestored.id === 'xm-138' &&
+      /\/player\?song=xm-138$/.test(shareRestored.copied || '') &&
+      shareRestored.identity &&
+      shareRestored.identity.id === 'xm-138' &&
+      shareRestored.modified === true,
+      JSON.stringify(shareRestored));
+    await sleep(4000); // modified autosave lands
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(7000);
+    const shareModified = await evalJs(`(async () => {
+      let copied = null;
+      Object.defineProperty(navigator, 'share',
+        { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (t) => { copied = t; } },
+        configurable: true });
+      const ok = await window.TrackistPlayer.shareSong();
+      return { ok, copied,
+        url: location.pathname + location.search,
+        drawerOpen: document.getElementById('side-menu')
+          .classList.contains('open'),
+        modified: window.trackerApp.currentLibraryModified,
+        notice: document.getElementById('song-link-notice').textContent };
+    })()`);
+    check('share identity: edited library song keeps id, notice links original',
+      shareModified && shareModified.ok &&
+      shareModified.url === '/player?song=xm-138' &&
+      !shareModified.drawerOpen && shareModified.modified &&
+      /original library song/.test(shareModified.notice) &&
+      /song=xm-138$/.test(shareModified.copied || ''),
+      JSON.stringify(shareModified));
+    // legacy record: strip identity like a pre-fix autosave,
+    // reopen -- exact unique match recovers xm-138
+    await evalJs(`new Promise((resolve) => {
+      const req = indexedDB.open('TrackerAutosaveDB', 1);
+      req.onsuccess = () => {
+        const store = req.result.transaction('autosave', 'readwrite')
+          .objectStore('autosave');
+        const get = store.get('active_module');
+        get.onsuccess = () => {
+          const rec = get.result; delete rec.identity;
+          const put = store.put(rec, 'active_module');
+          put.onsuccess = () => resolve(true);
+          put.onerror = () => resolve(false);
+        };
+        get.onerror = () => resolve(false);
+      };
+      req.onerror = () => resolve(false);
+    })`);
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(8000);
+    const shareLegacy = await evalJs(`(() => ({
+      url: location.pathname + location.search,
+      id: window.TrackistPlayer.getQueueState().currentSongId,
+      drawerOpen: document.getElementById('side-menu')
+        .classList.contains('open'),
+      title: document.getElementById('player-song-title').textContent,
+    }))()`);
+    check('share identity: legacy autosave without id recovers dead feelings',
+      shareLegacy && shareLegacy.url === '/player?song=xm-138' &&
+      shareLegacy.id === 'xm-138' && !shareLegacy.drawerOpen &&
+      /dead feelings/i.test(shareLegacy.title),
+      JSON.stringify(shareLegacy));
 
     // mixer scroll option + empty tracks, 32ch song link
     // (drawer must boot closed on a song link)

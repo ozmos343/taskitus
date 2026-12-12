@@ -281,7 +281,8 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== 'nano-effect-2' && versions[0] !== 'piano-scales-1' &&
       versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
       versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1' && versions[0] !== 'share-1' &&
-      versions[0] !== 'player-layout-1';
+      versions[0] !== 'player-layout-1' &&
+      versions[0] !== 'player-boot-align-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1532,6 +1533,25 @@ setTimeout(() => {
     read('js/player.js').includes('hasMeaningfulSong(a.song)') &&
     read('js/player.js').includes('untitled song') &&
     read('js/player.js').includes('wait for the initial song'));
+
+  check('share identity: autosave carries library id, restore + legacy recovery, modified notice',
+    (() => {
+      const appJs = read('js/app.js');
+      const playerJs = read('js/player.js');
+      return appJs.includes('export function libraryIdentity') &&
+        appJs.includes('identity, timestamp: Date.now()') &&
+        appJs.includes('validLibraryIdentity(saved.identity)') &&
+        appJs.includes('recoverLegacyLibraryIdentity') &&
+        appJs.includes('candidates.length !== 1') &&
+        appJs.includes('this.currentLibraryModified = true') &&
+        // identity set before the load that autosaves
+        appJs.indexOf('this.setCurrentLibraryItem(item);') <
+          appJs.indexOf('const ok = await this.loadXrnsData(uint8Data, item.name);') &&
+        playerJs.includes('restored library/demo song (autosave identity)') &&
+        playerJs.includes('updateUrlForSong(restoredId, true)') &&
+        playerJs.includes('edited locally — share link opens the original library song') &&
+        playerJs.includes('detail.restored');
+    })());
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
