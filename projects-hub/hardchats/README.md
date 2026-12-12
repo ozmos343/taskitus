@@ -348,7 +348,20 @@ where it is the address. switching channel or logging out clears it.
   `/users` on the same tick as the log and is replaced wholesale
   from each snapshot, with the snapshot's age shown underneath.
 - composer: a textarea — enter sends, shift+enter adds a line.
-  `/me <action>`, `/join #chan`, `/part` (single-line only).
+  slash commands (single-line only): `/ai <question>` (ask tacitus,
+  the answer lands in the channel), `/np` (now playing),
+  `/me <action>`, `/msg <nick> <message>`, `/join #chan`,
+  `/part [#chan]`. typing `/` as the first character opens a
+  command picker above the composer — it filters by prefix while
+  the command name is being typed, a tap (or enter/tab on the
+  highlighted row, arrows to move) drops `/cmd ` into the box, and
+  esc or a tap elsewhere dismisses it until the text changes. enter
+  completes while the picker is open and only sends once a space
+  (the argument phase) has closed it. the picker reads the raw box,
+  so a tapped mention in front (`nick: /…`) never opens it. the
+  registry is `SLASH_COMMANDS` in `app.js`, paired by comment with
+  the send handler's branches (`/ai` and `/np` ride the generic
+  slash fallthrough to the daemon).
   a multiline send goes out as one message per line, one optimistic
   pending row per line, until each line's daemon echo arrives.
 - file upload: 📎 before the send button, drop a file on the
