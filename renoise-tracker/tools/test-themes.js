@@ -283,7 +283,8 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1' && versions[0] !== 'share-1' &&
       versions[0] !== 'player-layout-1' &&
       versions[0] !== 'player-boot-align-1' &&
-      versions[0] !== 'player-share-identity-1';
+      versions[0] !== 'player-share-identity-1' &&
+      versions[0] !== 'player-toast-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1365,19 +1366,40 @@ setTimeout(() => {
     styleCss.includes('max-width: min(560px, 40vw)'));
 
   // permanent song urls + shuffle/repeat (oz, Dec 11)
-  check('song urls: canonical query form both modes, pretty inbound, reserved namespace',
+  check('song urls: canonical /player/:id + editor /:id, /tracker/:id + legacy query inbound, reserved namespace',
     (() => {
       const playerJs = read('js/player.js');
       const appJs = read('js/app.js');
       const v = JSON.parse(read('vercel.json'));
+      // root /:id rewrite is id-shape constrained: simulate its
+      // pattern to prove assets/routes/manifests cannot match
+      const root = v.rewrites.find((r) => r.source.startsWith('/:id('));
+      const rootRe = root && new RegExp('^/' +
+        root.source.slice('/:id('.length, -1) + '$');
+      const rootOk = !!rootRe &&
+        ['/xm-138','/mod-0','/s3m-573','/demo-xrns','/p-abc','/proj-abc']
+          .every((u) => rootRe.test(u)) &&
+        ['/player','/assets','/manifest.webmanifest',
+         '/manifest-player.webmanifest','/style.css','/index.html',
+         '/chiptunes.json','/nope-999','/tracker']
+          .every((u) => !rootRe.test(u)) &&
+        v.headers.some((h) => h.source === root.source &&
+          h.headers[0].value.includes('no-cache'));
       return playerJs.includes("canonicalSongUrl") &&
-        playerJs.includes("'/player'") && playerJs.includes('?song=') &&
+        playerJs.includes("'/player/'") &&
+        !playerJs.includes("'/tracker/'") &&
+        !playerJs.includes('?song=${') &&
+        playerJs.includes("q.get('song')") &&
+        playerJs.includes('ROOT_SONG_ID') &&
+        read('README.md').includes('/player/xm-138') &&
+        read('README.md').includes('editor: `/xm-138`') &&
         playerJs.includes('parseSongId') &&
         playerJs.includes('/^\\/(?:player|tracker)\\/') &&
         appJs.includes('p-<id>') && appJs.includes('proj-<id>') &&
         read('README.md').includes('Reserved namespace') &&
         v.rewrites.some((r) => r.source === '/player/:id') &&
         v.rewrites.some((r) => r.source === '/tracker/:id') &&
+        rootOk &&
         indexHtml.includes('<base href="/">');
     })());
   check('song urls: share controls both modes, notice, title updates',
