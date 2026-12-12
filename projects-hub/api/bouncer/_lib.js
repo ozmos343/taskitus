@@ -8,6 +8,10 @@
 //   KV_REST_API_URL / UPSTASH_REDIS_REST_URL
 //   KV_REST_API_TOKEN / UPSTASH_REDIS_REST_TOKEN
 //   BOUNCER_API_TOKEN        — daemon bearer token
+//   BOUNCER_MCP_TOKEN        — casu-mcp bearer (messages/send/status
+//                              via mcp.casuconsulto.click/bouncer;
+//                              dedicated so revoking mcp access
+//                              touches neither daemon nor ui)
 //   BOUNCER_UI_PASSCODE      — ui passcode (plaintext, fallback)
 //   BOUNCER_UI_PASSCODE_HASH — sha256 hex of the passcode (preferred)
 //   BOUNCER_UI_SECRET        — hmac secret for session cookies (falls back
@@ -173,12 +177,19 @@ function isHttps(req) {
 }
 
 // the ui session: cookie first, bearer session token as a fallback.
+// the dedicated mcp bearer (BOUNCER_MCP_TOKEN, held server-side by
+// casu-mcp) is also accepted here: messages/send/status are the
+// surface mcp wraps, and its token must be revocable without
+// touching the daemon token or oz's ui session.
 function authedUi(req) {
   const cookies = parseCookies(req);
   if (verifySession(cookies.bouncer_session)) return true;
   const auth = req.headers.authorization || '';
-  if (auth.startsWith('Bearer ') && verifySession(auth.slice(7).trim())) return true;
-  return false;
+  if (!auth.startsWith('Bearer ')) return false;
+  const presented = auth.slice(7).trim();
+  if (verifySession(presented)) return true;
+  const mcpToken = process.env.BOUNCER_MCP_TOKEN || '';
+  return Boolean(mcpToken) && timingSafeEqual(presented, mcpToken);
 }
 
 function authedDaemon(req) {
