@@ -1446,23 +1446,31 @@ try {
 // without an extension; same pattern in vercel.json).
 const ROOT_SONG_ID =
   /^\/([0-9A-Za-z]{8}|[a-z0-9]+(?:-[a-z0-9]+)+)\/?$/;
-// dev preview prefix (oz, Dec 11 2026): previews live under
-// /preview/<project>/ on the cloudzy box until preview dns
-// exists. url parsing strips the prefix, canonical/share
-// paths re-add it, so a preview link never escapes into
-// production paths. production has no prefix.
-export function previewPrefix(pathname = location.pathname) {
-  const m = String(pathname || '').match(/^(\/preview\/[^/]+)(?:\/|$)/);
-  return m ? m[1] : '';
+// dev preview prefix (oz, Dec 11 2026): canonical previews
+// live at preview.casuconsulto.click/<project>/; the legacy
+// cloud.casuconsulto.click/preview/<project>/ path also works.
+// url parsing strips the prefix, canonical/share paths re-add
+// it, so a preview link never escapes into production paths.
+// production has no prefix.
+export function previewPrefix(pathname = location.pathname,
+                              hostname = location.hostname) {
+  const path = String(pathname || '');
+  const legacy = path.match(/^(\/preview\/[^/]+)(?:\/|$)/);
+  if (legacy) return legacy[1];
+  if (hostname === 'preview.casuconsulto.click') {
+    const m = path.match(/^(\/[^/]+)(?:\/|$)/);
+    return m ? m[1] : '';
+  }
+  return '';
 }
-function stripPreview(path) {
-  const pre = previewPrefix(path);
+function stripPreview(path, hostname) {
+  const pre = previewPrefix(path, hostname);
   return pre ? (path.slice(pre.length) || '/') : path;
 }
 // returns the SEMANTIC id: short/slug inbound resolves here,
 // canonicalSongUrl re-emits the short form.
 export function parseSongId(loc = location) {
-  const path = stripPreview(loc.pathname || '/');
+  const path = stripPreview(loc.pathname || '/', loc.hostname);
   const pretty = path.match(/^\/(?:player|tracker)\/([^/]+)\/?$/);
   if (pretty) return semanticIdFor(decodeURIComponent(pretty[1]));
   const root = path.match(ROOT_SONG_ID);

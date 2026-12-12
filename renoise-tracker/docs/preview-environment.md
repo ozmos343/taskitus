@@ -9,17 +9,19 @@ where it is until ssr migration decides otherwise.
 
 - host: cloudzy box (`cloud.casuconsulto.click`, 172.86.85.253),
   caddy on 443, one site block per preview host.
-- url: `https://cloud.casuconsulto.click/preview/<project>/`
-  today, because no `preview` dns record exists and creating one
-  needs oz's porkbun step. owed: A record
-  `preview.casuconsulto.click -> 172.86.85.253`, then previews
-  become `https://preview.casuconsulto.click/<project>/` and the
-  prefix drops. apps must be prefix-aware either way (trackist:
-  `previewPrefix()` in js/player.js strips/re-adds it).
+- url: `https://preview.casuconsulto.click/<project>/`
+  (A record -> 172.86.85.253, added dec 11 2026; porkbun dns
+  is tacitus's job, recorded in AGENTS.md). legacy
+  `https://cloud.casuconsulto.click/preview/<project>/` keeps
+  working. apps must be prefix-aware either way (trackist:
+  `previewPrefix()` in js/player.js strips/re-adds `/<project>`
+  on the preview host and `/preview/<project>` on cloud).
 - layout on box: `/srv/preview/<project>/dist/` staged site,
   shim beside it, systemd unit `preview-<project>.service`,
-  loopback port per project (trackist: 8010). caddy reverse
-  proxies only `/preview/*`; everything else on the host 404s.
+  loopback port per project (trackist: 8010). caddy:
+  `preview.casuconsulto.click` proxies `/<project>/*` per
+  project, everything else 404s; `cloud.casuconsulto.click`
+  proxies only legacy `/preview/*`, everything else 404s.
 - static projects serve as-is. function projects run a small
   shim implementing the same handlers (trackist:
   `tools/preview-server.py`, stdlib python — the box has no
@@ -50,13 +52,15 @@ so removed files actually leave.
 2. shim or static root under `/srv/preview/<project>/`.
 3. systemd unit `preview-<project>.service`, restart on failure,
    runs as tacitus, binds 127.0.0.1 only.
-4. caddy: the shared `/preview/*` route proxies by project
-   prefix; back up `/etc/caddy/Caddyfile` before editing,
+4. caddy: add `/<project>/*` handle under
+   `preview.casuconsulto.click` proxying the project port;
+   back up `/etc/caddy/Caddyfile` before editing,
    `caddy validate`, graceful reload, verify existing sites
    (up.casuconsulto.click) still answer.
 5. `tools/deploy-preview.sh` in the project repo, curl check
-   included. app must tolerate the `/preview/<project>` prefix
-   in routing, canonical/share urls, and asset base.
+   included. app must tolerate the `/<project>` prefix (and
+   legacy `/preview/<project>`) in routing, canonical/share
+   urls, and asset base.
 
 ## limits
 

@@ -6,7 +6,9 @@
     // player mode pre-paint (oz, Dec 11 2026): /player deep-links
     // player mode, ?mode=player works too. set before css paints so
     // editing chrome never flashes. js/player.js owns the toggle.
-    var barePath = location.pathname.replace(/^\/preview\/[^/]+/, '') || '/';
+    var barePath = location.pathname.replace(
+      location.hostname === 'preview.casuconsulto.click'
+        ? /^\/[^/]+/ : /^\/preview\/[^/]+/, '') || '/';
     if (barePath === '/player' ||
         barePath.startsWith('/player/') ||
         new URLSearchParams(location.search).get('mode') === 'player') {
@@ -42,9 +44,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="trackist player">
-  <link rel="stylesheet" href="./style.css?v=player-preview-1">
-  <link rel="stylesheet" href="./fonts.css?v=player-preview-1">
-  <link rel="stylesheet" href="./themes.css?v=player-preview-1">
+  <link rel="stylesheet" href="./style.css?v=player-preview-2">
+  <link rel="stylesheet" href="./fonts.css?v=player-preview-2">
+  <link rel="stylesheet" href="./themes.css?v=player-preview-2">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -1339,13 +1341,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-preview-1"></script>
-  <script type="module" src="./js/themes.js?v=player-preview-1"></script>
-  <script type="module" src="./js/nano.js?v=player-preview-1"></script>
-  <script type="module" src="./js/chrome.js?v=player-preview-1"></script>
-  <script type="module" src="./js/piano.js?v=player-preview-1"></script>
-  <script type="module" src="./js/fields.js?v=player-preview-1"></script>
-  <script type="module" src="./js/player.js?v=player-preview-1"></script>
-  <script src="./js/hub-bg.js?v=player-preview-1"></script>
+  <script type="module" src="./js/app.js?v=player-preview-2"></script>
+  <script type="module" src="./js/themes.js?v=player-preview-2"></script>
+  <script type="module" src="./js/nano.js?v=player-preview-2"></script>
+  <script type="module" src="./js/chrome.js?v=player-preview-2"></script>
+  <script type="module" src="./js/piano.js?v=player-preview-2"></script>
+  <script type="module" src="./js/fields.js?v=player-preview-2"></script>
+  <script type="module" src="./js/player.js?v=player-preview-2"></script>
+  <script src="./js/hub-bg.js?v=player-preview-2"></script>
 </body>
 </html>

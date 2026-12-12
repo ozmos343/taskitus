@@ -2,15 +2,15 @@
 """trackist dev preview server (oz, Dec 11 2026).
 
 stdlib-only shim for the cloudzy preview environment: serves
-the staged dist/ static files under a /preview/<project>/
-prefix and ports api/song.js per-song og injection exactly
-(same song-data.json, same lowercase title/description,
-og:url always canonical production). the box has python3
-and no node; when preview dns exists the prefix drops and
-this same shim serves at the root of preview.<domain>.
+the staged dist/ static files under /<project>/ on
+preview.casuconsulto.click (legacy /preview/<project>/ on
+cloud.casuconsulto.click also served) and ports api/song.js
+per-song og injection exactly (same song-data.json, same
+lowercase title/description, og:url always canonical
+production). the box has python3 and no node.
 
 usage: preview-server.py --root dist --port 8010 \
-         --prefix /preview/trackist
+         --prefix /trackist --prefix /preview/trackist
 """
 import argparse, html, json, mimetypes, os, re, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -65,7 +65,7 @@ def inject_meta(page, data, song, semantic_id, mode):
     return page
 
 class Preview(BaseHTTPRequestHandler):
-    root = '.'; prefix = ''; data = {}
+    root = '.'; prefixes = ['/trackist']; data = {}
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def send_bytes(self, code, body, ctype, cache='no-cache, must-revalidate'):
@@ -76,12 +76,12 @@ class Preview(BaseHTTPRequestHandler):
         self.send_header('X-Robots-Tag', 'noindex, nofollow')
         self.end_headers()
         if self.command != 'HEAD': self.wfile.write(body)
-    def page(self, mode, raw_id=None):
+    def page(self, mode, raw_id=None, prefix=None):
         name = 'player.html' if mode == 'player' else 'index.html'
         with open(os.path.join(self.root, name), encoding='utf-8') as f:
             page = f.read()
         # assets/fetches resolve under the preview prefix
-        page = page.replace('<base href="/">', f'<base href="{self.prefix}/">')
+        page = page.replace('<base href="/">', f'<base href="{prefix or self.prefixes[0]}/">')
         if raw_id:
             semantic = self.data.get('aliases', {}).get(raw_id)
             song = self.data.get('songs', {}).get(semantic) if semantic else None
@@ -90,23 +90,25 @@ class Preview(BaseHTTPRequestHandler):
     def do_HEAD(self): self.do_GET()
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
-        if path in ('/', self.prefix):
+        prefix = next((p for p in self.prefixes
+                       if path == p or path.startswith(p + '/')), None)
+        if path == '/' or (prefix and path == prefix):
             self.send_response(302)
-            self.send_header('Location', self.prefix + '/')
+            self.send_header('Location', (prefix or self.prefixes[0]) + '/')
             self.send_header('Content-Length', '0')
             self.send_header('X-Robots-Tag', 'noindex, nofollow')
             self.end_headers(); return
-        if not path.startswith(self.prefix + '/'):
+        if not prefix:
             return self.send_bytes(404, b'not found', 'text/plain')
-        rel = path[len(self.prefix):] or '/'
+        rel = path[len(prefix):] or '/'
         m = re.match(r'^/(player|tracker)/([^/]+)/?$', rel)
         if m:
-            return self.page('player' if m.group(1) == 'player' else 'editor', m.group(2))
-        if rel in ('/', '/index.html'): return self.page('editor')
-        if rel in ('/player', '/player.html'): return self.page('player')
+            return self.page('player' if m.group(1) == 'player' else 'editor', m.group(2), prefix)
+        if rel in ('/', '/index.html'): return self.page('editor', prefix=prefix)
+        if rel in ('/player', '/player.html'): return self.page('player', prefix=prefix)
         m = ROOT_ID.match(rel)
         if m and '.' not in rel:
-            return self.page('editor', m.group(1))
+            return self.page('editor', m.group(1), prefix)
         # static file, traversal-safe
         full = os.path.normpath(os.path.join(self.root, rel.lstrip('/')))
         if not full.startswith(os.path.abspath(self.root)) or not os.path.isfile(full):
@@ -122,13 +124,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', required=True)
     ap.add_argument('--port', type=int, default=8010)
-    ap.add_argument('--prefix', default='/preview/trackist')
+    ap.add_argument('--prefix', action='append', default=None,
+                    help='repeatable; first is canonical')
     a = ap.parse_args()
     Preview.root = os.path.abspath(a.root)
-    Preview.prefix = a.prefix.rstrip('/')
+    Preview.prefixes = [p.rstrip('/') for p in (a.prefix or ['/trackist'])]
     with open(os.path.join(Preview.root, 'api', 'song-data.json'), encoding='utf-8') as f:
         Preview.data = json.load(f)
-    print(f'preview {Preview.prefix} root={Preview.root} port={a.port}', flush=True)
+    print(f'preview {Preview.prefixes} root={Preview.root} port={a.port}', flush=True)
     ThreadingHTTPServer(('127.0.0.1', a.port), Preview).serve_forever()
 
 if __name__ == '__main__':

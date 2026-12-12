@@ -1715,8 +1715,14 @@ setTimeout(() => {
       read('index.html').includes('barePath') &&
       read('tools/preview-server.py').includes('X-Robots-Tag') &&
       read('tools/preview-server.py').includes('inject_meta') &&
+      player.includes("hostname === 'preview.casuconsulto.click'") &&
+      read('tools/preview-server.py').includes("action='append'") &&
       read('tools/deploy-preview.sh').includes('/srv/preview/trackist') &&
-      read('docs/preview-environment.md').includes('preview-<project>');
+      read('tools/deploy-preview.sh').includes(
+        'https://preview.casuconsulto.click/trackist') &&
+      read('docs/preview-environment.md').includes('preview-<project>') &&
+      read('docs/preview-environment.md').includes(
+        'preview.casuconsulto.click/<project>');
   })());
 
   console.log(`\n${pass} passed, ${fail} failed`);
