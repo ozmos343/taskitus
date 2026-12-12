@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Etymology Explorer</title>
+<title>etymology explorer</title>
 <style>
   :root{
     --bg:#f7f3ea; --bg2:#efe8d8; --panel:#fffdf7; --panel2:#f3eddd;
@@ -119,10 +119,13 @@
     radial-gradient(1100px 600px at 30% 20%, var(--bg2), var(--bg) 70%)}
   canvas#graph{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   canvas#graph:active{cursor:grabbing}
-  .stage-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:10}
+  .stage-tools{position:absolute;top:10px;right:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;z-index:10;max-width:calc(100% - 20px)}
   .stage-tools button{background:var(--panel);border:1px solid var(--line2);color:var(--ink);
     border-radius:999px;padding:.35rem .8rem;font-size:.82rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08);min-height:2.25rem}
   .stage-tools button:hover{background:var(--panel2)}
+  .stage-tools button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .stage-tools button[aria-pressed="true"]:hover{background:var(--ink2)}
+  .stage-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .tooltip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;
     padding:.35rem .6rem;font-size:.8rem;max-width:260px;z-index:20;display:none;box-shadow:var(--shadow)}
   .tooltip .tt-f{font-family:ui-serif,Georgia,serif;font-weight:700;font-size:.92rem}
@@ -175,12 +178,11 @@
   /* ── journey view ─────────────────────────────── */
   .jmain{flex:1;display:none;min-height:0}
   body.journey-on .jmain{display:flex}
-  .jstage{flex:1;display:flex;min-width:0;min-height:0}
-  .jwrap{flex:1;position:relative;min-width:0;overflow:hidden;background:
+  .jstage{flex:1;position:relative;min-width:0;overflow:hidden;background:
     radial-gradient(1100px 620px at 50% 42%, var(--bg2), var(--bg) 72%)}
   canvas#jgraph{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   canvas#jgraph:active{cursor:grabbing}
-  .jbar{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;z-index:12;pointer-events:none}
+  .jbar{position:absolute;top:10px;left:10px;right:348px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;z-index:12;pointer-events:none}
   .jbar>*{pointer-events:auto}
   .jtools{display:flex;gap:6px;flex:none}
   .jtools button,.crumb{background:var(--panel);border:1px solid var(--line2);color:var(--ink);
@@ -194,11 +196,8 @@
   .crumb-sep{color:var(--ink3);font-size:.8rem}
   .jlegend{position:absolute;left:10px;bottom:10px;z-index:11;background:var(--panel);border:1px solid var(--line);
     border-radius:10px;padding:.45rem .65rem;font-size:.76rem;color:var(--ink2);box-shadow:0 2px 8px rgba(0,0,0,.06);max-width:320px;margin:0}
-  /* journey info is a panel beside/below the pane, never floating over it
-     (oz, Dec 11, 2026: the gloss belongs directly beneath the interactive
-     pane, easy to view at any time) */
-  .jinfo{width:336px;flex:none;background:var(--panel);border-left:1px solid var(--line);
-    overflow-y:auto;padding:18px 18px 26px}
+  .jinfo{position:absolute;top:10px;right:10px;width:318px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow-y:auto;
+    background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px 16px;z-index:13}
   .jinfo .j-form{font-family:ui-serif,Georgia,serif;font-size:1.55rem;line-height:1.12;font-weight:700;margin:0;word-break:break-word}
   .jinfo .j-gloss{font-family:ui-serif,Georgia,serif;font-size:1rem;font-style:italic;color:var(--ink2);margin:.3rem 0 0}
   .jinfo .j-gloss.none{font-style:normal;font-size:.85rem}
@@ -212,25 +211,20 @@
   .jnav .nf{font-family:ui-serif,Georgia,serif;font-weight:700}
   .jnav .nm{font-size:.7rem;color:var(--ink2)}
   .jnav .cdot{width:8px;height:8px;border-radius:50%;flex:none}
-  .jnav .hop{font-size:.66rem;font-weight:700;color:var(--ink3);border:1px solid var(--line);border-radius:999px;padding:0 .35rem}
-  .jnav button.hop3{opacity:.75}
-  .jnav button.hop3 .nf{font-weight:600}
-  .stage-tools button[disabled]{opacity:.45;cursor:default}
-  .stage-tools button[disabled]:hover{background:var(--panel)}
 
   @media (max-width:900px){
     .layout{height:auto;overflow:visible}
     .main{flex-direction:column}
     .jmain{flex:none}
-    .jstage{flex-direction:column}
-    .jwrap{height:62dvh;min-height:420px;flex:none}
-    .jinfo{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible}
+    .jstage{height:82dvh;min-height:500px}
+    .jbar{right:10px}
+    .jinfo{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:44%}
     .jlegend{display:none}
-    .sidebar{width:auto;border-right:0;border-bottom:1px solid var(--line);order:3;overflow:visible}
+    .sidebar{width:auto;border-right:0;border-bottom:1px solid var(--line);order:2;overflow:visible}
     .famlist{flex-direction:row;flex-wrap:wrap}
     .fam{width:auto;flex:1 1 150px}
     .stage{order:1;height:62dvh;min-height:420px;flex:none}
-    .detail{width:auto;border-left:0;border-top:1px solid var(--line);order:2;overflow:visible}
+    .detail{width:auto;border-left:0;border-top:1px solid var(--line);order:3;overflow:visible}
     .stats{order:3;width:100%;white-space:normal}
   }
 </style>
@@ -243,14 +237,14 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://wordspace.casuconsulto.click" />
 <meta property="og:site_name" content="wordspace" />
-<meta property="og:title" content="Etymology Explorer" />
+<meta property="og:title" content="etymology explorer" />
 <meta property="og:description" content="Start at a modern word, work back to its roots, and explore laterally - PIE roots, families and descendants, and the word pieces they are made of." />
 <meta property="og:image" content="https://wordspace.casuconsulto.clickog-image.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="wordspace - a branching etymology tree on parchment" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Etymology Explorer" />
+<meta name="twitter:title" content="etymology explorer" />
 <meta name="twitter:description" content="Start at a modern word, work back to its roots, and explore laterally - PIE roots, families and descendants, and the word pieces they are made of." />
 <meta name="twitter:image" content="https://wordspace.casuconsulto.clickog-image.png" />
 <!-- wordspace-builder:end -->
@@ -266,7 +260,7 @@
 
     <div class="searchwrap">
       <span class="mag" aria-hidden="true">⌕</span>
-      <input id="search" type="search" placeholder="Search a word — bear, transfer, pedigree…" aria-label="Search words" />
+      <input id="search" type="search" placeholder="Search a word — bear, transfer, pedigree…" autocomplete="off" aria-label="Search words" />
       <div class="results" id="results" role="listbox" aria-label="Search results"></div>
     </div>
 
@@ -341,7 +335,7 @@
       <canvas id="graph" aria-label="Force graph of etymological families"></canvas>
       <div class="stage-tools">
         <button type="button" id="fitBtn">Fit view</button>
-        <button type="button" id="showAllBtn">Show all families</button>
+        <button type="button" id="allFamiliesBtn" aria-pressed="true" title="All families are shown — click to turn this off">All families shown</button>
         <button type="button" id="reheatBtn">Re-run layout</button>
       </div>
       <div class="zoom-tools">
@@ -364,7 +358,6 @@
 
   <div class="jmain" id="jmain">
     <section class="jstage" id="jstage">
-      <div class="jwrap" id="jwrap">
       <canvas id="jgraph" aria-label="Journey view — travel from a word back toward its root"></canvas>
       <div class="jbar">
         <div class="jtools">
@@ -376,13 +369,12 @@
           <button type="button" id="jCentreBtn">Centre</button>
         </div>
       </div>
-      <p class="jlegend">Older words sit above, newer ones below, cognates to the sides. Tap any word to travel to it — the camera glides there, nothing jumps. The fainter ring is the next hop, the faintest dots one more hop out, already visible before you take it. The Nearby list in the panel jumps straight to anything within two hops. Pinch or scroll to zoom, drag to look around.</p>
+      <div class="jinfo" id="jinfo" aria-live="polite"></div>
+      <p class="jlegend">Older words sit above, newer ones below, cognates to the sides. Tap any word to travel to it — the camera glides there, nothing jumps. The fainter ring further out is the next hop, already visible before you take it. Pinch or scroll to zoom, drag to look around.</p>
       <div class="empty-state" id="jEmptyState" hidden>
         <p class="big">Nothing is shown.</p>
         <p>Both switches are off. Turn on <strong>Roots</strong> or <strong>Word pieces</strong> to explore.</p>
       </div>
-      </div>
-      <aside class="jinfo" id="jinfo" aria-live="polite"></aside>
     </section>
   </div>
 </div>
@@ -414,54 +406,7 @@ if (window.matchMedia) {
 }
 
 var DATA=null, nodesById={}, langById={}, famById={};
-var state={ status:"all", family:"bher-1", showDerived:true, showRoots:true, showPieces:false, selected:"pie-bher-1", hover:null, query:"", view:"graph" };
-/* ---------- remember where you were ----------
-   last word + family (+ view + switches) persist in localStorage, so the
-   explorer reopens where you left it instead of on the whole map. no
-   server, no account — it lives in this browser only. */
-var LAST_KEY="wordspace:last-v1";
-function loadLast(){
-  try{
-    var raw=localStorage.getItem(LAST_KEY); if(!raw) return null;
-    var v=JSON.parse(raw); if(!v || typeof v!=="object") return null; return v;
-  }catch(e){ return null; }
-}
-function saveLast(){
-  try{
-    var id=state.selected || (typeof J!=="undefined" && J && J.focus) || null;
-    var n=id && nodesById[id];
-    localStorage.setItem(LAST_KEY, JSON.stringify({
-      id:id, family:n && n.family_id ? n.family_id : state.family,
-      view:state.view, showRoots:state.showRoots, showPieces:state.showPieces, ts:Date.now()
-    }));
-  }catch(e){ /* private mode / storage off: the explorer still works, it just forgets */ }
-}
-/* ---------- lazy roots ----------
-   the graph never holds the whole database in the simulation at once.
-   loadedFams is the set of families currently simulated/drawn; a family
-   loads when its anchor comes into view (or you pick it / search it) and
-   unloads when it drifts far out of view. positions of unloaded nodes are
-   kept in posCache, so coming back puts them where they were instead of
-   scattering them at random again. family anchors are fixed by family
-   order, so loading a new family never shoves the ones already on screen. */
-var loadedFams={};
-var posCache={};
-var FAM_ANCHORS={};
-function computeFamAnchors(){
-  FAM_ANCHORS={};
-  var ids=DATA.families.map(function(f){ return f.id; });
-  var n=ids.length, R=Math.max(360, 240 + n*24);
-  ids.forEach(function(fid,i){
-    var a=(i/n)*Math.PI*2 - Math.PI/2;
-    var ring = i%2===0 ? R : R*0.55;
-    FAM_ANCHORS[fid]={x:Math.cos(a)*ring, y:Math.sin(a)*ring*0.78};
-  });
-}
-function famAnchor(fid){ return FAM_ANCHORS[fid] || {x:0, y:0}; }
-function ensureFamLoaded(fid){ if(fid && !loadedFams[fid]) loadedFams[fid]=1; }
-function allFamsLoaded(){
-  return DATA.families.every(function(f){ return loadedFams[f.id]; });
-}
+var state={ status:"all", family:"all", showDerived:true, showRoots:true, showPieces:false, selected:null, hover:null, query:"", view:"graph" };
 function isPieceEdge(e){ return e.type==="component" || e.type==="form_of"; }
 function modeName(){
   if(state.showRoots && state.showPieces) return "both";
@@ -530,26 +475,12 @@ function nodeVisible(n){
   // A node is shown when the switch that owns it is on. Roots owns every
   // non-affix node (subject to the Roots-only status/family/derived filters);
   // Word pieces owns the piece set (affixes, the words that use them, and the
-  // lemmas linked to those words by form_of). Family isolation is a filter
-  // over both switches: with one family isolated, pieces show that family's
-  // words and the pieces used in it — not every family's piece words.
-  // (Dec 11, 2026: pieces used to bypass isolation entirely, so roots+pieces
-  // on an isolated family showed 24 families instead of one.)
-  var isolated = state.family!=="all";
-  if(n.kind==="affix"){
-    if(!state.showPieces) return false;
-    if(isolated) return !!(AFFIX_FAMS[n.id] && AFFIX_FAMS[n.id][state.family]);
-    return true;
-  }
+  // lemmas linked to those words by form_of), with no root filters applied.
+  if(n.kind==="affix") return state.showPieces;
   var ps=pieceSet();
-  if(state.showPieces && ps && ps.all[n.id] && (!isolated || n.family_id===state.family)) return true;
+  if(state.showPieces && ps && ps.all[n.id]) return true;
   if(!state.showRoots) return false;
   if(!state.showDerived && isDerived(n)) return false;
-  // lazy roots: a family only shows once it has been loaded — by picking
-  // it, searching into it, or panning it into view. an isolated family
-  // (state.family) is its own loaded set.
-  if(state.family!=="all" && n.family_id!==state.family) return false;
-  if(state.family==="all" && !loadedFams[n.family_id]) return false;
   return familyVisible(famById[n.family_id]);
 }
 function visibleData(){
@@ -566,19 +497,21 @@ function visibleData(){
 /* ---------- simulation ---------- */
 var famAnchors={};
 function computeAnchors(famIds){
-  // fixed anchors: a family's anchor never moves when another family
-  // loads or unloads, so clusters already on screen stay put.
   famAnchors={};
-  famIds.forEach(function(fid){ famAnchors[fid]=famAnchor(fid); });
+  var n=famIds.length;
+  var R=Math.max(360, 240 + n*24);
+  famIds.forEach(function(fid,i){
+    if(n===1){ famAnchors[fid]={x:0,y:0}; return; }
+    var a=(i/n)*Math.PI*2 - Math.PI/2;
+    // two rings for the family set keeps clusters readable
+    var ring = i%2===0 ? R : R*0.55;
+    famAnchors[fid]={x:Math.cos(a)*ring, y:Math.sin(a)*ring*0.78};
+  });
 }
 function buildSim(keepPositions){
   var vis=visibleData();
   var old={};
   if(keepPositions) sim.nodes.forEach(function(n){ old[n.id]=n; });
-  // remember where nodes that are about to leave were, so they come
-  // back to the same spot instead of scattering at random.
-  var keepIds={}; vis.nodes.forEach(function(n){ keepIds[n.id]=1; });
-  sim.nodes.forEach(function(n){ if(!keepIds[n.id]) posCache[n.id]={x:n.x, y:n.y}; });
   var famIds=[]; var seenF={};
   vis.nodes.forEach(function(n){ if(n.family_id && !seenF[n.family_id]){seenF[n.family_id]=1;famIds.push(n.family_id);} });
   computeAnchors(famIds);
@@ -590,16 +523,12 @@ function buildSim(keepPositions){
     return c? {x:sx/c, y:sy/c} : {x:0,y:0};
   }
   sim.byId={};
-  var newCount=0;
   sim.nodes=vis.nodes.map(function(n){
     var o=old[n.id];
     var a=anchorFor(n);
-    var cached=posCache[n.id];
-    if(!o && cached){ o={ id:n.id, data:n, x:cached.x, y:cached.y, vx:0, vy:0, fx:null, fy:null }; }
-    if(!o) newCount++;
     var sn=o||{
       id:n.id, data:n,
-      x:a.x+(Math.random()-0.5)*80, y:a.y+(Math.random()-0.5)*80,
+      x:a.x+(Math.random()-0.5)*130, y:a.y+(Math.random()-0.5)*130,
       vx:0, vy:0, fx:null, fy:null
     };
     sn.data=n; sn.anchor=a; sim.byId[n.id]=sn; return sn;
@@ -608,11 +537,7 @@ function buildSim(keepPositions){
   sim.edges=vis.edges.filter(function(e){return keep[e.from]&&keep[e.to];}).map(function(e){
     return {data:e, s:sim.byId[e.from], t:sim.byId[e.to]};
   });
-  // gentle settle, never a full reheat: existing nodes barely move, new
-  // ones drift in from their anchor. the explicit Re-run layout button
-  // is the only thing that reheats the whole graph.
-  sim.alpha = !keepPositions ? 0.6 : (newCount===0 ? 0.15 : (sim.nodes.length && newCount/sim.nodes.length>0.3 ? 0.45 : 0.3));
-  startSim();
+  sim.alpha=1; startSim();
   updateStats(vis);
   if(state.selected && !sim.byId[state.selected]){ state.selected=null; renderDetail(); }
   else if(state.selected){ renderDetail(); }
@@ -868,7 +793,6 @@ function endPointer(ev){
   if(drag){ drag.fx=null; drag.fy=null; if(!moved){ selectNode(drag.id); } drag=null; }
   else if(panning && !moved){ selectNode(null); }
   panning=null; downPos=null;
-  scheduleViewportCheck();
 }
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", endPointer);
@@ -878,7 +802,6 @@ canvas.addEventListener("wheel", function(ev){
   var p=posOf(ev);
   zoomAt(p.x, p.y, Math.exp(-ev.deltaY*0.0014));
   draw();
-  scheduleViewportCheck();
 },{passive:false});
 
 function fitView(){
@@ -896,61 +819,13 @@ function focusNode(id){
   view.x=-n.x*view.k; view.y=-n.y*view.k;
   sim.alpha=Math.max(sim.alpha,0.15); startSim(); draw();
 }
-/* ---------- lazy loading by viewport ----------
-   in "all families" mode, a family loads when its anchor comes within
-   the viewport (plus a margin) and unloads when it drifts well outside
-   it — with hysteresis, so a family on the edge does not flicker in and
-   out. the focus family never unloads. the camera is left alone: loading
-   is a background refill, not a refit. */
-function viewWorldRect(margin){
-  var tl=toWorld(0,0), br=toWorld(W,H);
-  return { minX:Math.min(tl.x,br.x)-margin, maxX:Math.max(tl.x,br.x)+margin,
-           minY:Math.min(tl.y,br.y)-margin, maxY:Math.max(tl.y,br.y)+margin };
-}
-function updateLoadedByViewport(){
-  if(!DATA || state.view!=="graph" || state.family!=="all" || !state.showRoots) return false;
-  var near=viewWorldRect(420), far=viewWorldRect(900);
-  var focusFam = state.selected && nodesById[state.selected] ? nodesById[state.selected].family_id : null;
-  var changed=false;
-  DATA.families.forEach(function(f){
-    if(state.status!=="all" && f.status!==state.status) return;
-    var a=famAnchor(f.id);
-    var inNear = a.x>=near.minX && a.x<=near.maxX && a.y>=near.minY && a.y<=near.maxY;
-    var inFar = a.x>=far.minX && a.x<=far.maxX && a.y>=far.minY && a.y<=far.maxY;
-    if(inNear && !loadedFams[f.id]){ loadedFams[f.id]=1; changed=true; }
-    else if(!inFar && loadedFams[f.id] && f.id!==focusFam){ delete loadedFams[f.id]; changed=true; }
-  });
-  if(changed){ buildSim(true); updateShowAllBtn(); }
-  return changed;
-}
-var viewportTimer=null;
-function scheduleViewportCheck(){
-  clearTimeout(viewportTimer);
-  viewportTimer=setTimeout(updateLoadedByViewport, 220);
-}
-function loadAllFamilies(){
-  DATA.families.forEach(function(f){ loadedFams[f.id]=1; });
-  buildSim(true);
-  updateShowAllBtn();
-  fitView();
-}
-function updateShowAllBtn(){
-  var b=document.getElementById("showAllBtn"); if(!b) return;
-  var all = state.family==="all" && DATA && allFamsLoaded();
-  b.disabled=!!all;
-  b.textContent = all ? "All families loaded" : "Show all families";
-}
-document.getElementById("showAllBtn").addEventListener("click", function(){
-  if(state.family!=="all"){ setFamily("all"); return; }
-  loadAllFamilies();
-});
 document.getElementById("fitBtn").addEventListener("click", fitView);
 document.getElementById("reheatBtn").addEventListener("click", function(){
   sim.nodes.forEach(function(n){ n.vx+=(Math.random()-0.5)*4; n.vy+=(Math.random()-0.5)*4; });
   sim.alpha=0.9; startSim();
 });
-document.getElementById("zoomInBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1.45); draw(); scheduleViewportCheck(); });
-document.getElementById("zoomOutBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1/1.45); draw(); scheduleViewportCheck(); });
+document.getElementById("zoomInBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1.45); draw(); });
+document.getElementById("zoomOutBtn").addEventListener("click", function(){ zoomAt(W/2, H/2, 1/1.45); draw(); });
 
 /* ---------- detail panel ---------- */
 var detailEl=document.getElementById("detail");
@@ -961,23 +836,7 @@ function selectNode(id){
   state.selected=id;
   renderDetail();
   draw();
-  saveLast();
   if(id && window.innerWidth<=900){ /* keep graph visible; detail sits below */ }
-}
-/* jump to a word that is not on screen yet: load its family first, then
-   centre on it. this is what makes neighbour links in the detail panel
-   work across families now that families load lazily. */
-function gotoNode(id){
-  var n=nodesById[id]; if(!n) return;
-  if(n.kind!=="affix" && n.family_id){
-    if(state.family!=="all" && state.family!==n.family_id){ state.family="all"; renderFamilies(); }
-    ensureFamLoaded(n.family_id);
-    if(state.status!=="all"){ var f=famById[n.family_id]; if(f && f.status!==state.status){ state.status="all"; document.querySelectorAll("[data-status]").forEach(function(x){ x.setAttribute("aria-pressed", x.getAttribute("data-status")==="all"?"true":"false"); }); } }
-    if(isDerived(n) && !state.showDerived) setDerived(true, false);
-    buildSim(true);
-  }
-  selectNode(id);
-  if(sim.byId[id]) focusNode(id);
 }
 function renderDetail(){
   if(!DATA){ detailEl.innerHTML=""; return; }
@@ -1034,10 +893,10 @@ function renderDetail(){
       var otherId= dir==="from" ? e.to : e.from;
       var other=nodesById[otherId]; if(!other) return;
       var inGraph=!!sim.byId[otherId];
-      h+='<li><button type="button" data-goto="'+esc(otherId)+'">'+
+      h+='<li><button type="button" data-goto="'+esc(otherId)+'" '+(inGraph?"":"disabled style=\"opacity:.55\"")+'>'+
         '<span class="nf">'+esc(other.display)+'</span>'+
         '<span class="nconf">'+esc(typeLabel(e.type))+' · '+esc(e.confidence)+'</span>'+
-        '<span class="nm">'+esc(langOf(other).name)+(inGraph?"":" · loads on tap")+'</span></button>'+
+        '<span class="nm">'+esc(langOf(other).name)+(inGraph?"":" · hidden by filters")+'</span></button>'+
         (e.note?'<p class="edge-note">'+esc(e.note)+'</p>':"")+'</li>';
     });
     return h+'</ul>';
@@ -1072,7 +931,8 @@ function renderDetail(){
   detailEl.querySelectorAll("[data-goto]").forEach(function(b){
     b.addEventListener("click", function(){
       var gid=b.getAttribute("data-goto");
-      gotoNode(gid);
+      selectNode(gid);
+      if(sim.byId[gid]) focusNode(gid);
     });
   });
   var fl=detailEl.querySelector("[data-fam]");
@@ -1100,36 +960,87 @@ function updateStats(vis){
   var html=head+
     '<span class="sep">·</span>Showing <strong>'+vis.nodes.length.toLocaleString()+'</strong> of '+DATA.nodes.length.toLocaleString()+' words'+
     '<span class="sep">·</span><strong>'+vis.edges.length.toLocaleString()+'</strong> of '+DATA.edges.length.toLocaleString()+' links';
-  // piece counts come from what is actually visible, so an isolated
-  // family does not claim the whole piece set (Dec 11, 2026).
-  var psx=pieceSet()||{using:{},lemma:{}};
-  var visPieces=0, visUsing=0, visLemma=0;
-  vis.nodes.forEach(function(n){
-    if(n.kind==="affix") visPieces++;
-    else if(psx.using[n.id]) visUsing++;
-    else if(psx.lemma[n.id]) visLemma++;
-  });
   if(mode==="pieces"){
-    html+='<span class="sep">·</span>'+visPieces.toLocaleString()+' piece nodes'+
-      '<span class="sep">·</span>'+visUsing.toLocaleString()+' piece-using words'+
-      (visLemma? '<span class="sep">·</span>'+visLemma.toLocaleString()+' lemmas via form_of links' : '')+
-      '<span class="sep">·</span>'+(state.family==="all" ? 'no root families shown' : 'isolated family only');
+    var ps=pieceSet()||{affixCount:0,usingCount:0,lemmaCount:0};
+    html+='<span class="sep">·</span>'+ps.affixCount.toLocaleString()+' piece nodes'+
+      '<span class="sep">·</span>'+ps.usingCount.toLocaleString()+' piece-using words'+
+      (ps.lemmaCount? '<span class="sep">·</span>'+ps.lemmaCount.toLocaleString()+' lemmas via form_of links' : '')+
+      '<span class="sep">·</span>no root families shown';
   } else {
     var famShown={};
     vis.nodes.forEach(function(n){ if(n.family_id) famShown[n.family_id]=1; });
     html+='<span class="sep">·</span>'+Object.keys(famShown).length+' of '+DATA.families.length+' families';
     if(mode==="both"){
-      html+='<span class="sep">·</span>including '+visPieces.toLocaleString()+' piece nodes and '+visUsing.toLocaleString()+' piece-using words';
+      var ps2=pieceSet()||{affixCount:0,usingCount:0};
+      html+='<span class="sep">·</span>including '+ps2.affixCount.toLocaleString()+' piece nodes and '+ps2.usingCount.toLocaleString()+' piece-using words';
     }
   }
   document.getElementById("stats").innerHTML=html;
 }
+/* ---------- show-all-families toggle ----------
+   "All families" is a toggle, not a one-way door. Turning it on remembers
+   the view it replaced (an isolated family, or Curated / Imported only);
+   turning it off goes back to that view. From the default all-families
+   view, turning it off falls back to the curated families, so the full
+   graph can always be undone. Every All-families control — the stage
+   button, the segmented filter, and the family list — drives this same
+   toggle and stays in sync with it. */
+var lastSubsetView=null;
+function isAllFamiliesShown(){ return state.family==="all" && state.status==="all"; }
+function describeFamilyView(v){
+  if(v && v.family!=="all" && famById[v.family]) return famById[v.family].name;
+  if(v && v.status==="curated") return "curated families only";
+  if(v && v.status==="imported") return "imported families only";
+  return "curated families only";
+}
+function syncAllFamiliesControls(){
+  var all=isAllFamiliesShown();
+  if(!all) lastSubsetView={family:state.family, status:state.status};
+  document.querySelectorAll("[data-status]").forEach(function(x){
+    x.setAttribute("aria-pressed", x.getAttribute("data-status")===state.status?"true":"false");
+  });
+  var btn=document.getElementById("allFamiliesBtn");
+  if(btn){
+    btn.setAttribute("aria-pressed", all?"true":"false");
+    btn.textContent=all ? "All families shown" : "Show all families";
+    btn.title=all
+      ? "All families are shown — click to undo, back to "+describeFamilyView(lastSubsetView)
+      : "Show every word family together";
+  }
+}
+function applyFamilyView(v){
+  state.family=v.family;
+  state.status=v.status;
+  renderFamilies();
+  buildSim(false);
+  fitViewSoon();
+}
+function toggleAllFamilies(){
+  if(!DATA) return;
+  if(!isAllFamiliesShown()){
+    lastSubsetView={family:state.family, status:state.status};
+    applyFamilyView({family:"all", status:"all"});
+    return;
+  }
+  var target=lastSubsetView;
+  if(!target || (target.family!=="all" && !famById[target.family])){
+    var hasCurated=DATA.families.some(function(f){ return f.status==="curated"; });
+    target=hasCurated ? {family:"all", status:"curated"}
+                       : {family:DATA.families.length?DATA.families[0].id:"all", status:"all"};
+  }
+  applyFamilyView(target);
+}
+document.getElementById("allFamiliesBtn").addEventListener("click", toggleAllFamilies);
+
 function renderFamilies(){
   var counts={};
   DATA.nodes.forEach(function(n){ counts[n.family_id]=(counts[n.family_id]||0)+1; });
   var el=document.getElementById("famlist");
-  var h='<button type="button" class="fam" data-fam="all" aria-pressed="'+(state.family==="all")+'">'+
-    '<span><span class="fname">All families</span><br/><span class="fgloss">every root cluster together</span></span>'+
+  var allShown=isAllFamiliesShown();
+  var h='<button type="button" class="fam" data-fam="all" aria-pressed="'+allShown+'">'+
+    '<span><span class="fname">All families</span><br/><span class="fgloss">'+
+    (allShown ? "every root cluster together — click again to undo" : "every root cluster together")+
+    '</span></span>'+
     '<span class="fmeta"><span class="fcount">'+DATA.nodes.length.toLocaleString()+'</span></span></button>';
   DATA.families.forEach(function(f){
     if(state.status!=="all" && f.status!==state.status) return;
@@ -1139,8 +1050,13 @@ function renderFamilies(){
   });
   el.innerHTML=h;
   el.querySelectorAll("[data-fam]").forEach(function(b){
-    b.addEventListener("click", function(){ setFamily(b.getAttribute("data-fam")); });
+    b.addEventListener("click", function(){
+      var fid=b.getAttribute("data-fam");
+      if(fid==="all") toggleAllFamilies();
+      else setFamily(fid);
+    });
   });
+  syncAllFamiliesControls();
 }
 function renderLangLegend(){
   var seen={}, order=[];
@@ -1152,21 +1068,15 @@ function renderLangLegend(){
 }
 function setFamily(fid){
   state.family=fid;
-  // isolating a family loads just that family; "all" loads everything
-  // for the whole-map view, and the viewport unloads the far clusters
-  // again as you zoom into one of them.
-  if(fid==="all"){ DATA.families.forEach(function(f){ loadedFams[f.id]=1; }); }
-  else { loadedFams={}; loadedFams[fid]=1; }
   renderFamilies();
   buildSim(false);
-  updateShowAllBtn();
   fitViewSoon();
-  saveLast();
 }
 function fitViewSoon(){ setTimeout(fitView, 60); setTimeout(fitView, 700); }
 
 document.querySelectorAll("[data-status]").forEach(function(b){
   b.addEventListener("click", function(){
+    if(b.getAttribute("data-status")==="all"){ toggleAllFamilies(); return; }
     state.status=b.getAttribute("data-status");
     document.querySelectorAll("[data-status]").forEach(function(x){ x.setAttribute("aria-pressed", x===b?"true":"false"); });
     if(state.family!=="all"){
@@ -1199,15 +1109,8 @@ function applyMode(rebuild){
     jModeChanged();
     return;
   }
-  // toggling a switch filters in place: no refit, no reheat — the camera
-  // stays where you were and the graph settles gently.
-  if(state.showRoots){
-    if(state.family!=="all") loadedFams[state.family]=1;
-    else if(!Object.keys(loadedFams).length && state.selected && nodesById[state.selected]) loadedFams[nodesById[state.selected].family_id]=1;
-  }
   buildSim(true);
-  updateShowAllBtn();
-  saveLast();
+  if(state.showRoots || state.showPieces) fitViewSoon();
 }
 function setShowRoots(on, rebuild){
   state.showRoots=on;
@@ -1299,7 +1202,6 @@ function chooseHit(id){
     else setShowRoots(true, false);
     applyMode(false);
     if(state.view==="journey"){ jModeChanged(); jTravel(id); return; }
-    if(n.kind!=="affix" && n.family_id) ensureFamLoaded(n.family_id);
     buildSim(true);
     selectNode(id);
     setTimeout(function(){ focusNode(id); }, 80);
@@ -1318,7 +1220,6 @@ function chooseHit(id){
   var needDerived = !state.showDerived && isDerived(n);
   var needPieces = n.kind==="affix" && !state.showPieces;
   var needRoots = n.kind!=="affix" && !state.showRoots && !inPieces;
-  var needLoad = n.kind!=="affix" && n.family_id && !loadedFams[n.family_id];
   if(needDerived){ setDerived(true, false); }
   if(needPieces){ setShowPieces(true, false); applyMode(false); }
   if(needRoots){ setShowRoots(true, false); applyMode(false); }
@@ -1326,8 +1227,7 @@ function chooseHit(id){
     state.family="all";
     if(needStatus){ state.status="all"; document.querySelectorAll("[data-status]").forEach(function(x){ x.setAttribute("aria-pressed", x.getAttribute("data-status")==="all"?"true":"false"); }); }
   }
-  if(needLoad) ensureFamLoaded(n.family_id);
-  if(needFamily||needStatus||needDerived||needPieces||needRoots||needLoad){ renderFamilies(); buildSim(true); }
+  if(needFamily||needStatus||needDerived||needPieces||needRoots){ renderFamilies(); buildSim(true); }
   selectNode(id);
   setTimeout(function(){ focusNode(id); }, 80);
 }
@@ -1351,15 +1251,14 @@ document.addEventListener("click", function(ev){
 var J={
   active:false, focus:null, nodes:new Map(), history:[],
   cam:{x:0,y:0,k:1, tx:0,ty:0,tk:1},
-  R2:340, R3:470, overflow:{ring1:0, ring2:0, ring3:0},
-  nearby:{r1:[], r2:[], r3:[]},
+  R2:340, overflow:{ring1:0, ring2:0},
   raf:null, last:0, hover:null,
   pointers:new Map(), pinch:null, pan:null, down:null, moved:false,
   W:0, H:0, DPR:1
 };
 J.canvas=document.getElementById("jgraph");
 J.ctx=J.canvas.getContext("2d");
-J.stage=document.getElementById("jwrap");
+J.stage=document.getElementById("jstage");
 J.info=document.getElementById("jinfo");
 J.crumbs=document.getElementById("jcrumbs");
 var J_REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1479,44 +1378,17 @@ function jLayout(fid){
   });
   var ring2All=ring2.length;
   ring2=ring2.slice(0,64);
-  // ring 3 is a preview, not a destination list: faint dots one more hop
-  // out, so you can see where the neighbourhood goes before you travel.
-  var ring3=[], seen3={};
-  ring2.forEach(function(a){
-    jAdjFor(a.other).forEach(function(b){
-      if(inSet[b.other]||seen2[b.other]||seen3[b.other]) return;
-      seen3[b.other]=1;
-      ring3.push({other:b.other, via:a.other, role:b.role, edge:b.edge});
-    });
-  });
-  ring3.sort(function(a,b){
-    var da=nodesById[a.other], db=nodesById[b.other];
-    var ka=isDerived(da)?1:0, kb=isDerived(db)?1:0;
-    if(ka!==kb) return ka-kb;
-    return (db.frequency||0)-(da.frequency||0);
-  });
-  var ring3All=ring3.length;
-  ring3=ring3.slice(0,48);
-  J.overflow={ ring1:ring1All.length-ring1.length, ring2:ring2All-ring2.length, ring3:ring3All-ring3.length };
-  J.nearby={r1:ring1, r2:ring2, r3:ring3};
+  J.overflow={ ring1:ring1All.length-ring1.length, ring2:ring2All-ring2.length };
 
   var R1=185+Math.max(0, ring1.length-12)*7;
   var R2=R1+155;
-  var R3=R2+130;
-  J.R2=R2; J.R3=R3;
+  J.R2=R2;
   var targets={};
   targets[fid]={x:0, y:0, depth:0, role:"focus", via:null, edge:null, rBase:15};
-  // stable angles: a word's slot in its sector comes from a hash of its
-  // id, not from its index in today's list — so the layout for a focus
-  // word is the same every time you come back to it, and words that stay
-  // on screen across a hop do not jump to a new slot.
-  function hashAngle(id, centreDeg, spreadDeg){
-    var h=0; for(var i=0;i<id.length;i++) h=(h*31 + id.charCodeAt(i))>>>0;
-    return (centreDeg+(((h%1000)/1000)-0.5)*spreadDeg)*Math.PI/180;
-  }
   function place(list, centreDeg, spreadDeg, R, depth){
-    list.forEach(function(a){
-      var ang=hashAngle(a.other, centreDeg, spreadDeg);
+    list.forEach(function(a,i){
+      var t=list.length===1?0.5:i/(list.length-1);
+      var ang=(centreDeg+(t-0.5)*spreadDeg)*Math.PI/180;
       targets[a.other]={x:Math.cos(ang)*R, y:Math.sin(ang)*R, depth:depth, role:a.role,
         via:fid, edge:a.edge, ang:ang, rBase: ring1.length>22?7.5:8.5};
     });
@@ -1525,9 +1397,7 @@ function jLayout(fid){
   ring1.forEach(function(a){ (groups[a.role]||groups.child).push(a); });
   place(groups.parent, -90, Math.min(150, Math.max(30, groups.parent.length*24)), R1, 1);
   place(groups.child,   90, Math.min(150, Math.max(30, groups.child.length*24)), R1, 1);
-  // used-in words used to share the child arc exactly and pile on top of
-  // it — they now sit on their own diagonal, bottom-right.
-  place(groups.usedin,  45, Math.min(110, Math.max(30, groups.usedin.length*24)), R1, 1);
+  place(groups.usedin,  90, Math.min(150, Math.max(30, groups.usedin.length*24)), R1, 1);
   // pieces hug the word on a tighter inner arc below — what it is made of, not where it goes
   place(groups.piece,   90, Math.min(130, Math.max(30, groups.piece.length*30)), Math.round(R1*0.58), 1);
   var cogL=[], cogR=[];
@@ -1538,20 +1408,11 @@ function jLayout(fid){
   ring2.forEach(function(a){ (byVia[a.via]=byVia[a.via]||[]).push(a); });
   Object.keys(byVia).forEach(function(v){
     var list=byVia[v], base=targets[v]; if(!base) return;
-    list.forEach(function(a){
-      var ang=base.ang+hashAngle(a.other, 0, Math.min(1.1, list.length*0.28));
+    list.forEach(function(a,i){
+      var t=list.length===1?0.5:i/(list.length-1);
+      var ang=base.ang+(t-0.5)*Math.min(1.1, list.length*0.28);
       targets[a.other]={x:Math.cos(ang)*R2, y:Math.sin(ang)*R2, depth:2, role:a.role,
         via:v, edge:a.edge, ang:ang, rBase:5.5};
-    });
-  });
-  var byVia3={};
-  ring3.forEach(function(a){ (byVia3[a.via]=byVia3[a.via]||[]).push(a); });
-  Object.keys(byVia3).forEach(function(v){
-    var list=byVia3[v], base=targets[v]; if(!base) return;
-    list.forEach(function(a){
-      var ang=base.ang+hashAngle(a.other, 0, Math.min(0.9, list.length*0.3));
-      targets[a.other]={x:Math.cos(ang)*R3, y:Math.sin(ang)*R3, depth:3, role:a.role,
-        via:v, edge:a.edge, ang:ang, rBase:4};
     });
   });
   var keep={};
@@ -1559,13 +1420,13 @@ function jLayout(fid){
     var t=targets[id], ex=J.nodes.get(id);
     if(ex){
       ex.tx=t.x; ex.ty=t.y; ex.depth=t.depth; ex.role=t.role; ex.via=t.via; ex.edge=t.edge;
-      ex.rBase=t.rBase; ex.talpha=t.depth===3?0.25 : t.depth===2?0.55:1; ex.dying=false;
+      ex.rBase=t.rBase; ex.talpha=t.depth===2?0.55:1; ex.dying=false;
     } else {
       var sx=0, sy=0;
       if(t.via && J.nodes.get(t.via)){ var vn=J.nodes.get(t.via); sx=vn.x; sy=vn.y; }
       J.nodes.set(id, {id:id, data:nodesById[id], x:sx, y:sy, tx:t.x, ty:t.y,
         depth:t.depth, role:t.role, via:t.via, edge:t.edge, rBase:t.rBase,
-        alpha:0, talpha:t.depth===3?0.25 : t.depth===2?0.55:1, dying:false});
+        alpha:0, talpha:t.depth===2?0.55:1, dying:false});
     }
     keep[id]=1;
   });
@@ -1573,7 +1434,7 @@ function jLayout(fid){
   jCentre();
 }
 function jCentre(){
-  var fitK=Math.min(1.35, Math.max(0.22, (Math.min(J.W||300,J.H||300)/2 - 26)/((J.R3||J.R2||340)+30)));
+  var fitK=Math.min(1.35, Math.max(0.26, (Math.min(J.W||300,J.H||300)/2 - 26)/((J.R2||340)+30)));
   J.cam.tx=0; J.cam.ty=0; J.cam.tk=fitK;
   jKick();
 }
@@ -1640,29 +1501,6 @@ function jRenderInfo(){
     if(list.length>40) g+='<p class="note">…and '+(list.length-40)+' more — search finds them directly.</p>';
     return g;
   }
-  // Nearby: one jump list for everything within two hops, with the third
-  // hop previewed faintly — tap any of them to travel straight there,
-  // instead of hunting for it on the canvas.
-  (function(){
-    var near=J.nearby||{r1:[], r2:[], r3:[]};
-    var total=near.r1.length+near.r2.length+near.r3.length;
-    if(!total) return;
-    var g='<h3>Nearby ('+total+')</h3><div class="jnav">';
-    var shown=0;
-    function add(list, hop){
-      list.forEach(function(a){
-        if(shown>=60) return;
-        var o=nodesById[a.other]; if(!o) return;
-        var via = a.via && nodesById[a.via] && a.via!==J.focus ? ' · via '+nodesById[a.via].display : '';
-        g+='<button type="button" class="'+(hop===3?'hop3':'')+'" data-jgo="'+esc(a.other)+'"><span class="hop">'+hop+' hop'+(hop>1?'s':'')+'</span><span class="cdot" style="background:'+nodeColor(o)+'"></span><span class="nf">'+esc(o.display)+'</span><span class="nm">'+esc(typeLabel(a.edge.type))+esc(via)+'</span></button>';
-        shown++;
-      });
-    }
-    add(near.r1, 1); add(near.r2, 2); add(near.r3, 3);
-    g+='</div>';
-    if(total>shown) g+='<p class="note">…and '+(total-shown)+' more nearby — search finds them directly.</p>';
-    h+=g;
-  })();
   h+=navGroup(byRole.parent, "Comes from");
   h+=navGroup(byRole.child, "Gives rise to");
   h+=navGroup(byRole.cognate, "Cognates");
@@ -1687,7 +1525,6 @@ function jTravel(id, pushHist){
   jRenderInfo();
   jRenderCrumbs();
   document.getElementById("jBackBtn").disabled=!J.history.length;
-  saveLast();
   jKick();
 }
 function jStartWord(){
@@ -1752,7 +1589,7 @@ function jDraw(){
   J.nodes.forEach(function(n){
     if(!n.via) return;
     var v=J.nodes.get(n.via); if(!v) return;
-    var a=Math.min(n.alpha, v.alpha)*(n.depth===3?0.3 : n.depth===2?0.45:0.8);
+    var a=Math.min(n.alpha, v.alpha)*(n.depth===2?0.45:0.8);
     if(a<0.02) return;
     c.beginPath(); c.moveTo(v.x,v.y); c.lineTo(n.x,n.y);
     var conf=n.edge?n.edge.confidence:"probable";
@@ -1787,7 +1624,7 @@ function jDraw(){
       c.lineWidth=(n.depth===0?2.2:1.3)/k;
       c.globalAlpha=n.alpha; c.stroke(); c.globalAlpha=1;
     }
-    var show = n.depth===0 || (n.depth===1 && k>0.24) || (n.depth===2 && k>0.55) || (n.depth===3 && k>0.9) || n.id===J.hover;
+    var show = n.depth===0 || (n.depth===1 && k>0.24) || (n.depth===2 && k>0.55) || n.id===J.hover;
     if(show && n.alpha>0.25){
       var fs=(n.depth===0?16.5 : n.depth===1?11.5 : 9.5)/k;
       c.font=(n.depth===0?"700 ":"600 ")+fs+"px ui-serif, Georgia, serif";
@@ -1811,7 +1648,7 @@ function jToWorld(px,py){ return { x:(px-J.W/2-J.cam.x)/J.cam.k, y:(py-J.H/2-J.c
 function jPick(px,py){
   var w=jToWorld(px,py), best=null, bestD=1e9;
   J.nodes.forEach(function(n){
-    if(n.alpha<0.12||n.dying) return;
+    if(n.alpha<0.25||n.dying) return;
     var dx=n.x-w.x, dy=n.y-w.y, d=Math.sqrt(dx*dx+dy*dy);
     var thresh=(n.rBase+7)/J.cam.k;
     if(d<thresh && d<bestD){ bestD=d; best=n; }
@@ -1922,13 +1759,12 @@ function setView(v){
     b.setAttribute("aria-pressed", b.getAttribute("data-view")===v?"true":"false");
   });
   document.body.classList.toggle("journey-on", v==="journey");
-  saveLast();
   if(v==="journey"){
     if(DATA) jEnter();
   } else {
     J.active=false;
     if(J.raf){ cancelAnimationFrame(J.raf); J.raf=null; }
-    if(DATA){ buildSim(true); updateStats(); updateShowAllBtn(); resize(); draw(); }
+    if(DATA){ buildSim(true); updateStats(); resize(); draw(); }
   }
 }
 document.querySelectorAll("[data-view]").forEach(function(b){
@@ -1957,43 +1793,14 @@ fetch("data:application/json;base64,ewogICJlZGdlcyI6IFsKICAgIHsKICAgICAgImNvbmZp
   document.getElementById("piecesCount").textContent=affCount+" pieces · "+compCount+" piece links · words split into parts";
   document.getElementById("rootsCount").textContent=d.families.length+" families · PIE roots & descendants";
   PIECE_SET=computePieceSet();
-  computeFamAnchors();
-  // reopen where you left off: last word/family, view and switches.
-  // first visit (or a stale save) starts zoomed in on *bher- 'to carry',
-  // the seed family — never on the whole 25-family map.
-  var last=loadLast();
-  if(last && last.id && nodesById[last.id]){
-    state.selected=last.id;
-    var ln=nodesById[last.id];
-    state.family = (last.family && famById[last.family]) ? last.family : (ln.family_id || "bher-1");
-    if(last.view==="journey" || last.view==="graph") state.view=last.view;
-    if(typeof last.showRoots==="boolean") state.showRoots=last.showRoots;
-    if(typeof last.showPieces==="boolean") state.showPieces=last.showPieces;
-    if(ln.kind==="affix") state.showPieces=true;
-  }
-  if(!nodesById[state.selected]){ state.selected="pie-bher-1"; state.family="bher-1"; }
-  if(!famById[state.family]) state.family=nodesById[state.selected].family_id || "bher-1";
-  // lazy start: only the focus family is loaded. the rest load as you
-  // zoom out / pan, or all at once via Show all families.
-  loadedFams={}; loadedFams[state.family]=1;
-  applyMode(false);
   document.getElementById("loading").style.display="none";
   renderFamilies();
   renderLangLegend();
   renderDetail();
   resize();
   buildSim(false);
-  updateShowAllBtn();
-  if(state.selected && sim.byId[state.selected]) focusNode(state.selected);
-  else fitViewSoon();
-  saveLast();
-  if(state.view==="journey"){
-    document.querySelectorAll("[data-view]").forEach(function(b){
-      b.setAttribute("aria-pressed", b.getAttribute("data-view")==="journey"?"true":"false");
-    });
-    document.body.classList.toggle("journey-on", true);
-    jEnter();
-  }
+  fitViewSoon();
+  if(state.view==="journey") jEnter();
 }).catch(function(err){
   var el=document.getElementById("loading");
   el.innerHTML='<p class="big">The database did not load.</p><p>'+esc(err.message)+'</p>';
