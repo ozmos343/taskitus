@@ -19,7 +19,9 @@ rsync -az --delete -e "ssh -i /home/hatch/.ssh/id_ed25519 -o IdentitiesOnly=yes 
 rsync -az -e "ssh -i /home/hatch/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ProxyCommand=none -p 22" \
   tools/preview-server.py tacitus@cloud.casuconsulto.click:/srv/preview/trackist/
 # unit carries both prefixes: canonical /trackist on
-# preview.casuconsulto.click, legacy /preview/trackist on cloud.
+# preview.casuconsulto.click, legacy /preview/trackist on cloud,
+# plus the root-shaped per-project vhost
+# trackist.preview.casuconsulto.click (wildcard dns, dec 11 2026).
 "${SSH[@]}" 'sudo tee /etc/systemd/system/preview-trackist.service >/dev/null <<UNIT
 [Unit]
 Description=trackist dev preview (cloudzy preview environment)
@@ -27,7 +29,7 @@ After=network.target
 [Service]
 User=tacitus
 WorkingDirectory=/srv/preview/trackist
-ExecStart=/usr/bin/python3 /srv/preview/trackist/preview-server.py --root /srv/preview/trackist/dist --port 8010 --prefix /trackist --prefix /preview/trackist
+ExecStart=/usr/bin/python3 /srv/preview/trackist/preview-server.py --root /srv/preview/trackist/dist --port 8010 --prefix /trackist --prefix /preview/trackist --host-prefix trackist.preview.casuconsulto.click=
 Restart=on-failure
 [Install]
 WantedBy=multi-user.target
@@ -44,4 +46,12 @@ grep -q 'dead feelings — carter · trackist player' /tmp/trackist-preview-chec
 curl -sf https://cloud.casuconsulto.click/preview/trackist/player/carter-dead-feelings \
   -o /tmp/trackist-preview-legacy-check.html
 grep -q 'dead feelings — carter · trackist player' /tmp/trackist-preview-legacy-check.html
+VHOST=https://trackist.preview.casuconsulto.click
+for i in 1 2 3 4 5; do
+  curl -sf "$VHOST/player/carter-dead-feelings" -o /tmp/trackist-preview-vhost-check.html && break
+  sleep 2
+done
+grep -q 'dead feelings — carter · trackist player' /tmp/trackist-preview-vhost-check.html
+grep -q '<base href="/">' /tmp/trackist-preview-vhost-check.html
 echo "preview live: $URL/player/carter-dead-feelings"
+echo "preview vhost live: $VHOST/player/carter-dead-feelings"

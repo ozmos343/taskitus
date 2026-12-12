@@ -9,8 +9,15 @@ per-song og injection exactly (same song-data.json, same
 lowercase title/description, og:url always canonical
 production). the box has python3 and no node.
 
+per-project preview vhosts (<project>.preview.casuconsulto.click,
+wildcard dns, oz dec 11 2026) are root-shaped: --host-prefix
+maps a hostname to its prefix, empty prefix = serve at root,
+same url shape as production. prefixed paths on a root host
+redirect to the root form.
+
 usage: preview-server.py --root dist --port 8010 \
-         --prefix /trackist --prefix /preview/trackist
+         --prefix /trackist --prefix /preview/trackist \
+         --host-prefix trackist.preview.casuconsulto.click=
 """
 import argparse, html, json, mimetypes, os, re, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -65,7 +72,7 @@ def inject_meta(page, data, song, semantic_id, mode):
     return page
 
 class Preview(BaseHTTPRequestHandler):
-    root = '.'; prefixes = ['/trackist']; data = {}
+    root = '.'; prefixes = ['/trackist']; host_prefixes = {}; data = {}
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def send_bytes(self, code, body, ctype, cache='no-cache, must-revalidate'):
@@ -81,25 +88,40 @@ class Preview(BaseHTTPRequestHandler):
         with open(os.path.join(self.root, name), encoding='utf-8') as f:
             page = f.read()
         # assets/fetches resolve under the preview prefix
-        page = page.replace('<base href="/">', f'<base href="{prefix or self.prefixes[0]}/">')
+        # (empty prefix = root vhost, base stays /)
+        if prefix is None: prefix = self.prefixes[0]
+        page = page.replace('<base href="/">', f'<base href="{prefix}/">')
         if raw_id:
             semantic = self.data.get('aliases', {}).get(raw_id)
             song = self.data.get('songs', {}).get(semantic) if semantic else None
             if song: page = inject_meta(page, self.data, song, semantic, mode)
         self.send_bytes(200, page.encode(), 'text/html; charset=utf-8')
     def do_HEAD(self): self.do_GET()
+    def redirect(self, location):
+        self.send_response(302)
+        self.send_header('Location', location)
+        self.send_header('Content-Length', '0')
+        self.send_header('X-Robots-Tag', 'noindex, nofollow')
+        self.end_headers()
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
-        prefix = next((p for p in self.prefixes
-                       if path == p or path.startswith(p + '/')), None)
-        if path == '/' or (prefix and path == prefix):
-            self.send_response(302)
-            self.send_header('Location', (prefix or self.prefixes[0]) + '/')
-            self.send_header('Content-Length', '0')
-            self.send_header('X-Robots-Tag', 'noindex, nofollow')
-            self.end_headers(); return
-        if not prefix:
-            return self.send_bytes(404, b'not found', 'text/plain')
+        host = (self.headers.get('Host') or '').split(':')[0].lower()
+        if host in self.host_prefixes:
+            prefix = self.host_prefixes[host]
+            # prefixed path on a root vhost: canonicalize to root
+            if not prefix:
+                for p in self.prefixes:
+                    if path == p or path.startswith(p + '/'):
+                        return self.redirect(path[len(p):] or '/')
+        else:
+            prefix = next((p for p in self.prefixes
+                           if path == p or path.startswith(p + '/')), None)
+            if path == '/' or (prefix and path == prefix):
+                return self.redirect((prefix or self.prefixes[0]) + '/')
+            if not prefix:
+                return self.send_bytes(404, b'not found', 'text/plain')
+        if prefix and path == prefix:
+            return self.redirect(prefix + '/')
         rel = path[len(prefix):] or '/'
         m = re.match(r'^/(player|tracker)/([^/]+)/?$', rel)
         if m:
@@ -126,12 +148,22 @@ def main():
     ap.add_argument('--port', type=int, default=8010)
     ap.add_argument('--prefix', action='append', default=None,
                     help='repeatable; first is canonical')
+    ap.add_argument('--host-prefix', action='append', default=None,
+                    metavar='HOST=PREFIX',
+                    help='repeatable; per-host prefix, empty = root')
     a = ap.parse_args()
     Preview.root = os.path.abspath(a.root)
     Preview.prefixes = [p.rstrip('/') for p in (a.prefix or ['/trackist'])]
+    Preview.host_prefixes = {}
+    for item in a.host_prefix or []:
+        host, sep, prefix = item.partition('=')
+        if not sep or not host:
+            ap.error(f'--host-prefix wants HOST=PREFIX, got {item!r}')
+        Preview.host_prefixes[host.lower()] = prefix.rstrip('/')
     with open(os.path.join(Preview.root, 'api', 'song-data.json'), encoding='utf-8') as f:
         Preview.data = json.load(f)
-    print(f'preview {Preview.prefixes} root={Preview.root} port={a.port}', flush=True)
+    print(f'preview {Preview.prefixes} hosts={Preview.host_prefixes} '
+          f'root={Preview.root} port={a.port}', flush=True)
     ThreadingHTTPServer(('127.0.0.1', a.port), Preview).serve_forever()
 
 if __name__ == '__main__':
