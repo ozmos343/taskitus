@@ -1103,7 +1103,7 @@ async function main() {
       bg.elPaused === false && bg.playing && bg.ctxState === 'running',
       JSON.stringify(bg));
     check('bg play: mediaSession metadata + playbackState sync',
-      bg && bg.msState === 'playing' && !!bg.msTitle && bg.msAlbum === 'Trackist' &&
+      bg && bg.msState === 'playing' && !!bg.msTitle && bg.msAlbum === 'trackist' &&
       bg.pausedState === 'paused' && bg.elPausedAfterPause === true &&
       bg.playingAfterPause === false, JSON.stringify(bg));
     check('bg play: hidden visibility keeps transport advancing, buffer ahead',
@@ -1613,6 +1613,14 @@ async function main() {
       out.ok = await window.TrackistPlayer.shareSong();
       out.copied = copied;
       out.id = window.TrackistPlayer.getQueueState().currentSongId;
+      out.docTitle = document.title;
+      out.fmtPlayer = window.TrackistPlayer.formatDocumentTitle(
+        { songName: 'Dead Feelings', artist: 'Carter' }, 'player');
+      out.fmtEditor = window.TrackistPlayer.formatDocumentTitle(
+        { songName: 'Dead Feelings', artist: 'Carter' }, 'tracker');
+      out.fmtGeneric = window.TrackistPlayer.formatDocumentTitle(null, 'player');
+      out.fmtGenericEditor = window.TrackistPlayer.formatDocumentTitle(
+        { songName: 'Untitled Song' }, 'tracker');
       out.identity = await new Promise((resolve) => {
         const req = indexedDB.open('TrackerAutosaveDB', 1);
         req.onsuccess = () => {
@@ -1644,7 +1652,12 @@ async function main() {
       /dead feelings/i.test(shareRestored.payload.text) &&
       shareRestored.copied === shareRestored.payload.url &&
       !shareRestored.copied.includes('?') &&
-      new URL(shareRestored.payload.url).pathname === '/player/AUJwv9Mo',
+      new URL(shareRestored.payload.url).pathname === '/player/AUJwv9Mo' &&
+      shareRestored.docTitle === 'dead feelings — carter · trackist player' &&
+      shareRestored.fmtPlayer === 'dead feelings — carter · trackist player' &&
+      shareRestored.fmtEditor === 'dead feelings — carter · trackist editor' &&
+      shareRestored.fmtGeneric === 'trackist player' &&
+      shareRestored.fmtGenericEditor === 'trackist',
       JSON.stringify(shareRestored));
     await sleep(4000); // modified autosave lands
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });

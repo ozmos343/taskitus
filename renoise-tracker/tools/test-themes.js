@@ -1339,7 +1339,7 @@ setTimeout(() => {
       .every((a) => audioJsBg.includes(`set('${a}'`)) &&
     audioJsBg.includes('playbackState') &&
     audioJsBg.includes('setPositionState') &&
-    audioJsBg.includes("album: 'Trackist'"));
+    audioJsBg.includes("album: 'trackist'"));
   check('bg play: hidden schedule-ahead grows, visibility resync',
     audioJsBg.includes('document.hidden') &&
     audioJsBg.includes('? 2.5 : this.scheduleAheadTime') &&
@@ -1349,14 +1349,14 @@ setTimeout(() => {
       const m = JSON.parse(read('manifest.webmanifest'));
       const mp = JSON.parse(read('manifest-player.webmanifest'));
       const playerHtml = read('player.html');
-      return m.name === 'Trackist' && m.start_url === '/' &&
-        mp.name === 'Trackist Player' && mp.short_name !== m.short_name &&
+      return m.name === 'trackist' && m.short_name === 'trackist' && m.start_url === '/' &&
+        mp.name === 'trackist player' && mp.short_name === 'player' && mp.short_name !== m.short_name &&
         mp.start_url === '/player' && mp.id !== m.id &&
         mp.icons.every((i) => i.src.includes('player')) &&
         indexHtml.includes('href="/manifest.webmanifest"') &&
         playerHtml.includes('href="/manifest-player.webmanifest"') &&
-        indexHtml.includes('apple-mobile-web-app-title" content="Trackist"') &&
-        playerHtml.includes('apple-mobile-web-app-title" content="Trackist Player"') &&
+        indexHtml.includes('apple-mobile-web-app-title" content="trackist"') &&
+        playerHtml.includes('apple-mobile-web-app-title" content="trackist player"') &&
         playerHtml.includes('apple-touch-icon-player.png') &&
         indexHtml.includes('apple-mobile-web-app-capable');
     })());
@@ -1462,7 +1462,7 @@ setTimeout(() => {
       const body = (h) => h.slice(h.indexOf('<body>'));
       const png = fs.readFileSync(path.join(DIR, 'assets/og-image-player.png'));
       const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
-      return playerHtml.includes('<title>Trackist Player</title>') &&
+      return playerHtml.includes('<title>trackist player</title>') &&
         playerHtml.includes('og:url" content="https://trackist.casuconsulto.click/player"') &&
         playerHtml.includes('og:image" content="https://trackist.casuconsulto.click/assets/og-image-player.png"') &&
         playerHtml.includes('twitter:card" content="summary_large_image"') &&
@@ -1488,6 +1488,34 @@ setTimeout(() => {
     read('js/player.js').includes('long-press = quick-copy') &&
     styleCss.includes('.share-sheet-option.preferred') &&
     styleCss.includes('env(safe-area-inset-bottom)'));
+  check('lowercase typography: title/og/twitter/apple/manifest/dynamic document.title (oz Dec 11)',
+    (() => {
+      const playerHtml = read('player.html');
+      const playerJs = read('js/player.js');
+      const titles = (h) => [...h.matchAll(
+        /<title>([^<]*)<\/title>|(?:og:title|twitter:title|og:site_name|apple-mobile-web-app-title)" content="([^"]*)"/g)]
+        .map((m) => m[1] || m[2]);
+      const allTitles = [...titles(indexHtml), ...titles(playerHtml)];
+      const m = JSON.parse(read('manifest.webmanifest'));
+      const mp = JSON.parse(read('manifest-player.webmanifest'));
+      return indexHtml.includes('<title>trackist</title>') &&
+        playerHtml.includes('<title>trackist player</title>') &&
+        allTitles.length === 10 &&
+        allTitles.every((t) => t === t.toLowerCase()) &&
+        [m.name, m.short_name, mp.name, mp.short_name]
+          .every((t) => t === t.toLowerCase()) &&
+        playerJs.includes('export function formatDocumentTitle') &&
+        playerJs.includes("'trackist player' : 'trackist editor'") &&
+        playerJs.includes('· ${suffix}`.toLowerCase()') &&
+        playerJs.includes('· trackist`') &&
+        !playerJs.includes("'Trackist") &&
+        !read('js/audio.js').includes("album: 'Trackist'") &&
+        read('tools/make-player-assets.py').includes("'trackist'") &&
+        read('tools/make-player-assets.py').includes("'player'") &&
+        !read('tools/make-player-assets.py').includes("'TRACKIST'") &&
+        indexHtml.includes('multi-engine synthesis suite') &&
+        indexHtml.includes('>save module<');
+    })());
   check('share payload: url in text and url field, clipboard url alone',
     read('js/player.js').includes('text: `${title}\\n${url}`') &&
     read('js/player.js').includes('navigator.clipboard.writeText(variant.url)'));
