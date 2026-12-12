@@ -964,6 +964,7 @@ function applyPlayerFields() {
       if (w) node.style.setProperty('--player-track-width', w + 'px');
       else node.style.removeProperty('--player-track-width');
     });
+  syncPlayerHeaderScroll();
   return playerFields;
 }
 function setPlayerField(field, on) {
@@ -1323,15 +1324,64 @@ async function bootSongFromUrl() {
 // cold-boot player landing (oz, Dec 11): /player with no
 // song id in the link opens straight to the file selector,
 // DEMO section selected -- the player is for picking something
-// to hear. a song link (?song= / pretty path) boots closed
-// with the song loaded, and toggling tracker->player
-// mid-session never forces the drawer: this runs only from
-// init, only when the initial mode is player with no id.
+// to hear. but only when nothing meaningful is already loaded:
+// reopening with dead feelings restored from autosave must not
+// pop the sidebar over it (oz, Dec 11 ~17:52), and a song link
+// (?song= / pretty path) never does. toggling tracker->player
+// mid-session never forces the drawer either: this runs only
+// from init, only when the initial mode is player with no id.
 // selecting a demo closes the drawer + updates the url via
 // the song-loaded handler, as before.
+//
+// "meaningful" is deliberately not "an autosave exists": the
+// clean new-module default autosaves itself too, so a fresh
+// install's second open restores an empty Untitled Song --
+// that still counts as no song and gets the DEMO drawer. a
+// restored song counts when it has pattern content anywhere,
+// a real title/artist, or structure beyond the default
+// (patterns/sequence/tracks/instruments).
+export function hasMeaningfulSong(song) {
+  if (!song) return false;
+  const g = song.global || {};
+  const title = String(g.songName || '').trim();
+  const artist = String(g.artist || '').trim();
+  if (title && !['untitled', 'untitled song'].includes(title.toLowerCase())) {
+    return true;
+  }
+  if (artist && !['unknown', 'artist'].includes(artist.toLowerCase())) {
+    return true;
+  }
+  if ((song.patterns || []).length > 1 ||
+      (song.sequence || []).length > 1 ||
+      (song.tracks || []).filter((t) =>
+        !t.type || t.type === 'SequencerTrack').length > 4 ||
+      (song.instruments || []).length > 1) {
+    return true;
+  }
+  for (const pat of song.patterns || []) {
+    for (const pTrack of (pat && pat.tracks) || []) {
+      const rawLines = (pTrack && pTrack.lines) || [];
+      const lines = Array.isArray(rawLines)
+        ? rawLines : Object.values(rawLines);
+      for (const line of lines) {
+        if (!line) continue;
+        if ((line.noteColumns || []).some((nc) => !noteColumnEmpty(nc)) ||
+            (line.effectColumns || []).some((ec) => !effectColumnEmpty(ec))) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+// song === undefined means "initial song not known yet" (init
+// runs before the autosave restore settles): candidate yes,
+// and openDemoDrawerOnBoot re-checks once the song exists.
+// an explicit null / empty default is a settled no-song.
 export function bootOpensDemoDrawer(loc = location,
-    initialMode = mode()) {
-  return initialMode === 'player' && !parseSongId(loc);
+    initialMode = mode(), song = undefined) {
+  return initialMode === 'player' && !parseSongId(loc) &&
+    !hasMeaningfulSong(song);
 }
 let bootDemoPending = false;
 function openDemoDrawerOnBoot() {
@@ -1345,11 +1395,20 @@ function openDemoDrawerOnBoot() {
   let tries = 0;
   const wait = setInterval(() => {
     tries++;
-    if (!bootDemoPending || tries > 40) { clearInterval(wait); return; }
+    if (!bootDemoPending) { clearInterval(wait); return; }
     const a = app();
-    if (!a || !window.TrackistChrome) return;
+    if (!a || !window.TrackistChrome) {
+      if (tries > 120) { clearInterval(wait); bootDemoPending = false; }
+      return;
+    }
+    // wait for the initial song (autosave restore or clean
+    // default) before deciding: opening on app-exists alone
+    // popped the drawer over a restored song (oz, Dec 11).
+    // fallback after ~30s so a broken boot still lands on DEMO.
+    if (!a.song && tries <= 120) return;
     clearInterval(wait);
     bootDemoPending = false;
+    if (hasMeaningfulSong(a.song)) return;
     document.querySelectorAll('.vfs-pill').forEach((pill) => {
       pill.classList.toggle('active', pill.dataset.fmt === 'DEMO');
     });
@@ -1361,7 +1420,27 @@ function openDemoDrawerOnBoot() {
   }, 250);
 }
 
+// header/body horizontal scroll sync (oz screenshot, dead
+// feelings playing): scrollLeft sync clamped because the
+// pattern body scrolls further than the header strip
+// (trailing grid padding + vertical scrollbar), leaving
+// cells slid out from under their headers. transform has
+// no clamp: headers translate by exactly the body scroll.
+function syncPlayerHeaderScroll() {
+  const scroller = el('pattern-scroll');
+  const headers = el('track-headers');
+  if (!scroller || !headers) return;
+  headers.style.setProperty('--player-header-scroll',
+    (scroller.scrollLeft || 0) + 'px');
+}
+
 function init() {
+  const scroller = el('pattern-scroll');
+  if (scroller) {
+    scroller.addEventListener('scroll', syncPlayerHeaderScroll,
+      { passive: true });
+  }
+  syncPlayerHeaderScroll();
   const btn = el('btn-mode-toggle');
   if (btn) {
     btn.addEventListener('click', () => {
@@ -1461,9 +1540,9 @@ function init() {
   // initial mode from pre-paint script; app may boot after us, so
   // retry mixer/info until trackerApp exists
   if (mode() === 'player') {
-    const coldBootNoSong = bootOpensDemoDrawer();
+    const coldBootCandidate = bootOpensDemoDrawer();
     setMode('player', { push: false });
-    if (coldBootNoSong) openDemoDrawerOnBoot();
+    if (coldBootCandidate) openDemoDrawerOnBoot();
     let tries = 0;
     const wait = setInterval(() => {
       tries++;
@@ -1500,7 +1579,7 @@ window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   computeEmptyTracks, computeEmptyColumns, setShowEmptyTracks,
   applyEmptyTracks, toggleMixerScroll,
   getColumnDisplay: () => lastColumnDisplay,
-  bootOpensDemoDrawer,
+  bootOpensDemoDrawer, hasMeaningfulSong,
   getShowEmptyTracks: () => showEmptyTracks,
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
     currentSongId, history: playHistory.length }),

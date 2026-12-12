@@ -1522,7 +1522,16 @@ setTimeout(() => {
     read('js/player.js').includes('export function bootOpensDemoDrawer') &&
     read('js/player.js').includes('openDemoDrawerOnBoot') &&
     read('js/player.js').includes("a.vfsFilterFmt = 'DEMO'") &&
-    read('js/player.js').includes('coldBootNoSong'));
+    read('js/player.js').includes('coldBootCandidate'));
+  check('alignment: player headers share cell padding, transform scroll sync',
+    styleCss.includes('--player-header-scroll') &&
+    styleCss.includes('html[data-mode="player"] .track-header') &&
+    read('js/player.js').includes('syncPlayerHeaderScroll'));
+  check('player boot: restored meaningful song keeps drawer closed, empty default does not',
+    read('js/player.js').includes('export function hasMeaningfulSong') &&
+    read('js/player.js').includes('hasMeaningfulSong(a.song)') &&
+    read('js/player.js').includes('untitled song') &&
+    read('js/player.js').includes('wait for the initial song'));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

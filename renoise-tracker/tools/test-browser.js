@@ -1452,11 +1452,17 @@ async function main() {
       JSON.stringify(manualAll));
     await evalJs(`localStorage.removeItem('trackistPlayerFieldsV2')`);
 
-    // cold-boot player landing (oz, Dec 11): no song id ->
-    // drawer open on DEMO; selecting closes + updates url;
-    // song link boots closed; mid-session toggle no force.
+    // cold-boot player landing (oz, Dec 11): no song id and
+    // no meaningful restored song -> drawer open on DEMO;
+    // selecting closes + updates url; song link boots closed;
+    // mid-session toggle no force; reopening with the picked
+    // song restored from autosave stays closed (oz ~17:52).
+    // reset to the empty default first: earlier sections left
+    // a real song in autosave, which now correctly suppresses
+    // the drawer, and the empty default autosaves itself.
     await evalJs(`localStorage.removeItem('trackistPlayerMixerScroll');
-      localStorage.removeItem('trackistPlayerShowEmpty')`);
+      localStorage.removeItem('trackistPlayerShowEmpty');
+      window.trackerApp.initDefaultSong()`);
     await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
     await sleep(7000);
     const bootDemo = await evalJs(`(() => ({
@@ -1468,18 +1474,38 @@ async function main() {
       deadFeelings: document.getElementById('vfs-tree-container')
         .textContent.toLowerCase().includes('dead feelings'),
       pure: [window.TrackistPlayer.bootOpensDemoDrawer(
-          new URL('http://x/player'), 'player'),
+          new URL('http://x/player'), 'player', null),
         window.TrackistPlayer.bootOpensDemoDrawer(
-          new URL('http://x/player?song=xm-138'), 'player'),
+          new URL('http://x/player?song=xm-138'), 'player', null),
         window.TrackistPlayer.bootOpensDemoDrawer(
-          new URL('http://x/player/xm-138'), 'player'),
+          new URL('http://x/player/xm-138'), 'player', null),
         window.TrackistPlayer.bootOpensDemoDrawer(
-          new URL('http://x/'), 'tracker')],
+          new URL('http://x/'), 'tracker', null),
+        // restored meaningful song (autosave) suppresses drawer
+        window.TrackistPlayer.bootOpensDemoDrawer(
+          new URL('http://x/player'), 'player',
+          { global: { songName: 'dead feelings', artist: 'Carter' },
+            tracks: [], patterns: [], sequence: [], instruments: [] }),
+        // untitled but with pattern content counts as loaded
+        window.TrackistPlayer.bootOpensDemoDrawer(
+          new URL('http://x/player'), 'player',
+          { global: { songName: 'Untitled Song', artist: 'Artist' },
+            tracks: [{ type: 'SequencerTrack' }],
+            patterns: [{ tracks: [{ lines: { 0: {
+              noteColumns: [{ note: 'C-4', instrument: '00' }],
+              effectColumns: [] } } }] }],
+            sequence: [0], instruments: [{}] }),
+        // empty default (autosaved clean module) still opens
+        window.TrackistPlayer.bootOpensDemoDrawer(
+          new URL('http://x/player'), 'player',
+          window.trackerApp.song)],
+      restoredTitle: window.trackerApp.song.global.songName,
     }))()`);
     check('player boot: no-song opens drawer on DEMO list',
       bootDemo && bootDemo.drawerOpen && bootDemo.demoActive &&
       bootDemo.demoNodes === 6 && bootDemo.deadFeelings &&
-      JSON.stringify(bootDemo.pure) === '[true,false,false,false]',
+      JSON.stringify(bootDemo.pure) ===
+        '[true,false,false,false,false,false,true]',
       JSON.stringify(bootDemo));
     await evalJs(`document.querySelector('.vfs-demo-node').click()`);
     await sleep(5000);
@@ -1506,6 +1532,23 @@ async function main() {
       /dead feelings/i.test(picked.title) &&
       !picked.afterToggleDrawerOpen && picked.mode === 'player',
       JSON.stringify(picked));
+    // reopen /player with dead feelings still loaded (autosave
+    // restore, no song id in url): drawer must stay closed
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player` });
+    await sleep(7000);
+    const reopened = await evalJs(`(() => ({
+      drawerOpen: document.getElementById('side-menu')
+        .classList.contains('open'),
+      url: location.pathname + location.search,
+      title: document.getElementById('player-song-title').textContent,
+      meaningful: window.TrackistPlayer.hasMeaningfulSong(
+        window.trackerApp.song),
+    }))()`);
+    check('player boot: reopen with restored song keeps drawer closed',
+      reopened && !reopened.drawerOpen &&
+      reopened.url === '/player' &&
+      /dead feelings/i.test(reopened.title) && reopened.meaningful,
+      JSON.stringify(reopened));
 
     // mixer scroll option + empty tracks, 32ch song link
     // (drawer must boot closed on a song link)
@@ -1830,6 +1873,111 @@ async function main() {
       JSON.stringify(trackFields.backXy.lens) === '[2]' &&
       trackFields.manualPanGated && trackFields.emptyPanShown,
       JSON.stringify(trackFields));
+
+    // header/cell alignment (oz screenshot, dead feelings
+    // playing): header track segments must sit exactly over
+    // the cell track groups, gutter included, subheader
+    // labels over their tokens, at rest, while playing,
+    // after a pattern change re-renders the cells, and with
+    // the body scrolled sideways (header scroll sync).
+    const align = await evalJs(`(async () => {
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      const visible = (n) => n &&
+        getComputedStyle(n).display !== 'none';
+      const measure = () => {
+        const headers = [...document.querySelectorAll(
+          '.track-header[data-track-index]')].filter(visible);
+        const row = [...document.querySelectorAll('.pattern-row')]
+          .find(r2 => r2.querySelector('.track-cell'));
+        const cells = row ? [...row.querySelectorAll(
+          '.track-cell[data-track-index]')].filter(visible) : [];
+        const gutter = row && row.querySelector('.line-number-cell');
+        const out = { tracks: [], maxTrackDelta: 0,
+          maxLabelDelta: 0, gutterDelta: null,
+          headerScroll: parseFloat(getComputedStyle(
+            document.getElementById('track-headers'))
+            .getPropertyValue('--player-header-scroll')) || 0,
+          bodyScroll: document.getElementById('pattern-scroll')
+            .scrollLeft };
+        if (gutter && headers.length && cells.length) {
+          out.gutterDelta = Math.max(
+            Math.abs(gutter.getBoundingClientRect().right -
+              headers[0].getBoundingClientRect().left),
+            Math.abs(gutter.getBoundingClientRect().right -
+              cells[0].getBoundingClientRect().left));
+        }
+        const labelToToken = { 'lbl-note': 'note', 'lbl-inst': 'inst',
+          'lbl-vol': 'vol', 'lbl-pan': 'pan', 'lbl-del': 'del',
+          'lbl-fx-num': 'fxNum', 'lbl-fx-val': 'fxVal' };
+        for (const h of headers) {
+          const i = h.dataset.trackIndex;
+          const c = cells.find(x => x.dataset.trackIndex === i);
+          if (!c) { out.tracks.push({ i, missing: true }); continue; }
+          const hr = h.getBoundingClientRect();
+          const cr = c.getBoundingClientRect();
+          const d = Math.max(Math.abs(hr.left - cr.left),
+            Math.abs(hr.right - cr.right),
+            Math.abs(hr.width - cr.width));
+          out.maxTrackDelta = Math.max(out.maxTrackDelta, d);
+          out.tracks.push({ i, hx: Math.round(hr.left),
+            hw: Math.round(hr.width), cx: Math.round(cr.left),
+            cw: Math.round(cr.width), d: Math.round(d * 10) / 10 });
+          for (const lbl of h.querySelectorAll('.col-lbl')) {
+            if (!visible(lbl) || !visible(lbl.parentElement)) continue;
+            const kind = Object.keys(labelToToken)
+              .find(k => lbl.classList.contains(k));
+            const colKind = lbl.parentElement.dataset.colKind;
+            const colIndex = lbl.parentElement.dataset.colIndex;
+            const col = c.querySelector(
+              '[data-col-kind="' + colKind + '"]' +
+              '[data-col-index="' + colIndex + '"]');
+            const tok = col && col.querySelector(
+              '.cell-token.' + labelToToken[kind]);
+            if (!tok || !visible(tok)) continue;
+            const lr = lbl.getBoundingClientRect();
+            const tr = tok.getBoundingClientRect();
+            out.maxLabelDelta = Math.max(out.maxLabelDelta,
+              Math.abs(lr.left - tr.left),
+              Math.abs(lr.width - tr.width));
+          }
+        }
+        return out;
+      };
+      const out = { rest: measure() };
+      document.getElementById('btn-play').click();
+      await wait(1500);
+      out.playing = measure();
+      document.getElementById('btn-stop').click();
+      await wait(300);
+      const a = window.trackerApp;
+      a.currentPatIdx = (a.currentPatIdx + 1) % a.song.patterns.length;
+      a.renderPattern();
+      await wait(500);
+      out.nextPattern = measure();
+      out.patIdx = a.currentPatIdx;
+      // widen past the viewport, scroll body sideways:
+      // headers must follow exactly
+      document.getElementById('btn-player-show-empty').click();
+      await wait(400);
+      const scroller = document.getElementById('pattern-scroll');
+      scroller.scrollLeft = 60;
+      await wait(400);
+      out.scrolled = measure();
+      scroller.scrollLeft = 0;
+      document.getElementById('btn-player-show-empty').click();
+      await wait(300);
+      return out;
+    })()`);
+    const alignOk = (m) => m && m.tracks.length >= 3 &&
+      m.tracks.every((t) => !t.missing) &&
+      m.maxTrackDelta <= 1 && m.maxLabelDelta <= 1 &&
+      m.gutterDelta !== null && m.gutterDelta <= 1 &&
+      Math.abs(m.headerScroll - m.bodyScroll) <= 1;
+    check('alignment: headers exactly over cells, gutter + labels, playing/pattern/scroll',
+      align && alignOk(align.rest) && alignOk(align.playing) &&
+      alignOk(align.nextPattern) && alignOk(align.scrolled) &&
+      align.scrolled.bodyScroll > 0,
+      JSON.stringify(align));
 
     ws.close();
   } finally {

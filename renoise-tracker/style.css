@@ -4565,3 +4565,26 @@ html[data-mode="player"][data-player-fx-digits="4"]
   }
   .player-field-toggles { gap: 2px; }
 }
+
+/* header/cell alignment (oz screenshot, dead feelings
+   playing): header segments must sit exactly over the cell
+   track groups. two causes: theme header padding (5-6px)
+   vs cell padding (2px) put subheader labels 5px right of
+   their tokens, and header scroll sync via scrollLeft
+   clamped -- the body scrolls further than the header strip
+   (pattern-grid trailing padding + vertical scrollbar), so
+   scrolled cells slid out from under their headers. player
+   headers now share the cell padding exactly, and follow
+   body scroll by transform (js/player.js sets
+   --player-header-scroll), which has no clamp. gutter:
+   header padding-left already equals line-number width. */
+html[data-mode="player"] .track-headers-container {
+  overflow-x: hidden;
+}
+html[data-mode="player"] .track-header {
+  padding-left: 2px; padding-right: 2px;
+  transform: translateX(calc(-1 * var(--player-header-scroll, 0px)));
+}
+html[data-mode="player"] .track-subheaders .note-labels {
+  padding: 0 1px;
+}

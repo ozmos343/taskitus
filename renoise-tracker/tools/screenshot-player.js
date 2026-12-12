@@ -208,9 +208,30 @@ async function main() {
     await evalJs(`document.getElementById('btn-play').click()`);
     await sleep(1000);
     await shot('mobile-player-dead-feelings-trackfields.png');
-    // cold-boot player landing: no song id -> drawer on DEMO
+    // alignment under horizontal scroll (oz screenshot):
+    // EMPTY widens past viewport, body scrolled, headers follow
+    await evalJs(`document.getElementById('btn-player-show-empty').click()`);
+    await sleep(400);
+    await evalJs(`document.getElementById('pattern-scroll').scrollLeft = 60`);
+    await sleep(500);
+    console.log('mobile dead-feelings aligned scrolled', await evalJs(
+      `JSON.stringify({
+        bodyScroll: document.getElementById('pattern-scroll').scrollLeft,
+        headerScroll: getComputedStyle(
+          document.getElementById('track-headers'))
+          .getPropertyValue('--player-header-scroll') })`));
+    await shot('mobile-player-dead-feelings-aligned-scrolled.png');
+    await evalJs(`document.getElementById('pattern-scroll').scrollLeft = 0;
+      document.getElementById('btn-player-show-empty').click();
+      document.getElementById('btn-stop').click()`);
+    await sleep(400);
+    // cold-boot player landing: no song id + no meaningful
+    // restored song -> drawer on DEMO. reset to empty default
+    // first (dead feelings autosave would suppress the drawer)
     await evalJs(`localStorage.removeItem('trackistPlayerShowEmpty');
-      location.href = '/player'`);
+      window.trackerApp.initDefaultSong()`);
+    await sleep(1000);
+    await evalJs(`location.href = '/player'`);
     await sleep(7000);
     console.log('mobile boot drawer', await evalJs(`JSON.stringify({
       open: document.getElementById('side-menu').classList.contains('open'),
