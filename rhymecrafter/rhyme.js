@@ -726,6 +726,65 @@
     return (w || '').toLowerCase().replace(NORM_TRIM, '').replace(/’/g, "'");
   }
 
+  // G2P guesser for unknown English words (g2p.js, port of
+  // ipa-repo g2p.py + analogy.py; shipped Dec 11, 2026). app.js
+  // lazy-loads the model + analogy index on the first unknown
+  // word and registers the guesser here; until then lookup/suggest
+  // behave exactly as before (miss = empty). Guessed variants are
+  // marked guessed:true with mechanism + mean confidence, and are
+  // never ingested into the lexicon stores — dictionary-first is
+  // untouched, guesses are per-word synthetic rows.
+  var guesser = null;
+  var onUnknownWord = null;
+  var guessMemo = new Map();
+  function setGuesser(fn) {
+    guesser = fn;
+    guessMemo.clear();
+    lookupMemo.clear();
+  }
+  function setOnUnknownWord(fn) { onUnknownWord = fn; }
+
+  // Synthetic lexicon row for a guessed word, same shape ingestRow
+  // builds: [word, rime, rimeX, nucleus, finalSeg, syllables,
+  // phoneme_str, stress]. Rime = last stressed vowel onward
+  // (train_g2p.rime); stress string is one digit per nucleus.
+  function guessRow(w) {
+    if (!guesser || !/^[a-z]+$/.test(w)) return null;
+    if (guessMemo.has(w)) return guessMemo.get(w);
+    var pred = null;
+    try { pred = guesser(w); } catch (e) { pred = null; }
+    var row = null;
+    if (pred && pred.segments.length) {
+      var phonemes = pred.segments;
+      var stressDigits = [];
+      var rimeIdx = -1, lastVowelIdx = -1;
+      phonemes.forEach(function (p, i) {
+        if (EN_VOWELS.has(p)) {
+          lastVowelIdx = i;
+          stressDigits.push(pred.stress[i] || '0');
+          if (pred.stress[i] === '1' || pred.stress[i] === '2') rimeIdx = i;
+        }
+      });
+      if (rimeIdx < 0) rimeIdx = lastVowelIdx;
+      if (rimeIdx >= 0) {
+        var phonemeStr = phonemes.join(' ');
+        var stress = stressDigits.join('') || '1';
+        var d = deriveEn(phonemeStr, stress);
+        row = [w, phonemes.slice(rimeIdx).join(' '), d.rimeX,
+          phonemes[rimeIdx], d.finalSeg, stressDigits.length || 1,
+          phonemeStr, stress];
+        row.guessed = true;
+        row.mechanism = pred.mechanism;
+        row.confidence = pred.confidence && pred.confidence.length
+          ? pred.confidence.reduce(function (a, c) { return a + c; }, 0)
+            / pred.confidence.length
+          : null;
+      }
+    }
+    guessMemo.set(w, row);
+    return row;
+  }
+
   var lookupMemo = new Map();
   function lookup(word, lang) {
     lang = lang || 'en';
@@ -733,7 +792,16 @@
     var memoKey = lang + ':' + w;
     var hit = lookupMemo.get(memoKey);
     if (hit) return hit;
-    var vars = (stores[lang].byWord.get(w) || []).map(function (e) {
+    var rows = stores[lang].byWord.get(w) || [];
+    if (!rows.length && lang === 'en' && w) {
+      if (guesser) {
+        var grow = guessRow(w);
+        if (grow) rows = [grow];
+      } else if (onUnknownWord) {
+        onUnknownWord(w);
+      }
+    }
+    var vars = rows.map(function (e) {
       var a = analyze(lang, e[PH], e[ST]);
       var starts = [];
       if (a) {
@@ -746,7 +814,10 @@
  phonemes: e[PH],
         stress: e[ST], syllables: e[SY], rime: e[R],
         keys: a ? a.keys : [{ key: e[R], multi: false }],
-        starts: starts
+        starts: starts,
+        guessed: !!e.guessed,
+        mechanism: e.mechanism || null,
+        confidence: (e.confidence === undefined ? null : e.confidence)
       };
     });
     lookupMemo.set(memoKey, vars);
@@ -809,6 +880,14 @@
     lang = lang || 'en';
     var w = norm(word);
     var vars = stores[lang].byWord.get(w) || [];
+    if (!vars.length && lang === 'en' && w) {
+      if (guesser) {
+        var grow = guessRow(w);
+        if (grow) vars = [grow];
+      } else if (onUnknownWord) {
+        onUnknownWord(w);
+      }
+    }
     if (!vars.length) return emptyResult(w);
     var v = vars[0]; // first variant, like the original's targetRows[0]
     var targetRime = v[R], targetRimeX = v[RX], targetNucleus = v[N];
@@ -849,10 +928,14 @@
     // original reports the capped list length, so use the list length.
     return {
       found: true, word: v[W], ipa: '/' + v[PH].split(' ').join('') + '/',
- lang: lang,
+ lang: lang, guessed: !!v.guessed,
+      mechanism: v.mechanism || null,
+      confidence: (v.confidence === undefined ? null : v.confidence),
       groups: { multi: multi, perfect: perfect, slant: slant.list, assonance: assonList },
       counts: {
-        multi: Math.max(0, multiDistinct - 1),
+        // The -1s exclude the target itself from its own groups;
+        // a guessed target was never ingested, so nothing to exclude.
+        multi: Math.max(0, multiDistinct - (v.guessed ? 0 : 1)),
         perfect: Math.max(0, perfectDistinct - multiDistinct),
         slant: slant.total,
         assonance: assonList.length
@@ -1025,6 +1108,7 @@
   var api = {
     loadData: loadData, loadDataAsync: loadDataAsync, isLoaded: isLoaded,
     lookup: lookup, suggest: suggest, stats: stats, norm: norm,
+    setGuesser: setGuesser, setOnUnknownWord: setOnUnknownWord,
     familyKey: familyKey, familyKeyForKey: familyKeyForKey,
     familyLabel: familyLabel, computeFamilies: computeFamilies,
     analyze: analyze, alignPhonemes: alignPhonemes, STOPWORDS: STOPWORDS

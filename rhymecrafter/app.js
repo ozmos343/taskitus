@@ -355,8 +355,9 @@
     }
     var s = Rhyme.suggest(word, l);
     var html = '<p><b>' + esc(s.word) + '</b> ' + vars.map(function (v) {
-      return '<br><span style="color:var(--muted)">/' + esc(v.ipa.slice(1, -1)) + '/</span> · ' + v.syllables + ' syllable' + (v.syllables === 1 ? '' : 's') + ' · stress ' + esc(v.stress) + ' · rhyme key <b>/' + esc(v.rime) + '/</b>' + (v.keys[0] && v.keys[0].multi ? ' · multi' : '');
-    }).join('') + ' <span style="color:var(--muted);font-size:11px;float:right">' + (source === 'manual' ? 'dictionary lookup' : 'from your text') + '</span></p>';
+      return '<br><span style="color:var(--muted)">/' + esc(v.ipa.slice(1, -1)) + '/</span> · ' + v.syllables + ' syllable' + (v.syllables === 1 ? '' : 's') + ' · stress ' + esc(v.stress) + ' · rhyme key <b>/' + esc(v.rime) + '/</b>' + (v.keys[0] && v.keys[0].multi ? ' · multi' : '')
+        + (v.guessed ? ' · <span title="not in the lexicon — pronunciation guessed by the g2p model (' + esc(v.mechanism || 'graphone') + ')">guessed' + (v.confidence !== null ? ' ' + Math.round(v.confidence * 100) + '%' : '') + '</span>' : '');
+    }).join('') + ' <span style="color:var(--muted);font-size:11px;float:right">' + (s.guessed ? 'guessed pronunciation' : source === 'manual' ? 'dictionary lookup' : 'from your text') + '</span></p>';
     [['multi', 'multi-syllable', 'onset + rime locked'], ['perfect', 'perfect', 'same stressed rime'], ['slant', 'slant', 'same vowel, same landing'], ['assonance', 'assonance', 'same stressed vowel']].forEach(function (triple) {
       var key = triple[0], label = triple[1], hint = triple[2];
       var g = s.groups[key];
@@ -563,6 +564,29 @@
     renderEditor();
   }).catch(function (e) {
     $('status').textContent = 'lexicon failed to load: ' + e;
+  });
+
+  // G2P guesser (g2p.js): unknown English words get a guessed
+  // pronunciation so invented spellings rhyme. Model + analogy
+  // index (~7.8MB gzipped) lazy-load on the first unknown word;
+  // dictionary-only sessions never pay for them.
+  var g2pLoading = false;
+  Rhyme.setOnUnknownWord(function () {
+    if (g2pLoading || typeof G2p === 'undefined') return;
+    g2pLoading = true;
+    Promise.all([
+      fetch('g2p-model.json').then(function (r) { return r.json(); }),
+      fetch('analogy-index.json').then(function (r) { return r.json(); })
+    ]).then(function (parts) {
+      G2p.loadModel(parts[0]);
+      G2p.loadAnalogy(parts[1]);
+      Rhyme.setGuesser(function (w) { return G2p.predict(w); });
+      renderEditor();
+      if (manualWord) inspect(manualWord, 'manual');
+    }).catch(function () {
+      // Guesser is an enhancement; lexicon behavior stands alone.
+      g2pLoading = false;
+    });
   });
 })();
 
