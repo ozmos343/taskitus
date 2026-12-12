@@ -1132,18 +1132,29 @@ async function shareSong() {
   }
   const url = new URL(canonicalSongUrl(id), location.origin).href;
   const a = app();
+  // edited locally since load: the permanent link still opens
+  // the original library song, never the local edits (those
+  // live in autosave until server project storage exists).
+  const modifiedNote = a && a.currentLibraryModified
+    ? 'edited locally — share link opens the original library song'
+    : '';
   const g = a && a.song ? a.song.global : {};
   const title = `${g.songName || id} — ${g.artist || 'Unknown'} · Trackist`;
   if (navigator.share) {
-    try { await navigator.share({ title, text: title, url }); return true; }
-    catch (e) { if (e && e.name === 'AbortError') return false; }
+    try {
+      await navigator.share({ title, text: title, url });
+      if (modifiedNote) notice(modifiedNote);
+      return true;
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
   }
   try {
     await navigator.clipboard.writeText(url);
     shareStatus(`link copied: ${url}`, true);
+    if (modifiedNote) notice(modifiedNote);
     return true;
   } catch (e) {
-    shareStatus(`share link: ${url}`);
+    shareStatus(modifiedNote
+      ? `${modifiedNote}: ${url}` : `share link: ${url}`);
     return false;
   }
 }
@@ -1292,7 +1303,26 @@ function cycleRepeat() {
 
 async function bootSongFromUrl() {
   const id = parseSongId();
-  if (!id) return;
+  if (!id) {
+    // restored library/demo song (autosave identity): put its
+    // permanent id back in the url, canonical query form, so
+    // reopening dead feelings lands on /player?song=xm-138 and
+    // share has a link. replaceState: no fake history entry.
+    for (let tries = 0; tries < 60; tries++) {
+      const a = app();
+      if (a && a.song) {
+        const restoredId = syncCurrentId();
+        if (restoredId) {
+          playedKeys.add(restoredId);
+          updateUrlForSong(restoredId, true);
+          updateSongInfo(); updateTitle();
+        }
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return;
+  }
   // wait for app + initial song so autosave/default cannot
   // overwrite the linked song after we load it
   for (let tries = 0; tries < 60; tries++) {
@@ -1499,8 +1529,12 @@ function init() {
   window.addEventListener('trackist:song-loaded', (e) => {
     currentSongId = (e.detail && e.detail.permanentId) || null;
     if (currentSongId) playedKeys.add(currentSongId);
-    updateUrlForSong(currentSongId);
-    if (mode() === 'player' && window.TrackistChrome) {
+    // restored-from-autosave identity canonicalizes in place
+    // and never closes a drawer the user may have opened;
+    // a fresh pick pushes history and closes it, as before.
+    const restored = !!(e.detail && e.detail.restored);
+    updateUrlForSong(currentSongId, restored);
+    if (!restored && mode() === 'player' && window.TrackistChrome) {
       window.TrackistChrome.closeMenu();
     }
     shareStatus('');

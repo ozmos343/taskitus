@@ -38,12 +38,41 @@ function openAutosaveDB() {
   });
 }
 
-function saveSongToStorage(songBytes, fileName = 'autosave.xrns') {
+// Share identity persistence (oz, Dec 11 ~18:19): a library/demo
+// song restored from autosave lost its permanent id, so share
+// claimed "no permanent link for local/user songs" for dead
+// feelings. The autosave record now carries the identity
+// (id + source + display metadata + modified flag) alongside
+// the bytes; restore reattaches it, the url canonicalizes to
+// ?song=<id>, and share works after reopen. Editing a library
+// song keeps the id (modified=true): share still links the
+// ORIGINAL library song, with a notice saying so -- edits are
+// local until server project storage exists. Loading a
+// local/user/new song clears the identity.
+export function libraryIdentity(item, modified = false) {
+  if (!item || !item.id ||
+      !['library', 'demo'].includes(item.source)) return null;
+  const pick = {};
+  for (const k of ['id', 'source', 'title', 'artist', 'name',
+      'format', 'channels', 'patterns', 'instruments', 'size',
+      'path', 'url', 'subpath', 'demo']) {
+    if (item[k] !== undefined) pick[k] = item[k];
+  }
+  pick.modified = !!modified;
+  return pick;
+}
+export function validLibraryIdentity(identity) {
+  return !!(identity && typeof identity.id === 'string' &&
+    identity.id && ['library', 'demo'].includes(identity.source));
+}
+
+function saveSongToStorage(songBytes, fileName = 'autosave.xrns',
+    identity = null) {
   return new Promise(async (resolve) => {
     try {
       const db = await openAutosaveDB();
       const tx = db.transaction(AUTOSAVE_STORE, 'readwrite');
-      tx.objectStore(AUTOSAVE_STORE).put({ data: songBytes, fileName, timestamp: Date.now() }, 'active_module');
+      tx.objectStore(AUTOSAVE_STORE).put({ data: songBytes, fileName, identity, timestamp: Date.now() }, 'active_module');
       tx.oncomplete = () => {
         try { localStorage.setItem('tracker_has_active_module', 'true'); } catch (e) {}
         resolve();
@@ -243,9 +272,13 @@ class WebTrackerApp {
     this.vfsSearchQuery = '';
     this.selectedVfsItem = null;
     // loaded library/demo item (permanent song id), distinct from
-    // the merely-selected explorer row. null for local/user/new/
-    // autosave songs, which have no permanent URL.
+    // the merely-selected explorer row. null for local/user/new
+    // songs, which have no permanent URL. Restored from the
+    // autosave identity on boot (see libraryIdentity above);
+    // currentLibraryModified = edited locally since load, share
+    // still links the original.
     this.currentLibraryItem = null;
+    this.currentLibraryModified = false;
     this.vfsCollapsedFolders = new Set();
     this.bindEvents();
     this.initSynthLab();
@@ -447,7 +480,7 @@ class WebTrackerApp {
     if (this.dom.btnNew) {
       this.dom.btnNew.addEventListener('click', async () => {
         if (confirm('Start a new empty module?')) {
-          this.currentLibraryItem = null;
+          this.setCurrentLibraryItem(null);
           await this.initDefaultSong();
         }
       });
@@ -488,7 +521,7 @@ class WebTrackerApp {
       const file = e.target.files[0];
       if (file) {
         const buf = await file.arrayBuffer();
-        this.currentLibraryItem = null;
+        this.setCurrentLibraryItem(null);
         this.loadXrnsData(new Uint8Array(buf), file.name);
       }
     });
@@ -639,7 +672,7 @@ class WebTrackerApp {
         const file = e.dataTransfer.files[0];
         const buf = await file.arrayBuffer();
         if (file.name.match(/\.(xrns|mod|xm|s3m)$/i)) {
-          this.currentLibraryItem = null;
+          this.setCurrentLibraryItem(null);
           this.loadXrnsData(new Uint8Array(buf), file.name);
         } else if (file.name.match(/\.(wav|flac|ogg|mp3)$/i)) {
           this.loadSampleBuffer(buf, file.name);
@@ -745,6 +778,7 @@ class WebTrackerApp {
           if (!res.ok) return false;
           const buf = await res.arrayBuffer();
           this.audio.stop();
+          this.setCurrentLibraryItem({ ...DEMO_XRNS_ITEM, demo: true });
           await this.loadXrnsData(new Uint8Array(buf), 'DemoSong - Sunjammer - I Understand Now.xrns');
           this._remoteTrack = { id: 'demo', title: 'I Understand Now', artist: 'Sunjammer', name: 'DemoSong - Sunjammer - I Understand Now.xrns' };
           return true;
@@ -765,6 +799,7 @@ class WebTrackerApp {
         // library entry would, then load it the same way the UI does.
         this.selectVfsItem({ ...item, source: 'library' });
         this.audio.stop();
+        this.setCurrentLibraryItem({ ...item, source: 'library' });
         await this.loadXrnsData(new Uint8Array(buf), item.name);
         this._remoteTrack = {
           id: item.id || null,
@@ -1673,7 +1708,28 @@ class WebTrackerApp {
     try {
       const saved = await loadSongFromStorage();
       if (saved && saved.data && saved.data.length > 0) {
-        await this.loadXrnsData(saved.data, saved.fileName || 'Autosave.xrns');
+        // reattach share identity BEFORE loadXrnsData: it
+        // autosaves on load, and that write must carry the id
+        // forward instead of wiping it.
+        if (validLibraryIdentity(saved.identity)) {
+          this.setCurrentLibraryItem(saved.identity,
+            !!saved.identity.modified);
+        }
+        const ok = await this.loadXrnsData(saved.data,
+          saved.fileName || 'Autosave.xrns');
+        if (ok) {
+          if (!this.currentLibraryItem) {
+            await this.recoverLegacyLibraryIdentity();
+          }
+          if (this.currentLibraryItem) {
+            window.dispatchEvent(new CustomEvent(
+              'trackist:song-loaded', { detail: {
+                item: this.currentLibraryItem,
+                permanentId: this.currentLibraryItem.id,
+                restored: true,
+                modified: this.currentLibraryModified } }));
+          }
+        }
         return;
       }
     } catch (e) {
@@ -1692,6 +1748,7 @@ class WebTrackerApp {
       }
       if (res.ok) {
         const buf = await res.arrayBuffer();
+        this.setCurrentLibraryItem({ ...DEMO_XRNS_ITEM, demo: true });
         await this.loadXrnsData(new Uint8Array(buf), 'DemoSong - Sunjammer - I Understand Now.xrns');
         return;
       }
@@ -1700,7 +1757,61 @@ class WebTrackerApp {
     }
   }
 
+  setCurrentLibraryItem(item, modified = false) {
+    this.currentLibraryItem =
+      (item && ['library', 'demo'].includes(item.source) && item.id)
+        ? item : null;
+    this.currentLibraryModified =
+      !!(this.currentLibraryItem && modified);
+  }
+
+  // autosaves written before identity persistence have no id.
+  // Recover it only on an exact, unique library match: title +
+  // artist + channel/pattern/instrument counts all agreeing.
+  // Anything ambiguous stays local (no permanent link), never
+  // a guessed link to the wrong song.
+  async recoverLegacyLibraryIdentity() {
+    try {
+      if (!this.song) return null;
+      if (!this.vfsLibrary) await this.loadVfsTree(false);
+      const g = this.song.global || {};
+      const title = String(g.songName || '').trim().toLowerCase();
+      const artist = String(g.artist || '').trim().toLowerCase();
+      if (!title || !artist) return null;
+      const channels = (this.song.tracks || []).filter((t) =>
+        !t.type || t.type === 'SequencerTrack').length;
+      const candidates = [...this.libraryItemsAll(),
+        { ...DEMO_XRNS_ITEM, demo: true }].filter((item) =>
+        String(item.title || '').trim().toLowerCase() === title &&
+        String(item.artist || '').trim().toLowerCase() === artist &&
+        (item.channels == null || item.channels === channels) &&
+        (item.patterns == null ||
+          item.patterns === (this.song.patterns || []).length) &&
+        (item.instruments == null ||
+          item.instruments === (this.song.instruments || []).length) &&
+        // at least the counts must actually be on record for
+        // library items; demo.xrns has none, title+artist is
+        // its identity
+        (item.id === DEMO_XRNS_ITEM.id ||
+          (item.channels != null && item.patterns != null &&
+           item.instruments != null)));
+      if (candidates.length !== 1) return null;
+      const item = candidates[0];
+      this.setCurrentLibraryItem(item.source === 'demo' ||
+        DEMO_LIBRARY_IDS.includes(item.id)
+        ? { ...item, source: 'demo', demo: true } : item);
+      await this.saveToStorage();
+      return this.currentLibraryItem;
+    } catch (e) {
+      return null;
+    }
+  }
+
   triggerAutosave() {
+    // every triggerAutosave caller is an edit: a library song
+    // edited locally keeps its id, flagged modified, so share
+    // can say the link opens the original.
+    if (this.currentLibraryItem) this.currentLibraryModified = true;
     if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
     this._autosaveTimer = setTimeout(() => {
       this.saveToStorage();
@@ -1712,13 +1823,16 @@ class WebTrackerApp {
     try {
       const bytes = await writeXrns(this.song);
       const name = `${this.song.global.songName || 'Song'}.xrns`;
-      await saveSongToStorage(bytes, name);
+      await saveSongToStorage(bytes, name,
+        libraryIdentity(this.currentLibraryItem,
+          this.currentLibraryModified));
     } catch (e) {
       console.warn('Autosave error:', e);
     }
   }
 
   async initDefaultSong() {
+    this.setCurrentLibraryItem(null);
     const song = new Song('Untitled Song', 37);
     song.global.songName = 'Untitled Song';
     song.global.artist = 'Artist';
@@ -3327,14 +3441,22 @@ class WebTrackerApp {
         uint8Data = new Uint8Array(buf);
       }
 
+      // permanent identity only for library/demo items; user
+      // files are device-local and get no shareable URL. Set it
+      // BEFORE loadXrnsData: loading autosaves, and that write
+      // must carry the id (it previously saved identity-less,
+      // then the id was set in memory only and lost on reopen).
+      const prevItem = this.currentLibraryItem;
+      const prevModified = this.currentLibraryModified;
+      this.setCurrentLibraryItem(item);
       const ok = await this.loadXrnsData(uint8Data, item.name);
       if (ok) {
-        // permanent identity only for library/demo items; user
-        // files are device-local and get no shareable URL.
-        this.currentLibraryItem =
-          (item.source === 'library' || item.source === 'demo') ? item : null;
         window.dispatchEvent(new CustomEvent('trackist:song-loaded',
-          { detail: { item, permanentId: this.currentLibraryItem?.id || null } }));
+          { detail: { item,
+            permanentId: this.currentLibraryItem?.id || null,
+            modified: this.currentLibraryModified } }));
+      } else {
+        this.setCurrentLibraryItem(prevItem, prevModified);
       }
       return !!ok;
     } catch (err) {
