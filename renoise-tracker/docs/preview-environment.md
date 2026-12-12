@@ -35,6 +35,33 @@ where it is until ssr migration decides otherwise.
   maps hostname -> prefix via `--host-prefix HOST=` (empty =
   root); prefixed paths on the vhost redirect to root form.
   trackist is the first instance.
+- every project vhost exists up front (oz, dec 11 2026 ~22:52
+  cst: "create vhosts for every project now that way they'll be
+  ready to be deployed to on the preview host going forward").
+  one generic service, `preview-host` (repo ozmos343/preview-host,
+  systemd `preview-host.service`, 127.0.0.1:8013), routes by
+  Host header and serves static files from
+  `/srv/preview/<label>/dist/`; a label with nothing deployed
+  yet serves a placeholder page naming the rsync target. caddy
+  holds one explicit site block per label plus matching
+  `/<label>/*` handles on the prefix host. deploying a static
+  preview is one rsync, no restart, no caddy edit:
+
+      rsync -az --delete dist/ \
+        tacitus@cloud.casuconsulto.click:/srv/preview/<label>/dist/
+
+  labels on preview-host: dashboard, wordspace, hub, glitch,
+  rng, barback, themes, music, markus, daily, wiki, 343, suno,
+  kinesys, plates, lyrics, journal, recomp, essays, ipa,
+  orchestration, cybergnosis, retention-pond-page, baph.
+  exceptions: hub is the apex project (canonical
+  casuconsulto.click, no subdomain to mirror);
+  retention-pond-page and baph have no canonical subdomain yet
+  (vercel.app only) and got vhosts anyway. own-service vhosts,
+  not on preview-host: trackist (8010), docs (8011), tunes
+  (8012, la.playa, player chat owns it). a project that
+  outgrows static graduates from preview-host to its own
+  shim/unit/port and its caddy block is repointed.
 - layout on box: `/srv/preview/<project>/dist/` staged site,
   shim beside it, systemd unit `preview-<project>.service`,
   loopback port per project (trackist: 8010). caddy:
@@ -67,7 +94,10 @@ so removed files actually leave.
 
 ## adding a project
 
-1. pick a loopback port, note it here when taken: trackist 8010.
+1. pick a loopback port, note it here when taken: trackist
+   8010, docs 8011, tunes 8012, preview-host 8013, up 8005.
+   static projects need no port: they are already on
+   preview-host, deploy is the rsync above.
 2. shim or static root under `/srv/preview/<project>/`.
 3. systemd unit `preview-<project>.service`, restart on failure,
    runs as tacitus, binds 127.0.0.1 only.
