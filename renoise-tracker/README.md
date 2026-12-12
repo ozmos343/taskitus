@@ -8,18 +8,21 @@ Browser tracker + player. Live: https://trackist.casuconsulto.click/
 Every library/demo song has a stable id (`chiptunes.json` ids like
 `xm-138`, plus `demo-xrns`) that links directly to it in both modes:
 
-- player: `/player?song=xm-138`
-- editor: `/?song=xm-138`
+- player: `/player/xm-138`
+- editor: `/xm-138`
 
-Pretty inbound paths `/player/xm-138` and `/tracker/xm-138` are
-parsed by the app and rewritten in `vercel.json`, but canonical and
-share URLs use the query form: the `/player` rewrite 404'd live
-under `rootDirectory=dist` (a static `player.html` copy is what
-serves `/player`), so query links are the form guaranteed to work
-on static hosting. If a deploy curl-verifies the rewrites, canonical
-URLs can flip to pretty paths without breaking query links.
-
-`#xm-138` and `#song=xm-138` also resolve. Local/user/new songs are
+Canonical and share URLs are the pretty paths (like la.playa):
+`/player/:id` for the player, root `/:id` for the editor.
+`/tracker/xm-138` is alternative inbound and canonicalizes to
+`/xm-138`. The root `/:id` rewrite in `vercel.json` is constrained
+to library id shapes (`mod-`/`xm-`/`s3m-`/`it-`/`spc-` + digits,
+`demo-xrns`) plus the reserved `p-`/`proj-` namespace, so it
+cannot swallow assets, `/player`, or manifests. The
+`/player/:id` + `/tracker/:id` rewrites were curl-verified live
+returning 200 under `rootDirectory=dist`; the root rewrite needs
+the same curl check after deploy. Legacy inbound
+`?song=xm-138`, `#xm-138` and `#song=xm-138` still resolve and
+canonicalize in place to the pretty path. Local/user/new songs are
 device-local and have no permanent URL.
 
 Reserved namespace: `p-<id>` / `proj-<id>` are reserved for future

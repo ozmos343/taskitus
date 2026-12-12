@@ -27,15 +27,18 @@
 //
 // permanent song urls + shuffle/repeat (oz, Dec 11 2026):
 // every library/demo song has a stable id (chiptunes.json ids,
-// demo-xrns) that links directly to it in BOTH modes:
-//   player:  /player?song=xm-138   (dead feelings)
-//   editor:  /?song=xm-138
-// pretty inbound paths /player/xm-138 and /tracker/xm-138 are
-// parsed here and rewritten in vercel.json, but canonical/share
-// urls use the query form: the /player rewrite 404'd live with
-// rootDirectory=dist (static player.html is what serves /player),
-// so query links are the form guaranteed to work on static
-// hosting. ?song=, #xm-138 and #song=xm-138 also resolve.
+// demo-xrns) that links directly to it in BOTH modes, pretty
+// /player/:id form like la.playa (oz, Dec 11 ~18:54):
+//   player:  /player/xm-138   (dead feelings)
+//   editor:  /xm-138          (root /:id, oz Dec 11 ~18:55)
+// /tracker/xm-138 is alternative inbound, canonicalizing to
+// /xm-138. canonical/share urls are the pretty paths: the
+// vercel.json rewrites (/player/:id, /tracker/:id) were
+// curl-verified live
+// returning 200 under rootDirectory=dist, so the earlier
+// query-form caution is retired. legacy inbound ?song=xm-138,
+// #xm-138 and #song=xm-138 still resolve and canonicalize in
+// place to the pretty path.
 // RESERVED id namespace for future server-side project storage
 // (projects stored beyond IndexedDB/local, e.g. EC2): p-<id> and
 // proj-<id> will resolve through the same urls; no backend yet,
@@ -1430,10 +1433,18 @@ try {
   if (['off', 'one', 'all'].includes(r)) repeatMode = r;
 } catch (e) {}
 
+// root /:id is constrained to library id shapes + the reserved
+// server-project namespace, so it can never swallow assets,
+// /player, manifests or other routes (same pattern in
+// vercel.json rewrites/headers).
+const ROOT_SONG_ID =
+  /^\/((?:mod|xm|s3m|it|spc)-\d+|demo-xrns|proj-[\w-]+|p-[\w-]+)\/?$/;
 export function parseSongId(loc = location) {
   const path = loc.pathname || '/';
   const pretty = path.match(/^\/(?:player|tracker)\/([^/]+)\/?$/);
   if (pretty) return decodeURIComponent(pretty[1]);
+  const root = path.match(ROOT_SONG_ID);
+  if (root) return decodeURIComponent(root[1]);
   const q = new URLSearchParams(loc.search || '');
   if (q.get('song')) return q.get('song');
   const hash = (loc.hash || '').replace(/^#/, '');
@@ -1443,8 +1454,9 @@ export function parseSongId(loc = location) {
 }
 
 export function canonicalSongUrl(id, forMode = mode()) {
-  const base = forMode === 'player' ? '/player' : '/';
-  return id ? `${base}?song=${encodeURIComponent(id)}` : base;
+  if (!id) return forMode === 'player' ? '/player' : '/';
+  const base = forMode === 'player' ? '/player/' : '/';
+  return base + encodeURIComponent(id);
 }
 
 function notice(msg) {
@@ -1704,8 +1716,8 @@ async function bootSongFromUrl() {
   const id = parseSongId();
   if (!id) {
     // restored library/demo song (autosave identity): put its
-    // permanent id back in the url, canonical query form, so
-    // reopening dead feelings lands on /player?song=xm-138 and
+    // permanent id back in the url, canonical pretty form, so
+    // reopening dead feelings lands on /player/xm-138 and
     // share has a link. replaceState: no fake history entry.
     for (let tries = 0; tries < 60; tries++) {
       const a = app();
@@ -1731,7 +1743,7 @@ async function bootSongFromUrl() {
       if (item) {
         currentSongId = id;
         playedKeys.add(id);
-        updateUrlForSong(id, true); // canonical query form
+        updateUrlForSong(id, true); // canonicalizes ?song=/hash inbound to pretty
         notice('');
         updateSongInfo(); buildMixer(); updateTitle();
       } else {
@@ -1756,7 +1768,7 @@ async function bootSongFromUrl() {
 // to hear. but only when nothing meaningful is already loaded:
 // reopening with dead feelings restored from autosave must not
 // pop the sidebar over it (oz, Dec 11 ~17:52), and a song link
-// (?song= / pretty path) never does. toggling tracker->player
+// (pretty path / legacy ?song=) never does. toggling tracker->player
 // mid-session never forces the drawer either: this runs only
 // from init, only when the initial mode is player with no id.
 // selecting a demo closes the drawer + updates the url via

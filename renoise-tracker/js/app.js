@@ -44,7 +44,7 @@ function openAutosaveDB() {
 // feelings. The autosave record now carries the identity
 // (id + source + display metadata + modified flag) alongside
 // the bytes; restore reattaches it, the url canonicalizes to
-// ?song=<id>, and share works after reopen. Editing a library
+// /player/<id> (or /<id> in the editor), and share works after reopen. Editing a library
 // song keeps the id (modified=true): share still links the
 // ORIGINAL library song, with a notice saying so -- edits are
 // local until server project storage exists. Loading a
@@ -2928,7 +2928,7 @@ class WebTrackerApp {
   // synthetic demo-xrns. RESERVED for future server-side project
   // storage: p-<id> / proj-<id> — when projects people made live
   // on a server (EC2 etc.) instead of only IndexedDB/local, they
-  // slot into the same /player?song= and /?song= URLs under that
+  // slot into the same /player/<id> and /<id> URLs under that
   // namespace, so today's links never break. no backend yet.
   libraryItemsAll() {
     const raw = Array.isArray(this.vfsLibrary) ? this.vfsLibrary
