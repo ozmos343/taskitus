@@ -878,8 +878,8 @@ const initEnd = template.indexOf('})();', initStart);
 if (initStart < 0 || initEnd < 0) fail('init block markers not found');
 for (const e of merged) {
   let page = fillTemplate('../', e);
-  page = replaceOnce(page, '<title>Journal Reader</title>',
-    '<title>' + esc(e.title) + ' — Journal Reader</title>', 'title ' + e.slug);
+  page = replaceOnce(page, '<title>journal reader</title>',
+    '<title>' + esc(e.title) + ' — journal reader</title>', 'title ' + e.slug);
   page = replaceOnce(page, '<body data-view="list">',
     '<body data-view="entry">', 'body ' + e.slug);
   // ENTRY payload: this entry ONLY (text/meta/telemetry for the JS
