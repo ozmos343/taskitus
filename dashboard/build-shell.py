@@ -217,7 +217,7 @@ assert old_renderall_head in js, 'renderAll head not found'
 js = js.replace(old_renderall_head, """function renderAll(){
   buildIndex();
   document.getElementById('dateLabel').textContent = DATA.profile.dateLabel;
-  document.getElementById('pageTitle').textContent = DATA.profile.name ? DATA.profile.name + "\\u2019s Muse Dash" : "Your Muse Dash";
+  document.getElementById('pageTitle').textContent = DATA.profile.name ? DATA.profile.name + "\\u2019s muse dash" : "your muse dash";
   document.getElementById('updatedAt').textContent = 'Updated ' + DATA.updatedAt;
   document.getElementById('trackCount').textContent = allItems.length + " things I\\u2019m keeping track of for you.";
   document.getElementById('builtFor').textContent = 'Built for ' + (DATA.profile.name || 'you');""")
@@ -437,7 +437,7 @@ html = """<!doctype html>
 <meta name="description" content="your muse dash \\u2014 oz's personal dashboard. passcode-gated." />
 <link rel="icon" href="data:," />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-<title>Your Muse Dash</title>
+<title>your muse dash</title>
 """ + head_theme_script + """<style>
 """ + export_css + extra_vars + gate_css + cad_css + """</style>
 </head>
@@ -571,7 +571,7 @@ view_html = """<!doctype html>
 <meta name="description" content="your muse dash \\u2014 read-only view." />
 <link rel="icon" href="data:," />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-<title>Your Muse Dash (read-only)</title>
+<title>your muse dash (read-only)</title>
 """ + head_theme_script + """<style>
 """ + export_css + extra_vars + view_css + cad_css + """</style>
 </head>

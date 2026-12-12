@@ -437,3 +437,17 @@ shows a plain note. Same change in the hub cad-pems SSR renderer
 server time (UTC), dashboard/space in device local time. Behavior
 pinned in `~/workspace/jsdom-test/test-dashboard-cads-timeseries.js`
 + shell markers in `tests/cadpems-live.test.js`.
+
+## Lowercase title typography (Dec 11, 2026)
+
+Oz's directive: lowercase typography site-wide, even and especially
+title copy; proper nouns in body copy keep casing, display/title
+typography does not get title case. In `build-shell.py`: gated
+`<title>your muse dash</title>`, read-only
+`<title>your muse dash (read-only)</title>`, and the dynamic
+`pageTitle` h1 renders `<name>'s muse dash` / `your muse dash`.
+The unindented `old_header` copy of the export's header lines stays
+title-case on purpose — it must match the export verbatim to be
+stripped; only the `renderAll()` replacement is emitted. No
+og:title/twitter:title exists in either shell (checked Dec 11, 2026).
+Pinned by `tests/lowercase-title.test.js`.
