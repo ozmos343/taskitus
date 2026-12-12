@@ -525,7 +525,178 @@ function updateSendState() {
 
 msgInput.addEventListener('input', autoGrow);
 msgInput.addEventListener('input', updateSendState);
+
+// ------------------------------------------------- slash popup -------
+// typing "/" as the very first character of the composer opens a
+// command picker above the input; it filters by prefix while the
+// command-name token is still being typed (no space yet), and a tap
+// or enter/tab drops "/cmd " into the box, ready for its argument.
+//
+// the registry below is the one place the command list lives for the
+// popup. the send handler further down still pattern-matches the
+// literals (/join, /msg, /part, /me each have their own semantics,
+// and /ai + /np ride the generic single-line slash fallthrough to
+// the daemon), so the two are paired by comment, both ways: adding a
+// command here without a handler branch (or a daemon that eats it)
+// makes the popup promise something that sends as a raw command, and
+// adding a handler branch without a row here hides it from the
+// picker. keep them in step.
+const SLASH_COMMANDS = [
+  { name: 'ai', usage: '/ai <question>', description: 'ask tacitus — the answer lands in this channel' },
+  { name: 'np', usage: '/np', description: 'now playing' },
+  { name: 'me', usage: '/me <action>', description: 'send an action' },
+  { name: 'msg', usage: '/msg <nick> <message>', description: 'dm a nick' },
+  { name: 'join', usage: '/join #channel', description: 'join a channel' },
+  { name: 'part', usage: '/part [#channel]', description: 'leave this channel, or close this dm' },
+];
+
+const slashPopup = $('slashPopup');
+let slashOpen = false;
+let slashItems = [];          // registry rows matching the typed prefix
+let slashIndex = 0;           // highlighted row within slashItems
+let slashDismissedFor = null; // composer value esc/outside-tap dismissed at
+
+// the command-name token being typed, or null when the popup has no
+// business open: "/" must be the first character of the raw value (so
+// a tapped mention in front — "nick: /…" — never opens it; the
+// mention is stripped for command detection at send time, but the
+// picker only reads the raw box), and once a space lands the token
+// is done and the argument phase belongs to plain typing + enter.
+function slashToken(value) {
+  if (!value.startsWith('/')) return null;
+  const token = value.slice(1);
+  return /\s/.test(token) ? null : token;
+}
+
+function filterSlashCommands(token) {
+  const t = token.toLowerCase();
+  return SLASH_COMMANDS.filter((c) => c.name.startsWith(t));
+}
+
+// pure popup state for a composer value: open only in the token, with
+// at least one match, and not dismissed at exactly this value (esc
+// stays dismissed until the text changes). enter intercepts exactly
+// when this says open — a full command with args has a space in it,
+// so slashToken is null, the popup is closed, and enter sends.
+function slashPopupState(value, dismissedFor) {
+  const token = slashToken(value);
+  if (token === null || value === dismissedFor) return { open: false, items: [] };
+  const items = filterSlashCommands(token);
+  return { open: items.length > 0, items };
+}
+
+function renderSlashPopup() {
+  slashPopup.innerHTML = '';
+  slashItems.forEach((cmd, i) => {
+    const row = document.createElement('button');
+    row.type = 'button'; // inside the composer form — never a submit
+    row.className = 'slash-row' + (i === slashIndex ? ' active' : '');
+    row.id = 'slash-opt-' + cmd.name;
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', String(i === slashIndex));
+    const usage = document.createElement('span');
+    usage.className = 'slash-usage';
+    usage.textContent = cmd.usage;
+    const desc = document.createElement('span');
+    desc.className = 'slash-desc';
+    desc.textContent = cmd.description;
+    row.append(usage, desc);
+    // pointerdown, not click: it lands before the textarea loses
+    // focus (and before the outside-tap dismissal below), and
+    // preventDefault keeps focus + caret in the composer on touch.
+    row.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      acceptSlashCommand(cmd);
+    });
+    row.addEventListener('pointerover', () => {
+      if (slashIndex !== i) { slashIndex = i; renderSlashPopup(); }
+    });
+    slashPopup.appendChild(row);
+  });
+  slashPopup.hidden = !slashOpen;
+  msgInput.setAttribute('aria-expanded', String(slashOpen));
+  if (slashOpen && slashItems[slashIndex]) {
+    msgInput.setAttribute('aria-activedescendant', 'slash-opt-' + slashItems[slashIndex].name);
+    const active = slashPopup.children[slashIndex];
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+  } else {
+    msgInput.removeAttribute('aria-activedescendant');
+  }
+}
+
+function closeSlashPopup() {
+  slashOpen = false;
+  slashItems = [];
+  renderSlashPopup();
+}
+
+function updateSlashPopup() {
+  // any text change lifts an esc/outside dismissal; the same value
+  // re-rendered (focus, channel switch) does not reopen it.
+  if (slashDismissedFor !== null && msgInput.value !== slashDismissedFor) slashDismissedFor = null;
+  const state = slashPopupState(msgInput.value, slashDismissedFor);
+  slashOpen = state.open;
+  slashItems = state.items;
+  slashIndex = 0; // first match highlighted on every filter change
+  renderSlashPopup();
+}
+
+function dismissSlashPopup() {
+  slashDismissedFor = msgInput.value;
+  closeSlashPopup();
+}
+
+// a pick replaces the whole box with "/cmd " — trailing space even
+// for /np and /part, which take no required argument: uniform, the
+// submit handler trims before matching, and the space leaves room
+// for the optional forms (/part #chan, /np true) without retyping.
+function acceptSlashCommand(cmd) {
+  if (!cmd) return;
+  mentionNick = null; // the box is a command now; no mention rides along
+  msgInput.value = '/' + cmd.name + ' ';
+  slashDismissedFor = null;
+  closeSlashPopup();
+  autoGrow();
+  updateSendState();
+  msgInput.focus();
+  msgInput.setSelectionRange(msgInput.value.length, msgInput.value.length);
+}
+
+msgInput.addEventListener('input', updateSlashPopup);
+// a tap anywhere else dismisses — pointerdown so it beats the log's
+// mention tap and the send button's click (which still sends).
+document.addEventListener('pointerdown', (e) => {
+  if (!slashOpen) return;
+  const path = e.composedPath ? e.composedPath() : [e.target];
+  if (!path.includes(slashPopup) && e.target !== msgInput) dismissSlashPopup();
+});
+
 msgInput.addEventListener('keydown', (e) => {
+  if (slashOpen && slashItems.length) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      slashIndex = (slashIndex + step + slashItems.length) % slashItems.length;
+      renderSlashPopup();
+      return;
+    }
+    // enter/tab accept the highlighted command while the popup is
+    // open — enter never sends from inside the command-name token,
+    // even when the token already spells a whole command (/np):
+    // the first enter completes it to "/np ", the second sends.
+    // with args typed ("/me waves") the popup is already closed
+    // and enter sends, as always.
+    if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+      e.preventDefault();
+      acceptSlashCommand(slashItems[slashIndex]);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      dismissSlashPopup();
+      return;
+    }
+  }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     composer.requestSubmit();
@@ -587,6 +758,7 @@ logEl.addEventListener('click', (e) => {
 
 composer.addEventListener('submit', async (e) => {
   e.preventDefault();
+  closeSlashPopup();
   if (!current) return;
   if (sendBusy) return; // one send at a time — a second enter mid-upload waits, it doesn't eat the new text
   const channel = current; // the send belongs to the channel it was typed in, even if he switches mid-upload
@@ -617,7 +789,10 @@ composer.addEventListener('submit', async (e) => {
     }
     if (!raw) return;
     // slash commands are single-line only: a multiline paste starting
-    // with /join is a message, not a command.
+    // with /join is a message, not a command. the picker registry
+    // (SLASH_COMMANDS, up by the composer) lists exactly the commands
+    // handled here plus /ai and /np on the generic fallthrough —
+    // keep the two in step.
     if (!body.includes('\n') && body.startsWith('/join ')) {
       const ch = body.slice(6).trim();
       if (!ch) return;
