@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Trackist Player og image + home-screen icons.
+"""Generate trackist player og image + home-screen icons.
 
 Distinct from editor identity so the two home-screen icons read
 differently (oz, Dec 11 2026): player = waveform + channel
@@ -53,8 +53,8 @@ def og():
     big = ImageFont.truetype(FONT, 92)
     small = ImageFont.truetype(FONT, 34)
     d.polygon([(92,96),(92,196),(178,146)], fill=AMBER)
-    d.text((208,92), 'TRACKIST', font=big, fill=(240,248,244))
-    d.text((212,192), 'PLAYER', font=big, fill=GREEN)
+    d.text((208,92), 'trackist', font=big, fill=(240,248,244))
+    d.text((212,192), 'player', font=big, fill=GREEN)
     d.text((96,300), 'module music, multitrack exposed', font=small, fill=CYAN)
     waveform(d, 96, 356, 1008, 120)
     meters(d, 96, 496, 1008, 72)

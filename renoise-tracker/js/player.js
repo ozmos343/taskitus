@@ -1513,12 +1513,23 @@ function updateUrlForSong(id, replace = false) {
   } catch (e) { /* file:// */ }
 }
 
+// lowercase title typography site-wide (oz, Dec 11 2026):
+// the <title> element reads e.g.
+// 'dead feelings — carter · trackist player' (editor:
+// '· trackist editor'), song/artist lowercased in the title
+// element only — data everywhere else keeps its own casing.
+// no meaningful song restores the generic static title.
+// static og/twitter cards cannot be per-song without server
+// rendering; they stay generic trackist / trackist player.
+export function formatDocumentTitle(g, forMode = mode()) {
+  const generic = forMode === 'player' ? 'trackist player' : 'trackist';
+  if (!g || !g.songName || g.songName === 'Untitled Song') return generic;
+  const suffix = forMode === 'player' ? 'trackist player' : 'trackist editor';
+  return `${g.songName} — ${g.artist || 'unknown'} · ${suffix}`.toLowerCase();
+}
 function updateTitle() {
   const a = app();
-  const g = a && a.song ? a.song.global : null;
-  const name = g && g.songName && g.songName !== 'Untitled Song'
-    ? `${g.songName} — ${g.artist || 'Unknown'} · ` : '';
-  document.title = name + (mode() === 'player' ? 'Trackist — player' : 'Trackist');
+  document.title = formatDocumentTitle(a && a.song ? a.song.global : null);
 }
 
 // share variant picker (oz, Dec 11 ~19:34): which url form
@@ -1564,7 +1575,7 @@ function preferredVariant(id, forMode = mode()) {
 function shareTitle(id) {
   const a = app();
   const g = a && a.song ? a.song.global : {};
-  return `${g.songName || id} — ${g.artist || 'Unknown'} · Trackist`;
+  return `${g.songName || id} — ${g.artist || 'Unknown'} · trackist`;
 }
 function modifiedShareNote() {
   const a = app();
@@ -2251,6 +2262,7 @@ function init() {
 }
 
 window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
+  formatDocumentTitle, updateTitle,
   parseSongId, canonicalSongUrl, shareSong, shareUrlVariants,
   copyShareVariant, openShareSheet, closeShareSheet,
   getShareVariantPref: () => shareVariantPref, setShareVariantPref,

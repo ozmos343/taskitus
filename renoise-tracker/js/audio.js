@@ -282,7 +282,7 @@ export class AudioEngine {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: g.songName || 'Untitled',
         artist: g.artist || 'Unknown',
-        album: 'Trackist',
+        album: 'trackist',
         artwork: [
           { src: '/assets/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
           { src: '/assets/og-image.png', sizes: '1200x630', type: 'image/png' }

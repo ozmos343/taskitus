@@ -1,7 +1,7 @@
 {
-  "name": "Trackist Player",
-  "short_name": "Player",
-  "description": "Trackist player: module music with the multitrack exposed — visualizer, channel meters, mute and solo, shuffle and repeat.",
+  "name": "trackist player",
+  "short_name": "player",
+  "description": "trackist player: module music with the multitrack exposed — visualizer, channel meters, mute and solo, shuffle and repeat.",
   "id": "/player",
   "start_url": "/player",
   "scope": "/",
