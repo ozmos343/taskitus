@@ -2075,6 +2075,113 @@ async function main() {
       align.scrolled.bodyScroll > 0,
       JSON.stringify(align));
 
+    // mixer display modes + visualizer modes (oz ~18:22):
+    // dead feelings playing, tap strip display, viz settings
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/player/xm-138` });
+    await sleep(8000);
+    const mixViz = await evalJs(`(async () => {
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      const P = window.TrackistPlayer;
+      const out = {};
+      localStorage.removeItem('trackistPlayerMixerDisplay');
+      localStorage.removeItem('trackistPlayerVizMode');
+      localStorage.removeItem('trackistPlayerVizBands');
+      document.getElementById('btn-play').click();
+      await wait(2000);
+      const strip = document.querySelector('.player-chan');
+      const idx = Number(strip.dataset.trackIndex);
+      out.idx = idx;
+      out.mode0 = P.getMixerDisplayMode(idx);
+      out.dataset0 = strip.dataset.displayMode;
+      // pure rolling geometry: left above centre, right below
+      const bars = P.rollingStereoBars([1, 0.5], [0.5, 1], 96, 28);
+      out.bars = bars.map(b => [b.side, Math.round(b.y),
+        Math.round(b.h)]);
+      // tap display -> waveform, persisted per track
+      strip.querySelector('.player-chan-wave').click();
+      await wait(400);
+      out.mode1 = P.getMixerDisplayMode(idx);
+      out.dataset1 = strip.dataset.displayMode;
+      out.pref = JSON.parse(localStorage.getItem(
+        'trackistPlayerMixerDisplay') || '{}');
+      out.otherMode = P.getMixerDisplayMode(idx + 1);
+      // mute button does not toggle display
+      strip.querySelector('.player-mute-btn').click();
+      await wait(200);
+      out.modeAfterMute = P.getMixerDisplayMode(idx);
+      strip.querySelector('.player-mute-btn').click();
+      // stereo levels computed for visible strip
+      const st = window.trackerApp.audio
+        .getChannelStereoLevels([idx]);
+      out.stereo = !!(st[idx] && st[idx].stereo);
+      out.stereoOtherNull = st[idx + 1] === null ||
+        st[idx + 1] === undefined;
+      // tap back to rolling
+      strip.querySelector('.player-chan-wave').click();
+      await wait(300);
+      out.mode2 = P.getMixerDisplayMode(idx);
+      // visualizer: pure band aggregation
+      const freq = new Uint8Array(1024);
+      freq[10] = 255; freq[500] = 128;
+      const bands = P.aggregateBands(freq, 48000, 2048, 24);
+      out.bandCount = bands.length;
+      out.bandMax = Math.max(...bands);
+      out.bandRange = bands.every(v => v >= 0 && v <= 1);
+      // settings: spectrogram via select, bands via tap cycle
+      const sel = document.getElementById('player-viz-mode');
+      sel.value = 'spectrogram';
+      sel.dispatchEvent(new Event('change'));
+      await wait(1200);
+      out.viz1 = P.getVizSettings();
+      out.vizPref1 = localStorage.getItem('trackistPlayerVizMode');
+      document.getElementById('player-viz').click();
+      await wait(600);
+      out.viz2 = P.getVizSettings();
+      const bandSel = document.getElementById('player-viz-bands');
+      bandSel.value = '32';
+      bandSel.dispatchEvent(new Event('change'));
+      await wait(400);
+      out.viz3 = P.getVizSettings();
+      out.bandPref = localStorage.getItem('trackistPlayerVizBands');
+      document.getElementById('btn-player-viz-peak').click();
+      await wait(200);
+      out.viz4 = P.getVizSettings();
+      document.getElementById('btn-player-viz-peak').click();
+      // viz canvas painted in bands mode
+      const c = document.getElementById('player-viz');
+      const px = c.getContext('2d').getImageData(
+        0, 0, c.width, c.height).data;
+      let painted = 0;
+      for (let i = 3; i < px.length; i += 4) {
+        if (px[i] > 0) painted++;
+      }
+      out.vizPainted = painted;
+      document.getElementById('btn-stop').click();
+      return out;
+    })()`);
+    check('mixer display: tap toggles rolling/waveform per strip, persisted, mute untouched',
+      mixViz && mixViz.mode0 === 'rolling' &&
+      mixViz.dataset0 === 'rolling' &&
+      JSON.stringify(mixViz.bars) ===
+        '[["left",0,14],["right",14,7],["left",7,7],["right",14,14]]' &&
+      mixViz.mode1 === 'waveform' && mixViz.dataset1 === 'waveform' &&
+      mixViz.pref[mixViz.idx] === 'waveform' &&
+      mixViz.otherMode === 'rolling' &&
+      mixViz.modeAfterMute === 'waveform' &&
+      mixViz.stereo && mixViz.stereoOtherNull &&
+      mixViz.mode2 === 'rolling',
+      JSON.stringify(mixViz));
+    check('visualizer: spectrogram/bands settings, tap cycles, bands+peak persist, painted',
+      mixViz && mixViz.bandCount === 24 && mixViz.bandMax === 1 &&
+      mixViz.bandRange &&
+      mixViz.viz1.mode === 'spectrogram' &&
+      mixViz.vizPref1 === 'spectrogram' &&
+      mixViz.viz2.mode === 'bands' &&
+      mixViz.viz3.bands === 32 && mixViz.bandPref === '32' &&
+      mixViz.viz4.peakHold === false &&
+      mixViz.vizPainted > 100,
+      JSON.stringify(mixViz));
+
     ws.close();
   } finally {
     chrome.kill();

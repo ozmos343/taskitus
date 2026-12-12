@@ -249,6 +249,35 @@ async function main() {
       document.getElementById('btn-menu').click();`);
     await sleep(700);
     await shot('mobile-drawer-file-component.png');
+    // mixer display modes + visualizer modes (oz ~18:22):
+    // rolling stereo strips, one waveform strip, viz each mode
+    await evalJs(`document.getElementById('btn-menu-close').click();
+      document.getElementById('btn-mode-toggle').click();
+      localStorage.removeItem('trackistPlayerMixerDisplay');
+      localStorage.removeItem('trackistPlayerVizMode');
+      window.TrackistPlayer.setVizMode('waveform');
+      document.getElementById('btn-play').click();`);
+    await sleep(2500);
+    await shot('mobile-player-viz-waveform.png');
+    await evalJs(`document.querySelector('.player-chan-wave').click()`);
+    await sleep(1200);
+    console.log('mobile mixer display', await evalJs(`JSON.stringify({
+      strip0: document.querySelector('.player-chan').dataset.displayMode,
+      strip1: document.querySelectorAll('.player-chan')[1]
+        .dataset.displayMode })`));
+    await shot('mobile-player-mixer-waveform-strip.png');
+    await evalJs(`window.TrackistPlayer.setVizMode('spectrogram')`);
+    await sleep(3000);
+    await shot('mobile-player-viz-spectrogram.png');
+    await evalJs(`window.TrackistPlayer.setVizBands(32);
+      window.TrackistPlayer.setVizMode('bands')`);
+    await sleep(1500);
+    await shot('mobile-player-viz-bands.png');
+    await evalJs(`window.TrackistPlayer.setVizMode('waveform');
+      localStorage.removeItem('trackistPlayerMixerDisplay');
+      localStorage.removeItem('trackistPlayerVizMode');
+      localStorage.removeItem('trackistPlayerVizBands');
+      document.getElementById('btn-stop').click()`);
     ws.close();
   } finally {
     chrome.kill();

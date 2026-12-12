@@ -282,7 +282,8 @@ check('cache: css/js version bumped from player-1 and consistent, 11 refs',
       versions[0] !== 'deep-themes-4' && versions[0] !== 'deep-themes-6' &&
       versions[0] !== 'chrome-2' && versions[0] !== 'file-ui-1' && versions[0] !== 'player-1' && versions[0] !== 'player-5' && versions[0] !== 'bgplay-1' && versions[0] !== 'share-1' &&
       versions[0] !== 'player-layout-1' &&
-      versions[0] !== 'player-boot-align-1';
+      versions[0] !== 'player-boot-align-1' &&
+      versions[0] !== 'player-share-identity-1';
   })());
 check('player: /player rewrite + no-cache, pre-paint mode, toggle + view markup',
   (() => {
@@ -1552,6 +1553,30 @@ setTimeout(() => {
         playerJs.includes('edited locally — share link opens the original library song') &&
         playerJs.includes('detail.restored');
     })());
+
+  check('mixer display: tap strip toggles rolling stereo / waveform, per-track persisted',
+    read('js/player.js').includes('trackistPlayerMixerDisplay') &&
+    read('js/player.js').includes('export function rollingStereoBars') &&
+    read('js/player.js').includes('rolling stereo amplitude') &&
+    read('js/audio.js').includes('createChannelSplitter') &&
+    read('js/audio.js').includes('getChannelStereoLevels') &&
+    read('js/audio.js').includes('getChannelWaveform') &&
+    styleCss.includes('.player-chan-wave { cursor: pointer; }'));
+  check('visualizer modes: sidebar waveform/spectrogram/bands, band count, peak, smoothing, tap cycles',
+    ['player-viz-mode', 'player-viz-bands', 'player-viz-smoothing',
+     'btn-player-viz-peak'].every((id) =>
+      indexHtml.includes(`id="${id}"`)) &&
+    indexHtml.indexOf('player-viz-mode') >
+      indexHtml.indexOf('id="menu-mode-section"') &&
+    indexHtml.indexOf('player-viz-mode') <
+      indexHtml.indexOf('menu-settings-section') &&
+    ['8', '16', '24', '32', '48', '64'].every((n) =>
+      indexHtml.includes(`<option value="${n}">`)) &&
+    read('js/player.js').includes('export function aggregateBands') &&
+    read('js/player.js').includes('trackistPlayerVizMode') &&
+    read('js/player.js').includes('drawSpectrogram') &&
+    read('js/player.js').includes('cycleVizMode') &&
+    read('js/audio.js').includes('getMasterFrequencyData'));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
