@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist">
-  <link rel="stylesheet" href="./style.css?v=player-share-identity-1">
-  <link rel="stylesheet" href="./fonts.css?v=player-share-identity-1">
-  <link rel="stylesheet" href="./themes.css?v=player-share-identity-1">
+  <link rel="stylesheet" href="./style.css?v=player-mixer-viz-1">
+  <link rel="stylesheet" href="./fonts.css?v=player-mixer-viz-1">
+  <link rel="stylesheet" href="./themes.css?v=player-mixer-viz-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -108,6 +108,37 @@
         <div class="menu-player-fx-digits">
           <span>FX VALUES</span>
           <button type="button" class="player-fx-digits-btn" id="btn-player-fx-digits" aria-pressed="false" title="Player FX values: XY (2-digit) — tap for XXYY (4-digit)">XY</button>
+        </div>
+        <!-- visualizer settings (oz, Dec 11): waveform /
+             spectrogram / configurable band EQ; tapping the
+             visualizer itself also cycles mode -->
+        <div class="menu-player-setting">
+          <label for="player-viz-mode">VISUALIZER</label>
+          <select id="player-viz-mode" aria-label="Visualizer mode">
+            <option value="waveform">Waveform</option>
+            <option value="spectrogram">Spectrogram</option>
+            <option value="bands">Band EQ</option>
+          </select>
+        </div>
+        <div class="menu-player-setting">
+          <label for="player-viz-bands">EQ BANDS</label>
+          <select id="player-viz-bands" aria-label="Band EQ band count">
+            <option value="8">8</option>
+            <option value="16">16</option>
+            <option value="24">24</option>
+            <option value="32">32</option>
+            <option value="48">48</option>
+            <option value="64">64</option>
+          </select>
+          <button type="button" class="player-fx-digits-btn" id="btn-player-viz-peak" aria-pressed="true" title="Band EQ peak hold">PEAK ON</button>
+        </div>
+        <div class="menu-player-setting">
+          <label for="player-viz-smoothing">SMOOTHING</label>
+          <select id="player-viz-smoothing" aria-label="Visualizer smoothing">
+            <option value="0.5">Low</option>
+            <option value="0.8">Medium</option>
+            <option value="0.92">High</option>
+          </select>
         </div>
       </section>
       <section class="menu-section menu-settings-section">
@@ -1292,13 +1323,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-share-identity-1"></script>
-  <script type="module" src="./js/themes.js?v=player-share-identity-1"></script>
-  <script type="module" src="./js/nano.js?v=player-share-identity-1"></script>
-  <script type="module" src="./js/chrome.js?v=player-share-identity-1"></script>
-  <script type="module" src="./js/piano.js?v=player-share-identity-1"></script>
-  <script type="module" src="./js/fields.js?v=player-share-identity-1"></script>
-  <script type="module" src="./js/player.js?v=player-share-identity-1"></script>
-  <script src="./js/hub-bg.js?v=player-share-identity-1"></script>
+  <script type="module" src="./js/app.js?v=player-mixer-viz-1"></script>
+  <script type="module" src="./js/themes.js?v=player-mixer-viz-1"></script>
+  <script type="module" src="./js/nano.js?v=player-mixer-viz-1"></script>
+  <script type="module" src="./js/chrome.js?v=player-mixer-viz-1"></script>
+  <script type="module" src="./js/piano.js?v=player-mixer-viz-1"></script>
+  <script type="module" src="./js/fields.js?v=player-mixer-viz-1"></script>
+  <script type="module" src="./js/player.js?v=player-mixer-viz-1"></script>
+  <script src="./js/hub-bg.js?v=player-mixer-viz-1"></script>
 </body>
 </html>

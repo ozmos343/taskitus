@@ -306,6 +306,8 @@ export class AudioEngine {
       if (this.ctx.createAnalyser) {
         this.masterAnalyser = this.ctx.createAnalyser();
         this.masterAnalyser.fftSize = 2048;
+        this.masterAnalyser.minDecibels = -90;
+        this.masterAnalyser.maxDecibels = -20;
         this.masterGain.connect(this.masterAnalyser);
       }
       const stream = this.wantsStreamRoute() && this.setupMediaElement();
@@ -386,6 +388,9 @@ export class AudioEngine {
       if (tn.gain) tn.gain.disconnect();
       if (tn.panner) tn.panner.disconnect();
       if (tn.analyser) tn.analyser.disconnect();
+      if (tn.splitter) tn.splitter.disconnect();
+      if (tn.analyserL) tn.analyserL.disconnect();
+      if (tn.analyserR) tn.analyserR.disconnect();
     }
     this.trackNodes = [];
     this.sendNodes = [];
@@ -462,21 +467,93 @@ export class AudioEngine {
 
   // real per-channel levels from the analyser taps: RMS + peak of
   // the current time-domain window. zeros before audio init.
+  // buffers are reused per node (64ch at 60fps must not allocate
+  // a fresh Float32Array per channel per frame).
+  _levelFromAnalyser(analyser, tn, key) {
+    if (!analyser || !analyser.getFloatTimeDomainData) {
+      return { rms: 0, peak: 0 };
+    }
+    if (!tn[key] || tn[key].length !== analyser.fftSize) {
+      tn[key] = new Float32Array(analyser.fftSize);
+    }
+    const buf = tn[key];
+    analyser.getFloatTimeDomainData(buf);
+    let sum = 0, peak = 0;
+    for (let k = 0; k < buf.length; k++) {
+      sum += buf[k] * buf[k];
+      const a = Math.abs(buf[k]);
+      if (a > peak) peak = a;
+    }
+    return { rms: Math.sqrt(sum / buf.length), peak };
+  }
+
   getChannelLevels() {
-    return this.trackNodes.map((tn) => {
-      if (!tn.analyser || !tn.analyser.getFloatTimeDomainData) {
-        return { rms: 0, peak: 0 };
+    return this.trackNodes.map((tn) =>
+      this._levelFromAnalyser(tn.analyser, tn, '_buf'));
+  }
+
+  // stereo taps for the mixer rolling-amplitude display (oz,
+  // Dec 11): gain -> channel splitter -> L/R analysers, dead-end
+  // like the mono tap, sound unchanged. Created lazily per
+  // track and only read for strips actually on screen, so a
+  // 64ch song pays for the visible handful, not 128 analysers
+  // of FFT per frame. Mono sources read identical L/R (the
+  // splitter up-mixes), which renders as a symmetric mirror --
+  // honest for a mono channel, documented in player.js.
+  ensureStereoTap(i) {
+    const tn = this.trackNodes[i];
+    if (!tn || !this.ctx || tn.splitter) return tn || null;
+    if (!this.ctx.createChannelSplitter || !this.ctx.createAnalyser) {
+      return tn;
+    }
+    try {
+      tn.splitter = this.ctx.createChannelSplitter(2);
+      tn.analyserL = this.ctx.createAnalyser();
+      tn.analyserL.fftSize = 256;
+      tn.analyserR = this.ctx.createAnalyser();
+      tn.analyserR.fftSize = 256;
+      tn.gain.connect(tn.splitter);
+      tn.splitter.connect(tn.analyserL, 0);
+      tn.splitter.connect(tn.analyserR, 1);
+    } catch (e) { /* mono fallback below */ }
+    return tn;
+  }
+
+  // indices: only these tracks are computed (visible strips);
+  // others return null. no arg = all tracks.
+  getChannelStereoLevels(indices = null) {
+    const wanted = indices ? new Set(indices) : null;
+    return this.trackNodes.map((tn, i) => {
+      if (wanted && !wanted.has(i)) return null;
+      this.ensureStereoTap(i);
+      if (!tn.analyserL || !tn.analyserR) {
+        const mono = this._levelFromAnalyser(tn.analyser, tn, '_buf');
+        return { left: mono, right: mono, stereo: false };
       }
-      const buf = new Float32Array(tn.analyser.fftSize);
-      tn.analyser.getFloatTimeDomainData(buf);
-      let sum = 0, peak = 0;
-      for (let k = 0; k < buf.length; k++) {
-        sum += buf[k] * buf[k];
-        const a = Math.abs(buf[k]);
-        if (a > peak) peak = a;
-      }
-      return { rms: Math.sqrt(sum / buf.length), peak };
+      return {
+        left: this._levelFromAnalyser(tn.analyserL, tn, '_bufL'),
+        right: this._levelFromAnalyser(tn.analyserR, tn, '_bufR'),
+        stereo: true,
+      };
     });
+  }
+
+  // live oscilloscope window for one track (mixer waveform mode)
+  getChannelWaveform(i, out) {
+    const buf = out || new Float32Array(256);
+    const tn = this.trackNodes[i];
+    if (tn && tn.analyser && tn.analyser.getFloatTimeDomainData) {
+      if (!tn._buf || tn._buf.length !== tn.analyser.fftSize) {
+        tn._buf = new Float32Array(tn.analyser.fftSize);
+      }
+      tn.analyser.getFloatTimeDomainData(tn._buf);
+      for (let k = 0; k < buf.length; k++) {
+        buf[k] = tn._buf[Math.floor(k * tn._buf.length / buf.length)] || 0;
+      }
+    } else {
+      buf.fill(0);
+    }
+    return buf;
   }
 
   getMasterWaveform(out) {
@@ -491,6 +568,30 @@ export class AudioEngine {
       buf.fill(0);
     }
     return buf;
+  }
+
+  // master frequency data for spectrogram / band EQ viz modes
+  getMasterFrequencyData(out) {
+    const size = this.masterAnalyser
+      ? this.masterAnalyser.frequencyBinCount : 1024;
+    const buf = out && out.length === size ? out : new Uint8Array(size);
+    if (this.masterAnalyser && this.masterAnalyser.getByteFrequencyData) {
+      this.masterAnalyser.getByteFrequencyData(buf);
+    } else {
+      buf.fill(0);
+    }
+    return buf;
+  }
+
+  get sampleRate() {
+    return this.ctx ? this.ctx.sampleRate : 48000;
+  }
+
+  setMasterSmoothing(value) {
+    if (this.masterAnalyser) {
+      this.masterAnalyser.smoothingTimeConstant =
+        Math.min(0.95, Math.max(0, value));
+    }
   }
 
   async decodeAllSamples() {

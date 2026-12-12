@@ -70,6 +70,70 @@ let channelHistory = []; // per song-track index: rolling rms levels
 let lastSongRef = null;
 let lastTrackCount = -1;
 const HISTORY_LEN = 48;
+
+// mixer display modes (oz, Dec 11 ~18:22): tapping a strip's
+// display switches THAT strip between rolling amplitude
+// (center-aligned stereo history, L mirrored above the centre
+// line, R below, FL Studio mixer style, scrolling) and live
+// waveform (oscilloscope). choice persists per track index in
+// localStorage (channel 3 stays waveform across songs -- the
+// strip is the unit oz tapped). default rolling. stereo comes
+// from lazy splitter taps in audio.js, read only for strips
+// on screen; a mono channel mirrors symmetrically.
+const MIXER_DISPLAY_KEY = 'trackistPlayerMixerDisplay';
+let mixerDisplayModes = {};
+try {
+  mixerDisplayModes = JSON.parse(
+    localStorage.getItem(MIXER_DISPLAY_KEY) || '{}') || {};
+} catch (e) { mixerDisplayModes = {}; }
+function mixerDisplayMode(index) {
+  return mixerDisplayModes[index] === 'waveform'
+    ? 'waveform' : 'rolling';
+}
+function setMixerDisplayMode(index, modeName) {
+  if (modeName === 'waveform') mixerDisplayModes[index] = 'waveform';
+  else delete mixerDisplayModes[index];
+  try {
+    localStorage.setItem(MIXER_DISPLAY_KEY,
+      JSON.stringify(mixerDisplayModes));
+  } catch (e) {}
+  const strip = document.querySelector(
+    `.player-chan[data-track-index="${index}"]`);
+  if (strip) applyStripDisplayMode(strip, index);
+  return mixerDisplayMode(index);
+}
+function applyStripDisplayMode(strip, index) {
+  const modeName = mixerDisplayMode(index);
+  strip.dataset.displayMode = modeName;
+  const canvas = strip.querySelector('.player-chan-wave');
+  if (canvas) {
+    canvas.setAttribute('aria-pressed',
+      String(modeName === 'waveform'));
+    canvas.setAttribute('aria-label',
+      `Channel ${index + 1} display: ${modeName === 'waveform'
+        ? 'waveform' : 'rolling stereo amplitude'} — tap to switch`);
+    canvas.title = modeName === 'waveform'
+      ? 'Waveform — tap for rolling stereo amplitude'
+      : 'Rolling stereo amplitude — tap for waveform';
+  }
+}
+// pure geometry: history columns -> mirrored bar rects around
+// the centre line (left up, right down), oldest at left.
+export function rollingStereoBars(histL, histR, w, h) {
+  const bars = [];
+  const n = Math.max(histL.length, histR.length, 1);
+  const colW = w / n;
+  const mid = h / 2;
+  for (let k = 0; k < n; k++) {
+    const l = Math.min(1, Math.max(0, histL[k] || 0));
+    const r = Math.min(1, Math.max(0, histR[k] || 0));
+    if (l > 0) bars.push({ x: k * colW, y: mid - l * mid,
+      w: Math.max(1, colW - 0.5), h: l * mid, side: 'left' });
+    if (r > 0) bars.push({ x: k * colW, y: mid,
+      w: Math.max(1, colW - 0.5), h: r * mid, side: 'right' });
+  }
+  return bars;
+}
 const waveBuf = new Float32Array(1024);
 
 function sequencerTracks(a) {
@@ -123,7 +187,9 @@ function buildMixer() {
   channelHistory = [];
   if (!a || !a.song) return;
   for (const { track, index } of sequencerTracks(a)) {
-    channelHistory[index] = new Array(HISTORY_LEN).fill(0);
+    channelHistory[index] = {
+      left: new Array(HISTORY_LEN).fill(0),
+      right: new Array(HISTORY_LEN).fill(0) };
     const strip = document.createElement('div');
     strip.className = 'player-chan';
     strip.dataset.trackIndex = String(index);
@@ -136,7 +202,22 @@ function buildMixer() {
     const canvas = document.createElement('canvas');
     canvas.className = 'player-chan-wave';
     canvas.width = 96; canvas.height = 28;
-    canvas.setAttribute('aria-hidden', 'true');
+    canvas.setAttribute('role', 'button');
+    canvas.tabIndex = 0;
+    const toggleDisplay = () => {
+      const next = mixerDisplayMode(index) === 'waveform'
+        ? 'rolling' : 'waveform';
+      setMixerDisplayMode(index, next);
+      toast(`channel ${index + 1} ${next === 'waveform'
+        ? 'waveform' : 'rolling amplitude'}`);
+      drawMeters();
+    };
+    canvas.addEventListener('click', toggleDisplay);
+    canvas.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault(); toggleDisplay();
+      }
+    });
 
     const meter = document.createElement('div');
     meter.className = 'player-chan-meter';
@@ -181,6 +262,7 @@ function buildMixer() {
 
     strip.appendChild(label);
     strip.appendChild(canvas);
+    applyStripDisplayMode(strip, index);
     strip.appendChild(meter);
     strip.appendChild(btns);
     wrap.appendChild(strip);
@@ -496,6 +578,194 @@ function tokenColor(name, fallback) {
   return v || fallback;
 }
 
+// visualizer modes (oz, Dec 11 ~18:22): waveform / spectrogram
+// / bands, chosen in the sidebar PLAYER settings or by tapping
+// the visualizer to cycle. bands = configurable log-frequency
+// band EQ (count + peak hold + smoothing in settings).
+// spectrogram = scrolling time/frequency from the master
+// analyser, log frequency, theme-palette colours, capped
+// offscreen resolution; loop() already pauses hidden/stopped.
+const VIZ_MODES = ['waveform', 'spectrogram', 'bands'];
+const VIZ_BAND_COUNTS = [8, 16, 24, 32, 48, 64];
+let vizMode = 'waveform';
+let vizBandCount = 24;
+let vizPeakHold = true;
+let vizSmoothing = 0.8;
+try {
+  const m = localStorage.getItem('trackistPlayerVizMode');
+  if (VIZ_MODES.includes(m)) vizMode = m;
+  const b = Number(localStorage.getItem('trackistPlayerVizBands'));
+  if (VIZ_BAND_COUNTS.includes(b)) vizBandCount = b;
+  vizPeakHold = localStorage.getItem('trackistPlayerVizPeak') !== 'false';
+  const sm = Number(localStorage.getItem('trackistPlayerVizSmoothing'));
+  if ([0.5, 0.8, 0.92].includes(sm)) vizSmoothing = sm;
+} catch (e) {}
+let vizPeaks = [];
+let freqBuf = null;
+let spectroCanvas = null;
+
+// pure: byte frequency data -> log bands 30Hz..16kHz (capped
+// at Nyquist), max magnitude per band, 0..1.
+export function aggregateBands(freqData, sampleRate, fftSize, count) {
+  const bands = new Array(count).fill(0);
+  if (!freqData || !freqData.length || count < 1) return bands;
+  const binHz = sampleRate / fftSize;
+  const lo = Math.log(30);
+  const hi = Math.log(Math.min(16000, sampleRate / 2));
+  for (let b = 0; b < count; b++) {
+    const f0 = Math.exp(lo + (hi - lo) * b / count);
+    const f1 = Math.exp(lo + (hi - lo) * (b + 1) / count);
+    const i0 = Math.max(1, Math.floor(f0 / binHz));
+    const i1 = Math.min(freqData.length - 1,
+      Math.max(i0, Math.ceil(f1 / binHz)));
+    let max = 0;
+    for (let i = i0; i <= i1; i++) {
+      if (freqData[i] > max) max = freqData[i];
+    }
+    bands[b] = max / 255;
+  }
+  return bands;
+}
+function vizFreqData(a) {
+  if (!a || !a.audio || !a.audio.getMasterFrequencyData) return null;
+  freqBuf = a.audio.getMasterFrequencyData(freqBuf);
+  return freqBuf;
+}
+function applyVizSettings() {
+  document.documentElement.dataset.playerVizMode = vizMode;
+  const sel = el('player-viz-mode');
+  if (sel) sel.value = vizMode;
+  const bandSel = el('player-viz-bands');
+  if (bandSel) bandSel.value = String(vizBandCount);
+  const smoothSel = el('player-viz-smoothing');
+  if (smoothSel) smoothSel.value = String(vizSmoothing);
+  const peakBtn = el('btn-player-viz-peak');
+  if (peakBtn) {
+    peakBtn.textContent = vizPeakHold ? 'PEAK ON' : 'PEAK OFF';
+    peakBtn.setAttribute('aria-pressed', String(vizPeakHold));
+    peakBtn.classList.toggle('active', vizPeakHold);
+  }
+  const canvas = el('player-viz');
+  if (canvas) {
+    canvas.setAttribute('aria-label',
+      `Master visualizer: ${vizMode} — tap to switch mode`);
+    canvas.title = `Visualizer: ${vizMode} — tap to switch`;
+  }
+  const a = app();
+  if (a && a.audio && a.audio.setMasterSmoothing) {
+    a.audio.setMasterSmoothing(vizSmoothing);
+  }
+}
+function setVizMode(next, announce = false) {
+  if (!VIZ_MODES.includes(next)) return vizMode;
+  vizMode = next;
+  vizPeaks = [];
+  if (spectroCanvas) {
+    const c = spectroCanvas.getContext('2d');
+    if (c) c.clearRect(0, 0, spectroCanvas.width, spectroCanvas.height);
+  }
+  try { localStorage.setItem('trackistPlayerVizMode', vizMode); }
+  catch (e) {}
+  applyVizSettings();
+  if (announce) toast(`visualizer ${vizMode}`);
+  drawViz();
+  return vizMode;
+}
+function cycleVizMode() {
+  const next = VIZ_MODES[(VIZ_MODES.indexOf(vizMode) + 1) %
+    VIZ_MODES.length];
+  return setVizMode(next, true);
+}
+function setVizBands(count) {
+  if (!VIZ_BAND_COUNTS.includes(count)) return vizBandCount;
+  vizBandCount = count;
+  vizPeaks = [];
+  try {
+    localStorage.setItem('trackistPlayerVizBands', String(count));
+  } catch (e) {}
+  applyVizSettings();
+  drawViz();
+  return vizBandCount;
+}
+function hexRgb(hex) {
+  const m = String(hex).trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixColor(c1, c2, t) {
+  return `rgb(${c1.map((v, i) =>
+    Math.round(v + (c2[i] - v) * t)).join(',')})`;
+}
+function spectroColor(t) {
+  // theme palette ramp: panel -> cyan -> green -> amber -> pink
+  const stops = [
+    hexRgb(tokenColor('--bg-panel-dark', '#101014')) || [16, 16, 20],
+    hexRgb(tokenColor('--accent-cyan', '#4ac')) || [68, 170, 204],
+    hexRgb(tokenColor('--accent-green', '#4c4')) || [68, 204, 68],
+    hexRgb(tokenColor('--accent-amber', '#ea0')) || [238, 170, 0],
+    hexRgb(tokenColor('--accent-pink', '#e6a')) || [238, 102, 170],
+  ];
+  const x = Math.min(0.999, Math.max(0, t)) * (stops.length - 1);
+  const i = Math.floor(x);
+  return mixColor(stops[i], stops[i + 1], x - i);
+}
+function drawSpectrogram(ctx, w, h, a) {
+  const SW = 256, SH = 96; // capped offscreen resolution
+  if (!spectroCanvas) {
+    spectroCanvas = document.createElement('canvas');
+    spectroCanvas.width = SW; spectroCanvas.height = SH;
+  }
+  const sctx = spectroCanvas.getContext('2d');
+  const playing = a && a.audio && a.audio.isPlaying;
+  if (playing && !document.hidden) {
+    const freq = vizFreqData(a);
+    if (freq) {
+      // scroll left one column, paint newest at right edge
+      sctx.drawImage(spectroCanvas, -1, 0);
+      const bands = aggregateBands(freq, a.audio.sampleRate,
+        a.audio.masterAnalyser ? a.audio.masterAnalyser.fftSize : 2048,
+        SH);
+      for (let y = 0; y < SH; y++) {
+        const v = bands[SH - 1 - y];
+        sctx.fillStyle = spectroColor(Math.pow(v, 2.4));
+        sctx.fillRect(SW - 1, y, 1, 1);
+      }
+    }
+  }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(spectroCanvas, 0, 0, w, h);
+  ctx.imageSmoothingEnabled = true;
+}
+function drawBands(ctx, w, h, a) {
+  const freq = vizFreqData(a);
+  const bands = freq ? aggregateBands(freq, a.audio.sampleRate,
+    a.audio.masterAnalyser ? a.audio.masterAnalyser.fftSize : 2048,
+    vizBandCount) : new Array(vizBandCount).fill(0);
+  if (vizPeaks.length !== vizBandCount) {
+    vizPeaks = new Array(vizBandCount).fill(0);
+  }
+  const gap = vizBandCount > 32 ? 1 : 2;
+  const bw = (w - gap * (vizBandCount - 1)) / vizBandCount;
+  const green = tokenColor('--accent-green', '#4c4');
+  const amber = tokenColor('--accent-amber', '#ea0');
+  const pink = tokenColor('--accent-pink', '#e6a');
+  bands.forEach((v, i) => {
+    const bh = Math.max(1, Math.pow(v, 1.8) * (h - 4));
+    const x = i * (bw + gap);
+    ctx.fillStyle = v > 0.85 ? pink : v > 0.6 ? amber : green;
+    ctx.globalAlpha = 0.9;
+    ctx.fillRect(x, h - bh, Math.max(1, bw), bh);
+    ctx.globalAlpha = 1;
+    if (vizPeakHold) {
+      vizPeaks[i] = Math.max(v, vizPeaks[i] - 0.004);
+      const py = h - Math.max(1, Math.pow(vizPeaks[i], 1.8) * (h - 4));
+      ctx.fillStyle = amber;
+      ctx.fillRect(x, Math.max(0, py - 2), Math.max(1, bw), 2);
+    }
+  });
+}
+
 function drawViz() {
   const canvas = el('player-viz');
   if (!canvas) return;
@@ -508,8 +778,16 @@ function drawViz() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const a = app();
-  const wave = a && a.audio ? a.audio.getMasterWaveform(waveBuf) : waveBuf.fill(0);
   ctx.clearRect(0, 0, w, h);
+  if (vizMode === 'spectrogram') {
+    drawSpectrogram(ctx, w, h, a);
+    return;
+  }
+  if (vizMode === 'bands') {
+    drawBands(ctx, w, h, a);
+    return;
+  }
+  const wave = a && a.audio ? a.audio.getMasterWaveform(waveBuf) : waveBuf.fill(0);
   // centre line
   ctx.strokeStyle = tokenColor('--border-color', '#444');
   ctx.beginPath();
@@ -531,6 +809,14 @@ function drawViz() {
   ctx.globalAlpha = 1;
 }
 
+const chanWaveBuf = new Float32Array(256);
+function stripOnScreen(strip, wrap) {
+  if (getComputedStyle(strip).display === 'none') return false;
+  const r = strip.getBoundingClientRect();
+  const wr = wrap.getBoundingClientRect();
+  return r.right > wr.left && r.left < wr.right &&
+    r.bottom > wr.top && r.top < wr.bottom;
+}
 function drawMeters() {
   const a = app();
   const wrap = el('player-mixer');
@@ -546,15 +832,30 @@ function drawMeters() {
     // playback advanced to another pattern: empty set changes
     applyEmptyTracks();
   }
+  // only strips on screen compute (64ch: the visible handful,
+  // not every analyser every frame); off-screen history pauses
+  // and resumes when scrolled back into view.
+  const visible = [...wrap.children]
+    .filter((strip) => stripOnScreen(strip, wrap));
+  const visibleIdx = visible.map((strip) =>
+    Number(strip.dataset.trackIndex));
   const levels = a.audio.getChannelLevels();
+  const stereo = a.audio.getChannelStereoLevels
+    ? a.audio.getChannelStereoLevels(visibleIdx) : [];
   const accent = tokenColor('--accent-amber', '#ea0');
-  for (const strip of wrap.children) {
+  const accentR = tokenColor('--accent-pink', '#e6a');
+  const centre = tokenColor('--border-color', '#444');
+  for (const strip of visible) {
     const index = Number(strip.dataset.trackIndex);
     const level = levels[index] || { rms: 0, peak: 0 };
-    const hist = channelHistory[index] ||
-      (channelHistory[index] = new Array(HISTORY_LEN).fill(0));
-    hist.push(Math.min(1, level.rms * 2.5));
-    hist.shift();
+    const st = stereo[index];
+    const hist = channelHistory[index] || (channelHistory[index] = {
+      left: new Array(HISTORY_LEN).fill(0),
+      right: new Array(HISTORY_LEN).fill(0) });
+    const lRms = st ? st.left.rms : level.rms;
+    const rRms = st ? st.right.rms : level.rms;
+    hist.left.push(Math.min(1, lRms * 1.8)); hist.left.shift();
+    hist.right.push(Math.min(1, rRms * 1.8)); hist.right.shift();
     const fill = strip.querySelector('.player-chan-meter-fill');
     if (fill) {
       fill.style.width = `${Math.min(100, level.peak * 100)}%`;
@@ -565,15 +866,37 @@ function drawMeters() {
     if (!ctx) continue;
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    hist.forEach((v, k) => {
-      const x = k * w / (HISTORY_LEN - 1);
-      const y = h - 1 - v * (h - 2);
-      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+    if (mixerDisplayMode(index) === 'waveform') {
+      // live oscilloscope, centre line + trace
+      const wave = a.audio.getChannelWaveform
+        ? a.audio.getChannelWaveform(index, chanWaveBuf)
+        : chanWaveBuf.fill(0);
+      ctx.strokeStyle = centre;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+      ctx.strokeStyle = accent;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const v = wave[Math.floor(x * wave.length / w)] || 0;
+        const y = h / 2 - v * (h / 2 - 1);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    } else {
+      // rolling stereo amplitude: L mirrored above centre,
+      // R below, history scrolling right-to-left (FL style)
+      ctx.strokeStyle = centre;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+      for (const bar of rollingStereoBars(hist.left, hist.right, w, h)) {
+        ctx.fillStyle = bar.side === 'left' ? accent : accentR;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(bar.x, bar.y, bar.w, Math.max(1, bar.h));
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 }
 
@@ -723,6 +1046,52 @@ function setPlayerFxDigits(digits) {
     localStorage.setItem(PLAYER_FX_DIGITS_KEY, String(playerFxDigits));
   } catch (e) {}
   applyPlayerFxDigits();
+  applyVizSettings();
+  const vizModeSel = el('player-viz-mode');
+  if (vizModeSel) {
+    vizModeSel.addEventListener('change', () =>
+      setVizMode(vizModeSel.value, true));
+  }
+  const vizBandSel = el('player-viz-bands');
+  if (vizBandSel) {
+    vizBandSel.addEventListener('change', () =>
+      setVizBands(Number(vizBandSel.value)));
+  }
+  const vizSmoothSel = el('player-viz-smoothing');
+  if (vizSmoothSel) {
+    vizSmoothSel.addEventListener('change', () => {
+      vizSmoothing = Number(vizSmoothSel.value);
+      try {
+        localStorage.setItem('trackistPlayerVizSmoothing',
+          String(vizSmoothing));
+      } catch (e) {}
+      applyVizSettings();
+    });
+  }
+  const vizPeakBtn = el('btn-player-viz-peak');
+  if (vizPeakBtn) {
+    vizPeakBtn.addEventListener('click', () => {
+      vizPeakHold = !vizPeakHold;
+      vizPeaks = [];
+      try {
+        localStorage.setItem('trackistPlayerVizPeak',
+          String(vizPeakHold));
+      } catch (e) {}
+      applyVizSettings();
+      drawViz();
+    });
+  }
+  const vizCanvas = el('player-viz');
+  if (vizCanvas) {
+    vizCanvas.setAttribute('role', 'button');
+    vizCanvas.tabIndex = 0;
+    vizCanvas.addEventListener('click', cycleVizMode);
+    vizCanvas.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault(); cycleVizMode();
+      }
+    });
+  }
   applyPlayerFields(); // FX column width feeds the budget
 }
 function togglePlayerFxDigits() {
@@ -1505,6 +1874,52 @@ function init() {
     btnFxDigits.addEventListener('click', togglePlayerFxDigits);
   }
   applyPlayerFxDigits();
+  applyVizSettings();
+  const vizModeSel = el('player-viz-mode');
+  if (vizModeSel) {
+    vizModeSel.addEventListener('change', () =>
+      setVizMode(vizModeSel.value, true));
+  }
+  const vizBandSel = el('player-viz-bands');
+  if (vizBandSel) {
+    vizBandSel.addEventListener('change', () =>
+      setVizBands(Number(vizBandSel.value)));
+  }
+  const vizSmoothSel = el('player-viz-smoothing');
+  if (vizSmoothSel) {
+    vizSmoothSel.addEventListener('change', () => {
+      vizSmoothing = Number(vizSmoothSel.value);
+      try {
+        localStorage.setItem('trackistPlayerVizSmoothing',
+          String(vizSmoothing));
+      } catch (e) {}
+      applyVizSettings();
+    });
+  }
+  const vizPeakBtn = el('btn-player-viz-peak');
+  if (vizPeakBtn) {
+    vizPeakBtn.addEventListener('click', () => {
+      vizPeakHold = !vizPeakHold;
+      vizPeaks = [];
+      try {
+        localStorage.setItem('trackistPlayerVizPeak',
+          String(vizPeakHold));
+      } catch (e) {}
+      applyVizSettings();
+      drawViz();
+    });
+  }
+  const vizCanvas = el('player-viz');
+  if (vizCanvas) {
+    vizCanvas.setAttribute('role', 'button');
+    vizCanvas.tabIndex = 0;
+    vizCanvas.addEventListener('click', cycleVizMode);
+    vizCanvas.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault(); cycleVizMode();
+      }
+    });
+  }
   const btnShowEmpty = el('btn-player-show-empty');
   if (btnShowEmpty) {
     btnShowEmpty.addEventListener('click',
@@ -1614,6 +2029,11 @@ window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
   applyEmptyTracks, toggleMixerScroll,
   getColumnDisplay: () => lastColumnDisplay,
   bootOpensDemoDrawer, hasMeaningfulSong,
+  rollingStereoBars, aggregateBands,
+  getMixerDisplayMode: mixerDisplayMode, setMixerDisplayMode,
+  getVizSettings: () => ({ mode: vizMode, bands: vizBandCount,
+    peakHold: vizPeakHold, smoothing: vizSmoothing }),
+  setVizMode, cycleVizMode, setVizBands,
   getShowEmptyTracks: () => showEmptyTracks,
   getQueueState: () => ({ shuffle: shuffleOn, repeat: repeatMode,
     currentSongId, history: playHistory.length }),

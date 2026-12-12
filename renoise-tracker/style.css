@@ -4532,12 +4532,23 @@ html[data-mode="player"] .track-header.player-hide-fx .fx-labels {
 }
 /* XY/XXYY is a drawer sidebar toggle (oz, Dec 11), in the
    PLAYER section with filename + tracker link */
-.menu-player-fx-digits {
+.menu-player-fx-digits, .menu-player-setting {
   display: flex; align-items: center; gap: 8px; margin-top: 8px;
+  flex-wrap: wrap;
 }
-.menu-player-fx-digits > span {
+.menu-player-fx-digits > span, .menu-player-setting > label {
   font-size: 11px; letter-spacing: 0.08em; opacity: 0.75;
 }
+.menu-player-setting select {
+  min-height: 44px; padding: 4px 8px; font-size: 12px;
+  background: var(--bg-panel-dark); color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+.player-chan-wave { cursor: pointer; }
+.player-chan-wave:focus-visible, #player-viz:focus-visible {
+  outline: 2px solid var(--accent-cyan); outline-offset: 1px;
+}
+#player-viz { cursor: pointer; }
 .player-fx-digits-btn {
   min-height: 44px; min-width: 64px; padding: 4px 10px;
   font-size: 11px; font-weight: bold; justify-content: center;
