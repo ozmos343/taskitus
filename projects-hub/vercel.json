@@ -76,6 +76,10 @@
       "destination": "/api/bouncer/router?route=upload-token"
     },
     {
+      "source": "/api/bouncer/archive",
+      "destination": "/api/bouncer/router?route=archive"
+    },
+    {
       "source": "/api/bouncer/push/config",
       "destination": "/api/bouncer/router?route=push-config"
     },
