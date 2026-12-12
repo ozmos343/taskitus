@@ -80,6 +80,10 @@
       "destination": "/api/bouncer/router?route=archive"
     },
     {
+      "source": "/api/bouncer/prune",
+      "destination": "/api/bouncer/router?route=prune"
+    },
+    {
       "source": "/api/bouncer/push/config",
       "destination": "/api/bouncer/router?route=push-config"
     },
