@@ -36,8 +36,11 @@
 // aliases resolve and canonicalize to the short form:
 // semantic /player/xm-138, /xm-138, /tracker/xm-138, artist-
 // title slug /player/carter-dead-feelings, /carter-dead-
-// feelings, legacy ?song= / #hash forms. share/clipboard/url
-// updates always emit the short canonical. vercel.json
+// feelings, legacy ?song= / #hash forms. url updates always
+// emit the short canonical; share opens a variant picker
+// (oz, Dec 11 ~19:34) -- short / slug / semantic -- the
+// picked variant is remembered as preferred and is what
+// system share + long-press quick-copy use. vercel.json
 // rewrites were curl-verified live returning 200 under
 // rootDirectory=dist.
 // RESERVED id namespace for future server-side project storage
@@ -62,7 +65,7 @@
 // prefs persist in localStorage; mediaSession next/previous use
 // the queue in player mode, sequence jumps in tracker mode.
 
-import { shortIdFor, semanticIdFor } from './short-ids.js?v=player-shortid-1';
+import { shortIdFor, slugFor, semanticIdFor } from './short-ids.js?v=player-share-variants-1';
 
 function el(id) { return document.getElementById(id); }
 function app() { return window.trackerApp || null; }
@@ -1518,44 +1521,183 @@ function updateTitle() {
   document.title = name + (mode() === 'player' ? 'Trackist — player' : 'Trackist');
 }
 
-async function shareSong() {
-  const id = syncCurrentId();
-  if (!id) {
-    shareStatus('no permanent link for local/user songs — library and demo songs have shareable urls');
-    return false;
-  }
-  const url = new URL(canonicalSongUrl(id), location.origin).href;
+// share variant picker (oz, Dec 11 ~19:34): which url form
+// gets copied/shared is oz's choice per share, remembered
+// as the preferred variant. default short (canonical).
+const SHARE_VARIANTS = ['short', 'slug', 'semantic'];
+const SHARE_VARIANT_KEY = 'trackistShareVariant';
+let shareVariantPref = 'short';
+try {
+  const v = localStorage.getItem(SHARE_VARIANT_KEY);
+  if (SHARE_VARIANTS.includes(v)) shareVariantPref = v;
+} catch (e) {}
+function setShareVariantPref(v) {
+  if (!SHARE_VARIANTS.includes(v)) return shareVariantPref;
+  shareVariantPref = v;
+  try { localStorage.setItem(SHARE_VARIANT_KEY, v); } catch (e) {}
+  return shareVariantPref;
+}
+// all url forms for a song in a mode, preferred first-class:
+// player /player/<form>, editor /<form>. reserved p-/proj-
+// ids have no short/slug yet, so only the semantic row shows.
+export function shareUrlVariants(id, forMode = mode()) {
+  if (!id) return [];
+  const semantic = semanticIdFor(id);
+  const base = forMode === 'player' ? '/player/' : '/';
+  const forms = [
+    ['short', 'SHORT', shortIdFor(semantic)],
+    ['slug', 'SLUG', slugFor(semantic)],
+    ['semantic', 'SEMANTIC', semantic],
+  ];
+  return forms.filter(([, , form]) => form).map(([key, label, form]) => {
+    const path = base + encodeURIComponent(form);
+    return { key, label, form, path,
+      url: new URL(path, location.origin).href,
+      preferred: key === shareVariantPref };
+  });
+}
+function preferredVariant(id, forMode = mode()) {
+  const variants = shareUrlVariants(id, forMode);
+  return variants.find((v) => v.key === shareVariantPref) ||
+    variants[0] || null;
+}
+function shareTitle(id) {
   const a = app();
-  // edited locally since load: the permanent link still opens
-  // the original library song, never the local edits (those
-  // live in autosave until server project storage exists).
-  const modifiedNote = a && a.currentLibraryModified
+  const g = a && a.song ? a.song.global : {};
+  return `${g.songName || id} — ${g.artist || 'Unknown'} · Trackist`;
+}
+function modifiedShareNote() {
+  const a = app();
+  return a && a.currentLibraryModified
     ? 'edited locally — share link opens the original library song'
     : '';
-  const g = a && a.song ? a.song.global : {};
-  const title = `${g.songName || id} — ${g.artist || 'Unknown'} · Trackist`;
+}
+const NO_LINK_MSG =
+  'no permanent link for local/user songs — library and demo songs have shareable urls';
+
+// copy one variant; picking it also makes it the preferred
+// variant for system share + long-press quick-copy.
+async function copyShareVariant(key) {
+  const id = syncCurrentId();
+  if (!id) { shareStatus(NO_LINK_MSG); return false; }
+  const variant = shareUrlVariants(id).find((v) => v.key === key) ||
+    preferredVariant(id);
+  if (!variant) { shareStatus(NO_LINK_MSG); return false; }
+  setShareVariantPref(variant.key);
+  try {
+    await navigator.clipboard.writeText(variant.url);
+    shareStatus(`link copied: ${variant.url}`, true);
+    const note = modifiedShareNote();
+    if (note) notice(note);
+    return true;
+  } catch (e) {
+    shareStatus(`share link: ${variant.url}`);
+    return false;
+  }
+}
+
+// system share sheet with the preferred (or named) variant.
+// url goes in text TOO (oz, Dec 11 ~18:37): iOS share
+// targets that take text drop the url field, so copying
+// from the sheet pasted artist+song with no link.
+async function shareSong(key) {
+  const id = syncCurrentId();
+  if (!id) { shareStatus(NO_LINK_MSG); return false; }
+  const variant = (key &&
+    shareUrlVariants(id).find((v) => v.key === key)) ||
+    preferredVariant(id);
+  if (!variant) { shareStatus(NO_LINK_MSG); return false; }
+  if (key) setShareVariantPref(variant.key);
+  const url = variant.url;
+  const title = shareTitle(id);
+  const modifiedNote = modifiedShareNote();
   if (navigator.share) {
     try {
-      // url goes in text TOO (oz, Dec 11 ~18:37): iOS share
-      // targets that take text drop the url field, so copying
-      // from the sheet pasted artist+song with no link. text
-      // carrying the canonical url survives every target;
-      // clipboard fallback below copies the url alone.
       await navigator.share({ title, text: `${title}\n${url}`, url });
       if (modifiedNote) notice(modifiedNote);
       return true;
     } catch (e) { if (e && e.name === 'AbortError') return false; }
   }
-  try {
-    await navigator.clipboard.writeText(url);
-    shareStatus(`link copied: ${url}`, true);
-    if (modifiedNote) notice(modifiedNote);
-    return true;
-  } catch (e) {
-    shareStatus(modifiedNote
-      ? `${modifiedNote}: ${url}` : `share link: ${url}`);
-    return false;
+  return copyShareVariant(variant.key);
+}
+
+let shareSheetReturnFocus = null;
+function closeShareSheet() {
+  const sheet = el('share-sheet');
+  const backdrop = el('share-sheet-backdrop');
+  if (sheet) sheet.hidden = true;
+  if (backdrop) backdrop.hidden = true;
+  document.querySelectorAll('.btn-share-song').forEach((b) =>
+    b.setAttribute('aria-expanded', 'false'));
+  if (shareSheetReturnFocus &&
+      document.contains(shareSheetReturnFocus)) {
+    shareSheetReturnFocus.focus();
   }
+  shareSheetReturnFocus = null;
+}
+function openShareSheet() {
+  const sheet = el('share-sheet');
+  const backdrop = el('share-sheet-backdrop');
+  const options = el('share-sheet-options');
+  const note = el('share-sheet-note');
+  const system = el('share-sheet-system');
+  if (!sheet || !options) return false;
+  shareSheetReturnFocus = document.activeElement;
+  const id = syncCurrentId();
+  const variants = shareUrlVariants(id);
+  options.textContent = '';
+  if (!id || !variants.length) {
+    // local/user/new: explain in the sheet itself, no dead rows
+    if (note) note.textContent = NO_LINK_MSG;
+    if (system) system.hidden = true;
+  } else {
+    const modified = modifiedShareNote();
+    if (note) {
+      note.textContent = modified ||
+        'tap a variant to copy it — your pick is remembered';
+    }
+    if (system) {
+      system.hidden = false;
+      const pref = preferredVariant(id);
+      system.textContent =
+        `SHARE VIA SYSTEM — ${pref ? pref.label : 'SHORT'}`;
+    }
+    for (const v of variants) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'share-sheet-option' +
+        (v.preferred ? ' preferred' : '');
+      row.dataset.variant = v.key;
+      row.setAttribute('aria-pressed', v.preferred ? 'true' : 'false');
+      row.setAttribute('aria-label',
+        `Copy ${v.label.toLowerCase()} link ${v.path}` +
+        (v.preferred ? ' (preferred)' : ''));
+      const label = document.createElement('span');
+      label.className = 'share-sheet-option-label';
+      label.textContent = v.label +
+        (v.preferred ? ' · PREFERRED' : '');
+      const url = document.createElement('span');
+      url.className = 'share-sheet-option-url';
+      url.textContent = v.path;
+      const action = document.createElement('span');
+      action.className = 'share-sheet-option-action';
+      action.textContent = 'COPY';
+      row.append(label, url, action);
+      row.addEventListener('click', async () => {
+        closeShareSheet();
+        await copyShareVariant(v.key);
+      });
+      options.appendChild(row);
+    }
+  }
+  if (backdrop) backdrop.hidden = false;
+  sheet.hidden = false;
+  document.querySelectorAll('.btn-share-song').forEach((b) =>
+    b.setAttribute('aria-expanded', 'true'));
+  const first = options.querySelector('.share-sheet-option') ||
+    el('share-sheet-close');
+  if (first) first.focus();
+  return true;
 }
 
 function contextItems() {
@@ -1908,8 +2050,52 @@ function init() {
   if (btnShuffle) btnShuffle.addEventListener('click', () => setShuffle(!shuffleOn));
   const btnRepeat = el('btn-repeat');
   if (btnRepeat) btnRepeat.addEventListener('click', cycleRepeat);
-  document.querySelectorAll('.btn-share-song').forEach((b) =>
-    b.addEventListener('click', shareSong));
+  document.querySelectorAll('.btn-share-song').forEach((b) => {
+    // tap = variant picker; long-press = quick-copy the
+    // preferred variant without opening anything.
+    let pressTimer = null;
+    let longPressed = false;
+    b.addEventListener('pointerdown', () => {
+      longPressed = false;
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        copyShareVariant(shareVariantPref);
+      }, 550);
+    });
+    const cancelPress = () => {
+      if (pressTimer) clearTimeout(pressTimer);
+      pressTimer = null;
+    };
+    b.addEventListener('pointerup', cancelPress);
+    b.addEventListener('pointercancel', cancelPress);
+    b.addEventListener('pointerleave', cancelPress);
+    b.addEventListener('contextmenu', (e) => {
+      if (longPressed) e.preventDefault();
+    });
+    b.addEventListener('click', () => {
+      if (longPressed) { longPressed = false; return; }
+      openShareSheet();
+    });
+  });
+  const shareClose = el('share-sheet-close');
+  if (shareClose) shareClose.addEventListener('click', closeShareSheet);
+  const shareBackdrop = el('share-sheet-backdrop');
+  if (shareBackdrop) {
+    shareBackdrop.addEventListener('click', closeShareSheet);
+  }
+  const shareSystem = el('share-sheet-system');
+  if (shareSystem) {
+    shareSystem.addEventListener('click', async () => {
+      closeShareSheet();
+      await shareSong();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    const sheet = el('share-sheet');
+    if (e.key === 'Escape' && sheet && !sheet.hidden) {
+      closeShareSheet();
+    }
+  });
   document.querySelectorAll('.player-field-btn').forEach((b) =>
     b.addEventListener('click', () => setPlayerField(b.dataset.field,
       !(playerFieldsManual ? playerFieldsManual[b.dataset.field]
@@ -2065,7 +2251,10 @@ function init() {
 }
 
 window.TrackistPlayer = { mode, setMode, buildMixer, updateSongInfo,
-  parseSongId, canonicalSongUrl, shareSong, nextSong, previousSong,
+  parseSongId, canonicalSongUrl, shareSong, shareUrlVariants,
+  copyShareVariant, openShareSheet, closeShareSheet,
+  getShareVariantPref: () => shareVariantPref, setShareVariantPref,
+  nextSong, previousSong,
   pickNextItem, setShuffle, cycleRepeat, setPlayerField,
   setPlayerFieldsAuto, applyPlayerFields, computeAutoFields,
   computeManualFields, computeFieldFit, computeTrackFields,

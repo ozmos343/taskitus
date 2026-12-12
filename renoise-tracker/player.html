@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trackist Player">
-  <link rel="stylesheet" href="./style.css?v=player-shortid-1">
-  <link rel="stylesheet" href="./fonts.css?v=player-shortid-1">
-  <link rel="stylesheet" href="./themes.css?v=player-shortid-1">
+  <link rel="stylesheet" href="./style.css?v=player-share-variants-1">
+  <link rel="stylesheet" href="./fonts.css?v=player-share-variants-1">
+  <link rel="stylesheet" href="./themes.css?v=player-share-variants-1">
 </head>
 <body>
   <!-- hub living-background layers (js/hub-bg.js): paint only under
@@ -186,7 +186,7 @@
             <button id="btn-open" class="vfs-tool-btn vfs-tool-primary" title="Load a module file from this device">📂 LOAD LOCAL</button>
             <button id="btn-new" class="vfs-tool-btn" title="Start a new empty module">📄 NEW</button>
             <button id="btn-save" class="vfs-tool-btn" title="Export the current module as a file, with format choice">⬇ EXPORT</button>
-            <button class="vfs-tool-btn btn-share-song" title="Copy a permanent link to the loaded library/demo song">🔗 SHARE</button>
+            <button class="vfs-tool-btn btn-share-song" aria-haspopup="dialog" aria-expanded="false" title="Choose which permanent link to copy or share">🔗 SHARE</button>
           </div>
           <div class="file-drop-hint" id="file-drop-hint">drop a module file here, or load local from this device</div>
           <div class="panel-toolbar vfs-toolbar">
@@ -255,6 +255,21 @@
     </div>
   </aside>
 
+  <!-- Share variant picker (oz, Dec 11 ~19:34): tap share,
+       choose short / slug / semantic url to copy; the picked
+       variant is remembered as preferred, system share uses it,
+       long-press share quick-copies it. populated by js/player.js -->
+  <div class="share-sheet-backdrop" id="share-sheet-backdrop" hidden></div>
+  <section class="share-sheet" id="share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title" hidden>
+    <div class="share-sheet-head">
+      <h3 id="share-sheet-title">SHARE LINK</h3>
+      <button type="button" class="share-sheet-close" id="share-sheet-close" aria-label="Close share options">×</button>
+    </div>
+    <p class="share-sheet-note" id="share-sheet-note"></p>
+    <div class="share-sheet-options" id="share-sheet-options"></div>
+    <button type="button" class="share-sheet-system" id="share-sheet-system">SHARE VIA SYSTEM</button>
+  </section>
+
   <!-- Appearance settings: theme / palette / font (js/themes.js) -->
   <div class="theme-panel" id="theme-panel" hidden>
     <h3>APPEARANCE</h3>
@@ -291,7 +306,7 @@
             <!-- icon only (oz, Dec 11): inline with the title,
                  never a line of its own; copied feedback is a
                  toast + check state, status text stays sr-only -->
-            <button type="button" class="btn-share-song player-share-btn" aria-label="Share song" title="Share a permanent link to this song"><svg class="player-share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="10.7" x2="15.4" y2="6.3"></line><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"></line></svg><svg class="player-share-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6"></polyline></svg></button>
+            <button type="button" class="btn-share-song player-share-btn" aria-label="Share song" aria-haspopup="dialog" aria-expanded="false" title="Choose which permanent link to copy or share"><svg class="player-share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="10.7" x2="15.4" y2="6.3"></line><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"></line></svg><svg class="player-share-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6"></polyline></svg></button>
             <span class="player-share-status" id="player-share-status" role="status"></span>
           </div>
         </div>
@@ -1323,13 +1338,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=player-shortid-1"></script>
-  <script type="module" src="./js/themes.js?v=player-shortid-1"></script>
-  <script type="module" src="./js/nano.js?v=player-shortid-1"></script>
-  <script type="module" src="./js/chrome.js?v=player-shortid-1"></script>
-  <script type="module" src="./js/piano.js?v=player-shortid-1"></script>
-  <script type="module" src="./js/fields.js?v=player-shortid-1"></script>
-  <script type="module" src="./js/player.js?v=player-shortid-1"></script>
-  <script src="./js/hub-bg.js?v=player-shortid-1"></script>
+  <script type="module" src="./js/app.js?v=player-share-variants-1"></script>
+  <script type="module" src="./js/themes.js?v=player-share-variants-1"></script>
+  <script type="module" src="./js/nano.js?v=player-share-variants-1"></script>
+  <script type="module" src="./js/chrome.js?v=player-share-variants-1"></script>
+  <script type="module" src="./js/piano.js?v=player-share-variants-1"></script>
+  <script type="module" src="./js/fields.js?v=player-share-variants-1"></script>
+  <script type="module" src="./js/player.js?v=player-share-variants-1"></script>
+  <script src="./js/hub-bg.js?v=player-share-variants-1"></script>
 </body>
 </html>

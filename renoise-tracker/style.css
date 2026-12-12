@@ -4599,3 +4599,74 @@ html[data-mode="player"] .track-header {
 html[data-mode="player"] .track-subheaders .note-labels {
   padding: 0 1px;
 }
+
+/* share variant picker (oz, Dec 11 ~19:34): bottom sheet on
+   phones, compact centered dialog on desktop. tap a variant
+   row to copy it; preferred row is marked and remembered. */
+.share-sheet-backdrop {
+  position: fixed; inset: 0; z-index: 1290;
+  background: rgba(0,0,0,.55);
+}
+.share-sheet-backdrop[hidden], .share-sheet[hidden] { display: none; }
+.share-sheet {
+  position: fixed; z-index: 1300; left: 50%; bottom: 0;
+  transform: translateX(-50%);
+  width: min(480px, 100vw); box-sizing: border-box;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  background: var(--bg-panel, var(--bg-panel-header));
+  color: var(--text-bright);
+  border: 1px solid var(--border-color);
+  border-bottom: none;
+  box-shadow: 0 -6px 24px rgba(0,0,0,.55);
+}
+.share-sheet-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px;
+}
+.share-sheet-head h3 { margin: 0; font-size: 15px; letter-spacing: .08em; }
+.share-sheet-close {
+  width: 44px; height: 44px; min-height: 44px; padding: 0;
+  font-size: 22px; line-height: 1;
+}
+.share-sheet-note {
+  margin: 4px 0 10px; font-size: 12px; color: var(--accent-amber);
+}
+.share-sheet-options { display: grid; gap: 8px; }
+.share-sheet-option {
+  display: grid; grid-template-columns: 1fr auto;
+  grid-template-areas: "label action" "url action";
+  align-items: center; column-gap: 10px;
+  min-height: 56px; padding: 8px 12px; text-align: left;
+  width: 100%; box-sizing: border-box;
+}
+.share-sheet-option.preferred {
+  border-color: var(--accent-amber);
+  box-shadow: inset 3px 0 0 var(--accent-amber);
+}
+.share-sheet-option-label {
+  grid-area: label; font-size: 12px; font-weight: bold;
+  letter-spacing: .06em;
+}
+.share-sheet-option.preferred .share-sheet-option-label {
+  color: var(--accent-amber);
+}
+.share-sheet-option-url {
+  grid-area: url; font-size: 13px; opacity: .85;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.share-sheet-option-action {
+  grid-area: action; font-size: 12px; font-weight: bold;
+  color: var(--accent-cyan);
+}
+.share-sheet-system {
+  width: 100%; min-height: 48px; margin-top: 10px;
+  font-weight: bold; letter-spacing: .04em;
+}
+.share-sheet-system[hidden] { display: none; }
+@media (min-width: 701px) {
+  .share-sheet {
+    bottom: auto; top: 50%; transform: translate(-50%, -50%);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 14px;
+  }
+}
