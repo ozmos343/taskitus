@@ -26,19 +26,20 @@
 // (one idle frame is drawn, then a slow poll notices play).
 //
 // permanent song urls + shuffle/repeat (oz, Dec 11 2026):
-// every library/demo song has a stable id (chiptunes.json ids,
-// demo-xrns) that links directly to it in BOTH modes, pretty
-// /player/:id form like la.playa (oz, Dec 11 ~18:54):
-//   player:  /player/xm-138   (dead feelings)
-//   editor:  /xm-138          (root /:id, oz Dec 11 ~18:55)
-// /tracker/xm-138 is alternative inbound, canonicalizing to
-// /xm-138. canonical/share urls are the pretty paths: the
-// vercel.json rewrites (/player/:id, /tracker/:id) were
-// curl-verified live
-// returning 200 under rootDirectory=dist, so the earlier
-// query-form caution is retired. legacy inbound ?song=xm-138,
-// #xm-138 and #song=xm-138 still resolve and canonicalize in
-// place to the pretty path.
+// every library/demo song links directly in BOTH modes.
+// canonical id is the la.playa-pattern short id (oz, Dec 11
+// ~19:12): deterministic 8-char base62 from SHA-256 of the
+// semantic chiptunes.json id, precomputed in js/short-ids.js
+// (tools/gen-short-ids.py):
+//   player:  /player/AUJwv9Mo   (dead feelings)
+//   editor:  /AUJwv9Mo          (root /:id, oz Dec 11 ~18:55)
+// aliases resolve and canonicalize to the short form:
+// semantic /player/xm-138, /xm-138, /tracker/xm-138, artist-
+// title slug /player/carter-dead-feelings, /carter-dead-
+// feelings, legacy ?song= / #hash forms. share/clipboard/url
+// updates always emit the short canonical. vercel.json
+// rewrites were curl-verified live returning 200 under
+// rootDirectory=dist.
 // RESERVED id namespace for future server-side project storage
 // (projects stored beyond IndexedDB/local, e.g. EC2): p-<id> and
 // proj-<id> will resolve through the same urls; no backend yet,
@@ -60,6 +61,8 @@
 //   manual next/prev wrap; prev first walks play history.
 // prefs persist in localStorage; mediaSession next/previous use
 // the queue in player mode, sequence jumps in tracker mode.
+
+import { shortIdFor, semanticIdFor } from './short-ids.js?v=player-shortid-1';
 
 function el(id) { return document.getElementById(id); }
 function app() { return window.trackerApp || null; }
@@ -1433,30 +1436,39 @@ try {
   if (['off', 'one', 'all'].includes(r)) repeatMode = r;
 } catch (e) {}
 
-// root /:id is constrained to library id shapes + the reserved
-// server-project namespace, so it can never swallow assets,
-// /player, manifests or other routes (same pattern in
-// vercel.json rewrites/headers).
+// root /:id is constrained to id shapes -- 8-char short ids,
+// hyphenated lowercase semantic/slug/reserved ids -- so it can
+// never swallow assets, /player, manifests or other routes
+// (no root file is an 8-char bare name or hyphenated lowercase
+// without an extension; same pattern in vercel.json).
 const ROOT_SONG_ID =
-  /^\/((?:mod|xm|s3m|it|spc)-\d+|demo-xrns|proj-[\w-]+|p-[\w-]+)\/?$/;
+  /^\/([0-9A-Za-z]{8}|[a-z0-9]+(?:-[a-z0-9]+)+)\/?$/;
+// returns the SEMANTIC id: short/slug inbound resolves here,
+// canonicalSongUrl re-emits the short form.
 export function parseSongId(loc = location) {
   const path = loc.pathname || '/';
   const pretty = path.match(/^\/(?:player|tracker)\/([^/]+)\/?$/);
-  if (pretty) return decodeURIComponent(pretty[1]);
+  if (pretty) return semanticIdFor(decodeURIComponent(pretty[1]));
   const root = path.match(ROOT_SONG_ID);
-  if (root) return decodeURIComponent(root[1]);
+  if (root) return semanticIdFor(decodeURIComponent(root[1]));
   const q = new URLSearchParams(loc.search || '');
-  if (q.get('song')) return q.get('song');
+  if (q.get('song')) return semanticIdFor(q.get('song'));
   const hash = (loc.hash || '').replace(/^#/, '');
-  if (hash.startsWith('song=')) return decodeURIComponent(hash.slice(5));
-  if (/^[a-z]+-\d+$/.test(hash) || hash === 'demo-xrns') return hash;
+  if (hash.startsWith('song=')) {
+    return semanticIdFor(decodeURIComponent(hash.slice(5)));
+  }
+  if (/^[0-9A-Za-z]{8}$/.test(hash) ||
+      /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(hash)) {
+    return semanticIdFor(hash);
+  }
   return null;
 }
 
 export function canonicalSongUrl(id, forMode = mode()) {
   if (!id) return forMode === 'player' ? '/player' : '/';
   const base = forMode === 'player' ? '/player/' : '/';
-  return base + encodeURIComponent(id);
+  // short id canonical; reserved p-/proj- pass through
+  return base + encodeURIComponent(shortIdFor(semanticIdFor(id)) || id);
 }
 
 function notice(msg) {
@@ -1717,7 +1729,7 @@ async function bootSongFromUrl() {
   if (!id) {
     // restored library/demo song (autosave identity): put its
     // permanent id back in the url, canonical pretty form, so
-    // reopening dead feelings lands on /player/xm-138 and
+    // reopening dead feelings lands on /player/AUJwv9Mo and
     // share has a link. replaceState: no fake history entry.
     for (let tries = 0; tries < 60; tries++) {
       const a = app();

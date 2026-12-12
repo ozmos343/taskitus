@@ -5,25 +5,26 @@ Browser tracker + player. Live: https://trackist.casuconsulto.click/
 
 ## Permanent song URLs
 
-Every library/demo song has a stable id (`chiptunes.json` ids like
-`xm-138`, plus `demo-xrns`) that links directly to it in both modes:
+Every library/demo song links directly in both modes. The
+canonical id is the la.playa-pattern short id: deterministic
+8-character base62 from SHA-256 of the semantic `chiptunes.json`
+id (first 6 bytes mod 62^8, zero-padded), precomputed in
+`js/short-ids.js` by `tools/gen-short-ids.py` (849 ids incl.
+`demo-xrns`, uniqueness asserted):
 
-- player: `/player/xm-138`
-- editor: `/xm-138`
+- player: `/player/AUJwv9Mo` (dead feelings, semantic `xm-138`)
+- editor: `/AUJwv9Mo`
 
-Canonical and share URLs are the pretty paths (like la.playa):
-`/player/:id` for the player, root `/:id` for the editor.
-`/tracker/xm-138` is alternative inbound and canonicalizes to
-`/xm-138`. The root `/:id` rewrite in `vercel.json` is constrained
-to library id shapes (`mod-`/`xm-`/`s3m-`/`it-`/`spc-` + digits,
-`demo-xrns`) plus the reserved `p-`/`proj-` namespace, so it
-cannot swallow assets, `/player`, or manifests. The
-`/player/:id` + `/tracker/:id` rewrites were curl-verified live
-returning 200 under `rootDirectory=dist`; the root rewrite needs
-the same curl check after deploy. Legacy inbound
-`?song=xm-138`, `#xm-138` and `#song=xm-138` still resolve and
-canonicalize in place to the pretty path. Local/user/new songs are
-device-local and have no permanent URL.
+Aliases resolve and canonicalize to the short form: semantic
+`/player/xm-138`, `/xm-138`, `/tracker/xm-138`; artist-title slug
+`/player/carter-dead-feelings`, `/carter-dead-feelings` (slug
+collisions and single-word titles get the semantic id as suffix);
+legacy `?song=`, `#xm-138`, `#song=xm-138`. Share/clipboard URLs
+are always the short canonical. The root `/:id` rewrite in
+`vercel.json` is constrained to 8-char short ids and hyphenated
+lowercase ids, so it cannot swallow assets, `/player`, or
+manifests. Local/user/new songs are device-local and have no
+permanent URL.
 
 Reserved namespace: `p-<id>` / `proj-<id>` are reserved for future
 server-side project storage (projects people made, stored beyond

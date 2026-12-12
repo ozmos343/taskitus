@@ -5,6 +5,7 @@ import { Song, Track, Instrument, Sample, NoteColumn, EffectColumn, SequenceEntr
 import { generateSynthSample, generateSampleFromEngine, SYNTH_PRESETS, SFXR_PRESETS } from './synth-gen.js';
 import { pcm16ToWav } from './interop/wav-helper.js';
 import { vfs } from './vfs.js';
+import { semanticIdFor } from './short-ids.js?v=player-shortid-1';
 
 // IndexedDB persistence for module autosave & session restore
 const AUTOSAVE_DB_NAME = 'TrackerAutosaveDB';
@@ -2925,7 +2926,9 @@ class WebTrackerApp {
 
   // --- permanent song ids + playback context (oz, Dec 11 2026) ---
   // id space: chiptunes.json ids (xm-138, mod-0, ...) plus the
-  // synthetic demo-xrns. RESERVED for future server-side project
+  // synthetic demo-xrns; canonical urls use the la.playa-pattern
+  // 8-char short id, semantic + artist-title slug are aliases
+  // (js/short-ids.js). RESERVED for future server-side project
   // storage: p-<id> / proj-<id> — when projects people made live
   // on a server (EC2 etc.) instead of only IndexedDB/local, they
   // slot into the same /player/<id> and /<id> URLs under that
@@ -2956,6 +2959,7 @@ class WebTrackerApp {
   }
 
   findItemById(id) {
+    id = semanticIdFor(id); // short/slug inbound resolves
     if (!id) return null;
     if (id === DEMO_XRNS_ITEM.id) return { ...DEMO_XRNS_ITEM, demo: true };
     return this.libraryItemsAll().find((i) => i.id === id) || null;
