@@ -42,5 +42,6 @@ for i in 1 2 3 4 5; do
 done
 grep -q 'dead feelings — carter · trackist player' /tmp/trackist-preview-check.html
 curl -sf https://cloud.casuconsulto.click/preview/trackist/player/carter-dead-feelings \
-  | grep -q 'dead feelings — carter · trackist player'
+  -o /tmp/trackist-preview-legacy-check.html
+grep -q 'dead feelings — carter · trackist player' /tmp/trackist-preview-legacy-check.html
 echo "preview live: $URL/player/carter-dead-feelings"
